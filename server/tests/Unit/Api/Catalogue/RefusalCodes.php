@@ -203,6 +203,11 @@ final class RefusalCodes
         'ageLineExcludes' => 422,
         // The plugins part.
         'settingsNeeded' => 422,
+        'connectionStateRefused' => 422,
+        'needsPerson' => 422,
+        'goneThere' => 409,
+        'postingStateRefused' => 409,
+        'stillThere' => 409,
         // The job queue part.
         'notRunnable' => 422,
         // The hardware part.

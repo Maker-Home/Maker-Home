@@ -135,6 +135,7 @@ final readonly class ReimbursementRequestAnswers
                     null => false,
                 },
                 $request->ended_by_integration_key_id === null ? null : ($keyIds[$request->ended_by_integration_key_id] ?? null),
+                $request->earning_id === null ? null : ($paid[$request->earning_id] ?? null)?->publicId(),
             );
         }, $requests);
     }

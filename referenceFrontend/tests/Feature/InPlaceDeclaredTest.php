@@ -100,7 +100,7 @@ final class InPlaceDeclaredTest extends TestCase
     ];
 
     /** @var list<string> The kit parts whose presses take the target the page gives the part, which is then read where the part is drawn. */
-    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line'];
+    private const array PRESS_PARTS = ['x-recurring', 'x-discount-code', 'x-donation-line', 'x-posting-act', 'x-posting-line'];
 
     /**
      * @var array<string, array{0: string, 1: string, 2: int}> The view of each part of PRESS_PARTS, with the tag each of its presses
@@ -111,6 +111,8 @@ final class InPlaceDeclaredTest extends TestCase
     private const array TARGET_BY_PROPERTY = [
         'resources/views/components/discount-code.blade.php' => ['<form ', 'data-mh-target="…"', 2],
         'resources/views/components/donation-line.blade.php' => ['<form ', 'data-mh-target="…"', 3],
+        'resources/views/components/posting-act.blade.php' => ['<form ', 'data-mh-target="…"', 2],
+        'resources/views/components/posting-line.blade.php' => ['<x-posting-act ', ':target="$target"', 1],
         'resources/views/components/recurring.blade.php' => ['<x-confirm-action ', ':target="$target"', 1],
     ];
 

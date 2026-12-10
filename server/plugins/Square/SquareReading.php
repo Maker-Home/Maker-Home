@@ -8,11 +8,13 @@ use App\Contracts\Capabilities\PaymentOutsidePage;
 use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\PaymentSettlementItem;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Payments\PaymentSettlementItemType;
 use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
@@ -296,6 +298,7 @@ final readonly class SquareReading
         $id = (string) $id;
         $sums = ['charged' => 0, 'returned' => 0, 'fees' => 0, 'adjusted' => 0];
         $charges = [];
+        $items = [];
         $read = 0;
         $asked = new ListEntriesPayoutsRequest(['payoutId' => $id, 'limit' => 100]);
         // The SDK reads the entries page by page as it is asked for each, following Square's cursor.
@@ -315,6 +318,7 @@ final readonly class SquareReading
                     throw new PluginNonsense('Square\'s payout entry is not an object.');
                 }
                 $sums = self::summed($sums, $entry, $net->currency);
+                $items[] = self::item($entry, $net->currency);
                 $payment = SquareTerms::filled($entry->getTypeChargeDetails()?->getPaymentId());
                 if ($entry->getType() === 'CHARGE' && $payment !== null && PaymentFields::isCompanyReference($payment)) {
                     $charges[] = $payment;
@@ -322,7 +326,42 @@ final readonly class SquareReading
             }
         }
 
-        return self::settled($id, $at, $net, $sums, array_values(array_unique($charges)));
+        return self::settled($id, $at, $net, $sums, array_values(array_unique($charges)), $items);
+    }
+
+    /**
+     * One entry of a payout as an item of it (INT-18): a charge by its payment's id, a refund by its refund's
+     * id, a dispute by its dispute's id, taken back or, above nothing, given back, a fee by the entry's id, and
+     * any other entry as an adjustment by the entry's id; each with its gross and its fee. Square's own words
+     * for the entries and their details are its payout entries' (docs/design.md section 21, to confirm).
+     *
+     * @param  PayoutEntry  $entry  The entry, as Square's SDK reads it.
+     * @param  string  $currency  The payout's currency, which {@see summed()} checked the entry is in.
+     *
+     * @throws PluginNonsense When the entry has no id.
+     */
+    private static function item(PayoutEntry $entry, string $currency): PaymentSettlementItem
+    {
+        $gross = SquareTerms::moneyOf($entry->getGrossAmountMoney()) ?? new Money(0, $currency);
+        $fee = SquareTerms::moneyOf($entry->getFeeAmountMoney()) ?? new Money(0, $currency);
+        $type = SquareTerms::filled($entry->getType());
+        $own = SquareTerms::filled($entry->getId());
+        if ($own === null || ! PaymentFields::isCompanyRecordId($own)) {
+            throw new PluginNonsense('Square\'s payout entry has no id.');
+        }
+        [$itemType, $reference] = match (true) {
+            $type === 'CHARGE' => [PaymentSettlementItemType::Payment, SquareTerms::filled($entry->getTypeChargeDetails()?->getPaymentId())],
+            $type === 'REFUND' => [PaymentSettlementItemType::Refund, SquareTerms::filled($entry->getTypeRefundDetails()?->getRefundId())],
+            $type === 'DISPUTE' || $type === 'OPEN_DISPUTE' => [$gross->amount > 0 ? PaymentSettlementItemType::DisputeReversal : PaymentSettlementItemType::Dispute, SquareTerms::filled($entry->getTypeDisputeDetails()?->getDisputeId() ?? $entry->getTypeOpenDisputeDetails()?->getDisputeId())],
+            in_array($type, self::FEES, true) => [PaymentSettlementItemType::Fee, null],
+            default => [PaymentSettlementItemType::Adjustment, null],
+        };
+        if ($itemType === PaymentSettlementItemType::Payment && $gross->amount < 0) {
+            $itemType = PaymentSettlementItemType::Adjustment;
+        }
+        $reference = $reference !== null && PaymentFields::isCompanyRecordId($reference) ? $reference : $own;
+
+        return new PaymentSettlementItem($itemType, $reference, $gross, $fee);
     }
 
     /**
@@ -381,14 +420,19 @@ final readonly class SquareReading
      * @param  Money  $net  What it paid out, which may be below nothing.
      * @param  array{charged: int, returned: int, fees: int, adjusted: int}  $sums  Its entries' sums.
      * @param  list<string>  $charges  The payments of its charges.
+     * @param  list<PaymentSettlementItem>  $items  Its entries as items; what they do not account for is one more,
+     *                                              a fee where the payout came to less, an adjustment where it came to more.
      *
      * @throws PluginNonsense When it does not add up.
      */
-    private static function settled(string $id, \DateTimeImmutable $at, Money $net, array $sums, array $charges): PaymentSettlement
+    private static function settled(string $id, \DateTimeImmutable $at, Money $net, array $sums, array $charges, array $items = []): PaymentSettlement
     {
         $fees = $sums['fees'];
         $adjusted = $sums['adjusted'];
         $unaccounted = $sums['charged'] - $sums['returned'] - $fees + $adjusted - $net->amount;
+        if ($unaccounted !== 0 && $items !== []) {
+            $items[] = new PaymentSettlementItem($unaccounted > 0 ? PaymentSettlementItemType::Fee : PaymentSettlementItemType::Adjustment, $id.'-unitemized', (new Money($unaccounted, $net->currency))->negated(), new Money(0, $net->currency));
+        }
         if ($unaccounted > 0) {
             $fees += $unaccounted;
         } else {
@@ -409,6 +453,7 @@ final readonly class SquareReading
             $charges,
             $sums['returned'] === 0 ? null : new Money($sums['returned'], $currency),
             $adjusted === 0 ? null : new Money($adjusted, $currency),
+            $items,
         );
     }
 

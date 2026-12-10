@@ -45,7 +45,7 @@ final class PathResolversPartOfTest extends TestCase
         'invoiceId' => null, 'itemId' => null, 'itemUnitId' => null, 'itemWaitlistEntryId' => null, 'jobQueueItemId' => null,
         'legacySubscriptionId' => null, 'lineType' => null, 'mailingListId' => null, 'meetingId' => null, 'membershipId' => null,
         'membershipInvitationId' => null, 'messageId' => null, 'noShowAppealId' => null, 'notificationKey' => null, 'organizationLogoId' => null, 'paymentId' => null, 'presencePhotoId' => null,
-        'permissionKey' => null, 'personId' => null, 'planId' => null, 'pluginId' => null, 'profileFieldKey' => null,
+        'permissionKey' => null, 'personId' => null, 'planId' => null, 'pluginId' => null, 'postingId' => null, 'profileFieldKey' => null,
         'publisherId' => null, 'purchaseId' => null, 'taskListKey' => null, 'reauthenticationId' => null, 'recoveryCaseId' => null, 'reimbursementRequestId' => null,
         'recurringItemId' => null, 'referralId' => null, 'refundOrderId' => null, 'registrationBlockId' => null, 'releaseVersion' => null,
         'reportKey' => null, 'reportRunId' => null, 'reportScheduleId' => null, 'resultId' => null, 'roleId' => null,

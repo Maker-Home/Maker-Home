@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * One payout a payment plugin reported as paid out (docs/design.md PAY-14, PAY-51): the company's own id
  * for it, when it was paid out, and its amounts as the plugin reported them. What it paid out is what the
  * charges it carried came to, less what it took back of earlier ones and the company's fees, with any
- * other adjustment, so it can be below nothing. The charges it carried are its {@see PayoutCharge} rows.
+ * other adjustment, so it can be below nothing. The charges it carried are its {@see PayoutItem} rows.
  * Written once, by the reading job, through {@see Payouts}, and never changed.
  *
  * @property int $id

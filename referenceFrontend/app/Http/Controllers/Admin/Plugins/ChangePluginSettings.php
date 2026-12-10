@@ -6,8 +6,11 @@ namespace App\Http\Controllers\Admin\Plugins;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePluginSettingsRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Plugin;
 use App\ApiClient\PluginSetting;
+use App\ApiClient\PluginSettingChoice;
+use App\ApiClient\PluginSettingPick;
 use App\ApiClient\PluginSettingType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
@@ -44,6 +47,14 @@ use Illuminate\Http\Response;
  * tick is set. A secret is never drawn, never kept as old input and never drawn back into the page, not
  * even by the Cancel of the dialog that confirms it is you, which is started with no form to put back. The
  * API takes only the keys the manifest declares and says what is wrong with any other.
+ *
+ * A setting picked from the plugin's list (INT-17) is sent among the picks: its id, as the picker holds it
+ * (`picks[<key>]`), with the name the picker shows (`pickNames[<key>]`), where the id differs from the one
+ * drawn (`drawnPicks[<key>]`), and null where it was cleared. A map of picks, a table of the core's entries
+ * by the fields the manifest declares, is sent whole where any of its cells differs from the map drawn
+ * (`drawnMaps[<key>]`): each pick by its id and name (`maps[<key>][<entry>][<field>]`,
+ * `mapNames[<key>][<entry>][<field>]`), each switch true or false, an empty pick null; the server keeps the
+ * map as sent.
  *
  * Each answer leads back to the plugin's page, keeping where it was opened from, as the query carries it
  * or, after the dialog, as the form carries it ({@see OpenedFrom::keptOrSent()}); a refusal comes back to it
@@ -84,16 +95,17 @@ final readonly class ChangePluginSettings
         $typed = FormInput::named($request, 'settings');
         $cleared = array_keys(array_filter(FormInput::named($request, 'clear'), static fn (string $tick): bool => $tick === '1'));
         $changes = self::changes($plugin, $typed, FormInput::named($request, 'drawn'), $cleared);
+        $picks = self::picks($plugin, $request->request->all());
         $etag = RecordTags::sent($request);
         $kept = ['settings' => self::withoutSecrets($plugin, $typed), RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
             return $this->answers->untagged('changePluginSettings', $page, $kept, self::FORM);
         }
-        if ($changes === []) {
+        if ($changes === [] && $picks === []) {
             return $this->outcome->done($request, $page, 'Nothing changed');
         }
 
-        $changed = $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes), $etag);
+        $changed = $this->api->changePluginSettings($pluginId, new ChangePluginSettingsRequest($changes === [] ? Omitted::Field : $changes, $picks === [] ? Omitted::Field : $picks), $etag);
         if (! $changed instanceof Refusal) {
             return $this->outcome->done($request, $page, 'Settings saved');
         }
@@ -125,7 +137,7 @@ final readonly class ChangePluginSettings
     {
         $changes = [];
         foreach (PluginPage::settings($plugin)->settings ?? [] as $setting) {
-            if (! $setting->changeable) {
+            if (! $setting->changeable || in_array($setting->type, [PluginSettingType::Choice, PluginSettingType::ChoiceMap], true)) {
                 continue;
             }
             $text = $typed[$setting->key] ?? null;
@@ -146,6 +158,158 @@ final readonly class ChangePluginSettings
         }
 
         return $changes;
+    }
+
+    /**
+     * The settings picked from the plugin's lists that the person changed from what the page drew, by key:
+     * a pick as `{id, name}`, or null where it was cleared; a map of picks whole where any cell of it changed.
+     *
+     * @param  Plugin  $plugin  The plugin as it stands, which gives which settings there are and their types.
+     * @param  array<array-key, mixed>  $sent  The form as it was sent.
+     * @return array<string, array<string, mixed>|null>
+     */
+    public static function picks(Plugin $plugin, array $sent): array
+    {
+        $picks = [];
+        foreach (PluginPage::settings($plugin)->settings ?? [] as $setting) {
+            if (! $setting->changeable) {
+                continue;
+            }
+            if ($setting->type === PluginSettingType::Choice) {
+                $id = self::textAt($sent, ['picks', $setting->key]);
+                if ($id === null || $id === (self::textAt($sent, ['drawnPicks', $setting->key]) ?? ($setting->choice->id ?? ''))) {
+                    continue;
+                }
+                $picks[$setting->key] = $id === '' ? null : ['id' => $id, 'name' => self::nameOf(self::textAt($sent, ['pickNames', $setting->key]), $setting->choice, $id)];
+            } elseif ($setting->type === PluginSettingType::ChoiceMap && is_array($sent['maps'][$setting->key] ?? null)) {
+                $map = self::sentMap($setting, $sent);
+                $drawn = self::textAt($sent, ['drawnMaps', $setting->key]) ?? self::mapKey(self::drawnMap($setting));
+                if (self::mapKey($map['cells']) !== $drawn) {
+                    $picks[$setting->key] = $map['value'];
+                }
+            }
+        }
+
+        return $picks;
+    }
+
+    /**
+     * A map of picks as the page draws it: by entry and field, a pick's id, `1` or `0` for a switch, or
+     * empty for none. A switch never set is drawn off.
+     *
+     * @param  PluginSetting  $setting  The map, as the plugin's answer gives it.
+     * @return array<string, array<string, string>>
+     */
+    public static function drawnMap(PluginSetting $setting): array
+    {
+        $cells = [];
+        foreach ($setting->entries as $entry) {
+            foreach ($setting->fields as $field) {
+                $pick = self::pickOf($setting, $entry->key, $field->key);
+                $cells[$entry->key][$field->key] = $field->type === PluginSettingType::Boolean ? (($pick->on ?? false) ? '1' : '0') : ($pick->choice->id ?? '');
+            }
+        }
+
+        return $cells;
+    }
+
+    /**
+     * What an entry of a map holds for one field, as the plugin's answer gives it; null for nothing.
+     *
+     * @param  PluginSetting  $setting  The map.
+     * @param  string  $entryKey  The entry's key.
+     * @param  string  $fieldKey  The field's key.
+     */
+    public static function pickOf(PluginSetting $setting, string $entryKey, string $fieldKey): ?PluginSettingPick
+    {
+        foreach ($setting->entries as $entry) {
+            if ($entry->key !== $entryKey) {
+                continue;
+            }
+            foreach ($entry->picks as $pick) {
+                if ($pick->field === $fieldKey) {
+                    return $pick;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * A map's cells as one text, to compare what was sent with what was drawn.
+     *
+     * @param  array<string, array<string, string>>  $cells  The cells, by entry and field.
+     */
+    public static function mapKey(array $cells): string
+    {
+        return json_encode($cells, JSON_THROW_ON_ERROR);
+    }
+
+    /**
+     * A map of picks as the form sent it: its cells, to compare with what was drawn, and its value as the
+     * API takes it, every entry of the map with each of its fields.
+     *
+     * @param  PluginSetting  $setting  The map.
+     * @param  array<array-key, mixed>  $sent  The form as it was sent.
+     * @return array{cells: array<string, array<string, string>>, value: array<string, array<string, array{id: string, name: string}|bool|null>>}
+     */
+    private static function sentMap(PluginSetting $setting, array $sent): array
+    {
+        $cells = [];
+        $value = [];
+        foreach ($setting->entries as $entry) {
+            foreach ($setting->fields as $field) {
+                $text = self::textAt($sent, ['maps', $setting->key, $entry->key, $field->key]) ?? '';
+                if ($field->type === PluginSettingType::Boolean) {
+                    $cells[$entry->key][$field->key] = $text === '1' ? '1' : '0';
+                    $value[$entry->key][$field->key] = $text === '1';
+
+                    continue;
+                }
+                $cells[$entry->key][$field->key] = $text;
+                $value[$entry->key][$field->key] = $text === '' ? null : ['id' => $text, 'name' => self::nameOf(self::textAt($sent, ['mapNames', $setting->key, $entry->key, $field->key]), self::pickOf($setting, $entry->key, $field->key)?->choice, $text)];
+            }
+        }
+
+        return ['cells' => $cells, 'value' => $value];
+    }
+
+    /**
+     * The name a pick is sent with: the one the picker shows, or the one it was drawn with where the
+     * picker shows none and holds the same pick, or else its id.
+     *
+     * @param  ?string  $shown  What the picker's box shows.
+     * @param  ?PluginSettingChoice  $drawn  The pick the page was drawn with.
+     * @param  string  $id  The pick's id.
+     */
+    private static function nameOf(?string $shown, ?PluginSettingChoice $drawn, string $id): string
+    {
+        $shown = trim($shown ?? '');
+        if ($shown !== '') {
+            return $shown;
+        }
+
+        return $drawn !== null && $drawn->id === $id ? $drawn->name : $id;
+    }
+
+    /**
+     * The text at a path of the form as it was sent; null where there is none.
+     *
+     * @param  array<array-key, mixed>  $sent  The form.
+     * @param  list<string>  $path  The names, outermost first.
+     */
+    private static function textAt(array $sent, array $path): ?string
+    {
+        $at = $sent;
+        foreach ($path as $name) {
+            if (! is_array($at) || ! array_key_exists($name, $at)) {
+                return null;
+            }
+            $at = $at[$name];
+        }
+
+        return is_string($at) ? $at : null;
     }
 
     /**

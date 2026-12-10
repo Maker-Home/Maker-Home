@@ -4,14 +4,20 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\People;
 
+use App\ApiClient\AccountingPayeeLine;
+use App\ApiClient\AccountingPayeeLineList;
+use App\ApiClient\AccountingPostingList;
+use App\ApiClient\AccountingPostingState;
 use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
 use App\ApiClient\Person;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\Plugin;
 use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
+use App\Services\Admin\AccountingPlugin;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -24,6 +30,7 @@ use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonSections;
 use App\Support\Admin\Relationships;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -52,7 +59,10 @@ use Illuminate\Http\Response;
  * {@see PersonActivityReader}), each read
  * only where the caller may make it and the record says there is something to read; a part the API
  * refuses shows its refusal in its place, and the rest stands. The account refused draws its refusal in
- * the Billing section, and nothing that waits on it is read.
+ * the Billing section, and nothing that waits on it is read. For a person who may read the postings to the
+ * books, the Billing section's card Books reads the person's customer and vendor there (listAccountingPayees),
+ * whether a posting of theirs waits for a person (listAccountingPostings), and the accounting plugin's name, in
+ * the second round.
  *
  * The page asks for its reads at once where they do not depend on each other (docs/codingStandards.md,
  * Pages). The read of who is calling goes first, alone. Then, together, the person ({@see PersonPageRecord})
@@ -63,9 +73,10 @@ use Illuminate\Http\Response;
  * a list, the person's neighbors in it: nothing about the person is read before the person is given. Then,
  * once the account is given, each membership billed that the person's read does not carry, and the plan of
  * one it carries with free months left; then the plan of one read then. Opened with nothing more in its
- * address, for a person with no photo, roles or membership read alone, the page makes thirteen calls: who
- * is calling, the organization, the person, the fields, the note, what entering requires, the account, the
- * open cases, the blocks, the violations, the two thresholds and the activity. What a card needs of its own answer is read as it is drawn: a limited token's words, and the
+ * address, for a person with no photo, roles or membership read alone, the page makes sixteen calls for a
+ * caller who holds every permission: who is calling, the organization, the person, the fields, the note,
+ * what entering requires, the account, the open cases, the person's customer and vendor in the books, whether a posting of
+ * theirs waits for a person, the accounting plugin that is on, the blocks, the violations, the two thresholds and the activity. What a card needs of its own answer is read as it is drawn: a limited token's words, and the
  * catalogue the powers are counted in.
  *
  * Every list is paged as it was on its own page: each pager keeps the page's other cursors in its link
@@ -217,6 +228,7 @@ final readonly class ShowPerson
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list of people, where Back alone leads by the page's nature.
      * @param  Factory  $views  Blade.
+     * @param  AccountingPlugin  $books  The accounting plugin that is on, which the card Books names and picks from.
      */
     public function __construct(
         private ApiPool $pool,
@@ -237,6 +249,7 @@ final readonly class ShowPerson
         private Stepping $stepping,
         private UrlGenerator $urls,
         private Factory $views,
+        private AccountingPlugin $books,
     ) {}
 
     /**
@@ -277,8 +290,15 @@ final readonly class ShowPerson
         // page was opened from a list: no read about the person is made before the person is given.
         $this->details->ask();
         $this->overview->ask();
+        $askedPayees = null;
+        $askedWaiting = null;
         if ($sections->opens(PersonSections::BILLING)) {
             $this->billing->ask();
+            if ($this->access->mayCall('listAccountingPayees')) {
+                $askedPayees = $this->pool->listAccountingPayees($person->id);
+                $askedWaiting = $this->pool->listAccountingPostings(state: AccountingPostingState::NeedsPerson, personId: $person->id, limit: 1);
+                $this->books->ask();
+            }
         }
         if ($sections->opens(PersonSections::ACCESS)) {
             $this->accessCards->ask();
@@ -331,6 +351,7 @@ final readonly class ShowPerson
             ...$this->details->shown($request, $person),
             ...$this->overview->shown(),
             ...$this->billingShown($account),
+            ...$this->payeesShown($askedPayees?->answer(), $askedWaiting?->answer()),
             ...($sections->opens(PersonSections::ACCESS) ? $this->accessCards->shown() : ['certifications' => null, 'accessCards' => null, 'phones' => null]),
             'mayGrant' => $this->access->mayCall('grantCertification'),
             'mayRevoke' => $this->access->mayCall('revokeCertificationHolding'),
@@ -363,6 +384,26 @@ final readonly class ShowPerson
         $kept = array_filter(array_intersect_key($request->query(), array_flip(self::KEPT)), is_string(...));
 
         return array_filter([...$kept, ...$set], is_string(...));
+    }
+
+    /**
+     * What the Billing section's card Books draws (docs/design.md QBO-3, QBO-4): the person's customer and
+     * vendor in the books, or the refusal of the read, and the accounting plugin whose lists Set vendor and
+     * Set customer pick from, which are offered only while a posting of the person waits for a person to
+     * mend it; nothing where the person may not read them.
+     *
+     * @param  AccountingPayeeLineList|Refusal|null  $payees  The read; null where it was not made.
+     * @param  AccountingPostingList|Refusal|null  $waiting  The person's first posting that waits for a person; null where it was not read.
+     * @return array{payees: ?list<AccountingPayeeLine>, payeesRefusal: ?ShownRefusal, booksPlugin: ?Plugin, payeeWaits: bool}
+     */
+    private function payeesShown(AccountingPayeeLineList|Refusal|null $payees, AccountingPostingList|Refusal|null $waiting): array
+    {
+        return [
+            'payees' => $payees instanceof AccountingPayeeLineList ? $payees->items : null,
+            'payeesRefusal' => $payees instanceof Refusal ? $this->refusals->forPerson($payees, 'listAccountingPayees') : null,
+            'booksPlugin' => $payees === null ? null : $this->books->plugin(),
+            'payeeWaits' => $waiting instanceof AccountingPostingList && $waiting->items !== [],
+        ];
     }
 
     /**

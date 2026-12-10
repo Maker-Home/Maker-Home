@@ -43,7 +43,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'event' => null,
             'amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
-            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
+            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
             ...$fields,
         ];
     }
@@ -104,7 +104,24 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
 
         $sent = $this->api->callsTo('POST', $path);
         $this->assertSame([], $sent[0]['body'] ?? [], 'The person\'s own way is not sent again.');
+        $this->assertStringNotContainsString('Expense account', (string) $form->getContent(), 'No picker where the person may not list the plugins.');
         $this->assertSame(['method' => 'credit'], $sent[1]['body']);
+    }
+
+    public function test_approve_picks_the_receipts_expense_account_from_the_accounting_plugins_list_where_one_is_on(): void
+    {
+        $this->signInHolding([...self::TREASURER, 'system.plugin.view', 'system.pluginSetting.view']);
+        $this->api->answer('GET', '/api/v1/plugins', 200, A::list([['id' => A::id('books'), 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
+        $this->api->answer('GET', self::REQUESTS.'/'.A::id('asked'), 200, self::request('asked'));
+        $form = (string) $this->get('/admin/reimbursements/'.A::id('asked').'/approve')->assertOk()->getContent();
+        $path = self::REQUESTS.'/'.A::id('asked').'/approve';
+        $this->api->answer('POST', $path, 200, self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD']]));
+
+        $this->post('/admin/reimbursements/'.A::id('asked').'/approve', ['etag' => self::TAG, 'currency' => 'USD', 'asked' => '2899', 'askedMethod' => 'paidOut', 'amount' => '28.99', 'reason' => '', 'method' => 'paidOut', 'expenseAccount' => '81', 'expenseAccountName' => 'Supplies'])->assertRedirect('/admin/reimbursements');
+
+        $this->assertStringContainsString('data-mh-combobox-source="'.e(url('/admin/plugins/'.A::id('books').'/choices').'?list=expenseAccounts').'"', $form);
+        $this->assertStringContainsString('Expense account', $form);
+        $this->assertSame(['expenseAccount' => ['id' => '81', 'name' => 'Supplies']], $this->api->callsTo('POST', $path)[0]['body']);
     }
 
     public function test_to_pay_draws_each_persons_reimbursement_lines_alone_and_record_payment_comes_back_here(): void
@@ -161,6 +178,27 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $this->post('/admin/reimbursements/'.A::id('credited').'/void', ['etag' => self::TAG, 'reason' => 'Asked twice.', 'idempotencyKey' => str_repeat('v', 32)])->assertRedirect('/admin/reimbursements/all');
 
         $this->assertSame(['reason' => 'Asked twice.'], $this->api->callsTo('POST', $path)[0]['body']);
+    }
+
+    public function test_all_says_where_a_credited_or_paid_requests_posting_stands_in_a_column_books(): void
+    {
+        $this->signInHolding([...self::TREASURER, 'money.accountingPosting.view']);
+        $this->api->answer('GET', self::REQUESTS, 200, A::list([
+            self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]),
+            self::request('paid', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('back'), 'paid' => true, 'instructorPayment' => A::id('payment')]),
+            self::request('owed', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('owed')]),
+        ]));
+        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('posting', 'reimbursementCredit', 'failed', ['recordId' => A::id('credit')])]));
+        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('paidPosting', 'instructorPayment', 'posted', ['recordId' => A::id('payment')])]));
+
+        $page = $this->get('/admin/reimbursements/all')->assertOk();
+
+        $page->assertSeeInOrder(['Asked', 'Books', 'Actions', 'Filament for the printers', 'Failed', 'Posted']);
+        $this->assertSame([
+            ['recordType' => 'reimbursementCredit', 'recordId' => A::id('credit')],
+            ['recordType' => 'instructorPayment', 'recordId' => A::id('payment')],
+        ], array_column($this->api->callsTo('GET', '/api/v1/accountingPostings'), 'query'), 'A credited request is read by its credit, a paid-out one by its instructor payment, and one still owed not at all.');
+        $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="reimbursementBooks"'));
     }
 
     public function test_the_answers_are_drawn_disabled_with_their_words_without_the_permission(): void

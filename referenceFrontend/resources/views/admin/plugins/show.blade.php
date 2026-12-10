@@ -16,7 +16,9 @@
 
     Then the problems with its settings the plugin reports, each a notice in the plugin's own words
     (admin.plugins.sections.problems). Then the sections: about this plugin first (#pluginManifest,
-    admin.plugins.sections.manifest), then the form's, then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
+    admin.plugins.sections.manifest), then, for a plugin that connects by OAuth ($connects), its Connection
+    (#pluginConnection, admin.plugins.sections.connection), outside the form, then the form's, then, for an
+    accounting plugin ($accounting), its Clearing balances (admin.money.accounting.balances), then the others in the order the read gives them ($types, App\Support\Admin\PluginPage::types()), and the head's links in that same order,
     a type this frontend does not know passed over. Settings and keys, in the part #pluginSettings: the
     form (#pluginSettingsForm, PATCH to the page's own address), with the version tag, its refusal, the place
     the page was opened from as a hidden field, the dev-mode line and the fields
@@ -41,7 +43,7 @@
     $saveRefusal = $formFaults->refusalFor(ChangePluginSettings::FORM);
     // About this plugin is the first section and the settings, the record's form, the next; the others follow in the read's order.
     $hasManifest = $settings !== null && in_array(PluginSectionType::Settings, $types, true);
-    $sections = ($hasManifest ? ['pluginManifest' => 'About this plugin'] : []) + ($settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : []);
+    $sections = ($hasManifest ? ['pluginManifest' => 'About this plugin'] : []) + ($connects ? ['pluginConnectionSection' => 'Connection'] : []) + ($settings !== null ? ['pluginSettingsSection' => 'Settings and keys'] : []) + ($accounting ? ['pluginBalances' => 'Clearing balances'] : []);
     foreach ($types as $type) {
         $sections += match (true) {
             $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
@@ -122,6 +124,9 @@
         @if ($hasManifest)
             @include('admin.plugins.sections.manifest')
         @endif
+        @if ($connects)
+            @include('admin.plugins.sections.connection')
+        @endif
         @if ($settings !== null)
             @php($devModeWords = IntegrationWords::devModeWords($settings, $plugin->capability))
             <div id="pluginSettings" data-mh-part>
@@ -159,6 +164,11 @@
                     </x-record-section>
                 @endif
             </div>
+        @endif
+        @if ($accounting)
+            <x-record-section id="pluginBalances" title="Clearing balances" testid="sectionBalances">
+                @include('admin.money.accounting.balances', ['cardId' => 'pluginBalancesTitle', 'booksName' => $plugin->name])
+            </x-record-section>
         @endif
         @foreach ($types as $type)
             @if ($type === PluginSectionType::Settings && $settings !== null)

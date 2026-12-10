@@ -893,6 +893,33 @@ enum RefusalCode: string
      */
     case SettingsNeeded = 'settingsNeeded';
 
+    /**
+     * The state sent back from a plugin's company after granting access is unknown, used, past its ten
+     * minutes, or another plugin's or another person's (INT-17). Press Connect again.
+     */
+    case ConnectionStateRefused = 'connectionStateRefused';
+
+    // The accounting export part.
+
+    /**
+     * The accounting package refused a posting for something a person must mend: a mapping to an account,
+     * item or vendor it no longer holds, a vendor to pick, or a connection to make again (PAY-15, QBO-5).
+     * The posting waits for Retry.
+     */
+    case NeedsPerson = 'needsPerson';
+
+    /**
+     * The object a posting made in the accounting package was deleted there (QBO-5). It is made again only
+     * by Post again.
+     */
+    case GoneThere = 'goneThere';
+
+    /** The posting is not in a state that allows this: Retry takes a failed one or one that needs a person, Post again one whose object was deleted there (PAY-15). */
+    case PostingStateRefused = 'postingStateRefused';
+
+    /** Post again was asked while the object the posting made is still in the accounting package (QBO-5). */
+    case StillThere = 'stillThere';
+
     // The job queue part.
 
     /**
@@ -1354,7 +1381,13 @@ enum RefusalCode: string
             // The time entries part.
             self::NotTeachingTime => RefusalType::Rule,
             // The plugins part.
-            self::SettingsNeeded => RefusalType::Rule,
+            self::SettingsNeeded,
+            self::ConnectionStateRefused => RefusalType::Rule,
+            // The accounting export part.
+            self::NeedsPerson => RefusalType::Rule,
+            self::GoneThere,
+            self::PostingStateRefused,
+            self::StillThere => RefusalType::Conflict,
             // The job queue part.
             self::NotRunnable => RefusalType::Rule,
             // The hardware part.

@@ -13,8 +13,10 @@ use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\PaymentSettlementItem;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Payments\PaymentSettlementItemType;
 use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -245,6 +247,29 @@ final class SquareReadingTest extends TestCase
         $this->assertEquals([new Money(12500, 'USD'), new Money(500, 'USD'), new Money(657, 'USD'), null, new Money(11343, 'USD')], [$payout->gross, $payout->returned, $payout->fees, $payout->adjustments, $payout->net], 'A deposit\'s fee is a fee, never an adjustment.');
         $this->assertSame(['PAYCHARGEONE', 'PAYCHARGETWO'], $payout->chargeCompanyReferences);
         $this->assertCount(1, array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/payout-entries')), 'Only the paid payout\'s entries are read.');
+    }
+
+    /**
+     * A payout is read with each of its items, their amounts and fees, a fee the entries do not account for among them.
+     */
+    public function test_a_payout_is_read_with_each_of_its_items_their_amounts_and_fees(): void
+    {
+        $paid = $this->harness->square->payout([['CHARGE', 10000, 319, 'PAYCHARGEONE'], ['REFUND', -500, -15, 'PAYCHARGEONE'], ['DISPUTE', -2500, 0, 'PAYDISPUTED'], ['DEPOSIT_FEE', -150, 0, null]], 100);
+        $this->harness->clock->advance(60);
+
+        $page = $this->harness->plugin()->readSettlements($this->period());
+
+        $this->assertInstanceOf(PaymentSettlementPage::class, $page);
+        $items = array_map(static fn (PaymentSettlementItem $item): array => [$item->type, $item->amount->amount, $item->fee->amount], $page->settlements[0]->items);
+        $this->assertSame([
+            [PaymentSettlementItemType::Payment, 10000, 319],
+            [PaymentSettlementItemType::Refund, -500, -15],
+            [PaymentSettlementItemType::Dispute, -2500, 0],
+            [PaymentSettlementItemType::Fee, -150, 0],
+            [PaymentSettlementItemType::Fee, -100, 0],
+        ], $items);
+        $this->assertSame(['PAYCHARGEONE', 'REFUNDOFPAYCHARGEONE', 'DISPUTEOFPAYDISPUTED'], array_map(static fn (PaymentSettlementItem $item): string => $item->companyReference, array_slice($page->settlements[0]->items, 0, 3)));
+        $this->assertSame($paid.'-unitemized', $page->settlements[0]->items[4]->companyReference);
     }
 
     /**

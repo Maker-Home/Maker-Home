@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 338 of 389. Partly built: 15. Not started: 36.
+In the whole section, built: 338 of 390. Partly built: 17. Not started: 35.
 
 ### Members and plans
 Built: 33 of 36.
@@ -106,7 +106,7 @@ Built: 10 of 13.
 | What is left in a unit: when a holding ends the holder has a set number of days to clear it and is told on a schedule, then the steward clears it, says what became of it and confirms it empty, and the next person waiting is offered it | Launch | Asked | SVC-15, SVC-8 | ✓ |
 
 ### Payments
-Built: 32 of 34.
+Built: 32 of 35.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -135,7 +135,8 @@ Built: 32 of 34.
 | Disputes recorded and put on a task list. A lost dispute goes on the ledger as a refund that names it, and a disputed payment is not refunded here | Launch | Safe | PAY-11 | ✓ |
 | Reconciliation: the ledger's payments compared with each payment company's, and with its payouts, the lump it sends to the bank less its fees, where its API reports them | Launch | Hand | PAY-14 | ✓ |
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
-| Direct export to the accounting package, QuickBooks Online first. A reimbursement goes as the reimbursement of an expense with its receipt, never as pay | Next | Hand | PAY-15, PAY-79 | |
+| Direct export to the accounting package, each record posted once when recorded, with Retry. A reimbursement goes as an expense with its receipt, never as pay | Launch | Asked | PAY-15, PAY-79 | Part |
+| The QuickBooks Online plugin: connected by OAuth, mapped from QuickBooks' lists, a 1099 vendor per person paid; per payment company, posts its sales and payouts for the bank feed to match, or checks the company's own entries | Launch | Asked | QBO-1 to QBO-10, INT-17, INT-18 | Part |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
 | Anyone signed in asks for a reimbursement from Billing, with the amount, what it was for and the receipt; an instructor asks from the class's card, and the class is named | Launch | Asked | PAY-74, PAY-78 | ✓ |
 | The treasurer approves a reimbursement for the amount asked or another with a reason, or declines it with a reason, and the person is told; an approval made by mistake is voided | Launch | Asked | PAY-76, PAY-77, PAY-78 | ✓ |
@@ -695,7 +696,7 @@ Ids, sections and questions are those of `design.md`.
 | PayPal | Legacy members' dues, through subscriptions that PayPal runs itself | Stays for them. The member system records each payment PayPal reports, and they can move to a saved card when they choose. Also a payment company for one-time payments. |
 | The legacy PayPal program | Receives PayPal's notifications and keeps each member current in Wild Apricot. It records no payment there: only the member's last paid day moves | Replaced by the member system, which records each payment (PAY-54). |
 | AffiniPay | The payment company Wild Apricot charges members' cards through, in an account the hackerspace owns. Wild Apricot starts each renewal itself, from a card that it holds | Kept, to refund past payments. It cannot charge those cards without Wild Apricot, so it takes no new payment: its plugin is on, the payment settings offer it nowhere, and it is named for the refunds of Wild Apricot's payments (D276, PAY-50). |
-| QuickBooks Online | The treasurer's books | Stays. It gets a plain file export at launch and a direct export after (PAY-15). |
+| QuickBooks Online | The treasurer's books | Stays. It gets the plain file and a direct export (PAY-15). |
 | Slack | The main channel for members and admins | Stays, and becomes a first-class place the system reaches people (section 14.4). |
 | Online course site (Moodle) | At least one certification's video and quiz | Stays. Passes are reported in through `learningInterface` (CERT-14). Once MakerHome gives online courses itself, its courses can move there (`design.md` section 11.9). Question 24. |
 | Wiki | Policies, tool pages, how-to | Stays. The member system links from a tool to its page on the wiki. |
@@ -715,6 +716,7 @@ Not designed and not promised. Each is here so it is not forgotten, and so the d
 | A starting set of certifications made when the system is installed, such as an orientation | Ordinary records that an organization renames, changes or deletes. Nothing is built into the system for one organization's way of working. |
 | Billing by use: laser time, printer filament | Written up in `design.md` section 22.3. Session length is recorded from launch. |
 | Selling consumables and merchandise | Stays on Square for now. |
+| A daily summary to the books per payment company | `design.md` QBO-8. |
 | Running board elections | Written up in `design.md` section 22.1, with what the architecture keeps open for it. |
 | A tip for the instructor on a review of a class | Written up in `design.md` section 22.7, with what the architecture keeps open for it. |
 | Hand-over: an admin passes their device to a person, who fills in their own details on forms that start empty, joins, signs and pays by their own hand, or does the same on their own phone from a scanned code | Written up in `design.md` section 22.8, as an idea to discuss. Until then an admin makes the record or assigns a membership, and the person signs and pays on their own device. A paper waiver covers a person with no device. |

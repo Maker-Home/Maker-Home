@@ -22,7 +22,7 @@ use App\Models\People\Person;
 use App\Models\ReadIn\CompanyTransaction;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\Payout;
-use App\Models\ReadIn\PayoutCharge;
+use App\Models\ReadIn\PayoutItem;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
@@ -89,6 +89,8 @@ final readonly class Reconciliation
         ReconciliationDifferenceType::ReadingBehind->value,
         ReconciliationDifferenceType::AmountDiffers->value,
         ReconciliationDifferenceType::NotOnLedger->value,
+        ReconciliationDifferenceType::InBooksNotOnLedger->value,
+        ReconciliationDifferenceType::NotInBooks->value,
         ReconciliationDifferenceType::NotPaidOut->value,
         ReconciliationDifferenceType::NotListed->value,
         ReconciliationDifferenceType::MatchedByAmount->value,
@@ -140,7 +142,7 @@ final readonly class Reconciliation
         $payouts = array_values($found->get()->all());
         $charges = [];
         foreach (array_chunk(array_map(static fn (Payout $payout): int => $payout->id, $payouts), self::BATCH) as $keys) {
-            foreach (PayoutCharge::query()->whereIn('payout_id', $keys)->orderBy('position')->get(['payout_id', 'company_reference']) as $charge) {
+            foreach (PayoutItem::query()->whereIn('payout_id', $keys)->where('type', 'payment')->orderBy('position')->get(['payout_id', 'company_reference']) as $charge) {
                 $charges[$charge->payout_id][] = $charge->company_reference;
             }
         }
@@ -327,9 +329,9 @@ final readonly class Reconciliation
             $paidOut = [];
             foreach ($byPublicId as $plugin) {
                 $references = array_values(array_filter(array_map(static fn (Payment $payment): ?string => $payment->plugin === $plugin->public_id ? ($charges[$payment->reference] ?? null) : null, $inChunk)));
-                foreach (PayoutCharge::query()->join('payouts', 'payouts.id', '=', 'payout_charges.payout_id')->where('payouts.plugin_id', $plugin->id)
-                    ->where('payouts.created_at', '<=', $query->atText())->whereIn('payout_charges.company_reference', $references)
-                    ->pluck('payout_charges.company_reference')->all() as $reference) {
+                foreach (PayoutItem::query()->join('payouts', 'payouts.id', '=', 'payout_items.payout_id')->where('payouts.plugin_id', $plugin->id)
+                    ->where('payout_items.type', 'payment')->where('payouts.created_at', '<=', $query->atText())->whereIn('payout_items.company_reference', $references)
+                    ->pluck('payout_items.company_reference')->all() as $reference) {
                     $paidOut[$plugin->id][(string) $reference] = true;
                 }
             }

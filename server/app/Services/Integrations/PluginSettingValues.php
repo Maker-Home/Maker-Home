@@ -10,6 +10,7 @@ use App\Models\Integrations\PluginSetting;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Integrations\PluginSettingView;
+use App\Support\Integrations\SettingPicks;
 use App\Support\Secrets\KeyPurpose;
 use App\Support\Secrets\Keyring;
 
@@ -105,7 +106,8 @@ final readonly class PluginSettingValues
      *
      * @param  PluginRecord  $record  The plugin's record.
      * @param  PluginManifest  $manifest  Its manifest.
-     * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
+     * @param  array<string, string|int|float|bool|array<array-key, mixed>|null>  $values  The values, by key; a pick or a map of picks as
+     *                                                                                     {@see SettingPicks} made it.
      * @return list<string> The keys whose stored value this wrote or took away, in the order given; a
      *                      value equal to the one stored, and a null for a key with none, are not among them.
      *
@@ -212,15 +214,16 @@ final readonly class PluginSettingValues
      * A stored row's value, decrypted when it is a secret.
      *
      * @param  PluginSetting  $row  The row.
+     * @return string|int|float|bool|array<array-key, mixed> A pick or a map of picks is an array (INT-17).
      *
-     * @throws \RuntimeException When a secret does not decrypt, or the value is not a plain JSON value.
+     * @throws \RuntimeException When a secret does not decrypt, or the value is not a JSON value a setting holds.
      */
-    private function valueOf(PluginSetting $row): string|int|float|bool
+    private function valueOf(PluginSetting $row): string|int|float|bool|array
     {
         $json = $row->encrypted_value === null ? (string) $row->value : $this->keyring->decrypt(self::purpose(), $row->encrypted_value);
-        $value = json_decode($json, true, 4, JSON_THROW_ON_ERROR);
-        if (! is_string($value) && ! is_int($value) && ! is_float($value) && ! is_bool($value)) {
-            throw new \RuntimeException("The stored value of the setting {$row->key} is not a plain value.");
+        $value = json_decode($json, true, 6, JSON_THROW_ON_ERROR);
+        if (! is_string($value) && ! is_int($value) && ! is_float($value) && ! is_bool($value) && ! is_array($value)) {
+            throw new \RuntimeException("The stored value of the setting {$row->key} is not a value a setting holds.");
         }
 
         return $value;

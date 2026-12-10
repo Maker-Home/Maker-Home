@@ -52,6 +52,24 @@ final class PluginAnswers
      */
     public static function section(string $type, array $fields): array
     {
-        return ['type' => $type, 'problems' => null, 'settings' => null, 'facts' => null, 'importRuns' => null, $type => $fields];
+        return ['type' => $type, 'problems' => null, 'settings' => null, 'facts' => null, 'importRuns' => null, $type => $type === 'settings' ? self::settings($fields) : $fields];
+    }
+
+    /**
+     * A settings section with what a test leaves out filled as the API answers it for a plugin that does not
+     * connect by OAuth and has no setting picked from a list: `connected` null, and each setting with no list,
+     * no pick, no fields and no entries (INT-17).
+     *
+     * @param  array<string, mixed>  $fields  The section's fields.
+     * @return array<string, mixed>
+     */
+    private static function settings(array $fields): array
+    {
+        $fields += ['connected' => null];
+        if (is_array($fields['settings'] ?? null)) {
+            $fields['settings'] = array_map(static fn (array $setting): array => $setting + ['etag' => '"r318376df0ee08aa38909c89990c397cd"', 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []], $fields['settings']);
+        }
+
+        return $fields;
     }
 }

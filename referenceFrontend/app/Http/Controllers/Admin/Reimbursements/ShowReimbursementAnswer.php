@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Reimbursements;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AccountingPlugin;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\MoneyAmount;
@@ -22,7 +23,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * that names a class, from the page Instructor pay: it is the one act on the one request either way. Each shows
  * the request as the server answers it: its person, its class where it names one, the amount, what it was for, the
  * way and its receipt. Approve asks the amount, prefilled with what was asked, the way, prefilled with the
- * person's, and a reason, needed where the amount is changed ({@see ApproveReimbursement}); Decline asks the
+ * person's, a reason, needed where the amount is changed, and, where an accounting plugin is on, the
+ * receipt's expense account, drawn disabled for a person who may not read the plugin's lists, picked from the plugin's list of expense accounts
+ * (PAY-15, {@see AccountingPlugin}) ({@see ApproveReimbursement}); Decline asks the
  * reason the person is told ({@see DeclineReimbursement}); Void asks the reason of the void
  * ({@see VoidReimbursement}). Each goes back to the tab of the page it was opened from ({@see self::tab()}):
  * Approve and Decline to Waiting, Void to All on Reimbursements or to Approved on Instructor pay. It reads the
@@ -68,6 +71,7 @@ final readonly class ShowReimbursementAnswer
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
      * @param  UrlGenerator  $urls  Where the form goes, and the tab it goes back to.
+     * @param  AccountingPlugin  $books  The accounting plugin, whose expense accounts Approve picks from.
      */
     public function __construct(
         private ApiPool $pool,
@@ -75,6 +79,7 @@ final readonly class ShowReimbursementAnswer
         private AdminAnswers $pages,
         private Factory $views,
         private UrlGenerator $urls,
+        private AccountingPlugin $books,
     ) {}
 
     /**
@@ -93,6 +98,9 @@ final readonly class ShowReimbursementAnswer
         if ($unopened !== null) {
             return $unopened;
         }
+        if ($answer === 'approve') {
+            $this->books->ask();
+        }
         $asked = $this->pool->readReimbursementRequest($reimbursementRequestId)->answer();
         if ($asked instanceof Refusal) {
             return $this->pages->refusedPage($asked, 'readReimbursementRequest', ReimbursementsTabs::TITLE);
@@ -107,6 +115,7 @@ final readonly class ShowReimbursementAnswer
             'from' => ReimbursementsTabs::fromInstructorPay($request) ? [ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_INSTRUCTOR_PAY] : [],
             'fromInstructorPay' => ReimbursementsTabs::fromInstructorPay($request),
             'idempotencyKey' => $this->keys->forForm($request, $declared['form']),
+            'expensePluginId' => $answer === 'approve' ? $this->books->plugin()?->id : null,
         ];
 
         return new Response(match ($answer) {

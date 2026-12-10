@@ -423,6 +423,6 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
      */
     private function counts(): array
     {
-        return array_map(static fn (string $table): int => DB::table($table)->count(), ['payments', 'refunds', 'credits', 'payouts', 'payout_charges', 'read_in_marks', 'audit_entries']);
+        return array_map(static fn (string $table): int => DB::table($table)->count(), ['payments', 'refunds', 'credits', 'payouts', 'payout_items', 'read_in_marks', 'audit_entries']);
     }
 }

@@ -586,3 +586,7 @@ The setting `importCourseCertificationMap`, keyed by the source's name, each cla
 - The areas: one building at the top with its postal address, the shops under it, the rooms under the shops; the plans carry no area or hour limits.
 - The pace and the schedule: the plugin's `requestsPerMinute` and the settings `importIncrementalRunMinutes` and `importFullRunDays` at their defaults (MIG-6).
 - The first bring of this account, about 1,300 contacts, 350 events and 10,000 each of invoices and payments, took several full runs of about eighteen minutes each, as MIG-3 says; each run read about two thousand documents in full.
+
+### 9.6 The QuickBooks Online plugin's mappings
+
+Settings picked on the plugin's page (`design.md` QBO-2), written here once chosen: `paymentMethodAccounts`, `lineItems`, `taxAccounts`, `creditAccount`, `instructorPayAccount` (the one on the 1099 box), `reimbursementAccount` and `customer`, and `processors` (QBO-8). `accountingExportFrom` follows the last month the books took by hand.

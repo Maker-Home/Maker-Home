@@ -15,11 +15,13 @@ final readonly class ApproveReimbursementRequestRequest
      * @param  ApproveReimbursementRequestRequestAmount|Omitted  $amount  What is approved, any amount not below nothing, in the request's currency. Left out for the amount asked.
      * @param  string|Omitted  $reason  Why the amount approved differs from what was asked, as the person who asked reads it. Required where it differs, or it is refused with malformed.
      * @param  ReimbursementMethod|Omitted  $method  How it is paid back: paidOut, a line owed to the person, paid by the payment that pays instructors, or credit on their account. Left out for the way the person asked. Credit is above nothing: approving nothing as credit is refused with malformed.
+     * @param  ApproveReimbursementRequestRequestExpenseAccount|Omitted  $expenseAccount  The receipt's expense account in the books, as the accounting plugin's list of expense accounts gives it (PAY-76, PAY-15): its id there and its name. Left out where no accounting plugin is on, or to post it to the account the plugin names for a reimbursement whose approval named none.
      */
     public function __construct(
         public ApproveReimbursementRequestRequestAmount|Omitted $amount = Omitted::Field,
         public string|Omitted $reason = Omitted::Field,
         public ReimbursementMethod|Omitted $method = Omitted::Field,
+        public ApproveReimbursementRequestRequestExpenseAccount|Omitted $expenseAccount = Omitted::Field,
     ) {}
 
     /**
@@ -35,6 +37,7 @@ final readonly class ApproveReimbursementRequestRequest
             amount: array_key_exists('amount', $data) ? (ApproveReimbursementRequestRequestAmount::fromArray(Decode::asObject($data['amount']))) : Omitted::Field,
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
             method: array_key_exists('method', $data) ? (Decode::case(ReimbursementMethod::class, Decode::asString($data['method']))) : Omitted::Field,
+            expenseAccount: array_key_exists('expenseAccount', $data) ? (ApproveReimbursementRequestRequestExpenseAccount::fromArray(Decode::asObject($data['expenseAccount']))) : Omitted::Field,
         );
     }
 
@@ -54,6 +57,9 @@ final readonly class ApproveReimbursementRequestRequest
         }
         if ($this->method !== Omitted::Field) {
             $fields['method'] = $this->method->value;
+        }
+        if ($this->expenseAccount !== Omitted::Field) {
+            $fields['expenseAccount'] = $this->expenseAccount->toArray();
         }
 
         return $fields;

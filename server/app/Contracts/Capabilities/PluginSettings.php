@@ -13,7 +13,8 @@ namespace App\Contracts\Capabilities;
 final readonly class PluginSettings
 {
     /**
-     * @param  array<string, string|int|float|bool>  $values  The values, by key.
+     * @param  array<string, string|int|float|bool|array<array-key, mixed>>  $values  The values, by key: a pick
+     *                                                                                or a map of picks as kept (INT-17).
      */
     public function __construct(#[\SensitiveParameter] private array $values) {}
 
@@ -73,6 +74,39 @@ final readonly class PluginSettings
         $value = $this->values[$key] ?? null;
 
         return is_bool($value) ? $value : null;
+    }
+
+    /**
+     * A pick (INT-17); null when it is not set or not one.
+     *
+     * @param  string  $key  The setting's key.
+     */
+    public function choice(string $key): ?SettingChoice
+    {
+        return SettingChoice::fromKept($this->values[$key] ?? null);
+    }
+
+    /**
+     * A map of picks (INT-17): by the core's entry, the fields set, each a pick or yes or no. Empty when it
+     * is not set.
+     *
+     * @param  string  $key  The setting's key.
+     * @return array<string, array<string, SettingChoice|bool>>
+     */
+    public function choiceMap(string $key): array
+    {
+        $value = $this->values[$key] ?? null;
+        $map = [];
+        foreach (is_array($value) ? $value : [] as $entry => $fields) {
+            foreach (is_array($fields) ? $fields : [] as $field => $kept) {
+                $read = is_bool($kept) ? $kept : SettingChoice::fromKept($kept);
+                if ($read !== null) {
+                    $map[(string) $entry][(string) $field] = $read;
+                }
+            }
+        }
+
+        return $map;
     }
 
     /**

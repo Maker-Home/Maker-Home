@@ -6,8 +6,9 @@ namespace App\Services\ReadIn;
 
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\NamedLock;
+use App\Enums\Payments\PaymentSettlementItemType;
 use App\Models\ReadIn\Payout;
-use App\Models\ReadIn\PayoutCharge;
+use App\Models\ReadIn\PayoutItem;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -61,11 +62,34 @@ final readonly class Payouts
                 'net' => $settlement->net->amount,
             ]);
             $payout->save();
-            foreach (array_values(array_unique($settlement->chargeCompanyReferences)) as $position => $charge) {
-                (new PayoutCharge([
+            $position = 0;
+            $written = [];
+            foreach ($settlement->items as $item) {
+                $key = $item->type->value.':'.$item->companyReference;
+                if (isset($written[$key])) {
+                    continue;
+                }
+                $written[$key] = true;
+                (new PayoutItem([
                     'payout_id' => $payout->id,
-                    'position' => $position,
+                    'position' => $position++,
+                    'company_reference' => $item->companyReference,
+                    'type' => $item->type,
+                    'amount' => $item->amount->amount,
+                    'fee' => $item->fee->amount,
+                ]))->save();
+            }
+            // A plugin that reads no items names the charges alone, each a payment with no amount.
+            foreach (array_values(array_unique($settlement->chargeCompanyReferences)) as $charge) {
+                if (isset($written[PaymentSettlementItemType::Payment->value.':'.$charge])) {
+                    continue;
+                }
+                $written[PaymentSettlementItemType::Payment->value.':'.$charge] = true;
+                (new PayoutItem([
+                    'payout_id' => $payout->id,
+                    'position' => $position++,
                     'company_reference' => $charge,
+                    'type' => PaymentSettlementItemType::Payment,
                 ]))->save();
             }
 
@@ -93,7 +117,18 @@ final readonly class Payouts
     public function chargesOf(Payout $payout): array
     {
         /** @var list<string> */
-        return PayoutCharge::query()->where('payout_id', $payout->id)->orderBy('position')->pluck('company_reference')->all();
+        return PayoutItem::query()->where('payout_id', $payout->id)->where('type', PaymentSettlementItemType::Payment->value)->orderBy('position')->pluck('company_reference')->all();
+    }
+
+    /**
+     * A payout's items, in the plugin's order (INT-18).
+     *
+     * @param  Payout  $payout  The payout.
+     * @return list<PayoutItem>
+     */
+    public function itemsOf(Payout $payout): array
+    {
+        return array_values(PayoutItem::query()->where('payout_id', $payout->id)->orderBy('position')->get()->all());
     }
 
     /**

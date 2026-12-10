@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\ChoiceMapEntries;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginOwnAbility;
@@ -448,15 +449,16 @@ final readonly class PluginManifest
     }
 
     /**
-     * The settings.
+     * The settings, or the fields of a choice map's entry (INT-17).
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The field as decoded: a list of objects.
      * @param  string  $folder  The folder, for the message.
+     * @param  bool  $inMap  Whether these are the fields of a choice map's entry, each a choice or a boolean.
      * @return list<ManifestSetting>
      *
      * @throws ManifestRefused When it is not a list of settings with keys of their own.
      */
-    private static function settings(mixed $value, string $folder): array
+    private static function settings(mixed $value, string $folder, bool $inMap = false): array
     {
         if (! is_array($value) || ! array_is_list($value)) {
             throw new ManifestRefused("The manifest of {$folder} gives its settings as something other than a list.");
@@ -478,8 +480,28 @@ final readonly class PluginManifest
             if ($type === null || ! is_bool($secret) || ! is_string($description) || ! is_bool($needed)) {
                 throw new ManifestRefused("The manifest of {$folder} has a setting, {$key}, of a type there is not.");
             }
+            // INT-17: a field of a choice map's entry is a pick or yes or no, and nothing else.
+            if ($inMap && $type !== PluginSettingType::Choice && $type !== PluginSettingType::Boolean) {
+                throw new ManifestRefused("The manifest of {$folder} has a field, {$key}, of a choice map that is neither a choice nor a boolean.");
+            }
+            $list = null;
+            $entries = null;
+            $fields = [];
+            if ($type === PluginSettingType::Choice) {
+                $list = self::text($item, 'list', $folder);
+            }
+            if ($type === PluginSettingType::ChoiceMap) {
+                $entries = ChoiceMapEntries::tryFrom(self::text($item, 'entries', $folder));
+                $fields = self::settings($item['fields'] ?? null, $folder, true);
+                if ($entries === null || $fields === []) {
+                    throw new ManifestRefused("The manifest of {$folder} has a choice map, {$key}, that names no list of the core or no fields.");
+                }
+            }
+            if ($type->picks() && $secret) {
+                throw new ManifestRefused("The manifest of {$folder} marks a pick, {$key}, as a secret.");
+            }
             $keys[] = $key;
-            $settings[] = new ManifestSetting($key, $type, $secret, $description, $needed);
+            $settings[] = new ManifestSetting($key, $type, $secret, $description, $needed, $list, $entries, $fields);
         }
 
         return $settings;

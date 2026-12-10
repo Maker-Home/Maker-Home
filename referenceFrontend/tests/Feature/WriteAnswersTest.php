@@ -63,7 +63,7 @@ final class WriteAnswersTest extends TestCase
      */
     private const array LAST_WORDS = [
         'accepted', 'acknowledged', 'added', 'applied', 'approved', 'assigned', 'canceled', 'changed', 'charged', 'cleared',
-        'closed', 'confirmed', 'corrected', 'created', 'declined', 'deleted', 'ended', 'excused', 'given',
+        'closed', 'confirmed', 'connected', 'corrected', 'created', 'declined', 'deleted', 'ended', 'excused', 'given',
         'granted', 'held', 'joined', 'kept', 'left', 'linked', 'lifted', 'locked', 'marked', 'merged', 'moved',
         'ordered', 'paid', 'passed', 'paused', 'published', 'recorded', 'refunded', 'released', 'removed',
         'renamed', 'reopened', 'resumed', 'revoked', 'saved', 'scheduled', 'sent', 'set', 'settled', 'shared',

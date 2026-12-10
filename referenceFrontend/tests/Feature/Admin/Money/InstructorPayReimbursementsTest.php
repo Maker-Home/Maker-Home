@@ -51,7 +51,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
             'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
-            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
+            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
             ...$fields,
         ];
     }

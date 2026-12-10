@@ -587,7 +587,15 @@ final class RecordedSquare
             $net += $gross - $fee;
             $entry = ['id' => $this->id('poe_'), 'payout_id' => $id, 'effective_at' => self::time($this->clock->now()), 'type' => $type, 'gross_amount_money' => self::payoutMoney($gross), 'fee_amount_money' => self::payoutMoney($fee), 'net_amount_money' => self::payoutMoney($gross - $fee)];
             if ($payment !== null) {
-                $entry[$type === 'REFUND' ? 'type_refund_details' : 'type_charge_details'] = ['payment_id' => $payment];
+                $entry[match ($type) {
+                    'REFUND' => 'type_refund_details',
+                    'DISPUTE' => 'type_dispute_details',
+                    default => 'type_charge_details',
+                }] = match ($type) {
+                    'REFUND' => ['payment_id' => $payment, 'refund_id' => 'REFUNDOF'.$payment],
+                    'DISPUTE' => ['payment_id' => $payment, 'dispute_id' => 'DISPUTEOF'.$payment],
+                    default => ['payment_id' => $payment],
+                };
             }
             $listed[] = $entry;
         }

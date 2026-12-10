@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Takes card payments through the AffiniPay gateway, whose developer reference is published under the name 8am. The card is typed into the gateway's hosted fields, which hand back a one-time token, so no card number or security code reaches this system. It charges a token or a card it saved, charges a saved card with the payer away, refunds in full or in part, and deletes a saved card; it does not hold an amount without taking it, since the gateway takes the whole of a hold and never less. Each charge and refund carries the system's own id as its source id, so a repeat reads it first and charges once. The gateway signs nothing it posts, so each event is proven by asking the gateway for it by its id. It lists the account's charges and refunds one by one for the reconciliation, and reports no lump sent to the bank and no fee, since the gateway reports none.",
   "capability": "paymentInterface",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Plugins\\AffiniPay\\AffiniPayPlugin",
   "abilities": ["chargesSavedMethod", "refundsInPart", "refundsChargesMadeElsewhere", "updatesExpiredCards", "asksBack", "reportsTransactions"],
   "settings": [

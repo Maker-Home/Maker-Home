@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
+use App\Services\Accounting\AccountingFeedDifferences;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -31,8 +32,12 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
 {
     /**
      * @param  Reconciliation  $reconciliation  Names the differences.
+     * @param  AccountingFeedDifferences  $feed  What a payment company's own connection wrote in the books, matched to the ledger (QBO-9).
      */
-    public function __construct(private Reconciliation $reconciliation) {}
+    public function __construct(
+        private Reconciliation $reconciliation,
+        private AccountingFeedDifferences $feed,
+    ) {}
 
     /**
      * Its key.
@@ -78,6 +83,8 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
             new ReportNumber('reportUnmatched', 'A report from a payment company, made in the period, that matched no charge here and is kept until it does or until it is let go.'),
             new ReportNumber('reportContradicts', 'A report from a payment company, received in the period, that says otherwise than how a charge or a refund was settled here, until an admin settles it by hand.'),
             new ReportNumber('readingBehind', 'A payment company whose payouts, or whose listed charges and refunds, are not read up to the end of the period now, so payments near its end may not be paid out or listed yet. The reference says which: payouts, or transactions for the listed charges and refunds. The date is how far they are read. A payment or refund on a day the list is not read to the end of is not named as not listed.'),
+            new ReportNumber('notInBooks', 'A payment taken through a payment company whose sales the accounting plugin does not post, received in the period, that the company\'s own connection did not write in its clearing account in the books: none matches it by the company\'s reference and amount, nor alone by its day and amount (QBO-9).'),
+            new ReportNumber('inBooksNotOnLedger', 'An entry the company\'s own connection wrote in its clearing account in the books in the period that matches no payment here, by reference and amount or alone by day and amount (QBO-9).'),
             new ReportNumber('notReported', 'A payment company in use that reports neither payouts nor its charges and refunds, so nothing of it can be compared.'),
             new ReportNumber('Reported', 'The amount the payment company reported, where it reported one.'),
             new ReportNumber('On the ledger', 'The amount on the ledger: the payment\'s, a refund\'s, or what the payments for a payout\'s charges came to.'),
@@ -209,7 +216,7 @@ final readonly class ReconciliationDifferencesReport implements ReportDefinition
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        foreach (array_slice($this->reconciliation->differences($query), 0, $limit + 1) as $difference) {
+        foreach (array_slice([...$this->reconciliation->differences($query), ...$this->feed->differences($query)], 0, $limit + 1) as $difference) {
             $rows[] = new ReportRowValues($difference->payerId, [
                 'type' => $difference->type->value,
                 'day' => $difference->day,

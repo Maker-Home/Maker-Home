@@ -9,6 +9,7 @@ use App\Support\Contract\ContractFrame;
 use App\Support\Contract\DeclaresSchema;
 use App\Support\Contract\QueryBoolean;
 use App\Support\Documents\PlainDocumentText;
+use App\Support\Integrations\PickSettingValue;
 use App\Support\Integrations\PlainSettingValue;
 use App\Support\Lists\DatePresetRule;
 use App\Support\People\AnyProfileFieldValue;
@@ -42,6 +43,7 @@ final class DeclaredRuleSchemasTest extends TestCase
             WebAddress::class => [new WebAddress, ['"https://quarry.example/lathe.pdf"', '"HTTP://Quarry.example"', '"https://quarry.example\\\\@other.example/"', '" https://quarry.example/"'],
                 ['"javascript:alert(1)"', '"ftp://quarry.example/"', '"the lathe manual"', '"https://quarry.example/'.str_repeat('a', WebAddress::MAX).'"', '12']],
             PlainSettingValue::class => [new PlainSettingValue, ['"text"', '3', '2.5', 'false'], ['[1]', '{"a": 1}']],
+            PickSettingValue::class => [new PickSettingValue, ['{"id": "1", "name": "Checking"}', '{}'], ['[1]', '"text"', '3']],
             AnyValue::class => [new AnyValue, ['"text"', '3', 'false', '[1]', '{"a": 1}'], []],
             AnyProfileFieldValue::class => [new AnyProfileFieldValue, ['"text"', '""', '12', '3.5', 'false', '["Wood shop", "CNC"]', '[]', 'null'], []],
             AnyObject::class => [new AnyObject, ['{"a": 1}', '{"a": {"b": [1]}}'], ['[1]', '"text"', '3']],

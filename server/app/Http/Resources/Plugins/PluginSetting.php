@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
+use App\Contracts\Capabilities\SettingChoice;
 use App\Enums\Integrations\PluginSettingType;
+use App\Support\Integrations\ManifestSetting;
 use App\Support\Integrations\PluginSettingView;
 
 /**
@@ -20,8 +22,12 @@ final readonly class PluginSetting
      * @param  string  $description  What it is, as the manifest describes it, for the screen.
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it has a value.
-     * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again.
+     * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again, and for a pick or a map of picks.
      * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode on a development site, which keeps it on. A screen does not offer it.
+     * @param  ?string  $list  For a choice (INT-17), the plugin's list it is picked from, as `listPluginSettingChoices` takes it; null otherwise.
+     * @param  ?PluginSettingChoice  $choice  For a choice, what it is picked as; null otherwise or while unset.
+     * @param  list<PluginSettingField>  $fields  For a map of picks, what each entry holds; empty otherwise.
+     * @param  list<PluginSettingEntry>  $entries  For a map of picks, each entry of the core's list it is keyed by, with what is set; empty otherwise.
      */
     public function __construct(
         public string $key,
@@ -31,15 +37,45 @@ final readonly class PluginSetting
         public bool $isSet,
         public string|int|float|bool|null $value,
         public bool $changeable,
+        public ?string $list = null,
+        public ?PluginSettingChoice $choice = null,
+        public array $fields = [],
+        public array $entries = [],
     ) {}
 
     /**
      * The answer for a setting.
      *
      * @param  PluginSettingView  $view  The setting as an admin may see it.
+     * @param  ?ManifestSetting  $declared  The setting as its manifest declares it; null for a plain one.
+     * @param  array<string, string>  $entryNames  For a map of picks, the entries of the core's list, each name by its key.
      */
-    public static function of(PluginSettingView $view): self
+    public static function of(PluginSettingView $view, ?ManifestSetting $declared = null, array $entryNames = []): self
     {
-        return new self($view->key, $view->type, $view->description, $view->secret, $view->isSet, $view->secret ? null : $view->value, $view->changeable);
+        $plain = is_array($view->value) ? null : $view->value;
+        if ($declared === null || ! $declared->type->picks()) {
+            return new self($view->key, $view->type, $view->description, $view->secret, $view->isSet, $view->secret ? null : $plain, $view->changeable);
+        }
+        $kept = is_array($view->value) ? $view->value : [];
+        if ($declared->type === PluginSettingType::Choice) {
+            $choice = SettingChoice::fromKept($kept);
+
+            return new self($view->key, $view->type, $view->description, false, $view->isSet, null, $view->changeable, $declared->list, $choice === null ? null : PluginSettingChoice::of($choice));
+        }
+        $entries = [];
+        foreach ($entryNames + array_fill_keys(array_map(strval(...), array_keys($kept)), '') as $key => $name) {
+            $picks = [];
+            $set = $kept[$key] ?? [];
+            foreach ($declared->fields as $field) {
+                $value = is_array($set) ? ($set[$field->key] ?? null) : null;
+                $choice = SettingChoice::fromKept($value);
+                if (is_bool($value) || $choice !== null) {
+                    $picks[] = new PluginSettingPick($field->key, $choice === null ? null : PluginSettingChoice::of($choice), is_bool($value) ? $value : null);
+                }
+            }
+            $entries[] = new PluginSettingEntry((string) $key, $name === '' ? (string) $key : $name, $picks);
+        }
+
+        return new self($view->key, $view->type, $view->description, false, $view->isSet, null, $view->changeable, null, null, array_map(PluginSettingField::of(...), $declared->fields), $entries);
     }
 }

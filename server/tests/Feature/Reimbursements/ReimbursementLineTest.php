@@ -181,8 +181,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->voidRequest($unpaid, $as)->assertStatus(409)->assertJsonPath('error.code', 'reimbursementRequestEnded');
 
         $this->voidRequest($paid, $as)->assertStatus(409)->assertJsonPath('error.code', 'earningNotPayable')->assertJsonPath('error.message', 'This reimbursement is paid. Void the payment first.');
+        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorPayment', $paymentId);
         $this->voidPayment($paymentId, $as)->assertStatus(201);
         $this->voidRequest($paid, $as)->assertStatus(200)->assertJsonPath('state', 'voided');
+        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorPayment', null);
     }
 
     public function test_a_key_approves_declines_and_voids_named_as_the_key_and_one_without_the_permission_is_refused(): void

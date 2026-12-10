@@ -444,12 +444,12 @@ Both ways are built, on the server and on the admin's payment page, and the list
 **Who:** the treasurer.
 1. Open the reconciliation for the month: the payments on the ledger beside each payment company's, and, where its API reports them, each payout, the lump it sent to the bank for many payments less its fees.
 2. Look into each difference.
-3. Export the totals for the books, which are kept in QuickBooks Online. At launch the export is a plain file.
+3. Check Accounting postings: nothing of the month waits or failed (W-150). Match each payout's bank line in QuickBooks and prove each clearing account.
 4. Run the tax report for the period (W-106), and read the sales at the Square register and on its invoices in Sales made elsewhere (W-103).
 
 The reconciliation of step 1 is built. Square's and PayPal's payouts are read daily and set beside the ledger in two reports, each difference named. AffiniPay's API reports no payouts, so its list of charges and refunds is read daily and the ledger is compared with it payment by payment, in the same report of differences (`design.md` PAY-14). The register's sales of step 4 are built, and are counted in the tax report, the export and the other money reports that count them (W-103).
 
-**Needs:** PAY-14, PAY-15, PAY-69, REP-4.
+**Needs:** PAY-14, PAY-15, PAY-69, REP-4, QBO-7, QBO-8.
 
 ### W-90 A member moves to another payment company
 **Who:** a member. **Starts when:** they choose a different way to pay on their Billing page in the portal, signed in (W-107).
@@ -1251,6 +1251,31 @@ Built. A request on a class is answered from Instructor pay's Waiting tab as wel
 Built. A request on a class is voided from Instructor pay's Approved tab as well.
 
 **Needs:** PAY-77, PAY-5, INS-6, AUD-1.
+
+### W-148 Connecting the books
+1. A system admin enters the Intuit app's id and secret, presses Connect, confirms it is them and grants access.
+2. The treasurer maps (W-149) and names the plugin and the first day in the money settings.
+3. For each payment company, the treasurer turns Post its sales and refunds on once its own connection is off, or leaves it off.
+
+**Needs:** INT-17, QBO-1, PAY-15, QBO-8, QBO-9.
+
+### W-149 Mapping the accounts
+1. The treasurer picks each mapping from QuickBooks' lists on the plugin's page.
+2. In QuickBooks they map the pay account alone to the 1099 box.
+
+**Needs:** QBO-2, QBO-7.
+
+### W-150 A posting fails, and is retried
+1. The job retries a failure; one a person must mend waits.
+2. The treasurer reads QuickBooks' words on Accounting postings, maps again, picks the vendor or connects again, and presses Retry.
+
+**Needs:** PAY-15, QBO-5, QBO-6.
+
+### W-151 Year end
+1. Nothing of the year waits or failed, and each person paid answered the W-9 invite.
+2. The treasurer files the 1099-NECs from QuickBooks, checked against Instructor pay by year.
+
+**Needs:** QBO-4, QBO-7, INS-8.
 
 ### W-47 A no-show
 1. Attendance is in (W-95). A person who neither canceled in time nor was checked in is a no-show.

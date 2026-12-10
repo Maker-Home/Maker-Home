@@ -74,6 +74,12 @@ final readonly class IntegrationWords
         'removes' => 'Deletes old backups',
     ];
 
+    /** What an accounting plugin can do, by the value the API sends (docs/design.md PAY-15, QBO-8, QBO-9). */
+    private const array ACCOUNTING_ABILITIES = [
+        'reconcilesFeed' => 'Matches what a payment company wrote in the books to the ledger',
+        'reportsBalances' => 'Reads each clearing account\'s balance in the books',
+    ];
+
     /**
      * A capability, as what a plugin of it does: a key this client does not know, such as
      * `calendarInterface`, reads "Calendar", and a plugin with none, which only adds a check to access,
@@ -182,6 +188,9 @@ final readonly class IntegrationWords
         if ($ability === 'addsAccessRule') {
             return 'Adds a check to access';
         }
+        if ($ability === 'connectsByOAuth') {
+            return 'Connects by signing in at its company, with Connect on this page';
+        }
         $words = match ($capability) {
             Capability::PaymentInterface => self::PAYMENT_ABILITIES[$ability] ?? null,
             Capability::MessageTransportInterface => self::MESSAGE_ABILITIES[$ability] ?? null,
@@ -189,6 +198,7 @@ final readonly class IntegrationWords
             Capability::ChallengeInterface => $ability === 'passesWithoutAsking' ? 'Lets most people through without asking them anything' : null,
             Capability::BackupDestinationInterface => self::BACKUP_ABILITIES[$ability] ?? null,
             Capability::StorageInterface => $ability === 'lists' ? 'Lists the files it keeps' : null,
+            Capability::AccountingExporterInterface => self::ACCOUNTING_ABILITIES[$ability] ?? null,
             default => null,
         };
 

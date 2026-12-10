@@ -65,6 +65,25 @@ final readonly class WorkingStore
     }
 
     /**
+     * Run one raw statement against a working table that answers the rows it wrote, as a `DELETE … RETURNING`
+     * does: one statement, so two callers can never both take the same row.
+     *
+     * @param  WorkingTable  $table  The table it writes.
+     * @param  string  $sql  The statement, ending in `RETURNING`.
+     * @param  list<mixed>  $bindings  Its values.
+     * @return list<\stdClass> The rows it answered.
+     *
+     * @throws \LogicException When the default connection is not the guarded one.
+     */
+    public function returning(WorkingTable $table, string $sql, array $bindings = []): array
+    {
+        $connection = $this->connection();
+
+        /** @var list<\stdClass> */
+        return array_values($connection->writeGuard()->forWorkingTable($table, static fn (): array => $connection->select($sql, $bindings, false)));
+    }
+
+    /**
      * A builder over a working table, for reading.
      *
      * @param  WorkingTable  $table  The table.

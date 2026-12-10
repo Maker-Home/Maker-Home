@@ -44,7 +44,7 @@ use App\Support\Refusal;
 interface PaymentInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
      * Begin a checkout: give the frontend what it needs to show the payment company's card fields, or the address to

@@ -1130,6 +1130,12 @@ enum Permission: string
     /** Run the accounting export. */
     case MoneyAccountingExportView = 'money.accountingExport.view';
 
+    /** Retry a posting to the books. */
+    case MoneyAccountingPostingRetry = 'money.accountingPosting.retry';
+
+    /** View accounting postings. */
+    case MoneyAccountingPostingView = 'money.accountingPosting.view';
+
     /** Record saved methods a payment company handed over. */
     case MoneyBillerSwitchRecordHandedOverMethods = 'money.billerSwitch.recordHandedOverMethods';
 
@@ -1501,6 +1507,9 @@ enum Permission: string
 
     /** View the log. */
     case SystemLogEntryView = 'system.logEntry.view';
+
+    /** Connect a plugin at its company. */
+    case SystemPluginConnect = 'system.plugin.connect';
 
     /** Turn a plugin off. */
     case SystemPluginDisable = 'system.plugin.disable';

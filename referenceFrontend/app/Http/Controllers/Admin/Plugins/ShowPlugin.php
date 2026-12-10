@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Plugins;
 
+use App\ApiClient\AccountingBalanceLineList;
 use App\ApiClient\ApiPool;
+use App\ApiClient\Capability;
 use App\ApiClient\ImportRunList;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\ImportRunType;
@@ -47,7 +49,14 @@ use Illuminate\Http\Response;
  * plugin is the first section, as text (its status, its type, the abilities it declares, the least authority
  * its key needs, its webhook address and its id). Its settings, the form the head's Save sends
  * ({@see ChangePluginSettings}), each field drawn by the type its manifest declares, a key never drawn back,
- * are the next. The other sections follow in the order the read gives them ({@see PluginPage::types()}), the
+ * are the next, each picked from the plugin's own list by a search of it ({@see SearchPluginChoices}), and a
+ * map of picks a table of the core's entries. A plugin that connects by OAuth (INT-17) has a section
+ * Connection between the two, outside the form, since its presses lead to its company or revoke its tokens:
+ * whether it is connected, the address to register at the company as the app's redirect address, and
+ * Connect ({@see ConnectPlugin}), or Disconnect behind an "are you sure" ({@see DisconnectPlugin}), each drawn
+ * disabled where the person may not make its call. An accounting plugin (PAY-15, QBO-8) has its section
+ * Clearing balances after the settings, by `listAccountingBalances`, drawn where the person may read it. The
+ * other sections follow in the order the read gives them ({@see PluginPage::types()}), the
  * head's links in that same order: at the settings' place, its recent faults by `listPluginFaults`,
  * a page at a time; its facts, a short list of lines; and an import source's runs, by `listImportRuns` for
  * this source, filtered by status and a page at a time, with the form that starts a dry run where the section
@@ -79,6 +88,9 @@ final readonly class ShowPlugin
 
     /** The parts Save, Discard, Enable and Disable redraw: the head, the notice that it is not used here, what it is, and the part that holds the form, whose form carries the plugin's version tag. */
     public const string STATE = 'pluginHead pluginUnfit pluginManifest '.self::FORM_PART;
+
+    /** The parts Disconnect redraws: those Save redraws, and the connection. */
+    public const string CONNECTION = self::STATE.' pluginConnection';
 
     /** The parts Test the connection redraws: the head, with the test's new key, and the recent problems, which a failed test may add to. */
     public const string TEST = 'pluginHead faultsList';
@@ -136,11 +148,16 @@ final readonly class ShowPlugin
             ?? OpenedFrom::backAlone($request, $this->urls->route(InstalledPluginList::ROUTE), self::BACK_TO);
         $kept = OpenedFrom::kept($request);
         $settings = PluginPage::settings($plugin);
-        $faults = $settings === null ? null : $this->pool->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true)->answer();
+        $askedFaults = $settings === null ? null : $this->pool->listPluginFaults($pluginId, FormInput::query($request, 'cursor'), returnTotalSize: true);
         $importRuns = PluginPage::importRuns($plugin);
         $runState = ImportRunState::tryFrom(FormInput::query($request, PluginImportRunList::STATE) ?? '');
         $runType = ImportRunType::tryFrom(FormInput::query($request, PluginImportRunList::TYPE) ?? '');
-        $runs = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, $runType, FormInput::query($request, 'runsCursor'), returnTotalSize: true)->answer();
+        $askedRuns = $importRuns === null ? null : $this->pool->listImportRuns($pluginId, $runState, $runType, FormInput::query($request, 'runsCursor'), returnTotalSize: true);
+        $accounting = $settings !== null && $plugin->capability === Capability::AccountingExporterInterface;
+        $askedBalances = $accounting && $this->permissions->mayCall('listAccountingBalances') ? $this->pool->listAccountingBalances() : null;
+        $faults = $askedFaults?->answer();
+        $runs = $askedRuns?->answer();
+        $balances = $askedBalances?->answer();
         $runFilter = ['pluginId' => $pluginId, ...array_filter([PluginImportRunList::STATE => $runState?->value, PluginImportRunList::TYPE => $runType?->value]), ...$kept];
         $faultsAt = fn (?string $cursor): string => $this->urls->route('admin.plugins.show', ['pluginId' => $pluginId, ...array_filter(['cursor' => $cursor]), ...$kept]);
         $changeable = $settings === null ? [] : array_values(array_filter($settings->settings, static fn (PluginSetting $setting): bool => $setting->changeable));
@@ -171,6 +188,11 @@ final readonly class ShowPlugin
             'firstFaults' => $faultsAt(null),
             'previousFaults' => $faults instanceof PluginFaultList && $faults->previousCursor !== null ? $faultsAt($faults->previousCursor) : null,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $faultsAt($faults->nextCursor) : null,
+            'connects' => $settings?->connected !== null,
+            'returnAddress' => ConnectPlugin::returnAddress($this->urls, $pluginId),
+            'accounting' => $accounting,
+            'balances' => $balances instanceof AccountingBalanceLineList ? $balances->items : null,
+            'balancesRefusal' => $balances instanceof Refusal ? $this->refusals->forPerson($balances, 'listAccountingBalances') : null,
             'fieldsOpen' => $mayChange,
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
             'formFaults' => FormFaults::fromSession($request->session()),

@@ -88,7 +88,7 @@ final class TeachingReimbursementsTest extends PortalTestCase
             'person' => A::personSummary('signedIn', 'Sample Member'),
             'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rcf884c848f7460625c3cd6bccd942a93"', 'name' => 'Woodshop basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'waiting',
-            'createdAt' => $this->now->format(C::MOMENT), 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
+            'createdAt' => $this->now->format(C::MOMENT), 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
             ...$fields,
         ];
     }

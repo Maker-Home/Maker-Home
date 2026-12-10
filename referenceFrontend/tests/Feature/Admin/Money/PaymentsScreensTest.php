@@ -244,6 +244,9 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertDontSee('href="http://localhost/admin/payments/'.A::id('payment').'/refund"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/payments/'.A::id('payment'), [PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView], function (): void {
             $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
+            // A person who may read the postings to the books is asked for the payment's, which has none, and for the books' name.
+            $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([]));
+            $this->api->answer('GET', '/api/v1/plugins', 200, A::list([]));
         });
     }
 

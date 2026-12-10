@@ -213,6 +213,11 @@ enum RefusalCode: string
     case ClassReviewPictureLimitReached = 'classReviewPictureLimitReached';
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
+    case ConnectionStateRefused = 'connectionStateRefused';
+    case NeedsPerson = 'needsPerson';
+    case GoneThere = 'goneThere';
+    case PostingStateRefused = 'postingStateRefused';
+    case StillThere = 'stillThere';
     case NotRunnable = 'notRunnable';
     case AddressNotAllowed = 'addressNotAllowed';
     case HttpsRequired = 'httpsRequired';

@@ -143,6 +143,13 @@ enum WorkingTable: string
     case HardwareReleaseKeys = 'hardware_release_keys';
     case HardwareHealth = 'hardware_health';
 
+    // The plugins part.
+    case PluginConnectionStates = 'plugin_connection_states';
+
+    // The accounting export part.
+    case AccountingPostings = 'accounting_postings';
+    case AccountingPayees = 'accounting_payees';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -242,6 +249,11 @@ enum WorkingTable: string
             // The hardware part.
             self::HardwareReleaseKeys => 'The seed of each type of hardware\'s key its releases are signed with, kept encrypted so it outlives a master key (HW-15, SEC-64).',
             self::HardwareHealth => 'The faults each piece of hardware last reported, replaced whole by its next report (HW-15, R520).',
+            // The plugins part.
+            self::PluginConnectionStates => 'The hash of each state of one use a plugin\'s connection by OAuth was started with, kept ten minutes (INT-17).',
+            // The accounting export part.
+            self::AccountingPostings => 'Where each record of money stands at the books, with its tries, its last fault and what the books made of it, as the payment companies\' own transactions are kept: the ledger is the record (PAY-15, QBO-10).',
+            self::AccountingPayees => 'The books\' own id for a person as a customer or a vendor, kept so no posting makes a second (QBO-3, QBO-4).',
         };
     }
 

@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Takes payments through one Square seller account: Square's own card fields at a checkout, a card saved on file and charged later with the payer away, refunds in full and in part, and each payment read back by the system's own reference. It reads what Square paid out with its fees, at every location it names, and the payments taken at the seller's register, each with the tax its order collected, what was given back of it and its customer where there is one, and what of it was a donation, read from the catalogue items or categories the setting names, a payment it made itself marked as its own. It hears the notifications Square posts, each proven by Square's signature over the notification address and the body.",
   "capability": "paymentInterface",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Plugins\\Square\\SquarePlugin",
   "abilities": ["chargesSavedMethod", "refundsInPart", "reportsSettlements", "reportsDisputes", "updatesExpiredCards", "reportsOutsidePayments"],
   "settings": [

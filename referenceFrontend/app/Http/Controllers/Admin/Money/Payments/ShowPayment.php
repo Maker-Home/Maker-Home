@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Money\Payments;
 
+use App\ApiClient\AccountingRecordType;
 use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AccountingPlugin;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\RecordPostings;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
@@ -36,7 +39,10 @@ use Illuminate\Http\Response;
  * at the payment company is given and matches ({@see SetCompanyReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It
  * makes one call: the payment, whose read names its dispute to a caller who may see disputes, and with it,
- * where the page was opened from the list of payments, the payment's neighbors there. Each press of the
+ * where the page was opened from the list of payments, the payment's neighbors there, and, for a person who
+ * may read the postings to the books (PAY-15, QBO-6), the posting of the payment and of each of its refunds
+ * ({@see RecordPostings}) with the books' name ({@see AccountingPlugin}): the payment's posting line stands
+ * in its Status card, and each refund's in its row, each with Retry where it offers one. Each press of the
  * page is answered in place, redrawing the parts {@see self::ACTS} and {@see self::HEAD} name.
  *
  * The payment has no field of its own, so its page stands under the record head with no Save: its acts
@@ -70,6 +76,8 @@ final readonly class ShowPayment
      * @param  Factory  $views  Blade.
      * @param  Stepping  $stepping  The way to step through the list the page was opened from.
      * @param  UrlGenerator  $urls  The list, for Back alone.
+     * @param  RecordPostings  $postings  The postings of the payment and its refunds.
+     * @param  AccountingPlugin  $books  The books' name.
      */
     public function __construct(
         private ApiPool $pool,
@@ -79,6 +87,8 @@ final readonly class ShowPayment
         private Factory $views,
         private Stepping $stepping,
         private UrlGenerator $urls,
+        private RecordPostings $postings,
+        private AccountingPlugin $books,
     ) {}
 
     /**
@@ -98,7 +108,15 @@ final readonly class ShowPayment
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
-        // The neighbors are read once the payment is given, and only where the list of payments opened it.
+        // The postings, the books' name and the neighbors are read once the payment is given, together; the neighbors only where the list of payments opened it.
+        $askedPosting = $this->postings->ask(AccountingRecordType::Payment, $payment->id);
+        $askedRefunds = [];
+        foreach ($payment->refunds as $refund) {
+            $askedRefunds[$refund->id] = $this->postings->ask(AccountingRecordType::Refund, $refund->id);
+        }
+        if ($askedPosting !== null) {
+            $this->books->ask();
+        }
         $steps = $this->stepping->steps($request, PaymentList::ROUTE, PaymentList::OPERATION, $paymentId, 'admin.payments.show', 'paymentId');
         $disputes = self::disputesStoppingRefunds($payment);
         $left = self::leftToGiveBack($payment);
@@ -110,6 +128,9 @@ final readonly class ShowPayment
             'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
             'releaseKey' => $this->keys->forForm($request, self::RELEASE_FORM),
             'asksCompanyReference' => $payment->broughtByImport && $payment->method === LedgerPaymentMethod::Plugin,
+            'posting' => RecordPostings::answer($askedPosting),
+            'refundPostings' => array_map(RecordPostings::answer(...), $askedRefunds),
+            'booksName' => $askedPosting === null ? AccountingPlugin::BOOKS : $this->books->name(),
             'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), self::BACK_TO),
             'kept' => OpenedFrom::kept($request),
         ])->render());

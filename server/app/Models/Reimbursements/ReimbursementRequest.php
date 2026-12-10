@@ -48,6 +48,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?ReimbursementRequestEnd $ended_as How it ended; null while it waits.
  * @property ?int $ended_by_person_id Who ended it; null while it waits, or for one a key ended.
  * @property ?int $ended_by_integration_key_id The integration key that ended it, where a key called alone; null otherwise.
+ * @property ?string $expense_account_reference The books' id of the receipt's expense account its approval named (PAY-76); null where none was named.
+ * @property ?string $expense_account_name That account's name, as the books showed it at the approval; null where none was named.
  * @property ?string $end_reason Why the treasurer declined it, or approved an amount other than was asked; null otherwise.
  * @property ?int $approved_amount What was approved, in minor units; null but for an approval.
  * @property ?int $earning_id The line owed the approval wrote, for one approved paid out; null otherwise.
@@ -56,7 +58,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('reimbursement_requests')]
-#[Fillable(['person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id'])]
+#[Fillable(['person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name'])]
 final class ReimbursementRequest extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -103,7 +105,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'person_id', 'event_id', 'amount', 'currency', 'description', 'method', 'ended_at', 'ended_as', 'ended_by_person_id', 'ended_by_integration_key_id', 'end_reason', 'approved_amount', 'earning_id', 'credit_id', 'expense_account_reference', 'expense_account_name', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

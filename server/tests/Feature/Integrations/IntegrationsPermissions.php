@@ -7,6 +7,8 @@ namespace Tests\Feature\Integrations;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Models\People\Person;
+use App\Support\Accounting\AccountingPostingRow;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
@@ -91,6 +93,8 @@ final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
         $id = match (true) {
             $record instanceof InstalledPlugin, $record instanceof MissingPlugin => $record->id->value,
             $record instanceof IncomingWebhookRow => $record->publicId->value,
+            $record instanceof AccountingPostingRow => $record->publicId,
+            $record instanceof Person => $record->public_id,
             default => null,
         };
 

@@ -47,7 +47,7 @@ final class BillingReimbursementsTest extends CheckoutTestCase
             'id' => A::id($word), 'etag' => '"r5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e5e"',
             'person' => A::personSummary('signedIn', 'Sample Member'), 'event' => null,
             'amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'paidOut', 'receipts' => [], 'state' => 'waiting',
-            'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null,
+            'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
             ...$fields,
         ];
     }

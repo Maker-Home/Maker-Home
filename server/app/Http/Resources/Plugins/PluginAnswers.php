@@ -6,6 +6,8 @@ namespace App\Http\Resources\Plugins;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
+use App\Services\Integrations\ChoiceMapEntryLists;
+use App\Services\Integrations\PluginConnections;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginPageSources;
 use App\Services\Integrations\PluginRegistry;
@@ -36,6 +38,8 @@ final readonly class PluginAnswers
      * @param  PluginPageSources  $sources  What each capability's part adds.
      * @param  PluginRegistry  $registry  What a plugin says of itself.
      * @param  PermissionAnswer  $permissions  Which sections the caller may be shown.
+     * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
+     * @param  PluginConnections  $connections  Whether a plugin connected by OAuth holds its tokens (INT-17).
      */
     public function __construct(
         private PluginSettingValues $settings,
@@ -44,6 +48,8 @@ final readonly class PluginAnswers
         private PluginPageSources $sources,
         private PluginRegistry $registry,
         private PermissionAnswer $permissions,
+        private ChoiceMapEntryLists $entryLists,
+        private PluginConnections $connections,
     ) {}
 
     /**
@@ -153,6 +159,13 @@ final readonly class PluginAnswers
      */
     private function settingsSection(InstalledPlugin $plugin, array $counts): PluginSection
     {
-        return PluginSection::ofSettings(PluginSettings::of($plugin, $this->settings->views($plugin), $this->addresses->of($plugin), $counts[$plugin->recordId ?? 0] ?? 0));
+        $entryNames = [];
+        foreach ($plugin->manifest->settings as $setting) {
+            if ($setting->entries !== null) {
+                $entryNames[$setting->key] = $this->entryLists->entries($setting->entries);
+            }
+        }
+
+        return PluginSection::ofSettings(PluginSettings::of($plugin, $this->settings->views($plugin), $this->addresses->of($plugin), $counts[$plugin->recordId ?? 0] ?? 0, $entryNames, $this->connections->connected($plugin)));
     }
 }

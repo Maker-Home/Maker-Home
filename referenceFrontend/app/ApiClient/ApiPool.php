@@ -3071,6 +3071,118 @@ final class ApiPool
     }
 
     /**
+     * List each clearing account's balance, here and in the books.
+     *
+     * `GET /api/v1/accountingBalances`, permission money.accountingPosting.view.
+     *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AccountingBalanceLineList>
+     */
+    public function listAccountingBalances(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAccountingBalances', '/api/v1/accountingBalances', $query, [],
+            static fn (Response $response): AccountingBalanceLineList => AccountingBalanceLineList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the postings of records of money to the books.
+     *
+     * `GET /api/v1/accountingPostings`, permission money.accountingPosting.view.
+     *
+     * @param  AccountingPostingState|null  $state  Only postings in this state.
+     * @param  AccountingRecordType|null  $recordType  Only postings of records of this type.
+     * @param  string|null  $recordId  Only the posting of this record, by its id, as a record's page asks for its own.
+     * @param  string|null  $personId  Only postings of records of this person.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AccountingPostingList>
+     */
+    public function listAccountingPostings(?AccountingPostingState $state = null, ?AccountingRecordType $recordType = null, ?string $recordId = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($recordType !== null) {
+            $query['recordType'] = $recordType->value;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAccountingPostings', '/api/v1/accountingPostings', $query, [],
+            static fn (Response $response): AccountingPostingList => AccountingPostingList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read one posting of a record of money to the books.
+     *
+     * `GET /api/v1/accountingPostings/{postingId}`, permission money.accountingPosting.view.
+     *
+     * @param  string  $postingId  The posting's id.
+     * @return PendingCall<AccountingPosting>
+     */
+    public function readAccountingPosting(string $postingId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readAccountingPosting', strtr('/api/v1/accountingPostings/{postingId}', ['{postingId}' => rawurlencode((string) $postingId)]), [], [],
+            static fn (Response $response): AccountingPosting => AccountingPosting::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the books' ids for a person.
+     *
+     * `GET /api/v1/people/{personId}/accountingPayees`, permission money.accountingPosting.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<AccountingPayeeLineList>
+     */
+    public function listAccountingPayees(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAccountingPayees', strtr('/api/v1/people/{personId}/accountingPayees', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): AccountingPayeeLineList => AccountingPayeeLineList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List one person's reimbursement requests, oldest first.
      *
      * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
@@ -7202,6 +7314,40 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('readPluginNeighbors', strtr('/api/v1/plugins/{pluginId}/neighbors', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what a plugin's setting may be picked as.
+     *
+     * `GET /api/v1/plugins/{pluginId}/settingChoices`, permission system.plugin.connect.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $list  The plugin's list, as a setting of type choice, or a field of a choice map, gives it in `list`.
+     * @param  string|null  $search  Words each name must hold, ignoring case. Left out for every one.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PluginSettingChoiceList>
+     */
+    public function listPluginSettingChoices(string $pluginId, string $list, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        $query['list'] = $list;
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPluginSettingChoices', strtr('/api/v1/plugins/{pluginId}/settingChoices', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, [],
+            static fn (Response $response): PluginSettingChoiceList => PluginSettingChoiceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

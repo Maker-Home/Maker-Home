@@ -236,6 +236,8 @@ enum PermissionResource: string
 
     case MoneyAccountingExport = 'money.accountingExport';
 
+    case MoneyAccountingPosting = 'money.accountingPosting';
+
     case MoneyBillerSwitch = 'money.billerSwitch';
 
     case MoneyBillingRun = 'money.billingRun';
@@ -474,6 +476,7 @@ enum PermissionResource: string
             self::MessagesTextConsent => 'textConsents',
             self::MoneyAccount => 'billing',
             self::MoneyAccountingExport => 'paymentReports',
+            self::MoneyAccountingPosting => 'accountingPostings',
             self::MoneyBillerSwitch => 'billingSwitch',
             self::MoneyBillingRun => 'billing',
             self::MoneyCharge => 'charges',

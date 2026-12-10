@@ -6,11 +6,14 @@ namespace Tests\Feature\ReadIn;
 
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSettlement;
+use App\Contracts\Capabilities\PaymentSettlementItem;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Payments\PaymentSettlementItemType;
 use App\Enums\ReadIn\ReadInType;
 use App\Jobs\ReadIn\ReadPayouts;
+use App\Models\ReadIn\PayoutItem;
 use App\Services\ReadIn\PayoutReading;
 use App\Services\ReadIn\Payouts;
 use App\Services\ReadIn\ReadInMarks;
@@ -87,6 +90,25 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $this->assertSame($this->now()->getTimestamp(), $this->app->make(ReadInMarks::class)->readUntil($this->key($plugin), ReadInType::Payouts)?->getTimestamp());
         $this->assertSame([$payments, $refunds], [DB::table('payments')->count(), DB::table('refunds')->count()], 'Nothing is written to the ledger.');
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $first->public_id)->where('action', 'created')->count(), 'A payout is written through the audit path, once.');
+    }
+
+    public function test_a_payout_s_items_are_written_with_their_type_amount_and_fee_in_the_plugin_s_order(): void
+    {
+        $plugin = $this->payments();
+        $installed = $this->now();
+        $this->company->settlements = [new PaymentSettlement('po-items', $installed->modify('+1 day'), new Money(3_000, 'USD'), new Money(90, 'USD'), new Money(2_410, 'USD'), [], new Money(500, 'USD'), null, [
+            new PaymentSettlementItem(PaymentSettlementItemType::Payment, 'ch-items', new Money(3_000, 'USD'), new Money(90, 'USD')),
+            new PaymentSettlementItem(PaymentSettlementItemType::Refund, 're-items', new Money(-500, 'USD'), new Money(0, 'USD')),
+        ])];
+        Carbon::setTestNow(Carbon::instance($installed->modify('+3 days')));
+
+        $this->runJob();
+
+        $payouts = $this->app->make(Payouts::class);
+        $payout = $payouts->find($this->key($plugin), 'po-items');
+        $this->assertNotNull($payout);
+        $this->assertSame([['payment', 'ch-items', 3_000, 90], ['refund', 're-items', -500, 0]], array_map(static fn (PayoutItem $item): array => [$item->type->value, $item->company_reference, $item->amount, $item->fee], $payouts->itemsOf($payout)));
+        $this->assertSame(['ch-items'], $payouts->chargesOf($payout), 'A payment among the items is a charge the payout carried.');
     }
 
     public function test_a_period_is_read_a_page_at_a_time_and_a_page_refused_part_way_reads_it_again_each_payout_once(): void

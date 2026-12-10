@@ -51,6 +51,9 @@ final class PersonPageAnswers
             [$person.'/violations', 200, $empty],
             ['/api/v1/settings/violationSuspendAtPoints', 200, ViolationAnswers::setting('violationSuspendAtPoints', 2)],
             ['/api/v1/settings/violationEndAtPoints', 200, ViolationAnswers::setting('violationEndAtPoints', 3)],
+            [$person.'/accountingPayees', 200, $empty],
+            ['/api/v1/accountingPostings', 200, $empty],
+            ['/api/v1/plugins', 200, $empty],
         ];
     }
 

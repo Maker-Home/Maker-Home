@@ -1250,3 +1250,20 @@ Each is what a review checked and found sound, unless its line says otherwise. A
 - **Accepted.** The kit's picture field draws every picture again, which drops its metadata, where the browser can draw it. A client that is not the kit may send a picture with its metadata, its location included, which is served as sent: the server does not decode it and cannot strip it (EVT-47, SEC-17).
 - **Accepted.** A picture may show other people at the class. The person who adds it grants its use; the people in it did not. An admin approves before the public sees it, and anyone may ask an admin to remove one (EVT-47).
 - **Independent test.** Reaching another class's roster, marks and photos by its ids. Guessing codes at the check-in, before the failure number and past it. One walk-in code used by two people at once.
+
+## 24. The accounting export
+
+**At stake.** A token that writes the books, and what leaves for them: the names and emails of people paid, amounts and receipts. Built; tried against a recorded company, not yet against Intuit's sandbox; not reviewed.
+
+**Protections**
+
+| Protection | What it does | How it is checked |
+|---|---|---|
+| INT-17, QBO-1 | Connecting asks a reauthentication and tells the board; the state is of one use; tokens are secrets | Test: `PluginConnectionTest`, `QuickBooksPluginTest` |
+| QBO-3, QBO-7 | A payer's name and email leave as their Customer, by the treasurer's choice of books, and nothing else of them; receipts are decrypted in memory alone; no card data, tax id or address leaves | Test: `QuickBooksPluginTest` (no address, tax id or secret leaves) |
+| PAY-15, QBO-5, QBO-10 | Nothing is posted twice or made again by itself | Test: `AccountingExportTest`, the conformance suite |
+
+**What is left**
+
+- **Accepted.** The token writes anything the accounting scope allows. Whether a narrower scope exists is to confirm.
+- **Accepted.** A company's own connection left on beside QBO-8 doubles its sales; the clearing proof shows it (QBO-7).

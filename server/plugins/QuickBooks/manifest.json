@@ -1,0 +1,41 @@
+{
+  "name": "QuickBooks",
+  "version": "1.0.0",
+  "description": "Posts each record of money to one QuickBooks Online company once it is recorded: payments and refunds in cash, by check or by transfer as sales receipts and refund receipts to a customer of the payer, moves of credit and credited reimbursements as journal entries, and each payment to a person as a purchase to their vendor, its pay on the account the 1099 counts and each reimbursement on the expense account its approval named, with the receipt pictures attached. For each payment company switched on, it posts that company's sales and refunds to its clearing account, and each payout's fees and disputes there, then a transfer of its net to the bank for the bank feed to match. With the switch off, it reads the entries the company's own QuickBooks connection wrote in its clearing account, so they are matched to the ledger. It finds an earlier try's object by the record's own key before it makes one.",
+  "capability": "accountingExporterInterface",
+  "contractVersion": "1",
+  "class": "Plugins\\QuickBooks\\QuickBooksPlugin",
+  "abilities": ["connectsByOAuth", "reportsFacts", "reconcilesFeed", "reportsBalances"],
+  "settings": [
+    {"key": "clientId", "type": "text", "secret": false, "needed": true, "description": "The Client ID of the app made for this system in Intuit's developer portal, under Keys and credentials: the production one, or the development one while the sandbox is on."},
+    {"key": "clientSecret", "type": "text", "secret": true, "needed": true, "description": "The app's Client Secret, from the same page."},
+    {"key": "sandbox", "type": "boolean", "secret": false, "description": "Every call goes to a QuickBooks sandbox company, with the app's development keys. A development site always uses the sandbox."},
+    {"key": "paymentMethodAccounts", "type": "choiceMap", "entries": "paymentMethods", "description": "For cash, check and transfer, the account the money goes into, such as Undeposited Funds, and QuickBooks' payment method.", "fields": [
+      {"key": "account", "type": "choice", "list": "depositAccounts", "description": "The account the money goes into."},
+      {"key": "paymentMethod", "type": "choice", "list": "paymentMethods", "description": "QuickBooks' payment method."}
+    ]},
+    {"key": "lineItems", "type": "choiceMap", "entries": "ledgerAccounts", "description": "For each account of the ledger, such as Membership or Class seat, the QuickBooks product or service its lines post to; its income account is the item's own.", "fields": [
+      {"key": "item", "type": "choice", "list": "items", "description": "The product or service."}
+    ]},
+    {"key": "taxAccounts", "type": "choiceMap", "entries": "taxes", "description": "For each tax of the tax table, the QuickBooks product or service what is charged of it posts to, whose account is the tax's liability account: a receipt's line is an item.", "fields": [
+      {"key": "account", "type": "choice", "list": "items", "description": "The product or service of the tax."}
+    ]},
+    {"key": "creditAccount", "type": "choice", "list": "liabilityAccounts", "description": "The liability account for members' credit: money paid of no line, and credit given or spent."},
+    {"key": "instructorPayAccount", "type": "choice", "list": "expenseAccounts", "description": "The expense account an instructor's pay posts to. In QuickBooks, map this account alone to the 1099-NEC box."},
+    {"key": "reimbursementAccount", "type": "choice", "list": "expenseAccounts", "description": "The expense account a reimbursement posts to where its approval named none. Map no 1099 box to it."},
+    {"key": "paymentAccounts", "type": "choiceMap", "entries": "paymentMethods", "description": "For cash, check and transfer, the bank or cash account a payment to a person is paid from.", "fields": [
+      {"key": "account", "type": "choice", "list": "bankAccounts", "description": "The account it is paid from."}
+    ]},
+    {"key": "processors", "type": "choiceMap", "entries": "paymentPlugins", "description": "For each payment company: Post its sales and refunds, off to start. On, this plugin is the company's one source in QuickBooks, and the company's own QuickBooks connection must be off, or every sale counts twice. Its sales and refunds post to its clearing account, and each payout's fees and disputes there, then a transfer of its net to the bank. Off, the entries the company's own connection writes in the clearing account are matched to the ledger.", "fields": [
+      {"key": "postSales", "type": "boolean", "description": "Post its sales and refunds."},
+      {"key": "clearingAccount", "type": "choice", "list": "clearingAccounts", "description": "Its clearing account: what it holds and has not paid out."},
+      {"key": "bankAccount", "type": "choice", "list": "bankAccounts", "description": "The bank account its payouts arrive in."},
+      {"key": "feeAccount", "type": "choice", "list": "expenseAccounts", "description": "The expense account of its fees."},
+      {"key": "disputesAccount", "type": "choice", "list": "expenseAccounts", "description": "The account of what its disputes took back."}
+    ]}
+  ],
+  "leastAuthority": "An app of Intuit's developer portal for this system alone, granted the accounting scope (com.intuit.quickbooks.accounting) to one company by an admin of it, and nothing else: no payments, payroll or profile scope. That scope reads and writes every list and transaction of the company; QuickBooks offers none narrower. The app's redirect address is this system's frontend page for the plugin's connection, exactly as Connect sends it.",
+  "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
+  "listensTo": [],
+  "devModeSetting": "sandbox"
+}

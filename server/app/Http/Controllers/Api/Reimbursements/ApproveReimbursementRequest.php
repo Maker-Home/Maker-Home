@@ -56,7 +56,7 @@ final readonly class ApproveReimbursementRequest
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $approved = $this->requests->approve($reimbursementRequestId, $request->amount(), $request->reason(), $request->way(), $by);
+        $approved = $this->requests->approve($reimbursementRequestId, $request->amount(), $request->reason(), $request->way(), $by, $request->expenseAccount());
 
         return $approved instanceof Refusal ? $approved : $this->answers->one($approved);
     }

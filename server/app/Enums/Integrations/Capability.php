@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Integrations;
 
+use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\EventPublisherInterface;
@@ -52,6 +53,7 @@ enum Capability: string
             self::ChallengeInterface => ChallengeInterface::class,
             self::BackupDestinationInterface => BackupDestinationInterface::class,
             self::StorageInterface => StorageInterface::class,
+            self::AccountingExporterInterface => AccountingExporterInterface::class,
             default => null,
         };
     }
@@ -81,6 +83,7 @@ enum Capability: string
             self::ChallengeInterface => ChallengeInterface::VERSION,
             self::BackupDestinationInterface => BackupDestinationInterface::VERSION,
             self::StorageInterface => StorageInterface::VERSION,
+            self::AccountingExporterInterface => AccountingExporterInterface::VERSION,
             default => null,
         };
     }
@@ -99,6 +102,7 @@ enum Capability: string
             self::ChallengeInterface => ChallengeAbility::cases(),
             self::BackupDestinationInterface => BackupDestinationAbility::cases(),
             self::StorageInterface => StorageAbility::cases(),
+            self::AccountingExporterInterface => AccountingExporterAbility::cases(),
             default => [],
         };
     }

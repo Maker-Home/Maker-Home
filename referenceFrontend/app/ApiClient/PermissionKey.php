@@ -382,6 +382,8 @@ enum PermissionKey: string
     case MoneyAccountMineView = 'money.account.mine.view';
     case MoneyAccountView = 'money.account.view';
     case MoneyAccountingExportView = 'money.accountingExport.view';
+    case MoneyAccountingPostingRetry = 'money.accountingPosting.retry';
+    case MoneyAccountingPostingView = 'money.accountingPosting.view';
     case MoneyBillerSwitchRecordHandedOverMethods = 'money.billerSwitch.recordHandedOverMethods';
     case MoneyBillerSwitchSwitchBiller = 'money.billerSwitch.switchBiller';
     case MoneyBillerSwitchView = 'money.billerSwitch.view';
@@ -506,6 +508,7 @@ enum PermissionKey: string
     case SystemJobView = 'system.job.view';
     case SystemJobQueueItemRetry = 'system.jobQueueItem.retry';
     case SystemLogEntryView = 'system.logEntry.view';
+    case SystemPluginConnect = 'system.plugin.connect';
     case SystemPluginDisable = 'system.plugin.disable';
     case SystemPluginEnable = 'system.plugin.enable';
     case SystemPluginView = 'system.plugin.view';

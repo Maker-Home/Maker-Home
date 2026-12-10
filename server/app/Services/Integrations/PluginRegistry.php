@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\AccessRule;
+use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\EventPublisherInterface;
@@ -12,6 +13,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageRepliesOfPlugins;
 use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
@@ -19,8 +21,10 @@ use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SettingChoices;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
@@ -97,6 +101,7 @@ final readonly class PluginRegistry
      * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll, and
      *                                        the seconds one call may take, which each plugin made is told.
      * @param  RuleCalls  $ruleCalls  The one way a plugin's access rule is asked.
+     * @param  NamedLock  $locks  The connection lock a plugin connected by OAuth is tested under (INT-17).
      */
     public function __construct(
         private PluginFolders $folders,
@@ -115,6 +120,7 @@ final readonly class PluginRegistry
         private PluginFaults $faults,
         private SettingsReader $siteSettings,
         private RuleCalls $ruleCalls,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -434,7 +440,20 @@ final readonly class PluginRegistry
             return $this->guardedPayments($plugin, $made)->selfTest();
         }
 
-        return $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        $test = fn (): SelfTestOutcome|Refusal => $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth) || $plugin->recordId === null) {
+            return $test();
+        }
+        // A test may renew the plugin's tokens, so it runs under the lock every renewal holds (INT-17).
+        $lock = PluginConnections::lockName($plugin->recordId);
+        if (! $this->locks->takeForSession($lock, 30.0)) {
+            return new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin is busy renewing its connection. Try again shortly.", 'Another call held the plugin\'s connection lock past the wait.');
+        }
+        try {
+            return $test();
+        } finally {
+            $this->locks->releaseSession($lock);
+        }
     }
 
     /**
@@ -466,6 +485,71 @@ final readonly class PluginRegistry
             static fn (): array => $made->facts(),
             static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
         );
+    }
+
+    /**
+     * An accounting exporter (PAY-15), as {@see messageTransport()} hands out a transport: only while it is on
+     * and fits, in its guard.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return GuardedAccountingExporterPlugin|Refusal As {@see messageTransport()}.
+     */
+    public function accountingExporter(InstalledPlugin $plugin): GuardedAccountingExporterPlugin|Refusal
+    {
+        $made = $this->make($plugin, Capability::AccountingExporterInterface, true);
+
+        return $made instanceof AccountingExporterInterface ? new GuardedAccountingExporterPlugin($this->guard, $plugin, $made) : $this->refusalOf($made);
+    }
+
+    /**
+     * A plugin's OAuth connection (INT-17), in any state, guarded: one that declares
+     * {@see PluginOwnAbility::ConnectsByOAuth}, has a record and fits. The caller holds the plugin's
+     * connection lock ({@see PluginConnections}).
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return GuardedOAuthConnector|Refusal A refusal with code `notFound` for one that does not connect so,
+     *                                       `unavailable` when it cannot be made.
+     */
+    public function oauthConnector(InstalledPlugin $plugin): GuardedOAuthConnector|Refusal
+    {
+        if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth) || $plugin->recordId === null) {
+            return new Refusal(RefusalCode::NotFound, 'This plugin is not connected by signing in at its company.', 'The plugin does not declare connectsByOAuth, or has no record yet.');
+        }
+        $fits = $plugin->fits();
+        if ($fits instanceof Refusal) {
+            return $fits;
+        }
+        $made = $this->make($plugin, null, false);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+
+        return $made instanceof OAuthConnector ? new GuardedOAuthConnector($this->guard, $plugin, $made) : new Refusal(RefusalCode::Unavailable, 'The plugin cannot be connected now.', 'The plugin declares connectsByOAuth and its class does not implement OAuthConnector.');
+    }
+
+    /**
+     * A plugin's lists of choices for its settings (INT-17), in any state, guarded: one whose class
+     * implements {@see SettingChoices}, has a record and fits.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     * @return GuardedSettingChoices|Refusal A refusal with code `notFound` for one with no record or no lists,
+     *                                       `unavailable` when it cannot be made.
+     */
+    public function settingChoices(InstalledPlugin $plugin): GuardedSettingChoices|Refusal
+    {
+        if ($plugin->recordId === null) {
+            return new Refusal(RefusalCode::NotFound, 'Save the plugin\'s settings before picking from its lists.', 'The plugin has no record yet.');
+        }
+        $fits = $plugin->fits();
+        if ($fits instanceof Refusal) {
+            return $fits;
+        }
+        $made = $this->make($plugin, null, false);
+        if ($made instanceof Refusal) {
+            return $made;
+        }
+
+        return $made instanceof SettingChoices ? new GuardedSettingChoices($this->guard, $plugin, $made) : new Refusal(RefusalCode::NotFound, 'This plugin has no lists to pick from.', 'The plugin\'s class does not implement SettingChoices.');
     }
 
     /**

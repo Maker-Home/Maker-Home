@@ -20,8 +20,12 @@ final readonly class PluginSetting
      * @param  string  $description  What it is, as the manifest describes it, for the screen.
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $isSet  Whether it has a value.
-     * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again.
+     * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again, and for a pick or a map of picks.
      * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode on a development site, which keeps it on. A screen does not offer it.
+     * @param  string|null  $list  For a choice (INT-17), the plugin's list it is picked from, as `listPluginSettingChoices` takes it; null otherwise.
+     * @param  PluginSettingChoice|null  $choice  For a choice, what it is picked as; null otherwise or while unset.
+     * @param  list<PluginSettingField>  $fields  For a map of picks, what each entry holds; empty otherwise.
+     * @param  list<PluginSettingEntry>  $entries  For a map of picks, each entry of the core's list it is keyed by, with what is set; empty otherwise.
      */
     public function __construct(
         public string $key,
@@ -32,6 +36,10 @@ final readonly class PluginSetting
         public bool $isSet,
         public string|int|float|bool|null $value,
         public bool $changeable,
+        public ?string $list,
+        public ?PluginSettingChoice $choice,
+        public array $fields,
+        public array $entries,
     ) {}
 
     /**
@@ -52,6 +60,10 @@ final readonly class PluginSetting
             isSet: Decode::asBool(Decode::field($data, 'isSet')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
             changeable: Decode::asBool(Decode::field($data, 'changeable')),
+            list: (Decode::field($data, 'list')) === null ? null : Decode::asString(Decode::field($data, 'list')),
+            choice: (Decode::field($data, 'choice')) === null ? null : PluginSettingChoice::fromArray(Decode::asObject(Decode::field($data, 'choice'))),
+            fields: array_map(static fn (mixed $item): PluginSettingField => PluginSettingField::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'fields'))),
+            entries: array_map(static fn (mixed $item): PluginSettingEntry => PluginSettingEntry::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'entries'))),
         );
     }
 
@@ -71,6 +83,10 @@ final readonly class PluginSetting
         $fields['isSet'] = $this->isSet;
         $fields['value'] = $this->value;
         $fields['changeable'] = $this->changeable;
+        $fields['list'] = $this->list;
+        $fields['choice'] = $this->choice === null ? null : $this->choice->toArray();
+        $fields['fields'] = array_map(static fn (PluginSettingField $item): array => $item->toArray(), $this->fields);
+        $fields['entries'] = array_map(static fn (PluginSettingEntry $item): array => $item->toArray(), $this->entries);
 
         return $fields;
     }

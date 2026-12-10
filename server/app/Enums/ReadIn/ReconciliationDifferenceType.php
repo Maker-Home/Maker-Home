@@ -37,4 +37,17 @@ enum ReconciliationDifferenceType: string
 
     /** A payment plugin in use that reports neither payouts nor its charges and refunds, so nothing of it can be compared. */
     case NotReported = 'notReported';
+
+    /**
+     * A payment or refund of a payment company whose sales the accounting plugin does not post, on the ledger
+     * in the period, that the company's own connection to the books wrote in its clearing account matching
+     * neither by its reference and amount nor by its day and amount (QBO-9).
+     */
+    case NotInBooks = 'notInBooks';
+
+    /**
+     * An entry the company's own connection wrote in its clearing account in the books in the period that
+     * matches no payment or refund here (QBO-9).
+     */
+    case InBooksNotOnLedger = 'inBooksNotOnLedger';
 }

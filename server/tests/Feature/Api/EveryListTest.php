@@ -913,7 +913,7 @@ final class EveryListTest extends ApiTestCase
      */
     private static function values(): array
     {
-        return ['search' => SampleSetWords::FAMILY_NAME, 'from' => now()->subWeeks(4)->toDateString(), 'until' => now()->addWeeks(4)->toDateString()];
+        return ['search' => SampleSetWords::FAMILY_NAME, 'from' => now()->subWeeks(4)->toDateString(), 'until' => now()->addWeeks(4)->toDateString(), 'list' => 'items'];
     }
 
     /**

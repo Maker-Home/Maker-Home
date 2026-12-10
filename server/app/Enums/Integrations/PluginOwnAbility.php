@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 use App\Contracts\Capabilities\AccessRule;
+use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
@@ -27,6 +28,12 @@ enum PluginOwnAbility: string implements PluginAbility
     case AddsAccessRule = 'addsAccessRule';
 
     /**
+     * It is connected to its outside system by OAuth (INT-17, {@see OAuthConnector}): its page offers
+     * Connect and Disconnect, and the core holds its lock around every call that may renew its tokens.
+     */
+    case ConnectsByOAuth = 'connectsByOAuth';
+
+    /**
      * The PHP interface a plugin that declares it implements beside {@see PluginInterface}.
      *
      * @return class-string
@@ -36,6 +43,7 @@ enum PluginOwnAbility: string implements PluginAbility
         return match ($this) {
             self::ReportsFacts => PluginFactReporter::class,
             self::AddsAccessRule => AccessRule::class,
+            self::ConnectsByOAuth => OAuthConnector::class,
         };
     }
 }

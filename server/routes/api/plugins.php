@@ -17,10 +17,14 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Plugins\ChangePluginSettings;
+use App\Http\Controllers\Api\Plugins\ConnectPlugin;
 use App\Http\Controllers\Api\Plugins\DisablePlugin;
+use App\Http\Controllers\Api\Plugins\DisconnectPlugin;
 use App\Http\Controllers\Api\Plugins\EnablePlugin;
+use App\Http\Controllers\Api\Plugins\FinishPluginConnection;
 use App\Http\Controllers\Api\Plugins\ListPluginFaults;
 use App\Http\Controllers\Api\Plugins\ListPlugins;
+use App\Http\Controllers\Api\Plugins\ListPluginSettingChoices;
 use App\Http\Controllers\Api\Plugins\ReadPlugin;
 use App\Http\Controllers\Api\Plugins\ReadPluginNeighbors;
 use App\Http\Controllers\Api\Plugins\TestPlugin;
@@ -88,6 +92,37 @@ Route::post('/plugins/{pluginId}/test', [TestPlugin::class, '__invoke'])->middle
 ]);
 Route::get('/plugins/{pluginId}/faults', [ListPluginFaults::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'pluginFault'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// INT-17: connecting a plugin by OAuth, and the lists its settings are picked from.
+Route::post('/plugins/{pluginId}/connect', [ConnectPlugin::class, '__invoke'])->middleware([
+    CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::SettingsNeeded),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::post('/plugins/{pluginId}/finishConnection', [FinishPluginConnection::class, '__invoke'])->middleware([
+    CheckPermission::byPath(action: 'connect'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::ConnectionStateRefused),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::post('/plugins/{pluginId}/disconnect', [DisconnectPlugin::class, '__invoke'])->middleware([
+    CheckPermission::byPath(action: 'connect'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('pluginId'),
+]);
+Route::get('/plugins/{pluginId}/settingChoices', [ListPluginSettingChoices::class, '__invoke'])->middleware([
+    // Its lists read the company's own, its customers' and vendors' names among them: whoever may connect the plugin reads them.
+    CheckPermission::byPath(resource: 'plugin', action: 'connect'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

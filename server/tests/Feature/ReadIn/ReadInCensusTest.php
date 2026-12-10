@@ -10,7 +10,7 @@ use App\Models\ReadIn\CompanyTransaction;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\OutsideSaleRefund;
 use App\Models\ReadIn\Payout;
-use App\Models\ReadIn\PayoutCharge;
+use App\Models\ReadIn\PayoutItem;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
@@ -25,10 +25,10 @@ use Tests\TestCase;
 final class ReadInCensusTest extends TestCase
 {
     /** The part's records. */
-    private const array MODELS = [Payout::class, PayoutCharge::class, OutsideSale::class, OutsideSaleRefund::class, CompanyTransaction::class];
+    private const array MODELS = [Payout::class, PayoutItem::class, OutsideSale::class, OutsideSaleRefund::class, CompanyTransaction::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['payouts', 'payout_charges', 'outside_sales', 'outside_sale_refunds', 'company_transactions'];
+    private const array TABLES = ['payouts', 'payout_items', 'outside_sales', 'outside_sale_refunds', 'company_transactions'];
 
     public function test_every_read_in_model_declares_every_column_and_reference(): void
     {
@@ -55,7 +55,7 @@ final class ReadInCensusTest extends TestCase
             DB::scalar("select pg_get_constraintdef(oid) from pg_constraint where conname = 'payouts_net_adds_up'"),
         );
         $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'payouts')->where('indexdef', 'like', '%UNIQUE%(plugin_id, company_reference)%')->count());
-        $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'payout_charges')->where('indexdef', 'like', '%UNIQUE%(payout_id, company_reference)%')->count());
+        $this->assertSame(1, DB::table('pg_indexes')->where('tablename', 'payout_items')->where('indexdef', 'like', '%UNIQUE%(payout_id, type, company_reference)%')->count());
     }
 
     public function test_a_sale_taken_outside_is_read_once_for_its_plugin_and_kept_as_written(): void

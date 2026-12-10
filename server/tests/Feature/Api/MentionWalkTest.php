@@ -55,6 +55,7 @@ final class MentionWalkTest extends HolderWorldTestCase
         'readEventWalkInCode' => 'A walk-in code is read by its secret, which the world does not keep.',
         'readCurrentIntegrationKey' => 'It reads the calling key, and the walk calls as a person and with no credential.',
         'readReimbursementRequest' => 'A reimbursement request is made with its receipt, a file, and no store of files is in use in the world, so the sample set makes none.',
+        'readAccountingPosting' => 'The sample set names no accounting plugin, so nothing is posted to the books and there is no posting to read.',
         'readCourse' => 'The course the world chooses is for members, which a caller not signed in is refused; the list of courses, asked too, gives such a caller the courses for everyone.',
     ];
 

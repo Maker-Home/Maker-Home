@@ -3,7 +3,9 @@
     (App\Http\Controllers\Admin\Reimbursements\ShowReimbursementList, PAY-77, PAY-78): every request ($listed, the
     oldest first, paged by the API's cursor), each a row and its own anchor (`reimbursementRequest-` and its id):
     Person; Class, where it names one; Amount, with what was approved where it differs; What for; Way; where it
-    stands, with the treasurer's reason under it; Asked, the day it was made; and, on a request that may be voided
+    stands, with the treasurer's reason under it; Asked, the day it was made; Books, for a person who may read
+    the postings ($books), where a credited request's posting stands, or a paid-out one's instructor payment's
+    ($postings, by the request's id), blank while unpaid; and, on a request that may be voided
     now as the server says ($asked->voidable), Void, opening its form in a modal (admin.reimbursements.void), drawn
     disabled with the kit's sentence for a person who may not void one; a request approved paid out whose line is
     paid says Paid. Over the list stands the list's bar (<x-list-bar>, $bar,
@@ -13,6 +15,7 @@
 --}}
 @use('App\Http\Controllers\Admin\Reimbursements\ReimbursementsTabs')
 @use('App\Support\InstructorPay\ReimbursementWords')
+@use('App\Support\Admin\AccountingWords')
 <x-layouts.admin :title="ReimbursementsTabs::TITLE">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
@@ -26,7 +29,7 @@
                 @if ($listed->items === [])
                     <x-empty icon="inbox" testid="noReimbursements">{{ $filtered ? 'No reimbursement request is in this list.' : 'No reimbursement request has been asked for.' }}</x-empty>
                 @else
-                    <x-table label="Reimbursement requests" :headings="['Person', 'Class', 'Amount', 'What for', 'Way', 'Stands', 'Asked', 'Actions']" actions>
+                    <x-table label="Reimbursement requests" :headings="['Person', 'Class', 'Amount', 'What for', 'Way', 'Stands', 'Asked', ...($books ? ['Books'] : []), 'Actions']" actions>
                         @foreach ($listed->items as $asked)
                             <tr id="reimbursementRequest-{{ $asked->id }}" data-testid="reimbursementRow">
                                 <td><x-person-link :person="$asked->person" data-testid="reimbursementPerson" /></td>
@@ -44,6 +47,13 @@
                                     @endif
                                 </td>
                                 <td><x-moment :at="$asked->createdAt" day /></td>
+                                @if ($books)
+                                    <td data-testid="reimbursementBooks">
+                                        @if (($postings[$asked->id] ?? null) !== null)
+                                            <x-status :tone="AccountingWords::tone($postings[$asked->id]->state)">{{ AccountingWords::state($postings[$asked->id]->state) }}</x-status>
+                                        @endif
+                                    </td>
+                                @endif
                                 <td>
                                     @if ($asked->voidable)
                                         <x-permitted-action operation="voidReimbursementRequest" label="Void" testid="voidReimbursement" small>

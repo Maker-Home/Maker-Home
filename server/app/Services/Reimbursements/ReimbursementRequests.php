@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reimbursements;
 
+use App\Contracts\Capabilities\SettingChoice;
 use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
@@ -157,13 +158,14 @@ final readonly class ReimbursementRequests
      * @param  ?string  $reason  Why the amount approved differs from what was asked; null where the amount asked is approved.
      * @param  ?ReimbursementMethod  $method  The way it is paid back; null for the way the person asked.
      * @param  ActedBy  $by  Who approves it: a person or a key.
+     * @param  ?SettingChoice  $expenseAccount  The receipt's expense account in the books (PAY-76); null for none named.
      * @return ReimbursementRequest|Refusal A refusal: `reimbursementRequestEnded` for a request that no longer
      *                                      waits; `malformed` naming `amount` for an amount below nothing, in
      *                                      another currency, or of nothing as credit, or naming `reason` for an
      *                                      amount that differs from what was asked with no reason; `notFound` for
      *                                      a person merged into another while the credit was on its way.
      */
-    public function approve(ReimbursementRequest $request, ?Money $amount, ?string $reason, ?ReimbursementMethod $method, ActedBy $by): ReimbursementRequest|Refusal
+    public function approve(ReimbursementRequest $request, ?Money $amount, ?string $reason, ?ReimbursementMethod $method, ActedBy $by, ?SettingChoice $expenseAccount = null): ReimbursementRequest|Refusal
     {
         $approved = $amount ?? $request->money();
         $way = $method ?? $request->method;
@@ -182,11 +184,13 @@ final readonly class ReimbursementRequests
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($request, $approved, $way, $differs, $reason, $by): ReimbursementRequest|Refusal {
+            return $this->connections->connection()->transaction(function () use ($request, $approved, $way, $differs, $reason, $by, $expenseAccount): ReimbursementRequest|Refusal {
                 $locked = ReimbursementRequest::query()->whereKey($request->id)->lockForUpdate()->firstOrFail();
                 if ($locked->ended_as !== null) {
                     return self::ended('approve', $locked->ended_as->value);
                 }
+                $locked->expense_account_reference = $expenseAccount?->id;
+                $locked->expense_account_name = $expenseAccount?->name;
                 if ($way === ReimbursementMethod::Credit) {
                     $locked->credit_id = $this->credit($locked, $approved)->id;
                 } else {

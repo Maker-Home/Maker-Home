@@ -373,6 +373,8 @@ money.account.chargeDue
 money.account.mine.view	
 money.account.view	
 money.accountingExport.view	
+money.accountingPosting.retry	
+money.accountingPosting.view	
 money.billerSwitch.recordHandedOverMethods	
 money.billerSwitch.switchBiller	
 money.billerSwitch.view	
@@ -498,6 +500,7 @@ system.job.view
 system.jobQueueItem.retry	
 system.logEntry.view	
 system.plugin.disable	
+system.plugin.connect	
 system.plugin.enable	
 system.plugin.view	
 system.pluginFault.view	

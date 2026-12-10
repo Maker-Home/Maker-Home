@@ -8,12 +8,15 @@ use App\Services\Access\ScanActivitySource;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Billing\ReversedTermHold;
 use App\Services\Integrations\GuardedAccessRule;
+use App\Services\Integrations\GuardedAccountingExporterPlugin;
 use App\Services\Integrations\GuardedBackupDestinationPlugin;
 use App\Services\Integrations\GuardedChallengePlugin;
 use App\Services\Integrations\GuardedEventPublisherPlugin;
 use App\Services\Integrations\GuardedImportSourcePlugin;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
+use App\Services\Integrations\GuardedOAuthConnector;
 use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\GuardedSettingChoices;
 use App\Services\Integrations\GuardedStoragePlugin;
 use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\LaravelMailSender;
@@ -92,11 +95,14 @@ final class SharedServiceCensusTest extends TestCase
         ToolSessionActivitySource::class => self::ACTIVITY_SOURCE,
         ReversedTermHold::class => 'it is made for one reason a renewal is held',
         GuardedAccessRule::class => self::FOR_ONE_PLUGIN,
+        GuardedAccountingExporterPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedBackupDestinationPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedChallengePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedEventPublisherPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedImportSourcePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedMessageTransportPlugin::class => self::FOR_ONE_PLUGIN,
+        GuardedOAuthConnector::class => self::FOR_ONE_PLUGIN,
+        GuardedSettingChoices::class => self::FOR_ONE_PLUGIN,
         GuardedPaymentPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedStoragePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedWebhookReceiver::class => self::FOR_ONE_PLUGIN,

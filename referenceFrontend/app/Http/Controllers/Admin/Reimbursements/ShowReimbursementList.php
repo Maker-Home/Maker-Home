@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Reimbursements;
 
+use App\ApiClient\AccountingRecordType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\RecordPostings;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -24,7 +27,11 @@ use Illuminate\Http\Response;
  * bar ({@see ListBars}), sent by its Apply, then Clear all; an address the reader had to mend is answered with a
  * redirect to the address as mended. Waiting offers Approve and Decline on each request, All offers Void on a
  * request that may be voided now, each drawn disabled for a person who may not give that answer. The route says
- * which tab it is.
+ * which tab it is. On All, for a person who may read the postings to the books (PAY-15), each request credited
+ * says where its credit's posting stands, in a column Books, by listAccountingPostings for the credit
+ * ({@see RecordPostings}), and each request paid out says where the posting of the instructor payment that
+ * paid it stands, every row's read sent together once the list is given; a request not yet paid, or with no
+ * posting, has its cell blank. No request has a page of its own.
  */
 final readonly class ShowReimbursementList
 {
@@ -35,6 +42,8 @@ final readonly class ShowReimbursementList
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ReimbursementsTabs  $tabs  The tabs the person may not open.
      * @param  Factory  $views  Blade.
+     * @param  RecordPostings  $postings  The credits' postings, on All.
+     * @param  CurrentPerson  $access  Whether the person may read the postings.
      */
     public function __construct(
         private ReimbursementLists $lists,
@@ -43,6 +52,8 @@ final readonly class ShowReimbursementList
         private AdminAnswers $pages,
         private ReimbursementsTabs $tabs,
         private Factory $views,
+        private RecordPostings $postings,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -78,6 +89,17 @@ final readonly class ShowReimbursementList
         }
         $filters = $query->withoutPage();
         $cursor = $query->get(ListDeclaration::CURSOR);
+        $books = ! $waiting && $this->access->mayCall('listAccountingPostings');
+        $askedPostings = [];
+        if ($books) {
+            foreach ($listed->items as $one) {
+                if ($one->credit !== null) {
+                    $askedPostings[$one->id] = $this->postings->ask(AccountingRecordType::ReimbursementCredit, $one->credit);
+                } elseif ($one->instructorPayment !== null) {
+                    $askedPostings[$one->id] = $this->postings->ask(AccountingRecordType::InstructorPayment, $one->instructorPayment);
+                }
+            }
+        }
 
         return new Response($this->views->make($waiting ? 'admin.reimbursements.waiting' : 'admin.reimbursements.all', [
             'listed' => $listed,
@@ -85,6 +107,8 @@ final readonly class ShowReimbursementList
             'filtered' => $filters !== [],
             'kept' => [...$filters, ...($cursor === null ? [] : [ListDeclaration::CURSOR => $cursor])],
             'disabledTabs' => $this->tabs->disabled(),
+            'books' => $books,
+            'postings' => array_map(RecordPostings::answer(...), $askedPostings),
         ])->render());
     }
 }

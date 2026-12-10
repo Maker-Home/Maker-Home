@@ -7604,6 +7604,198 @@ final readonly class ApiClient
     }
 
     /**
+     * List each clearing account's balance, here and in the books.
+     *
+     * `GET /api/v1/accountingBalances`, permission money.accountingPosting.view.
+     *
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAccountingBalances(?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccountingBalanceLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/accountingBalances', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingBalanceLineList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the postings of records of money to the books.
+     *
+     * `GET /api/v1/accountingPostings`, permission money.accountingPosting.view.
+     *
+     * @param  AccountingPostingState|null  $state  Only postings in this state.
+     * @param  AccountingRecordType|null  $recordType  Only postings of records of this type.
+     * @param  string|null  $recordId  Only the posting of this record, by its id, as a record's page asks for its own.
+     * @param  string|null  $personId  Only postings of records of this person.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAccountingPostings(?AccountingPostingState $state = null, ?AccountingRecordType $recordType = null, ?string $recordId = null, ?string $personId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccountingPostingList|Refusal
+    {
+        $query = [];
+        if ($state !== null) {
+            $query['state'] = $state->value;
+        }
+        if ($recordType !== null) {
+            $query['recordType'] = $recordType->value;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', '/api/v1/accountingPostings', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPostingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read one posting of a record of money to the books.
+     *
+     * `GET /api/v1/accountingPostings/{postingId}`, permission money.accountingPosting.view.
+     *
+     * @param  string  $postingId  The posting's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readAccountingPosting(string $postingId): AccountingPosting|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/accountingPostings/{postingId}', ['{postingId}' => rawurlencode((string) $postingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPosting::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Post again a record whose object was deleted in the books.
+     *
+     * `POST /api/v1/accountingPostings/{postingId}/repost`, permission money.accountingPosting.retry.
+     *
+     * @param  string  $postingId  The posting's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function repostAccountingPosting(string $postingId): AccountingPosting|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/accountingPostings/{postingId}/repost', ['{postingId}' => rawurlencode((string) $postingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPosting::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retry a posting to the books now.
+     *
+     * `POST /api/v1/accountingPostings/{postingId}/retry`, permission money.accountingPosting.retry.
+     *
+     * @param  string  $postingId  The posting's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retryAccountingPosting(string $postingId): AccountingPosting|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/accountingPostings/{postingId}/retry', ['{postingId}' => rawurlencode((string) $postingId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPosting::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the books' ids for a person.
+     *
+     * `GET /api/v1/people/{personId}/accountingPayees`, permission money.accountingPosting.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listAccountingPayees(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): AccountingPayeeLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/accountingPayees', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPayeeLineList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Name a person's customer or vendor in the books.
+     *
+     * `POST /api/v1/people/{personId}/accountingPayees`, permission money.accountingPosting.retry.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  CreateAccountingPayeeRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createAccountingPayee(string $personId, CreateAccountingPayeeRequest $body, ?string $idempotencyKey = null): AccountingPayeeLine|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/people/{personId}/accountingPayees', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AccountingPayeeLine::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List one person's reimbursement requests, oldest first.
      *
      * `GET /api/v1/people/{personId}/reimbursementRequests`, permission money.reimbursementRequest.view.
@@ -17086,6 +17278,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Connect a plugin to its company by OAuth.
+     *
+     * `POST /api/v1/plugins/{pluginId}/connect`, permission system.plugin.connect.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  ConnectPluginRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function connectPlugin(string $pluginId, ConnectPluginRequest $body): PluginConnectionStart|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/connect', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PluginConnectionStart::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Disable a plugin.
      *
      * `POST /api/v1/plugins/{pluginId}/disable`, permission system.plugin.disable.
@@ -17100,6 +17312,28 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/disable', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plugin::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Disconnect a plugin connected by OAuth.
+     *
+     * `POST /api/v1/plugins/{pluginId}/disconnect`, permission system.plugin.connect.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function disconnectPlugin(string $pluginId, string $ifMatch): Plugin|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/disconnect', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -17162,6 +17396,26 @@ final readonly class ApiClient
     }
 
     /**
+     * Finish connecting a plugin by OAuth.
+     *
+     * `POST /api/v1/plugins/{pluginId}/finishConnection`, permission system.plugin.connect.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  FinishPluginConnectionRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function finishPluginConnection(string $pluginId, FinishPluginConnectionRequest $body): Plugin|Refusal
+    {
+        $response = $this->transport->send('POST', strtr('/api/v1/plugins/{pluginId}/finishConnection', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Plugin::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where a plugin stands in the list of installed plugins.
      *
      * `GET /api/v1/plugins/{pluginId}/neighbors`, permission system.plugin.view.
@@ -17187,6 +17441,44 @@ final readonly class ApiClient
         }
 
         return ListNeighbors::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List what a plugin's setting may be picked as.
+     *
+     * `GET /api/v1/plugins/{pluginId}/settingChoices`, permission system.plugin.connect.
+     *
+     * @param  string  $pluginId  The plugin's id.
+     * @param  string  $list  The plugin's list, as a setting of type choice, or a field of a choice map, gives it in `list`.
+     * @param  string|null  $search  Words each name must hold, ignoring case. Left out for every one.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPluginSettingChoices(string $pluginId, string $list, ?string $search = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PluginSettingChoiceList|Refusal
+    {
+        $query = [];
+        $query['list'] = $list;
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/plugins/{pluginId}/settingChoices', ['{pluginId}' => rawurlencode((string) $pluginId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PluginSettingChoiceList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

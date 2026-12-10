@@ -15,6 +15,7 @@ use App\Models\Integrations\PluginRecord;
 use App\Support\Api\StandardRefusals;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
+use App\Support\Integrations\SettingPicks;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
 
@@ -61,6 +62,7 @@ final readonly class PluginAdministration
      * @param  PluginSettingValues  $settings  Their settings.
      * @param  PluginDependents  $dependents  What still depends on each.
      * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
+     * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
      * @param  PluginResumption  $resumption  What goes on once a plugin is handed out again.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  LoggerInterface  $log  The log.
@@ -72,6 +74,7 @@ final readonly class PluginAdministration
         private PluginSettingValues $settings,
         private PluginDependents $dependents,
         private SettingAddressCheck $addresses,
+        private ChoiceMapEntryLists $entryLists,
         private PluginResumption $resumption,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
@@ -92,9 +95,9 @@ final readonly class PluginAdministration
      * Give some of a plugin's settings new values; a null takes a value away.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  array<string, string|int|float|bool|null>  $values  The values, by key.
+     * @param  array<string, string|int|float|bool|array<array-key, mixed>|null>  $values  The values, by key; a pick or a map of picks as an object (INT-17).
      * @return InstalledPlugin|Refusal The plugin as it now is; a refusal with code `malformed` for a
-     *                                 key its manifest does not declare, a value of another type, or
+     *                                 key its manifest does not declare, a value of another type or shape, or
      *                                 its dev mode setting saved off on a development site, which
      *                                 forces it on,
      *                                 `addressRefused` for an address that may not be called,
@@ -109,6 +112,13 @@ final readonly class PluginAdministration
                 $problems['settings.'.$key] = 'The plugin declares no such setting.';
             } elseif ($value !== null && ! $setting->type->accepts($value)) {
                 $problems['settings.'.$key] = "This setting is of the type {$setting->type->value}.";
+            } elseif (is_array($value) && $setting->type->picks()) {
+                $kept = SettingPicks::kept($setting, $value, $setting->entries === null ? [] : array_map(strval(...), array_keys($this->entryLists->entries($setting->entries))));
+                if (is_string($kept)) {
+                    $problems['settings.'.$key] = $kept;
+                } else {
+                    $values[$key] = $kept === [] ? null : $kept;
+                }
             } elseif ($value !== null && $plugin->devModeValue !== null && $key === $plugin->manifest->devModeSetting && $value !== $plugin->devModeValue) {
                 // D278: a development site forces the dev mode on, and an admin does not switch it off there.
                 $problems['settings.'.$key] = 'On this development site the plugin always uses its company\'s test account, so this stays on.';
@@ -277,6 +287,23 @@ final readonly class PluginAdministration
         }
 
         return $unset;
+    }
+
+    /**
+     * Tell of a plugin connected or disconnected by OAuth (INT-17): a change of its keys, told to the board
+     * as a change of a secret setting is (D127). The caller is inside the operation's transaction.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin, which has a record.
+     * @param  bool  $connected  Whether it was connected, rather than disconnected.
+     */
+    public function connectionChanged(InstalledPlugin $plugin, bool $connected): void
+    {
+        $record = $this->records->ensure($plugin);
+        if ($record instanceof Refusal) {
+            return;
+        }
+        $this->announce($record, $plugin->manifest->capability?->value, ['settings'], true);
+        $this->log->info($connected ? 'Plugin connected' : 'Plugin disconnected', ['plugin' => $plugin->name()]);
     }
 
     /**

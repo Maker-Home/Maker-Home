@@ -45,7 +45,8 @@
       orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements and
       the recurring items, one under another.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
-      (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary).
+      (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary), and, for a
+      person who may read the postings to the books, the card Books (admin.money.accounting.payeesCard).
     - Access: the Certifications and Access cards cards, with the Badge card and the Scans card, the way to
       the person's scans at doors and machines, under them, since the At a glance column already stands beside the tabs.
     - Events (the id registrations): the Registrations card, with the No-shows card in the side column.
@@ -218,6 +219,9 @@
             @else
                 @include('admin.money.billing.payer')
                 @include('admin.money.billing.payerSummary')
+                @if ($payees !== null || $payeesRefusal !== null)
+                    @include('admin.money.accounting.payeesCard')
+                @endif
             @endif
         </x-record-section>
 

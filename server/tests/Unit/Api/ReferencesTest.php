@@ -28,6 +28,8 @@ final class ReferencesTest extends TestCase
      * reference can stand in for it. None is added to this list without its reason.
      */
     private const array NOT_A_MENTION = [
+        // A thing of an outside system a plugin's setting is picked as, by that system's id: no record here.
+        'pluginSettingChoice' => 'outside',
         // A private field of the person's own app data, of the class profile, which a reference never carries.
         'appDataClient' => 'classed',
         // A category or a course: a reference names one type of record.

@@ -103,7 +103,7 @@ final class SampleCardsTest extends SampleSetTestCase
         }
         $latest = $payouts->first();
         $this->assertNotNull($latest);
-        $charges = DB::table('payout_charges')->where('payout_id', $latest->id)->orderBy('position')->pluck('company_reference')->all();
+        $charges = DB::table('payout_items')->where('payout_id', $latest->id)->orderBy('position')->pluck('company_reference')->all();
         $this->assertNotEmpty($charges);
         $paymentIds = array_map(static fn (string $charge): string => substr($charge, strlen('sample-charge-')), $charges);
         $amounts = DB::table('payments')->whereIn('public_id', $paymentIds)->pluck('amount')->all();

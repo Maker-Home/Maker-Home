@@ -18,7 +18,7 @@ final readonly class PluginSettingView
      * @param  string  $description  What it is, as its manifest describes it.
      * @param  bool  $secret  Whether it is a secret, by its manifest or because it was stored encrypted.
      * @param  bool  $isSet  Whether it has a value.
-     * @param  string|int|float|bool|null  $value  Its value; always null for a secret.
+     * @param  string|int|float|bool|array<array-key, mixed>|null  $value  Its value; a pick or a map of picks as kept (INT-17); always null for a secret.
      * @param  bool  $changeable  Whether an admin may change it here; false for a dev mode setting that the
      *                            site decides.
      */
@@ -28,7 +28,7 @@ final readonly class PluginSettingView
         public string $description,
         public bool $secret,
         public bool $isSet,
-        public string|int|float|bool|null $value,
+        public string|int|float|bool|array|null $value,
         public bool $changeable = true,
     ) {}
 }

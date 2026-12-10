@@ -20,7 +20,8 @@
     company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
     another charge, opens the form that asks it in a modal (admin.money.payments.companyReference), drawn
     disabled for a person who may not set it, and a refusal of the id is drawn there. Then Refunds waiting, each refund ordered and not yet settled leading to
-    its own page, and the refunds, each with the dispute it answers and what of it nothing could take.
+    its own page, and the refunds, each with the dispute it answers, what of it nothing could take and, for a
+    person who may read the postings, its posting line (<x-posting-line>) in a column Books, whose act redraws the card (#paymentRefundList).
     Beside the sections, the At a glance column (admin.money.payments.glance): the status with the amount,
     and the Summary of what became of the money.
 
@@ -152,11 +153,11 @@
                         </x-table>
                     </x-card>
                 @endif
-                <x-card title="Refunds" id="refundsTitle" flush testid="refunds" :level="3">
+                <x-card title="Refunds" id="refundsTitle" part="paymentRefundList" flush testid="refunds" :level="3">
                     @if ($payment->refunds === [])
                         <x-empty testid="noRefunds">None of it has been refunded.</x-empty>
                     @else
-                        <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Reason', 'Refunded on', 'Dispute']">
+                        <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Reason', 'Refunded on', 'Dispute', ...($refundPostings !== [] ? ['Books'] : [])]">
                             @foreach ($payment->refunds as $refund)
                                 <tr data-testid="refundRow">
                                     <td><x-moment :at="$refund->createdAt" /></td>
@@ -175,6 +176,15 @@
                                             None
                                         @endif
                                     </td>
+                                    @if ($refundPostings !== [])
+                                        <td>
+                                            @if (($refundPostings[$refund->id] ?? null) !== null)
+                                                <x-posting-line :posting="$refundPostings[$refund->id]" target="paymentRefundList" :books="$booksName" />
+                                            @else
+                                                None
+                                            @endif
+                                        </td>
+                                    @endif
                                 </tr>
                             @endforeach
                         </x-table>

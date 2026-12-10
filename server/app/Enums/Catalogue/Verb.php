@@ -78,6 +78,14 @@ enum Verb: string
 
     case Retry = 'retry';
 
+    case Connect = 'connect';
+
+    case FinishConnection = 'finishConnection';
+
+    case Disconnect = 'disconnect';
+
+    case Repost = 'repost';
+
     case SettleGoneRecord = 'settleGoneRecord';
 
     case Confirm = 'confirm';

@@ -42,6 +42,10 @@ enum Verb: string
     case Refuse = 'refuse';
     case Replay = 'replay';
     case Retry = 'retry';
+    case Connect = 'connect';
+    case FinishConnection = 'finishConnection';
+    case Disconnect = 'disconnect';
+    case Repost = 'repost';
     case SettleGoneRecord = 'settleGoneRecord';
     case Confirm = 'confirm';
     case ReleaseCredit = 'releaseCredit';
@@ -134,6 +138,10 @@ enum Verb: string
             self::Refuse => 'Refuse',
             self::Replay => 'Replay',
             self::Retry => 'Retry',
+            self::Connect => 'Connect',
+            self::FinishConnection => 'Finish connection',
+            self::Disconnect => 'Disconnect',
+            self::Repost => 'Repost',
             self::SettleGoneRecord => 'Settle gone record',
             self::Confirm => 'Confirm',
             self::ReleaseCredit => 'Release credit',

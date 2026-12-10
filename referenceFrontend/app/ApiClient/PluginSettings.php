@@ -28,6 +28,7 @@ final readonly class PluginSettings
      * @param  string|null  $incomingWebhookAddress  The one address its outside system calls, while it has one (INT-9).
      * @param  list<HookName|string>  $listensTo  The hooks it listens to.
      * @param  int  $recentFaultCount  Its faults in the last day. Derived.
+     * @param  bool|null  $connected  For a plugin connected by OAuth (INT-17), whether it holds its tokens, so a screen offers Connect or Disconnect; null for any other.
      */
     public function __construct(
         public ?string $interfaceVersion,
@@ -44,6 +45,7 @@ final readonly class PluginSettings
         public ?string $incomingWebhookAddress,
         public array $listensTo,
         public int $recentFaultCount,
+        public ?bool $connected,
     ) {}
 
     /**
@@ -70,6 +72,7 @@ final readonly class PluginSettings
             incomingWebhookAddress: (Decode::field($data, 'incomingWebhookAddress')) === null ? null : Decode::asString(Decode::field($data, 'incomingWebhookAddress')),
             listensTo: array_map(static fn (mixed $item): HookName|string => Decode::caseOrValue(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'listensTo'))),
             recentFaultCount: Decode::asInt(Decode::field($data, 'recentFaultCount')),
+            connected: (Decode::field($data, 'connected')) === null ? null : Decode::asBool(Decode::field($data, 'connected')),
         );
     }
 
@@ -95,6 +98,7 @@ final readonly class PluginSettings
         $fields['incomingWebhookAddress'] = $this->incomingWebhookAddress;
         $fields['listensTo'] = array_map(static fn (HookName|string $item): string => ($item instanceof HookName ? $item->value : $item), $this->listensTo);
         $fields['recentFaultCount'] = $this->recentFaultCount;
+        $fields['connected'] = $this->connected;
 
         return $fields;
     }

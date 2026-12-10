@@ -12,10 +12,12 @@ final readonly class ChangePluginSettingsRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  array<string, string|int|float|bool|null>  $settings  The settings to change, by key. Only keys the plugin's manifest declares are accepted. A secret is stored encrypted and never shown again.
+     * @param  array<string, string|int|float|bool|null>|Omitted  $settings  The settings to change, by key. Only keys the plugin's manifest declares are accepted. A secret is stored encrypted and never shown again.
+     * @param  array<string, array<string, mixed>|null>|Omitted  $picks  The settings of type choice or choiceMap to change, by key, each an object or null to clear it. A choice is `{id, name}`, as listPluginSettingChoices gives it. A choice map is an object by the entry keys its setting gives, each an object of its fields, each a choice, true or false, or null for none.
      */
     public function __construct(
-        public array $settings,
+        public array|Omitted $settings = Omitted::Field,
+        public array|Omitted $picks = Omitted::Field,
     ) {}
 
     /**
@@ -28,7 +30,8 @@ final readonly class ChangePluginSettingsRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            settings: array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject(Decode::field($data, 'settings'))),
+            settings: array_key_exists('settings', $data) ? (array_map(static fn (mixed $item): string|int|float|bool|null => ($item) === null ? null : Decode::asScalar($item), Decode::asObject($data['settings']))) : Omitted::Field,
+            picks: array_key_exists('picks', $data) ? (array_map(static fn (mixed $item): ?array => ($item) === null ? null : Decode::asObject($item), Decode::asObject($data['picks']))) : Omitted::Field,
         );
     }
 
@@ -40,7 +43,12 @@ final readonly class ChangePluginSettingsRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['settings'] = $this->settings;
+        if ($this->settings !== Omitted::Field) {
+            $fields['settings'] = $this->settings;
+        }
+        if ($this->picks !== Omitted::Field) {
+            $fields['picks'] = $this->picks;
+        }
 
         return $fields;
     }

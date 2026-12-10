@@ -30,7 +30,8 @@
     draws that part again in place from `source` as a person types, as the results page of the system's
     search does; Search stays. `method` is the plain form's, `get` by default, or `post` with the page's
     forgery secret where the words are to stand in no address even with script off, as on the check-in
-    tablet. `float` lays the list over the page under the box, as the header's box does, in place of in
+    tablet; for a combobox that holds a value, `post` sends its larger form to `source` by POST with script
+    off, so no field of that form, a key among them, stands in an address. `float` lays the list over the page under the box, as the header's box does, in place of in
     the flow. `opens` makes Enter with the list closed send the plain form, which opens `source` as a page,
     as the header's box opens the results page; every other combobox asks at once instead, so the words
     stand in no address while the script runs. `keys` is the line under the list that says which keys move and pick. `autofocus` puts the
@@ -90,7 +91,7 @@
             @if ($ownForm)
                 <x-button :variant="$large ? 'secondary' : 'primary'" class="mh-combobox__send" data-mh-combobox-send :operation="$operation" :when="! $off" :testid="$testid !== null ? $testid.'Send' : null">Search</x-button>
             @elseif (! $several)
-                <x-button class="mh-combobox__send" :formaction="$source" formmethod="get" formnovalidate data-mh-combobox-send :operation="$operation" :when="! $off" :testid="$testid !== null ? $testid.'Send' : null">Search</x-button>
+                <x-button class="mh-combobox__send" :formaction="$source" :formmethod="$post ? 'post' : 'get'" formnovalidate data-mh-combobox-send :operation="$operation" :when="! $off" :testid="$testid !== null ? $testid.'Send' : null">Search</x-button>
                 <input type="hidden" name="{{ $value }}" value="{{ $pickedId }}" data-mh-combobox-value @disabled($off)>
             @endif
         </div>

@@ -20,13 +20,16 @@ use App\Enums\EnvironmentName;
 use App\Enums\SettingType;
 use App\Http\Resources\Plugins\PluginAnswers;
 use App\Jobs\Integrations\PurgePluginFaults;
+use App\Jobs\Integrations\RenewPluginConnections;
 use App\Services\Audit\WorkingStore;
 use App\Services\Integrations\CheckedOwnServiceHttp;
+use App\Services\Integrations\ChoiceMapEntryLists;
 use App\Services\Integrations\LaravelMailers;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginAccessRules;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginClaims;
+use App\Services\Integrations\PluginConnections;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginFolders;
@@ -53,12 +56,14 @@ use App\Support\Database\DatabaseCopies;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Integrations\IncomingWebhookAddresses;
 use App\Support\Integrations\IntegrationSettings;
+use App\Support\Integrations\PickSettingValue;
 use App\Support\Integrations\PlainSettingValue;
 use App\Support\Integrations\RefusingDeliveryReports;
 use App\Support\Integrations\RefusingPaymentReports;
 use App\Support\Integrations\RefusingSubscriptionReports;
 use App\Support\Notifications\RecordNames;
 use App\Support\PublicIdGenerator;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Search\SearchSources;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
@@ -189,9 +194,12 @@ final class IntegrationsServiceProvider extends ServiceProvider
         }
         $this->app->singleton(LaravelMailers::class);
         $this->app->singleton(PaymentReportHandOver::class);
+        $this->app->singleton(PickSettingValue::class);
         $this->app->singleton(PlainSettingValue::class);
         $this->app->singleton(PluginAccessRules::class);
         $this->app->singleton(PluginAdministration::class);
+        $this->app->singleton(PluginConnections::class);
+        $this->app->singleton(ChoiceMapEntryLists::class);
         $this->app->singleton(PluginGuard::class);
         $this->app->singleton(PluginIds::class);
         $this->app->singleton(PluginLog::class);
@@ -241,8 +249,10 @@ final class IntegrationsServiceProvider extends ServiceProvider
             $this->app->make(ReencryptableStores::class)->add('pluginSecrets', fn (): PluginSecrets => $this->app->make(PluginSecrets::class));
         });
 
+        $this->app->make(SchedulableJobs::class)->register(RenewPluginConnections::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgePluginFaults::class)->daily();
+            $schedule->job(RenewPluginConnections::class)->name(RenewPluginConnections::key())->weekly();
         });
     }
 }

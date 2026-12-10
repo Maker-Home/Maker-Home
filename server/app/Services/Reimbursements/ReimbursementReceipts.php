@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Reimbursements;
 
+use App\Contracts\Capabilities\AccountingReceipt;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Files\StoredFileType;
 use App\Models\Files\StoredFile;
 use App\Models\Reimbursements\ReimbursementReceipt;
@@ -129,5 +131,35 @@ final readonly class ReimbursementReceipts
         }
 
         return $this->files->download(self::PURPOSE, $receipt, $files[0]->public_id, 'receipt');
+    }
+
+    /**
+     * A request's receipt pictures, decrypted in memory for the books alone (docs/design.md QBO-3, SEC-17):
+     * never written to disk.
+     *
+     * @param  ReimbursementRequest  $request  The request.
+     * @return list<AccountingReceipt>|Refusal A refusal with code `unavailable` when the plugin that keeps one
+     *                                         cannot give it now; a receipt whose file is gone is left out.
+     */
+    public function contentsOf(ReimbursementRequest $request): array|Refusal
+    {
+        $receipts = [];
+        foreach ($this->of([$request->id])[$request->id] ?? [] as $receipt) {
+            $files = $this->files->of(self::PURPOSE, $receipt);
+            if ($files === []) {
+                continue;
+            }
+            $opened = $this->files->open(self::PURPOSE, $receipt, $files[0]->public_id);
+            if ($opened instanceof Refusal) {
+                if ($opened->code === RefusalCode::NotFound) {
+                    continue;
+                }
+
+                return $opened;
+            }
+            $receipts[] = new AccountingReceipt('receipt-'.($receipt->position + 1).'.'.$opened->type->extension(), $opened->type->mediaType(), $opened->contents());
+        }
+
+        return $receipts;
     }
 }
