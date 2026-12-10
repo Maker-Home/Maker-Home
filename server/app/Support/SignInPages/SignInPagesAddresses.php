@@ -18,10 +18,10 @@ use App\Support\SignIn\SignInPageAddresses;
  * A link lands on a first-party frontend wherever one is registered, at {@see FRONTEND_LINK} on its
  * origin, or at {@see FRONTEND_REAUTHENTICATION_LINK} for a reauthentication's link (API-13, SEC-20,
  * R271): the same secret, in the same query field, at another address ({@see landedAt()}). Which
- * frontend that is, is decided by {@see LinkLandings} or, for a link asked
- * through a frontend's call, where the call is passed; here the origin is only joined to the path. The
- * server's own address for a link is the landing of last resort: for a link asked on the server's pages,
- * and for any while no first-party frontend is registered.
+ * frontend that is, is decided by {@see LinkLandings} or, for a reauthentication's link asked through a
+ * frontend's call, where the call is passed; here the origin is only joined to the path. The server's own
+ * address for a link is the landing of last resort: for a reauthentication's link asked on the server's
+ * pages, and for any while no first-party frontend is registered.
  */
 final readonly class SignInPagesAddresses
 {

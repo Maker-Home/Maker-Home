@@ -25,6 +25,8 @@ use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Tests\ApiTestCase;
+use Tests\Support\FirstParty\MarkedFrontends;
+use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
  * The flows of signing in and of links (docs/design.md API-13, SEC-2, SEC-16, SEC-20, R96, R99, R141,
@@ -112,23 +114,26 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertSame([], $this->openSessionsOf($person), 'The right password was not checked.');
     }
 
-    public function test_a_link_asked_through_a_frontend_lands_there_and_one_asked_on_the_pages_lands_on_the_server(): void
+    public function test_a_link_lands_on_the_frontend_it_was_asked_from_and_one_asked_from_none_on_the_server_while_none_is_registered(): void
     {
         $person = $this->people->withSignIn();
         $address = $this->addressOf($person);
-        $landing = SignInPagesAddresses::frontendLanding('https://frontend.example.org', SignInPagesAddresses::FRONTEND_LINK);
+        $origin = $this->app->make(MarkedFrontends::class)->make()->origin;
 
-        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkType::SignIn, $landing));
+        $this->assertTrue($this->flows()->askLink($this->flowRequest(self::newKey()), $address, LinkType::SignIn, $origin));
         $this->workQueue();
         $onFrontend = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $address);
         $this->cookie = null;
-        $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkType::Reset));
-        $this->workQueue();
-        $onServer = $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
+        $onServer = $this->app->make(OnlyFrontends::class)->among(static function (): void {}, function () use ($address): array {
+            $this->assertTrue($this->flows()->askLink($this->flowRequest(), $address, LinkType::Reset));
+            $this->workQueue();
+
+            return $this->notifier->to(SignInPagesNotices::RESET_LINK, $address);
+        });
 
         $this->assertCount(1, $onFrontend);
         $this->assertIsString($onFrontend[0]->secrets['link'] ?? null);
-        $this->assertStringStartsWith('https://frontend.example.org/signIn/link?secret=', $onFrontend[0]->secrets['link']);
+        $this->assertStringStartsWith($origin.'/signIn/link?secret=', $onFrontend[0]->secrets['link']);
         $this->assertCount(1, $onServer);
         $this->assertIsString($onServer[0]->secrets['link'] ?? null);
         $this->assertStringStartsWith(rtrim((string) config('app.url'), '/').SignInPagesAddresses::LINK.'?secret=', $onServer[0]->secrets['link']);

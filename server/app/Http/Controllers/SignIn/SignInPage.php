@@ -8,6 +8,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Http\Requests\SignInPages\PasswordSignInRequest;
+use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
@@ -26,7 +27,8 @@ use Illuminate\Routing\Redirector;
  * first-party frontend's operations run too: a password is checked with the same work whether or not the
  * address is on file, and a refusal never says which part was wrong; a right password shorter than the
  * account now asks signs nobody in, and the page says so and offers the link that sets a new one. Asking
- * for a link answers at once, the same for every address; the link signs in the browser that opens it.
+ * for a link answers at once, the same for every address; the link signs in the browser that opens it,
+ * and lands on the first-party frontend that sent the browser here, where one did ({@see LinkLandings}).
  * Once signed in, the browser goes back to the authorization address that sent it here, which returns
  * the code to the client.
  */
@@ -40,12 +42,14 @@ final readonly class SignInPage extends SignInPageController
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignIns  $signIns  The browser's sign-in, for a browser already signed in.
      * @param  SignInFlows  $flows  Signs in with a password, and asks for a link.
+     * @param  LinkLandings  $landings  The frontend that sent the browser here.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         private SignIns $signIns,
         private SignInFlows $flows,
+        private LinkLandings $landings,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -93,7 +97,7 @@ final readonly class SignInPage extends SignInPageController
      */
     public function link(AddressRequest $form): RedirectResponse
     {
-        $this->flows->askLink($form, $form->address(), LinkType::SignIn);
+        $this->flows->askLink($form, $form->address(), LinkType::SignIn, $this->landings->sentFrom($form));
 
         return $this->onTo(SignInPagesAddresses::LINK_SENT);
     }

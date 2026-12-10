@@ -7,16 +7,19 @@ namespace Tests\Feature\SignInPages;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
 use App\Services\SignInPages\LinkLandings;
+use App\Support\SignInPages\SignInPagesNotices;
+use Illuminate\Support\Str;
 use Tests\Support\FirstParty\MarkedFrontend;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
 
 /**
- * Where a link of the sign-in pages lands (docs/design.md API-13, SEC-20): on the frontend whose marked
- * key made the call that caused it, first, while that is still a live first-party frontend, as a job sent
- * later asks again; else on the first-party frontend on file, the earliest
- * registered client a live marked key names; else nowhere but the server's own page. A frontend whose key
- * was revoked, or whose client was removed, is not on file. Every landing is the frontend's one path for
+ * Where a link of the sign-in pages lands (docs/design.md API-13, SEC-20): where it was asked from, first,
+ * while that is still a live first-party frontend, as a job sent later asks again: the frontend whose
+ * marked key made the call, or the one that sent the browser to the server's pages, at the origin of the
+ * return address the browser came with; else on the first-party frontend on file, the earliest registered
+ * client a live marked key names; else nowhere but the server's own page. A frontend whose key was
+ * revoked, or whose client was removed, is not on file. Every landing is the frontend's one path for
  * links.
  */
 final class LinkLandingsTest extends SignInPagesTestCase
@@ -94,6 +97,90 @@ final class LinkLandingsTest extends SignInPagesTestCase
         $this->assertSame($live.'/signIn/link', $landing);
     }
 
+    public function test_a_reset_asked_on_the_pages_lands_on_the_return_address_the_browser_came_through(): void
+    {
+        $address = $this->addressOf($this->people->withSignIn());
+        $through = null;
+
+        $link = $this->among(function () use (&$through): void {
+            $frontend = $this->frontend(2);
+            $through = $frontend->client->redirect_uris[1];
+            $this->arriveFrom($frontend, $through);
+        }, fn (): string => $this->resetOnThePages($address));
+
+        $this->assertLandsOn('https://'.parse_url((string) $through, PHP_URL_HOST), $link);
+    }
+
+    public function test_a_sign_in_link_asked_on_the_pages_lands_on_the_app_that_sent_the_browser_not_the_one_on_file(): void
+    {
+        $address = $this->addressOf($this->people->withSignIn());
+        $second = null;
+
+        $link = $this->among(function () use (&$second): void {
+            $this->frontend();
+            $this->travel(5)->seconds();
+            $second = $this->frontend();
+            $this->arriveFrom($second, $second->client->redirect_uris[0]);
+        }, function () use ($address): string {
+            $this->browse('POST', '/signIn/link', ['address' => $address]);
+            $this->workQueue();
+
+            return $this->sentLink(SignInPagesNotices::SIGN_IN_LINK, $address);
+        });
+
+        $this->assertNotNull($second);
+        $this->assertLandsOn($second->origin, $link);
+    }
+
+    public function test_a_reset_asked_on_the_pages_from_an_app_whose_key_was_revoked_or_client_removed_lands_on_the_frontend_on_file(): void
+    {
+        foreach (['revoked', 'removed'] as $how) {
+            $this->cookie = null;
+            $address = $this->addressOf($this->people->withSignIn());
+            $onFile = null;
+
+            $link = $this->among(function () use (&$onFile, $how, $address): void {
+                $onFile = $this->frontend()->origin;
+                $this->travel(5)->seconds();
+                $gone = $this->frontend();
+                $this->arriveFrom($gone, $gone->client->redirect_uris[0]);
+                $this->browse('POST', '/signIn/reset', ['address' => $address]);
+                if ($how === 'revoked') {
+                    $this->app->make(IntegrationKeyService::class)->revoke($gone->key);
+                } else {
+                    $this->app->make(ClientService::class)->remove($gone->client);
+                }
+            }, function () use ($address): string {
+                $this->workQueue();
+
+                return $this->sentLink(SignInPagesNotices::RESET_LINK, $address);
+            });
+
+            $this->assertLandsOn($onFile, $link);
+        }
+    }
+
+    public function test_a_reset_asked_on_the_pages_with_no_app_behind_it_lands_on_the_frontend_on_file(): void
+    {
+        $address = $this->addressOf($this->people->withSignIn());
+        $onFile = null;
+
+        $link = $this->among(function () use (&$onFile): void {
+            $onFile = $this->frontend()->origin;
+        }, fn (): string => $this->resetOnThePages($address));
+
+        $this->assertLandsOn($onFile, $link);
+    }
+
+    public function test_a_reset_asked_on_the_pages_with_no_frontend_registered_lands_on_the_servers_page(): void
+    {
+        $address = $this->addressOf($this->people->withSignIn());
+
+        $link = $this->among(static function (): void {}, fn (): string => $this->resetOnThePages($address));
+
+        $this->assertLandsOn(null, $link);
+    }
+
     /**
      * Do something among the frontends a test registers, and none other.
      *
@@ -110,10 +197,46 @@ final class LinkLandingsTest extends SignInPagesTestCase
 
     /**
      * A first-party frontend registered now.
+     *
+     * @param  int  $origins  How many return addresses its client registers, each on an origin of its own.
      */
-    private function frontend(): MarkedFrontend
+    private function frontend(int $origins = 1): MarkedFrontend
     {
-        return $this->app->make(MarkedFrontends::class)->make();
+        return $this->app->make(MarkedFrontends::class)->make($origins);
+    }
+
+    /**
+     * The browser arrives at the sign-in pages as a client sends it, from the authorization address with
+     * one of the client's return addresses.
+     *
+     * @param  MarkedFrontend  $frontend  The client's frontend.
+     * @param  string  $returnAddress  The return address it gives.
+     */
+    private function arriveFrom(MarkedFrontend $frontend, string $returnAddress): void
+    {
+        $sent = $this->browse('GET', '/oauth/authorize?'.http_build_query([
+            'response_type' => 'code',
+            'client_id' => $frontend->client->public_id,
+            'redirect_uri' => $returnAddress,
+            'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
+            'code_challenge_method' => 'S256',
+            'state' => 'state-'.Str::random(16),
+            'scope' => 'everything',
+        ]));
+        $this->assertSame('/signIn', $this->pathOf($sent), 'The browser is sent to sign in.');
+    }
+
+    /**
+     * Ask for a reset link on the server's page, let the worker send it, and take its full address.
+     *
+     * @param  string  $address  The address typed.
+     */
+    private function resetOnThePages(string $address): string
+    {
+        $this->browse('POST', '/signIn/reset', ['address' => $address]);
+        $this->workQueue();
+
+        return $this->sentLink(SignInPagesNotices::RESET_LINK, $address);
     }
 
     /**

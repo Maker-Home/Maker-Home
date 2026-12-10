@@ -22,6 +22,7 @@ use App\Services\SignInPages\SecurityReauthentications;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignIns;
+use App\Support\FirstParty\FrontendOrigin;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
 use App\Support\SignInPages\SignInPagesAddresses;
@@ -50,7 +51,8 @@ use Illuminate\Routing\Redirector;
  *
  * A client that sent the person here names itself and the address to come back to; when it registered
  * that address exactly, the page offers the way back. The way back is kept in the browser's session
- * while the person is on the page.
+ * while the person is on the page, and the link that confirms a new sign-in address lands on its origin
+ * where that is a first-party frontend's (API-13).
  */
 final readonly class SecurityPage extends SignInPageController
 {
@@ -181,7 +183,8 @@ final readonly class SecurityPage extends SignInPageController
         if ($refused !== null) {
             return $refused;
         }
-        $asked = $this->addressRequests->askOwn($person, $form->address(), $session);
+        $back = $this->backOf($form->session());
+        $asked = $this->addressRequests->askOwn($person, $form->address(), $session, statedOrigin: $back === null ? null : FrontendOrigin::ofAddress($back['address'])?->text());
         if ($asked !== true) {
             return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $asked instanceof Refusal ? $asked->message : $asked->refusal->message]);
         }

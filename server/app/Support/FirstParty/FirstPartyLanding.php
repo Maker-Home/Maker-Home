@@ -10,9 +10,9 @@ use Illuminate\Http\Request;
 /**
  * The first-party frontend a link caused by a call lands on (docs/design.md API-13, SEC-20): the origin of
  * the frontend whose marked key made the call, as the first-party step kept it ({@see FirstPartyCall::ORIGIN_ATTRIBUTE}),
- * or none for a call that did not come through that step, as every call of the server's pages is. The one
- * place a part reads the stated origin for a link; where the link then lands is
- * {@see LinkLandings}.
+ * or none for a call that did not come through that step, as every call of the server's pages is, whose
+ * origin is read from the browser's sign-in state ({@see LinkLandings::sentFrom()}). The one place a part
+ * reads the stated origin for a link; where the link then lands is {@see LinkLandings}.
  */
 final readonly class FirstPartyLanding
 {

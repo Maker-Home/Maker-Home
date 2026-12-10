@@ -10,7 +10,6 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\FirstParty\FirstPartyLanding;
-use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Validation\Rule;
 
 /**
@@ -60,16 +59,14 @@ final class RequestSignInLinkRequest extends ApiRequest
     }
 
     /**
-     * Where the link lands: the frontend's page for links, on the origin of its own the first-party step
-     * passed.
+     * The origin the link was asked from: the frontend's own, as the first-party step passed it, which is
+     * checked again when the link is sent.
      *
      * @throws \LogicException When the call did not come through the first-party step, which every
      *                         operation of this tag stands behind.
      */
-    public function landsAt(): string
+    public function askedFrom(): string
     {
-        $origin = FirstPartyLanding::of($this) ?? throw new \LogicException('A link asked through a frontend is asked behind the first-party step, which keeps the frontend\'s origin.');
-
-        return SignInPagesAddresses::frontendLanding($origin, SignInPagesAddresses::FRONTEND_LINK);
+        return FirstPartyLanding::of($this) ?? throw new \LogicException('A link asked through a frontend is asked behind the first-party step, which keeps the frontend\'s origin.');
     }
 }

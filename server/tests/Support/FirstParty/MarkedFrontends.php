@@ -43,13 +43,19 @@ final readonly class MarkedFrontends
     public function __construct(private Application $app) {}
 
     /**
-     * A new frontend: its client, its marked key and its origin.
+     * A new frontend: its client, its marked key and its origin, the first of its return addresses'.
+     *
+     * @param  int  $origins  How many return addresses its client registers, each on an origin of its own.
      */
-    public function make(): MarkedFrontend
+    public function make(int $origins = 1): MarkedFrontend
     {
         $tail = strtolower(Str::random(10));
         $origin = 'https://frontend-'.$tail.'.example.org';
-        $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, [$origin.'/signIn/return'])->client;
+        $addresses = [$origin.'/signIn/return'];
+        for ($more = 1; $more < $origins; $more++) {
+            $addresses[] = 'https://frontend-'.$tail.'-'.$more.'.example.org/signIn/return';
+        }
+        $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, $addresses)->client;
         $maker = $this->app->make(PersonFixture::class)->person(40);
         $this->app->make(SystemAdmins::class)->make($maker);
         $made = $this->app->make(IntegrationKeyService::class)->make(

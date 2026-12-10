@@ -38,12 +38,12 @@ use Psr\Log\LoggerInterface;
  * message says days.
  *
  * Every link lands where it is given ({@see SignInPagesAddresses::landedAt()}), the same secret in the same
- * query field: a link of the four that confirm, undo or set up at the landing {@see LinkLandings} decides,
- * on the first-party frontend whose call caused it or else the one on file; a sign-in, reset or
- * reauthentication link asked through a first-party frontend on that frontend, a reauthentication's at
- * the frontend's path for a reauthentication's link, so it is never answered by the page that signs a
- * browser in. A link given no landing lands on the server's own pages: one asked there, and any while no
- * first-party frontend is registered (API-13, SEC-20, R271).
+ * query field: a sign-in, reset, confirming, undo or set-up link at the landing {@see LinkLandings}
+ * decides, on the first-party frontend it was asked from or else the one on file; a reauthentication's
+ * link asked through a first-party frontend on that frontend, at its path for a reauthentication's link,
+ * so it is never answered by the page that signs a browser in. A link given no landing lands on the
+ * server's own pages: a reauthentication's link asked there, which is pressed in the browser signed in
+ * there, and any while no first-party frontend is registered (API-13, SEC-20, R271).
  */
 final readonly class LinkMessages
 {
@@ -71,8 +71,8 @@ final readonly class LinkMessages
      *
      * @param  Person  $person  The person, who may sign in.
      * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
-     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
-     *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
+     * @param  ?string  $landsAt  Where the link lands, as {@see LinkLandings::landing()} gives it; null for
+     *                            the server's page.
      *
      * @throws \InvalidArgumentException For another type.
      */

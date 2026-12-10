@@ -56,8 +56,8 @@ use Psr\Log\LoggerInterface;
  * (SEC-14): past it nothing is sent, the page answers the same, and the log says so.
  *
  * The confirming link and the undo's link land where {@see LinkLandings} says: on the first-party
- * frontend whose call asked the change, or confirmed it, whose origin each job carries; else on the one on
- * file (API-13).
+ * frontend the change was asked or confirmed from, whose origin each job carries; else on the one on file
+ * (API-13).
  */
 final readonly class SignInAddressRequests implements SignInAddressConfirmations
 {
@@ -129,9 +129,10 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  ?Request  $countedBy  The call of a first-party frontend, whose link is counted by its target
      *                               here once the change may be asked ({@see SignInLinkLimits::byTarget()});
      *                               null for the server's page, whose layer counted it.
-     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asks it, where the
-     *                                 confirming link lands ({@see FirstPartyLanding});
-     *                                 null for the server's page.
+     * @param  ?string  $statedOrigin  The origin the change was asked from, where the confirming link
+     *                                 lands while it is a first-party frontend's ({@see LinkLandings}): of
+     *                                 the frontend whose call asks it ({@see FirstPartyLanding}), or of the
+     *                                 client that sent the browser to the server's page; null for none.
      * @return true|Refusal|RefusalResponse True once asked, the same for any address; a refusal with code
      *                                      `undoPending` while the undo can still be pressed; the answer
      *                                      `overLimit`, with `Retry-After`, past the numbers of links to the

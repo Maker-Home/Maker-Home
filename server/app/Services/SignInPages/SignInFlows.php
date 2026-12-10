@@ -196,15 +196,16 @@ final readonly class SignInFlows
      * @param  Request  $request  The request, with the browser's session.
      * @param  string  $address  The address typed.
      * @param  LinkType  $type  {@see LinkType::SignIn} or {@see LinkType::Reset}.
-     * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
-     *                            {@see SignInPagesAddresses::frontendLanding()} gives it; null for the server's pages.
+     * @param  ?string  $askedFrom  The origin of the first-party frontend it was asked from, through its
+     *                              call or by sending the browser to the server's pages, where the link
+     *                              lands ({@see LinkLandings}); null for none.
      * @return true|RefusalResponse True once asked; a refusal with code `overLimit` and the seconds to wait
      *                              for a call through a key past one of its link's numbers by target, or past the key's own
      *                              number from a connection address new to the key once the address's last way in has gone
      *                              this interval, the same for an address on file and one that is not. A call of the server's
      *                              pages is never refused here.
      */
-    public function askLink(Request $request, string $address, LinkType $type, ?string $landsAt = null): true|RefusalResponse
+    public function askLink(Request $request, string $address, LinkType $type, ?string $askedFrom = null): true|RefusalResponse
     {
         if ($this->keyLimits->keyOf($request) !== null) {
             $known = $this->known->hasSignedInAs($request, $address);
@@ -218,7 +219,7 @@ final readonly class SignInFlows
                 return $over;
             }
         }
-        $this->asks->ask($request, $address, $type, $landsAt);
+        $this->asks->ask($request, $address, $type, $askedFrom);
 
         return true;
     }

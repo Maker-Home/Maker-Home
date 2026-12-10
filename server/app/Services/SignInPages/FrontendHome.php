@@ -12,7 +12,7 @@ use App\Support\FirstParty\FrontendOrigin;
 /**
  * The first-party frontend on file, and its home page (docs/design.md section 5, API-13, OPS-31): where
  * Done on the recovery codes of a first set-up leads when nothing kept leads on, and where a link that no
- * frontend's call caused lands. The first-party frontend is the registered client a
+ * first-party frontend caused lands. The first-party frontend is the registered client a
  * live key holding the mark names (API-17); where more than one is so named, the earliest registered. Its
  * home is the origin of the first of its return addresses that has one ({@see FrontendOrigin}), with the
  * path `/`. Read each time, never stored.
@@ -76,6 +76,26 @@ final readonly class FrontendHome
         }
 
         return false;
+    }
+
+    /**
+     * The origin of a return address a client sent a browser to the sign-in pages with, while that client
+     * is a first-party frontend and the address is exactly one it registered; null otherwise. What a link
+     * asked on the pages lands on ({@see LinkLandings::sentFrom()}).
+     *
+     * @param  string  $clientId  The client's id, as the authorization address was given it.
+     * @param  string  $returnAddress  The return address it was given.
+     * @return ?string As `https://host[:port]`, with no path.
+     */
+    public function originOf(string $clientId, string $returnAddress): ?string
+    {
+        foreach ($this->clients() as $client) {
+            if ($client->public_id === $clientId && in_array($returnAddress, $client->redirect_uris, true)) {
+                return FrontendOrigin::ofAddress($returnAddress)?->text();
+            }
+        }
+
+        return null;
     }
 
     /**

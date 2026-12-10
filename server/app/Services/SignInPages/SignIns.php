@@ -51,7 +51,7 @@ final readonly class SignIns
     private const int DEVICE_LENGTH = 200;
 
     /** Where Laravel keeps the address a browser was sent to the pages from. */
-    private const string INTENDED = 'url.intended';
+    public const string INTENDED = 'url.intended';
 
     /**
      * The request attribute that holds what a browser says it is, as a first-party frontend stated it
