@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property ?int $event_check_in_id The check-in that waits to sign; null for a request made for a person.
+ * @property ?int $event_check_in_id The check-in that waits to sign; null for a request made for a person, and for one whose check-in was removed, which has run out.
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
  * @property int $document_id The document that must be signed that is asked: for a check-in's request, one of the documents its class asked of the person.
  * @property SignatureRequestDelivery $delivery How it reaches the person.

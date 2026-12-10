@@ -8,10 +8,12 @@ use App\Contracts\CallerIdentifier;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Support\Notifications\NotificationTarget;
+use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
@@ -92,6 +94,30 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
         $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());
         $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
+    }
+
+    public function test_undoing_a_check_in_that_waits_ends_its_request_and_stops_its_link(): void
+    {
+        $at = $this->arrivedWaiting();
+        $made = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
+        $secret = $this->secretOf($this->mailTo($at['person']->id));
+        $token = $this->exchanged($secret);
+        $before = $at['registration']->fresh()?->getAttributes();
+        $mails = count($this->notifier->sent);
+
+        $this->callOperationFromRead('DELETE', '/api/v1/eventCheckIns/'.$at['checkInId'], headers: $at['as'])->assertStatus(204)->assertNoContent();
+
+        $this->assertSame(0, $this->stored(EventCheckIn::class)->where('public_id', $at['checkInId'])->count(), 'The check-in is undone.');
+        $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
+        $this->assertNull($request->event_check_in_id, 'The request is kept and names no check-in.');
+        $this->assertLessThanOrEqual(CarbonImmutable::now()->getTimestamp(), $request->expires_at->getTimestamp(), 'It has run out.');
+        $this->assertNotSame(200, $this->read((string) $made->json('id'), null, $token)->getStatusCode(), 'The token stops.');
+        $this->assertNotSame(200, $this->signByToken((string) $made->json('id'), $token)->getStatusCode());
+        $this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
+        $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $at['person']->id)->where('place', AgreementSigningPlace::CheckIn->value)->count());
+        $this->assertSame($before, $at['registration']->fresh()?->getAttributes(), 'The registration stands as it was.');
+        $this->assertSame(0, $this->sendLinks());
+        $this->assertCount($mails, $this->notifier->sent, 'Nobody is told.');
     }
 
     public function test_a_guardians_link_goes_to_the_guardian_and_signs_for_the_person_under_18(): void

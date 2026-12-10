@@ -16,6 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use App\Models\Registrations\Registration;
+use App\Models\Registrations\SignatureRequest;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -222,7 +223,11 @@ final readonly class CheckIns
     }
 
     /**
-     * Remove a check-in, which a second tap does.
+     * Remove a check-in, which a second tap does. Each signature request made for it ends in the same
+     * transaction (docs/design.md AGR-6): it is kept, through the audit path, run out now where it had not,
+     * and no longer names the check-in, so a code or a link already sent no longer works. The requests are
+     * taken first, in the order a signature through one takes its rows: the request, then the event and the
+     * registration.
      *
      * @param  EventCheckIn  $checkIn  The check-in.
      * @param  bool  $asManager  Whether the caller manages events.
@@ -231,6 +236,7 @@ final readonly class CheckIns
     public function remove(EventCheckIn $checkIn, bool $asManager): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($checkIn, $asManager): true|Refusal {
+            SignatureRequest::query()->where('event_check_in_id', $checkIn->id)->orderBy('id')->lockForUpdate()->get();
             $event = self::lockedEvent($checkIn->instructedEventKey());
             $registration = $this->locked($this->registrationOf($checkIn));
             $stored = EventCheckIn::query()->whereKey($checkIn->id)->lockForUpdate()->first();
@@ -240,6 +246,14 @@ final readonly class CheckIns
             $submitted = self::submittedRefusal($event, $asManager);
             if ($submitted !== null) {
                 return $submitted;
+            }
+            $now = CarbonImmutable::instance($this->days->now());
+            foreach (SignatureRequest::query()->where('event_check_in_id', $stored->id)->orderBy('id')->lockForUpdate()->get()->all() as $request) {
+                $request->event_check_in_id = null;
+                if ($request->expires_at > $now) {
+                    $request->expires_at = $now;
+                }
+                $request->save();
             }
             $stored->delete();
             if (! EventCheckIn::query()->where('event_registration_id', $registration->id)->whereNotNull('checked_in_at')->exists()) {
