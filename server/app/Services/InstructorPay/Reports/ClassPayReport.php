@@ -7,7 +7,7 @@ namespace App\Services\InstructorPay\Reports;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
@@ -143,7 +143,7 @@ final readonly class ClassPayReport implements WholeReport
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorEarningView];
+        return [Permission::MoneyPersonEarningView];
     }
 
     /**
@@ -228,7 +228,7 @@ final readonly class ClassPayReport implements WholeReport
             if ($line->event_id === null) {
                 continue;
             }
-            if ($line->type === InstructorEarningType::Reimbursement) {
+            if ($line->type === PersonEarningType::Reimbursement) {
                 $reimbursed[$line->event_id][$line->currency] = ($reimbursed[$line->event_id][$line->currency] ?? 0) + $line->amount;
             } else {
                 $earned[$line->event_id][$line->currency] = ($earned[$line->event_id][$line->currency] ?? 0) + $line->amount;

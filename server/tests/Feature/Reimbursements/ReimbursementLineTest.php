@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Reimbursements;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\PersonEarning;
+use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
@@ -37,10 +37,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $approved = $this->approve($request, [], $as)->assertStatus(200);
 
         $stored = $this->request($request->public_id);
-        $line = $this->stored(InstructorEarning::class)->whereKey($stored->earning_id)->sole();
+        $line = $this->stored(PersonEarning::class)->whereKey($stored->earning_id)->sole();
         $approved->assertJsonPath('state', 'approved')->assertJsonPath('approvedAmount.amount', 4250)->assertJsonPath('earning', $line->public_id)->assertJsonPath('reason', null);
-        $this->assertSame([InstructorEarningType::Reimbursement, 4250, $teacher->id, $event->id, null, null, $treasurer->id, false], [$line->type, $line->amount, $line->person_id, $line->event_id, $line->corrects_earning_id, $line->reason, $line->made_by_person_id, $line->worked_out]);
-        $this->assertSame($treasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole()->approved_by_person_id, 'Approved as it is written.');
+        $this->assertSame([PersonEarningType::Reimbursement, 4250, $teacher->id, $event->id, null, null, $treasurer->id, false], [$line->type, $line->amount, $line->person_id, $line->event_id, $line->corrects_earning_id, $line->reason, $line->made_by_person_id, $line->worked_out]);
+        $this->assertSame($treasurer->id, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->sole()->approved_by_person_id, 'Approved as it is written.');
         $this->assertSame([$treasurer->id, 'approved'], [$stored->ended_by_person_id, $stored->ended_as?->value]);
         $this->assertSame('reimbursement', $this->readLine($line)['type'], 'The line reads its type.');
     }
@@ -60,10 +60,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
 
         $this->approve($request, ['amount' => $this->amount(2000), 'reason' => 'Half the plywood went to another class.'], $as)->assertStatus(200)
             ->assertJsonPath('approvedAmount.amount', 2000)->assertJsonPath('amount.amount', 4250)->assertJsonPath('reason', 'Half the plywood went to another class.');
-        $this->assertSame(2000, $this->stored(InstructorEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole()->amount);
+        $this->assertSame(2000, $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole()->amount);
         $this->approve($more, ['amount' => $this->amount(5240), 'reason' => 'The receipt says 52.40; the ask had a typo.'], $as)->assertStatus(200)
             ->assertJsonPath('approvedAmount.amount', 5240)->assertJsonPath('reason', 'The receipt says 52.40; the ask had a typo.');
-        $this->assertSame(5240, $this->stored(InstructorEarning::class)->whereKey($this->request($more->public_id)->earning_id)->sole()->amount, 'More than was asked is approved, as a typo is corrected.');
+        $this->assertSame(5240, $this->stored(PersonEarning::class)->whereKey($this->request($more->public_id)->earning_id)->sole()->amount, 'More than was asked is approved, as a typo is corrected.');
     }
 
     public function test_a_request_answered_once_is_refused_every_other_answer(): void
@@ -82,7 +82,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->voidRequest($declined, $as)->assertStatus(409)->assertJsonPath('error.code', 'reimbursementRequestEnded');
         $this->voidRequest($this->asked($event, $teacher), $as)->assertStatus(409)->assertJsonPath('error.code', 'reimbursementRequestEnded');
 
-        $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->count(), 'One line, of the one approval.');
+        $this->assertSame(1, $this->stored(PersonEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->count(), 'One line, of the one approval.');
     }
 
     public function test_the_working_out_and_the_treasurers_figure_read_pay_alone_and_leave_a_reimbursement_as_it_is(): void
@@ -91,7 +91,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $request = $this->asked($event, $teacher, 4250);
         [, $as] = $this->treasurer();
         $this->approve($request, [], $as)->assertStatus(200);
-        $reimbursed = $this->stored(InstructorEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
+        $reimbursed = $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
         $this->workEarnings();
 
         $this->refund($this->paymentOf($refunded), 1000);
@@ -99,12 +99,12 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
 
         $lines = $this->earningsOf($event)[$teacher->id];
         $correction = $lines[count($lines) - 1];
-        $this->assertSame([InstructorEarningType::Correction, -1000], [$correction->type, $correction->amount], 'The correction is for the pay difference alone, not the reimbursement.');
-        $pay = array_values(array_filter($lines, static fn (InstructorEarning $line): bool => $line->type !== InstructorEarningType::Reimbursement));
-        $this->assertSame(1500, array_sum(array_map(static fn (InstructorEarning $line): int => $line->amount, $pay)));
+        $this->assertSame([PersonEarningType::Correction, -1000], [$correction->type, $correction->amount], 'The correction is for the pay difference alone, not the reimbursement.');
+        $pay = array_values(array_filter($lines, static fn (PersonEarning $line): bool => $line->type !== PersonEarningType::Reimbursement));
+        $this->assertSame(1500, array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $pay)));
 
         $this->setTo($lines[0], 2000, $as)->assertStatus(201)->assertJsonPath('amount.amount', 500);
-        $this->assertSame(4250, $this->stored(InstructorEarning::class)->whereKey($reimbursed->id)->sole()->amount, 'The reimbursement line stands as written.');
+        $this->assertSame(4250, $this->stored(PersonEarning::class)->whereKey($reimbursed->id)->sole()->amount, 'The reimbursement line stands as written.');
         $this->assertSame([$teacher->id => 2000 + 4250], $this->totalsOf($event), 'The figure is for pay; the reimbursement stands beside it.');
     }
 
@@ -114,11 +114,11 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $request = $this->asked($event, $teacher, 1200);
         [, $as] = $this->treasurer();
         $this->approve($request, [], $as)->assertStatus(200);
-        $line = $this->stored(InstructorEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
+        $line = $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
 
-        $this->setTo($line, 5000, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['instructorEarningId']]]);
+        $this->setTo($line, 5000, $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['personEarningId']]]);
 
-        $this->assertSame(1, $this->stored(InstructorEarning::class)->where('event_id', $event->id)->count(), 'Nothing is written against it.');
+        $this->assertSame(1, $this->stored(PersonEarning::class)->where('event_id', $event->id)->count(), 'Nothing is written against it.');
         $this->voidRequest($request, $as)->assertStatus(200)->assertJsonPath('state', 'voided');
     }
 
@@ -130,8 +130,8 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
 
         $this->submitLast($event, $teacher);
 
-        $types = array_map(static fn (InstructorEarning $line): array => [$line->type, $line->amount], $this->earningsOf($event)[$teacher->id]);
-        $this->assertSame([[InstructorEarningType::Reimbursement, 1200], [InstructorEarningType::Pay, 5000]], $types);
+        $types = array_map(static fn (PersonEarning $line): array => [$line->type, $line->amount], $this->earningsOf($event)[$teacher->id]);
+        $this->assertSame([[PersonEarningType::Reimbursement, 1200], [PersonEarningType::Pay, 5000]], $types);
     }
 
     public function test_a_payment_covers_a_pay_line_and_a_reimbursement_line_and_the_instructors_figures_count_it(): void
@@ -140,7 +140,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         [$event, $payLine] = $this->taughtLine($teacher, 5000);
         [$treasurer, $as] = $this->treasurer();
         $this->approve($this->asked($event, $teacher, 1250), [], $as)->assertStatus(200);
-        $reimbursed = $this->stored(InstructorEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->sole();
+        $reimbursed = $this->stored(PersonEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->sole();
 
         $due = $this->dueOf($teacher, $as);
         $this->assertSame(6250, $due[0]['amount']['amount']);
@@ -153,7 +153,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->assertSame([[6250], [1250]], [array_column((array) $pay->json('paidInYear'), 'amount'), array_column((array) $pay->json('reimbursedInYear'), 'amount')]);
         $this->assertSame([], $this->dueOf($teacher, $as), 'Nothing is owed once both are paid.');
         $this->assertNotNull($payment->json('id'));
-        $this->assertSame($treasurer->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $reimbursed->id)->sole()->approved_by_person_id);
+        $this->assertSame($treasurer->id, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $reimbursed->id)->sole()->approved_by_person_id);
     }
 
     public function test_a_void_writes_the_negating_line_and_is_refused_while_the_line_is_paid(): void
@@ -163,17 +163,17 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         [, $as] = $this->treasurer();
         $paid = $this->asked($event, $teacher, 1250);
         $this->approve($paid, [], $as)->assertStatus(200);
-        $paidLine = $this->stored(InstructorEarning::class)->whereKey($this->request($paid->public_id)->earning_id)->sole();
+        $paidLine = $this->stored(PersonEarning::class)->whereKey($this->request($paid->public_id)->earning_id)->sole();
         $unpaid = $this->asked($event, $teacher, 800);
         $this->approve($unpaid, [], $as)->assertStatus(200);
-        $unpaidLine = $this->stored(InstructorEarning::class)->whereKey($this->request($unpaid->public_id)->earning_id)->sole();
+        $unpaidLine = $this->stored(PersonEarning::class)->whereKey($this->request($unpaid->public_id)->earning_id)->sole();
         $paymentId = (string) $this->record($teacher, [$paidLine], $as)->assertStatus(201)->json('id');
 
         $this->voidRequest($unpaid, $as)->assertStatus(200)->assertJsonPath('state', 'voided')->assertJsonPath('reason', 'Approved twice by mistake.');
-        $void = $this->stored(InstructorEarning::class)->where('corrects_earning_id', $unpaidLine->id)->sole();
-        $this->assertSame([InstructorEarningType::Reimbursement, -800, 'Approved twice by mistake.'], [$void->type, $void->amount, $void->reason]);
-        $this->assertTrue($this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $void->id)->exists(), 'Approved as it is written.');
-        $this->assertSame(800, $this->stored(InstructorEarning::class)->whereKey($unpaidLine->id)->sole()->amount, 'Nothing is edited.');
+        $void = $this->stored(PersonEarning::class)->where('corrects_earning_id', $unpaidLine->id)->sole();
+        $this->assertSame([PersonEarningType::Reimbursement, -800, 'Approved twice by mistake.'], [$void->type, $void->amount, $void->reason]);
+        $this->assertTrue($this->stored(PersonEarningApproval::class)->where('person_earning_id', $void->id)->exists(), 'Approved as it is written.');
+        $this->assertSame(800, $this->stored(PersonEarning::class)->whereKey($unpaidLine->id)->sole()->amount, 'Nothing is edited.');
         $dueIds = array_column(array_merge([], ...array_map(static fn (array $item): array => (array) $item['earnings'], $this->dueOf($teacher, $as))), 'id');
         $this->assertNotContains($unpaidLine->public_id, $dueIds, 'The pair nets to nothing and is owed by neither.');
         $this->assertNotContains($void->public_id, $dueIds);
@@ -181,10 +181,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->voidRequest($unpaid, $as)->assertStatus(409)->assertJsonPath('error.code', 'reimbursementRequestEnded');
 
         $this->voidRequest($paid, $as)->assertStatus(409)->assertJsonPath('error.code', 'earningNotPayable')->assertJsonPath('error.message', 'This reimbursement is paid. Void the payment first.');
-        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorPayment', $paymentId);
+        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('personPayment', $paymentId);
         $this->voidPayment($paymentId, $as)->assertStatus(201);
         $this->voidRequest($paid, $as)->assertStatus(200)->assertJsonPath('state', 'voided');
-        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('instructorPayment', null);
+        $this->callOperation('GET', '/api/v1/reimbursementRequests/'.$paid->public_id, headers: $as)->assertStatus(200)->assertJsonPath('personPayment', null);
     }
 
     public function test_a_key_approves_declines_and_voids_named_as_the_key_and_one_without_the_permission_is_refused(): void
@@ -201,11 +201,11 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->voidRequest($approved, KeysAlone::headers($made))->assertStatus(200);
 
         $request = $this->request($approved->public_id);
-        $line = $this->stored(InstructorEarning::class)->whereKey($request->earning_id)->sole();
-        $void = $this->stored(InstructorEarning::class)->where('corrects_earning_id', $line->id)->sole();
+        $line = $this->stored(PersonEarning::class)->whereKey($request->earning_id)->sole();
+        $void = $this->stored(PersonEarning::class)->where('corrects_earning_id', $line->id)->sole();
         $this->assertSame([null, $made->key->id], [$request->ended_by_person_id, $request->ended_by_integration_key_id]);
         $this->assertSame([[null, $made->key->id], [null, $made->key->id]], [[$line->made_by_person_id, $line->made_by_integration_key_id], [$void->made_by_person_id, $void->made_by_integration_key_id]]);
-        $this->assertSame($made->key->id, $this->stored(InstructorEarningApproval::class)->where('instructor_earning_id', $line->id)->sole()->approved_by_integration_key_id);
+        $this->assertSame($made->key->id, $this->stored(PersonEarningApproval::class)->where('person_earning_id', $line->id)->sole()->approved_by_integration_key_id);
         $this->assertSame($made->key->id, $this->request($declined->public_id)->ended_by_integration_key_id);
     }
 
@@ -229,7 +229,7 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
         $this->travelTo(now()->addDays(5));
         [, $as] = $this->treasurer();
         $this->approve($this->asked($event, $teacher, 1250), [], $as)->assertStatus(200);
-        $reimbursed = $this->stored(InstructorEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->sole();
+        $reimbursed = $this->stored(PersonEarning::class)->where('event_id', $event->id)->where('type', 'reimbursement')->sole();
         $this->record($teacher, [$payLine, $reimbursed], $as)->assertStatus(201);
         $today = $this->today();
         $from = substr($today, 0, 4).'-01-01';
@@ -252,10 +252,10 @@ final class ReimbursementLineTest extends ReimbursementRequestsTestCase
      */
     private function dueOf(Person $instructor, array $as): array
     {
-        $items = (array) $this->callOperation('GET', '/api/v1/instructorPaymentsDue', headers: $as)->assertStatus(200)->json('items');
+        $items = (array) $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $as)->assertStatus(200)->json('items');
 
         /** @var list<array<string, mixed>> */
-        return array_values(array_filter($items, static fn (array $item): bool => $item['instructor']['id'] === $instructor->public_id));
+        return array_values(array_filter($items, static fn (array $item): bool => $item['person']['id'] === $instructor->public_id));
     }
 
     /**

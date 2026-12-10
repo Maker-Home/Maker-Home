@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Http\Resources\InstructorPay\PersonInstructorPay;
 use App\Http\Resources\Memberships\Money;
-use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\InstructorPaymentVoid;
+use App\Models\InstructorPay\PersonEarning;
+use App\Models\InstructorPay\PersonPaymentVoid;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\Money as Amount;
@@ -26,12 +26,12 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class PersonInstructorPayReader
 {
     /**
-     * @param  InstructorEarningReader  $reader  The lines that wait and the lines owed.
+     * @param  PersonEarningReader  $reader  The lines that wait and the lines owed.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  MembershipDays  $days  This year, where the organization is.
      */
     public function __construct(
-        private InstructorEarningReader $reader,
+        private PersonEarningReader $reader,
         private PayArrangementTables $tables,
         private MembershipDays $days,
     ) {}
@@ -60,13 +60,13 @@ final readonly class PersonInstructorPayReader
         $paid = [];
         $reimbursed = [];
         if ($this->tables->paymentsAreThere()) {
-            $paidLines = InstructorEarning::query()
-                ->join('instructor_payment_lines', 'instructor_payment_lines.instructor_earning_id', '=', 'instructor_earnings.id')
-                ->join('instructor_payments', 'instructor_payments.id', '=', 'instructor_payment_lines.instructor_payment_id')
-                ->where('instructor_payments.person_id', $person->id)
-                ->whereBetween('instructor_payments.paid_on', [sprintf('%04d-01-01', $year), sprintf('%04d-12-31', $year)])
-                ->whereNotIn('instructor_payments.id', InstructorPaymentVoid::query()->select('instructor_payment_id'));
-            $reimbursed = self::totals((clone $paidLines)->where('instructor_earnings.type', InstructorEarningType::Reimbursement->value), true);
+            $paidLines = PersonEarning::query()
+                ->join('person_payment_lines', 'person_payment_lines.person_earning_id', '=', 'person_earnings.id')
+                ->join('person_payments', 'person_payments.id', '=', 'person_payment_lines.person_payment_id')
+                ->where('person_payments.person_id', $person->id)
+                ->whereBetween('person_payments.paid_on', [sprintf('%04d-01-01', $year), sprintf('%04d-12-31', $year)])
+                ->whereNotIn('person_payments.id', PersonPaymentVoid::query()->select('person_payment_id'));
+            $reimbursed = self::totals((clone $paidLines)->where('person_earnings.type', PersonEarningType::Reimbursement->value), true);
             $paid = self::totals($paidLines, true);
         }
 
@@ -76,14 +76,14 @@ final readonly class PersonInstructorPayReader
     /**
      * What some lines come to, added up for each currency, by the currency's code, in one statement.
      *
-     * @param  Builder<InstructorEarning>  $lines  The lines.
+     * @param  Builder<PersonEarning>  $lines  The lines.
      * @param  bool  $joined  Whether the query joins other tables, so the lines' columns are named with their table.
      * @return list<Money>
      */
     private static function totals(Builder $lines, bool $joined = false): array
     {
         $grouped = $joined
-            ? $lines->reorder()->groupBy('instructor_earnings.currency')->orderBy('instructor_earnings.currency')->selectRaw('instructor_earnings.currency as total_currency, sum(instructor_earnings.amount) as total_amount')
+            ? $lines->reorder()->groupBy('person_earnings.currency')->orderBy('person_earnings.currency')->selectRaw('person_earnings.currency as total_currency, sum(person_earnings.amount) as total_amount')
             : $lines->reorder()->groupBy('currency')->orderBy('currency')->selectRaw('currency as total_currency, sum(amount) as total_amount');
 
         return array_values(array_map(static fn (object $row): Money => Money::of(new Amount((int) ($row->total_amount ?? 0), (string) ($row->total_currency ?? ''))), $grouped->toBase()->get()->all()));

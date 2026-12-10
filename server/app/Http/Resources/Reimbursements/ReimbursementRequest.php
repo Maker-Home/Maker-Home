@@ -39,7 +39,7 @@ final readonly class ReimbursementRequest
      * @param  bool  $paid  Whether its line is on a payment that stands; false for one not approved paid out. Derived.
      * @param  bool  $voidable  Whether it may be voided now: approved and not voided, its line not paid, or none of its credit spent or paid out. Derived.
      * @param  ?Reference  $endedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
-     * @param  ?PublicId  $instructorPayment  The payment that stands that paid its line, whose posting to the books a page reads (PAY-15); null while it is not paid. Derived.
+     * @param  ?PublicId  $personPayment  The payment that stands that paid its line, whose posting to the books a page reads (PAY-15); null while it is not paid. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -59,6 +59,6 @@ final readonly class ReimbursementRequest
         #[Derived] public bool $paid,
         #[Derived] public bool $voidable,
         #[References('integrationKey')] public ?Reference $endedByIntegrationKey,
-        #[Derived] public ?PublicId $instructorPayment = null,
+        #[Derived] public ?PublicId $personPayment = null,
     ) {}
 }

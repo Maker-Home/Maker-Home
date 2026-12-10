@@ -36,16 +36,16 @@
             @else
                 @foreach ($due as $owed)
                     @php
-                        $key = $owed->instructor->id.'-'.$owed->amount->currency;
+                        $key = $owed->person->id.'-'.$owed->amount->currency;
                         $total = MoneyAmount::shown($owed->amount->amount, $owed->amount->currency);
                         $voids = array_filter($owed->earnings, static fn ($line): bool => isset($voidable[$line->id]));
                         $headings = [...($owed->payable ? ['Pay'] : []), 'Class', 'Type', 'Worked from', 'Amount', ...($voids !== [] ? ['Actions'] : [])];
                     @endphp
                     <section class="card mb-3" id="due-{{ $key }}" aria-labelledby="due-{{ $key }}-title" data-testid="dueCard">
                         <div class="card-header">
-                            <h3 class="card-title" id="due-{{ $key }}-title"><x-person-link :person="$owed->instructor" data-testid="dueInstructor" size="md" />: <span data-testid="dueAmount">{{ $total }}</span></h3>
+                            <h3 class="card-title" id="due-{{ $key }}-title"><x-person-link :person="$owed->person" data-testid="dueInstructor" size="md" />: <span data-testid="dueAmount">{{ $total }}</span></h3>
                         </div>
-                        <x-table :label="'Pay approved for '.$owed->instructor->name" :headings="$headings" :actions="$voids !== []">
+                        <x-table :label="'Pay approved for '.$owed->person->name" :headings="$headings" :actions="$voids !== []">
                             @foreach ($owed->earnings as $line)
                                 <tr id="earning-{{ $line->id }}" data-testid="dueLine">
                                     @if ($owed->payable)
@@ -75,9 +75,9 @@
                             @if ($owed->payable)
                                 <p class="mb-1"><strong>Owed in all:</strong> <span data-testid="dueTotal">{{ $total }}</span></p>
                                 <p class="text-secondary">The payment is the total of the lines ticked.</p>
-                                <x-permitted-action operation="recordInstructorPayment" label="Record payment" testid="recordPayment">
-                                    <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->instructor->id]) }}" id="pay-{{ $key }}" data-mh-modal data-mh-target="approvedList">
-                                        <x-button variant="primary" :of="'to '.($owed->instructor->name)" testid="recordPayment">Record payment</x-button>
+                                <x-permitted-action operation="recordPersonPayment" label="Record payment" testid="recordPayment">
+                                    <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->person->id]) }}" id="pay-{{ $key }}" data-mh-modal data-mh-target="approvedList">
+                                        <x-button variant="primary" :of="'to '.($owed->person->name)" testid="recordPayment">Record payment</x-button>
                                     </form>
                                 </x-permitted-action>
                             @else

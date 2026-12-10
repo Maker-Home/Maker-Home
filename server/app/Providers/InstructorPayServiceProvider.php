@@ -15,16 +15,6 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Services\InstructorPay\EarningFactsListener;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
-use App\Services\InstructorPay\InstructorEarningAnswers;
-use App\Services\InstructorPay\InstructorEarningPathResolver;
-use App\Services\InstructorPay\InstructorEarningReader;
-use App\Services\InstructorPay\InstructorEarningRecordAnswer;
-use App\Services\InstructorPay\InstructorEarningReferenceHolder;
-use App\Services\InstructorPay\InstructorEarnings;
-use App\Services\InstructorPay\InstructorPaymentAnswers;
-use App\Services\InstructorPay\InstructorPaymentPathResolver;
-use App\Services\InstructorPay\InstructorPaymentReader;
-use App\Services\InstructorPay\InstructorPayments;
 use App\Services\InstructorPay\InstructorPayTaskList;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PayArrangements;
@@ -32,7 +22,17 @@ use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\InstructorPay\PayAtSubmission;
 use App\Services\InstructorPay\PayShareReferenceHolder;
 use App\Services\InstructorPay\PayTimedClasses;
+use App\Services\InstructorPay\PersonEarningAnswers;
+use App\Services\InstructorPay\PersonEarningPathResolver;
+use App\Services\InstructorPay\PersonEarningReader;
+use App\Services\InstructorPay\PersonEarningRecordAnswer;
+use App\Services\InstructorPay\PersonEarningReferenceHolder;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Services\InstructorPay\PersonInstructorPayReader;
+use App\Services\InstructorPay\PersonPaymentAnswers;
+use App\Services\InstructorPay\PersonPaymentPathResolver;
+use App\Services\InstructorPay\PersonPaymentReader;
+use App\Services\InstructorPay\PersonPayments;
 use App\Services\InstructorPay\Reports\ClassPayReport;
 use App\Services\InstructorPay\Reports\InstructorActivityReport;
 use App\Services\InstructorPay\Reports\InstructorPaidInYearReport;
@@ -55,8 +55,8 @@ use Illuminate\Support\ServiceProvider;
  *
  * It registers its holders of references to people for a merge, keeps what is in force for a class as
  * the registrations part submits its attendance and works out what each instructor earned then, works it
- * out again when a fact it is worked from changes, resolves `instructorEarningId` and
- * `instructorPaymentId`, and declares the treasurer's task list of instructor pay. Its paths name a course and
+ * out again when a fact it is worked from changes, resolves `personEarningId` and
+ * `personPaymentId`, and declares the treasurer's task list of instructor pay. Its paths name a course and
  * a class, which the events part resolves.
  */
 final class InstructorPayServiceProvider extends ServiceProvider
@@ -75,20 +75,20 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(EarningFigures::class);
         $this->app->singleton(EarningsAtSubmission::class);
         $this->app->singleton(InstructorActivityReport::class);
-        $this->app->singleton(InstructorEarningAnswers::class);
-        $this->app->singleton(InstructorEarningPathResolver::class);
-        $this->app->singleton(InstructorEarningReader::class);
-        $this->app->singleton(InstructorEarningReferenceHolder::class);
-        $this->app->singleton(InstructorEarnings::class);
+        $this->app->singleton(PersonEarningAnswers::class);
+        $this->app->singleton(PersonEarningPathResolver::class);
+        $this->app->singleton(PersonEarningReader::class);
+        $this->app->singleton(PersonEarningReferenceHolder::class);
+        $this->app->singleton(PersonEarnings::class);
         $this->app->singleton(InstructorPaidInYearReport::class);
         $this->app->singleton(InstructorPayOwedReport::class);
         $this->app->singleton(InstructorPayReportClasses::class);
         $this->app->singleton(InstructorPayTaskList::class);
         $this->app->singleton(InstructorPayToCheckReport::class);
-        $this->app->singleton(InstructorPaymentAnswers::class);
-        $this->app->singleton(InstructorPaymentPathResolver::class);
-        $this->app->singleton(InstructorPaymentReader::class);
-        $this->app->singleton(InstructorPayments::class);
+        $this->app->singleton(PersonPaymentAnswers::class);
+        $this->app->singleton(PersonPaymentPathResolver::class);
+        $this->app->singleton(PersonPaymentReader::class);
+        $this->app->singleton(PersonPayments::class);
         $this->app->singleton(PayArrangementReader::class);
         $this->app->singleton(PayArrangements::class);
         $this->app->singleton(PayAtSubmission::class);
@@ -96,7 +96,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(PayTimedClasses::class);
         $this->app->singleton(PersonInstructorPayReader::class);
         $this->app->singleton(TaughtEventReader::class);
-        $this->app->singleton(InstructorEarningRecordAnswer::class);
+        $this->app->singleton(PersonEarningRecordAnswer::class);
     }
 
     /**
@@ -109,10 +109,10 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(ClassEndings::class)->register(fn (): ClassEnding => $this->app->make(PayAtSubmission::class));
         $this->app->make(ClassEndings::class)->registerLast(fn (): ClassEnding => $this->app->make(EarningsAtSubmission::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));
-        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorEarningReferenceHolder::class));
-        $this->app->make(PathRecords::class)->register('instructorEarningId', fn (): PathRecordResolver => $this->app->make(InstructorEarningPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(InstructorEarningRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(InstructorEarningRecordAnswer::class));
-        $this->app->make(PathRecords::class)->register('instructorPaymentId', fn (): PathRecordResolver => $this->app->make(InstructorPaymentPathResolver::class));
+        $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PersonEarningReferenceHolder::class));
+        $this->app->make(PathRecords::class)->register('personEarningId', fn (): PathRecordResolver => $this->app->make(PersonEarningPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(PersonEarningRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PersonEarningRecordAnswer::class));
+        $this->app->make(PathRecords::class)->register('personPaymentId', fn (): PathRecordResolver => $this->app->make(PersonPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorPay, 'Instructor pay', [TaskListKey::InstructorPay->startingRole()], fn (): TaskListReader => $this->app->make(InstructorPayTaskList::class)));
     }

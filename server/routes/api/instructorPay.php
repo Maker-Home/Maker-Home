@@ -23,19 +23,19 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
-use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
+use App\Http\Controllers\Api\InstructorPay\ApprovePersonEarning;
+use App\Http\Controllers\Api\InstructorPay\CorrectPersonEarning;
 use App\Http\Controllers\Api\InstructorPay\CorrectTimeEntry;
-use App\Http\Controllers\Api\InstructorPay\ListInstructorEarnings;
-use App\Http\Controllers\Api\InstructorPay\ListInstructorPayments;
-use App\Http\Controllers\Api\InstructorPay\ListInstructorPaymentsDue;
-use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorEarnings;
-use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorPayments;
+use App\Http\Controllers\Api\InstructorPay\ListAllPersonEarnings;
+use App\Http\Controllers\Api\InstructorPay\ListAllPersonPayments;
+use App\Http\Controllers\Api\InstructorPay\ListPersonPaymentsDue;
+use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
+use App\Http\Controllers\Api\InstructorPay\ListPersonPersonPayments;
 use App\Http\Controllers\Api\InstructorPay\ListPersonTaughtEvents;
-use App\Http\Controllers\Api\InstructorPay\ReadInstructorPayment;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonInstructorPay;
-use App\Http\Controllers\Api\InstructorPay\RecordInstructorPayment;
-use App\Http\Controllers\Api\InstructorPay\VoidInstructorPayment;
+use App\Http\Controllers\Api\InstructorPay\ReadPersonPayment;
+use App\Http\Controllers\Api\InstructorPay\RecordPersonPayment;
+use App\Http\Controllers\Api\InstructorPay\VoidPersonPayment;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -48,13 +48,13 @@ use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Every line, for a role that sees money; a person reads their own through the list of their own.
-Route::get('/instructorEarnings', [ListInstructorEarnings::class, '__invoke'])->middleware([
+Route::get('/personEarnings', [ListAllPersonEarnings::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarnings::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/personEarnings', [ListPersonPersonEarnings::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -64,15 +64,15 @@ Route::get('/people/{personId}/instructorEarnings', [ListPersonInstructorEarning
 // adjusting an invoice or settling by hand, which ask a reauthentication given in the last few minutes
 // (SEC-59). A repeat of an approval changes nothing. A key that holds the permission approves and sets one,
 // named as the key.
-Route::post('/instructorEarnings/{instructorEarningId}/approve', [ApproveInstructorEarning::class, '__invoke'])->middleware([
+Route::post('/personEarnings/{personEarningId}/approve', [ApprovePersonEarning::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
-    RequireIfMatch::of('instructorEarningId'),
+    RequireIfMatch::of('personEarningId'),
 ]);
-Route::post('/instructorEarnings/{instructorEarningId}/correct', [CorrectInstructorEarning::class, '__invoke'])->middleware([
+Route::post('/personEarnings/{personEarningId}/correct', [CorrectPersonEarning::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -82,16 +82,16 @@ Route::post('/instructorEarnings/{instructorEarningId}/correct', [CorrectInstruc
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
-    RequireIfMatch::of('instructorEarningId'),
+    RequireIfMatch::of('personEarningId'),
 ]);
 // What each instructor is owed and not paid yet, one item for each instructor and currency.
-Route::get('/instructorPaymentsDue', [ListInstructorPaymentsDue::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'instructorPayment'),
+Route::get('/personPaymentsDue', [ListPersonPaymentsDue::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'personPayment'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/instructorPayments', [ListInstructorPayments::class, '__invoke'])->middleware([
+Route::get('/personPayments', [ListAllPersonPayments::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
@@ -100,7 +100,7 @@ Route::get('/instructorPayments', [ListInstructorPayments::class, '__invoke'])->
 // Recording a payment moves no money here, but says it was paid, so it is of the weight of an approval and
 // asks a reauthentication given in the last few minutes (SEC-59). A key that holds the permission records
 // one, named as the key.
-Route::post('/instructorPayments', [RecordInstructorPayment::class, '__invoke'])->middleware([
+Route::post('/personPayments', [RecordPersonPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -113,14 +113,14 @@ Route::post('/instructorPayments', [RecordInstructorPayment::class, '__invoke'])
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person reads their own payment; another's is answered as one that does not exist.
-Route::get('/instructorPayments/{instructorPaymentId}', [ReadInstructorPayment::class, '__invoke'])->middleware([
+Route::get('/personPayments/{personPaymentId}', [ReadPersonPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // A payment recorded by mistake is voided, once, and kept; its lines are owed again.
-Route::post('/instructorPayments/{instructorPaymentId}/void', [VoidInstructorPayment::class, '__invoke'])->middleware([
+Route::post('/personPayments/{personPaymentId}/void', [VoidPersonPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -132,7 +132,7 @@ Route::post('/instructorPayments/{instructorPaymentId}/void', [VoidInstructorPay
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::get('/people/{personId}/instructorPayments', [ListPersonInstructorPayments::class, '__invoke'])->middleware([
+Route::get('/people/{personId}/personPayments', [ListPersonPersonPayments::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
@@ -140,14 +140,14 @@ Route::get('/people/{personId}/instructorPayments', [ListPersonInstructorPayment
 ]);
 // What a person is owed and was paid in a year; a person reads their own.
 Route::get('/people/{personId}/instructorPay', [ReadPersonInstructorPay::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'instructorEarning', alsoFor: [Relationship::Own], addressesPerson: []),
+    CheckPermission::byPath(resource: 'personEarning', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 // The classes a person taught in a year, with their own times and no other instructor's.
 Route::get('/people/{personId}/taughtEvents', [ListPersonTaughtEvents::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'instructorEarning', alsoFor: [Relationship::Own], addressesPerson: []),
+    CheckPermission::byPath(resource: 'personEarning', alsoFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -39,7 +39,7 @@ final class InputIdNames
         'disputeId' => 'disputeId',
         'documentId' => 'documentId',
         'documentIds' => 'documentId',
-        'earningIds' => 'instructorEarningId',
+        'earningIds' => 'personEarningId',
         'eventId' => 'eventId',
         'eventRegistrationId' => 'eventRegistrationId',
         'forPersonId' => 'personId',

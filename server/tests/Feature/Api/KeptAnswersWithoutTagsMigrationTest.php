@@ -26,7 +26,7 @@ final class KeptAnswersWithoutTagsMigrationTest extends TestCase
             $migration = require base_path(self::MIGRATION);
             $this->app->make(MigrationWindow::class)->during(static function () use ($migration, $tag, $now): void {
                 // The kept answers are written as the working store keeps them, inside the window the migrator opens.
-                foreach (['createBroadcast', 'recordInstructorPayment', 'publishDocumentVersion'] as $operation) {
+                foreach (['createBroadcast', 'recordPersonPayment', 'publishDocumentVersion'] as $operation) {
                     DB::table('idempotency_keys')->insert(['caller' => 'person:'.$tag, 'operation_id' => $operation, 'key' => "kept-{$operation}-{$tag}", 'request_fingerprint' => str_repeat('d', 64), 'status' => 201, 'body' => '{"id":"Kq7mZx2NvR9tLb4WpY8sHd"}', 'created_at' => $now]);
                 }
                 $migration->up();

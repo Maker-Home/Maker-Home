@@ -28,7 +28,7 @@ final class PersonPayeesCardTest extends AdminTestCase
         $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['roles' => [], 'memberships' => []]));
         $this->api->answer('GET', self::PERSON.'/accountingPayees', 200, self::page([['etag' => '"r1"', 'plugin' => 'QuickBooks', 'type' => 'customer', 'reference' => '58', 'name' => 'Sample Person']]));
         $this->api->answer('GET', '/api/v1/plugins', 200, self::page([['id' => self::PLUGIN_ID, 'etag' => '"r2"', 'name' => 'QuickBooks', 'capability' => 'accountingExporterInterface', 'sections' => [], 'filesMissing' => false]]));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, self::page([AccountingPostingsTest::posting('posting', 'instructorPayment', 'needsPerson')]));
+        $this->api->answer('GET', '/api/v1/accountingPostings', 200, self::page([AccountingPostingsTest::posting('posting', 'personPayment', 'needsPerson')]));
         $this->answerOtherSections(self::OTHER);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personPayees');

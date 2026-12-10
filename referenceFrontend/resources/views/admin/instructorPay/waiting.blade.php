@@ -50,22 +50,22 @@
                             <x-table :label="'Pay waiting for '.$group['event']->name" :headings="['Instructor', 'Worked from', 'Amount', 'Type', 'Actions']" actions>
                                 @foreach ($group['lines'] as $line)
                                     <tr id="earning-{{ $line->id }}" data-testid="waitingRow">
-                                        <td><x-person-link :person="$line->instructor" data-testid="instructor" /></td>
+                                        <td><x-person-link :person="$line->person" data-testid="instructor" /></td>
                                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                                         <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                                         <td>
                                             <div class="btn-list flex-nowrap">
-                                                <x-permitted-action operation="approveInstructorEarning" label="Approve" testid="approve" small>
-                                                    <form method="post" action="{{ route('admin.instructorPay.approve', ['instructorEarningId' => $line->id]) }}" class="d-inline" data-mh-target="waitingList">
+                                                <x-permitted-action operation="approvePersonEarning" label="Approve" testid="approve" small>
+                                                    <form method="post" action="{{ route('admin.instructorPay.approve', ['personEarningId' => $line->id]) }}" class="d-inline" data-mh-target="waitingList">
                                                         @csrf
                                                         @method('PUT')
                                                         <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\InstructorPay\ApproveEarning::form($line->id), $line->etag)" />
-                                                        <x-button variant="primary" small :of="($line->instructor->name).'\'s pay'" testid="approve">Approve</x-button>
+                                                        <x-button variant="primary" small :of="($line->person->name).'\'s pay'" testid="approve">Approve</x-button>
                                                     </form>
                                                 </x-permitted-action>
-                                                <x-permitted-action operation="correctInstructorEarning" label="Edit amount" testid="changeAmount" small>
-                                                    <x-button small :href="route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'instructorEarningId' => $line->id, 'cursor' => $cursor]))" :of="'of '.($line->instructor->name).'\'s pay'" modal target="waitingList" testid="changeAmount">Edit amount</x-button>
+                                                <x-permitted-action operation="correctPersonEarning" label="Edit amount" testid="changeAmount" small>
+                                                    <x-button small :href="route('admin.instructorPay.amount', array_filter(['eventId' => $line->event->id, 'personEarningId' => $line->id, 'cursor' => $cursor]))" :of="'of '.($line->person->name).'\'s pay'" modal target="waitingList" testid="changeAmount">Edit amount</x-button>
                                                 </x-permitted-action>
                                             </div>
                                             @if ($refusedRow === $line->id && $faults->refusal !== null)

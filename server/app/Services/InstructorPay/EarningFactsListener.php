@@ -6,7 +6,7 @@ namespace App\Services\InstructorPay;
 
 use App\Contracts\ChangedRecordsListener;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Jobs\InstructorPay\WorkOutInstructorEarnings;
+use App\Jobs\InstructorPay\WorkOutPersonEarnings;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\SubmittedPayArrangement;
@@ -27,7 +27,7 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * The instructor pay part's listener to changed records (docs/design.md INS-4, AUD-1): just before a
  * change commits, it finds the classes whose attendance is submitted that one of the facts their
  * instructors' figures are worked from may have moved in, and pushes one job,
- * {@see WorkOutInstructorEarnings}, in that transaction, naming them. So the job exists if and only if the
+ * {@see WorkOutPersonEarnings}, in that transaction, naming them. So the job exists if and only if the
  * change did, and the registrations part, the class times and the ledger are not changed for it. The facts
  * are: a payment, a refund or a credit given back of a class's seat or materials fee; a time recorded or
  * corrected; a check-in made, changed or removed, which is how an admin changes a mark or a guest count;
@@ -84,7 +84,7 @@ final readonly class EarningFactsListener implements ChangedRecordsListener
         $submitted = array_values(array_map(strval(...), Event::query()->whereKey(array_values(array_unique($eventKeys)))->whereNotNull('attendance_submitted_at')
             ->whereIn('id', SubmittedPayArrangement::query()->select('event_id'))->orderBy('id')->pluck('public_id')->all()));
         if ($submitted !== []) {
-            $this->jobs->dispatch(new WorkOutInstructorEarnings($submitted));
+            $this->jobs->dispatch(new WorkOutPersonEarnings($submitted));
         }
     }
 

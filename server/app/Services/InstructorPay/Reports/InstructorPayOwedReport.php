@@ -7,11 +7,11 @@ namespace App\Services\InstructorPay\Reports;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\InstructorEarningStatus;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Services\InstructorPay\InstructorEarningReader;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -23,7 +23,7 @@ use App\Support\Reports\ReportRowValues;
  * Instructor pay owed at the end of a day (docs/design.md INS-8, INS-5, INS-6, PAY-79, REP-2): for each
  * instructor and class, what its approved lines on no payment came to then, pay and reimbursements each a row
  * of its own with its type, as the part's reader states
- * each line's status at that moment ({@see InstructorEarningReader::ofStatusAt()}). A row whose lines come
+ * each line's status at that moment ({@see PersonEarningReader::ofStatusAt()}). A row whose lines come
  * to nothing is left out. It asks the permission that reads instructor pay, so an instructor who holds it
  * for their own reads their own rows, and it names each instructor, so it holds personal data. A row tells
  * what its instructor is owed, which is of the class `money`.
@@ -31,11 +31,11 @@ use App\Support\Reports\ReportRowValues;
 final readonly class InstructorPayOwedReport implements ReportDefinition
 {
     /**
-     * @param  InstructorEarningReader  $earnings  Each line's status at a moment.
+     * @param  PersonEarningReader  $earnings  Each line's status at a moment.
      * @param  InstructorPayReportClasses  $classes  The classes and people the lines name.
      */
     public function __construct(
-        private InstructorEarningReader $earnings,
+        private PersonEarningReader $earnings,
         private InstructorPayReportClasses $classes,
     ) {}
 
@@ -136,7 +136,7 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorEarningMineView];
+        return [Permission::MoneyPersonEarningView, Permission::MoneyPersonEarningMineView];
     }
 
     /**
@@ -233,10 +233,10 @@ final readonly class InstructorPayOwedReport implements ReportDefinition
     private function owed(ReportQuery $query): array
     {
         $sums = [];
-        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('event_id')->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Approved, $query->at, $query->to)->where('amount', '<>', 0)->whereNotNull('event_id')->toBase()->get(['person_id', 'event_id', 'type', 'currency', 'amount'])->all();
         foreach ($lines as $line) {
             /** @var object{person_id: int|string, event_id: int|string, type: string, currency: string, amount: int|string} $line */
-            $type = $line->type === InstructorEarningType::Reimbursement->value ? InstructorEarningType::Reimbursement->value : InstructorEarningType::Pay->value;
+            $type = $line->type === PersonEarningType::Reimbursement->value ? PersonEarningType::Reimbursement->value : PersonEarningType::Pay->value;
             $key = "{$line->person_id}\0{$line->event_id}\0{$type}\0{$line->currency}";
             $sums[$key] ??= ['personKey' => (int) $line->person_id, 'eventKey' => (int) $line->event_id, 'type' => $type, 'currency' => $line->currency, 'amount' => 0];
             $sums[$key]['amount'] += (int) $line->amount;

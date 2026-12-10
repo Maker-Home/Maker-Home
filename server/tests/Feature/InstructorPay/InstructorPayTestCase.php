@@ -84,7 +84,7 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
      */
     protected function payAdmin(): array
     {
-        return $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
+        return $this->signedIn([Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView]);
     }
 
     /**

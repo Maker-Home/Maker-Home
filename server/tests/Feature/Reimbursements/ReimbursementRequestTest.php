@@ -9,7 +9,7 @@ use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Events\Event;
 use App\Models\Files\StoredFile;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
@@ -219,7 +219,7 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->assertContains($owed->public_id, $this->taskIds(), 'Approved paid out, it stays while its line is owed.');
         $fact = $list->find($owed->publicId());
         $this->assertSame([ReimbursementRequestState::Approved, 1500, null], [$fact?->reimbursementRequest?->state, $fact?->reimbursementRequest?->amount->amount, $fact?->reimbursementRequest?->eventId]);
-        $line = $this->stored(InstructorEarning::class)->whereKey($this->request($owed->public_id)->earning_id)->sole();
+        $line = $this->stored(PersonEarning::class)->whereKey($this->request($owed->public_id)->earning_id)->sole();
         $this->assertNotContains($line->public_id, array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $this->app->make(InstructorPayTaskList::class)->items()), 'Its line is not on the list of instructor pay.');
         $this->voidRequest($owed, $treasurer)->assertStatus(200);
         $this->assertNotContains($owed->public_id, $this->taskIds(), 'Voided, it leaves.');

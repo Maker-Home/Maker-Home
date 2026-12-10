@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\InstructorPay\CorrectInstructorEarningRequest;
-use App\Http\Requests\InstructorPay\ListInstructorEarningsRequest;
-use App\Jobs\InstructorPay\WorkOutInstructorEarnings;
+use App\Http\Requests\InstructorPay\CorrectPersonEarningRequest;
+use App\Http\Requests\InstructorPay\ListAllPersonEarningsRequest;
+use App\Jobs\InstructorPay\WorkOutPersonEarnings;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -32,7 +32,7 @@ use Tests\Support\FakeActorContext;
 abstract class EarningsTestCase extends InstructorPayTestCase
 {
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [ListInstructorEarningsRequest::class, CorrectInstructorEarningRequest::class];
+    private const array FORM_REQUESTS = [ListAllPersonEarningsRequest::class, CorrectPersonEarningRequest::class];
 
     /**
      * Call an operation, as the base class does, forgetting the form requests the call bound.
@@ -62,7 +62,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
+        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
     }
 
     /**
@@ -123,12 +123,12 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      * Each instructor's lines of a class, by the instructor's row key, the oldest first.
      *
      * @param  Event  $event  The class.
-     * @return array<int, list<InstructorEarning>>
+     * @return array<int, list<PersonEarning>>
      */
     protected function earningsOf(Event $event): array
     {
         $lines = [];
-        foreach ($this->stored(InstructorEarning::class)->where('event_id', $event->id)->orderBy('id')->get()->all() as $line) {
+        foreach ($this->stored(PersonEarning::class)->where('event_id', $event->id)->orderBy('id')->get()->all() as $line) {
             $lines[$line->person_id][] = $line;
         }
 
@@ -143,7 +143,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function totalsOf(Event $event): array
     {
-        return array_map(static fn (array $lines): int => array_sum(array_map(static fn (InstructorEarning $line): int => $line->amount, $lines)), $this->earningsOf($event));
+        return array_map(static fn (array $lines): int => array_sum(array_map(static fn (PersonEarning $line): int => $line->amount, $lines)), $this->earningsOf($event));
     }
 
     /**
@@ -156,8 +156,8 @@ abstract class EarningsTestCase extends InstructorPayTestCase
         $worked = 0;
         foreach (DB::table('jobs')->orderBy('id')->get(['id', 'payload']) as $row) {
             $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
-            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [WorkOutInstructorEarnings::class]]) : null;
-            if (! $job instanceof WorkOutInstructorEarnings) {
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [WorkOutPersonEarnings::class]]) : null;
+            if (! $job instanceof WorkOutPersonEarnings) {
                 continue;
             }
             DB::table('jobs')->where('id', $row->id)->delete();
@@ -173,7 +173,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function earningJobs(): int
     {
-        return DB::table('jobs')->where('payload', 'like', '%WorkOutInstructorEarnings%')->count();
+        return DB::table('jobs')->where('payload', 'like', '%WorkOutPersonEarnings%')->count();
     }
 
     /**
@@ -226,15 +226,15 @@ abstract class EarningsTestCase extends InstructorPayTestCase
     /**
      * Set the figure an instructor is to have for a class, through the operation, with a reason.
      *
-     * @param  InstructorEarning  $line  A line of the instructor and the class.
+     * @param  PersonEarning  $line  A line of the instructor and the class.
      * @param  int  $figure  The figure, in minor units.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  ?string  $key  The idempotency key; a new one when null.
      * @return TestResponse<Response>
      */
-    protected function setTo(InstructorEarning $line, int $figure, array $as, ?string $key = null): TestResponse
+    protected function setTo(PersonEarning $line, int $figure, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/instructorEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/personEarnings/'.$line->public_id.'/correct', ['amount' => $this->amount($figure), 'reason' => 'The second hour was cut short.'], [...$as, 'Idempotency-Key' => $key ?? 'change-'.$this->unknownId()->value]);
     }
 
     /**
@@ -258,10 +258,10 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      * A line of a class as the treasurer lists it.
      *
      * @param  Event  $event  The class.
-     * @param  InstructorEarning  $line  The line.
+     * @param  PersonEarning  $line  The line.
      * @return array<string, mixed>
      */
-    protected function listedLine(Event $event, InstructorEarning $line): array
+    protected function listedLine(Event $event, PersonEarning $line): array
     {
         $found = array_values(array_filter($this->listed($event), static fn (array $item): bool => $item['id'] === $line->public_id));
         $this->assertCount(1, $found);
@@ -280,6 +280,6 @@ abstract class EarningsTestCase extends InstructorPayTestCase
         [, $as] = $this->treasurer();
 
         /** @var list<array<string, mixed>> */
-        return (array) $this->callOperation('GET', '/api/v1/instructorEarnings?eventId='.$event->public_id, headers: $as)->assertStatus(200)->json('items');
+        return (array) $this->callOperation('GET', '/api/v1/personEarnings?eventId='.$event->public_id, headers: $as)->assertStatus(200)->json('items');
     }
 }

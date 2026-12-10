@@ -6,11 +6,11 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\EarningFacts;
 use App\ApiClient\FlatPayPer;
-use App\ApiClient\InstructorEarning;
-use App\ApiClient\InstructorEarningStatus;
-use App\ApiClient\InstructorEarningType;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangementType;
+use App\ApiClient\PersonEarning;
+use App\ApiClient\PersonEarningStatus;
+use App\ApiClient\PersonEarningType;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\Words;
@@ -34,14 +34,14 @@ final class EarningWords
     /**
      * What the line was worked from, in one line.
      *
-     * @param  InstructorEarning  $line  The line.
+     * @param  PersonEarning  $line  The line.
      */
-    public static function workedFrom(InstructorEarning $line): string
+    public static function workedFrom(PersonEarning $line): string
     {
-        if ($line->type !== InstructorEarningType::Pay && $line->reason !== null) {
+        if ($line->type !== PersonEarningType::Pay && $line->reason !== null) {
             return $line->reason;
         }
-        if ($line->type === InstructorEarningType::Reimbursement) {
+        if ($line->type === PersonEarningType::Reimbursement) {
             return $line->reimbursementRequest === null ? 'Paid back against a receipt' : 'Paid back against a receipt: '.$line->reimbursementRequest->name;
         }
         if ($line->facts === null) {
@@ -55,9 +55,9 @@ final class EarningWords
      * What a line is about, in a few words: its class, or, for a reimbursement that names no class, what it was
      * for (PAY-75).
      *
-     * @param  InstructorEarning  $line  The line.
+     * @param  PersonEarning  $line  The line.
      */
-    public static function about(InstructorEarning $line): string
+    public static function about(PersonEarning $line): string
     {
         return $line->event->name ?? ('Reimbursement: '.($line->reimbursementRequest->name ?? 'no class'));
     }
@@ -65,9 +65,9 @@ final class EarningWords
     /**
      * The amount as the page shows it, with its sign: a correction may be below nothing.
      *
-     * @param  InstructorEarning  $line  The line.
+     * @param  PersonEarning  $line  The line.
      */
-    public static function amount(InstructorEarning $line): string
+    public static function amount(PersonEarning $line): string
     {
         return MoneyAmount::shown($line->amount->amount, $line->amount->currency);
     }
@@ -75,14 +75,14 @@ final class EarningWords
     /**
      * The line's status: Waiting, Approved, or Paid with the day it was paid.
      *
-     * @param  InstructorEarning  $line  The line.
+     * @param  PersonEarning  $line  The line.
      */
-    public static function status(InstructorEarning $line): string
+    public static function status(PersonEarning $line): string
     {
         return match ($line->status) {
-            InstructorEarningStatus::Waiting => 'Waiting',
-            InstructorEarningStatus::Approved => 'Approved',
-            InstructorEarningStatus::Paid => $line->payment === null ? 'Paid' : 'Paid '.MembershipWords::day($line->payment->paidOn),
+            PersonEarningStatus::Waiting => 'Waiting',
+            PersonEarningStatus::Approved => 'Approved',
+            PersonEarningStatus::Paid => $line->payment === null ? 'Paid' : 'Paid '.MembershipWords::day($line->payment->paidOn),
             default => Words::of($line->status),
         };
     }
@@ -90,18 +90,18 @@ final class EarningWords
     /**
      * The line's type: Pay, Correction naming the line it corrects, Reimbursement, or the void of one.
      *
-     * @param  InstructorEarning  $line  The line.
-     * @param  array<string, InstructorEarning>  $read  The lines the page read, by id, among which the corrected one may be.
+     * @param  PersonEarning  $line  The line.
+     * @param  array<string, PersonEarning>  $read  The lines the page read, by id, among which the corrected one may be.
      */
-    public static function type(InstructorEarning $line, array $read): string
+    public static function type(PersonEarning $line, array $read): string
     {
-        if ($line->type === InstructorEarningType::Pay) {
+        if ($line->type === PersonEarningType::Pay) {
             return 'Pay';
         }
-        if ($line->type === InstructorEarningType::Reimbursement) {
+        if ($line->type === PersonEarningType::Reimbursement) {
             return $line->corrects === null ? 'Reimbursement' : 'Void of a reimbursement';
         }
-        if ($line->type !== InstructorEarningType::Correction) {
+        if ($line->type !== PersonEarningType::Correction) {
             return Words::of($line->type);
         }
         $corrected = $line->corrects === null ? null : ($read[$line->corrects] ?? null);
@@ -109,7 +109,7 @@ final class EarningWords
             return 'Correction';
         }
 
-        return 'Correction of the '.($corrected->type === InstructorEarningType::Pay ? 'pay' : 'correction').' of '.self::amount($corrected);
+        return 'Correction of the '.($corrected->type === PersonEarningType::Pay ? 'pay' : 'correction').' of '.self::amount($corrected);
     }
 
     /**

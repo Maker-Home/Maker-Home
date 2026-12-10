@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\InstructorEarningList;
-use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\PendingCall;
+use App\ApiClient\PersonEarningList;
+use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReimbursementRequestList;
 use App\ApiClient\ReimbursementRequestState;
@@ -18,7 +18,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The Waiting tab of instructor pay as its list declares itself (docs/design.md ADM-1, INS-4, INS-5,
- * listInstructorEarnings): the instructor and the class, each shown from the start. The tab is the lines
+ * listAllPersonEarnings): the instructor and the class, each shown from the start. The tab is the lines
  * that wait for approval, so the status is always waiting and has no pill. It has no search, no orders, no
  * built-in views, no report and no stepping, since the operation takes none of them. It asks the API for a
  * page of the lines with the query as the list's reader kept it.
@@ -29,7 +29,7 @@ final readonly class WaitingList
     public const string ROUTE = 'admin.instructorPay.index';
 
     /** The operation that answers the list. */
-    public const string OPERATION = 'listInstructorEarnings';
+    public const string OPERATION = 'listAllPersonEarnings';
 
     /** The address's field of the instructor. */
     public const string INSTRUCTOR = 'personId';
@@ -86,12 +86,12 @@ final readonly class WaitingList
      *
      * @param  ListQuery  $query  The list's query, its page included.
      */
-    public function page(ListQuery $query): InstructorEarningList|Refusal
+    public function page(ListQuery $query): PersonEarningList|Refusal
     {
-        return $this->pool->listInstructorEarnings(
+        return $this->pool->listAllPersonEarnings(
             personId: $query->get(self::INSTRUCTOR),
             eventId: $query->get(self::CLASS_FIELD),
-            status: InstructorEarningStatus::Waiting,
+            status: PersonEarningStatus::Waiting,
             cursor: $query->get(ListDeclaration::CURSOR),
             returnTotalSize: true,
         )->answer();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\EventListingDue;
-use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\RefundNotMadeCause;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\SourceRollJudgedBy;
@@ -13,8 +13,8 @@ use App\ApiClient\SourceRollWanted;
 use App\ApiClient\SourceRollWriteOutcome;
 use App\ApiClient\TaskEventListing;
 use App\ApiClient\TaskFirstTerm;
-use App\ApiClient\TaskInstructorEarning;
 use App\ApiClient\TaskListKey;
+use App\ApiClient\TaskPersonEarning;
 use App\ApiClient\TaskRefundNotMade;
 use App\ApiClient\TaskReimbursementRequest;
 use App\ApiClient\TaskSourceRoll;
@@ -125,15 +125,15 @@ final class TaskListWords
      * instructor, the line's amount and its class, and whether it waits for approval or is approved and
      * not paid yet.
      *
-     * @param  TaskInstructorEarning  $earning  The task's line.
+     * @param  TaskPersonEarning  $earning  The task's line.
      * @param  ?string  $instructor  The instructor's name; null where the task names nobody the person may see.
      */
-    public static function instructorEarning(TaskInstructorEarning $earning, ?string $instructor): string
+    public static function personEarning(TaskPersonEarning $earning, ?string $instructor): string
     {
         $line = ($instructor ?? 'An instructor').': '.MoneyAmount::shown($earning->amount->amount, $earning->amount->currency).' for '.$earning->event->name;
 
         return $line.match ($earning->status) {
-            InstructorEarningStatus::Approved => ', approved, not paid',
+            PersonEarningStatus::Approved => ', approved, not paid',
             default => ', waiting for approval',
         };
     }

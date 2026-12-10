@@ -8,21 +8,21 @@ use App\Contracts\EventGround\ClassTimes;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\InstructorEarningStatus;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
+use App\Enums\InstructorPay\PersonEarningStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\InstructorPay\CoursePayArrangement;
 use App\Models\InstructorPay\EventPayArrangement;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\InstructorPay\InstructorEarningReader;
 use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\InstructorPay\PayTimedClasses;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\Reimbursements\ReimbursementRequestReader;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -70,7 +70,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
      * @param  PayArrangementReader  $arrangements  The terms in force, and who each class keeps.
      * @param  PayTimedClasses  $timed  Which classes are paid by the hours really taught.
      * @param  ClassTimes  $times  Whose times were not recorded.
-     * @param  InstructorEarningReader  $earnings  The lines waiting at a moment.
+     * @param  PersonEarningReader  $earnings  The lines waiting at a moment.
      * @param  ReimbursementRequestReader  $requests  The reimbursement requests waiting at a moment.
      */
     public function __construct(
@@ -78,7 +78,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         private PayArrangementReader $arrangements,
         private PayTimedClasses $timed,
         private ClassTimes $times,
-        private InstructorEarningReader $earnings,
+        private PersonEarningReader $earnings,
         private ReimbursementRequestReader $requests,
     ) {}
 
@@ -180,7 +180,7 @@ final readonly class InstructorPayToCheckReport implements WholeReport
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorEarningView];
+        return [Permission::MoneyPersonEarningView];
     }
 
     /**
@@ -361,10 +361,10 @@ final readonly class InstructorPayToCheckReport implements WholeReport
         $given = $query->parameter('waitingDays');
         $days = (int) (in_array($given, self::WAITING_DAYS, true) ? $given : self::DEFAULT_WAITING_DAYS);
         $before = $query->at->sub(new \DateInterval("P{$days}D"))->format('Y-m-d H:i:s.uP');
-        $lines = $this->earnings->ofStatusAt(InstructorEarningStatus::Waiting, $query->at, $query->to)->where('created_at', '<', $before)->get()->all();
+        $lines = $this->earnings->ofStatusAt(PersonEarningStatus::Waiting, $query->at, $query->to)->where('created_at', '<', $before)->get()->all();
         $lines = array_values($lines);
-        $people = $this->classes->people(array_map(static fn (InstructorEarning $line): int => $line->person_id, $lines));
-        $events = $this->classes->classes(array_values(array_filter(array_map(static fn (InstructorEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null)));
+        $people = $this->classes->people(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines));
+        $events = $this->classes->classes(array_values(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null)));
         $names = $this->classes->names(array_values($events));
         $rows = [];
         foreach ($lines as $line) {

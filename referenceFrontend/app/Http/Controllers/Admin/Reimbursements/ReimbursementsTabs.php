@@ -30,7 +30,7 @@ final readonly class ReimbursementsTabs
     /** @var array<string, string> The operation each tab's list is read by, by its route. */
     public const array OPERATIONS = [
         'admin.reimbursements.index' => 'listReimbursementRequests',
-        'admin.reimbursements.toPay' => 'listInstructorPaymentsDue',
+        'admin.reimbursements.toPay' => 'listPersonPaymentsDue',
         'admin.reimbursements.all' => 'listReimbursementRequests',
     ];
 

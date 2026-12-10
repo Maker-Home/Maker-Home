@@ -13,8 +13,8 @@ use App\Support\PublicId;
  * about, the person it is about where it is about one, and since when the fact has held, with what leads
  * a person to where the matter is worked where the record alone does not: the counts a security event
  * holds, the plugin a fault was at, whether a line of the log is the backup watch's report, what an offer
- * to teach is for, the course an instructor application is for, what is owed back of a payment whose refund for a canceled event was not made, what a line of
- * an instructor's earnings is, the event, the place and what is due of a listing to post by hand, and what
+ * to teach is for, the course an instructor application is for, what is owed back of a payment whose refund for a canceled event was not made, what a person
+ * earning is, the event, the place and what is due of a listing to post by hand, and what
  * the import source should show of a membership out of step with it, and the membership of a member whose first
  * term started at the limit without the course. It is computed when asked and never stored. The record's id is also the task's id within its task list,
  * but on a task list that counts repeats, where the task is the group of occurrences of one fingerprint
@@ -34,7 +34,7 @@ final readonly class TaskFact
      * @param  ?TeachingOfferFacts  $teachingOffer  What an offer to teach is for (EVT-18); null for any other task.
      * @param  ?InstructorApplicationFacts  $instructorApplication  What an instructor application is for (EVT-41); null for any other task.
      * @param  ?RefundNotMadeFacts  $refundNotMade  What is owed back of a payment whose refund for a canceled event was not made (EVT-8); null for any other task.
-     * @param  ?InstructorEarningFacts  $instructorEarning  What a line of an instructor's earnings is (INS-5, INS-6); null for any other task.
+     * @param  ?PersonEarningFacts  $personEarning  What a person earning is (INS-5, INS-6); null for any other task.
      * @param  ?EventListingFacts  $eventListing  The event, the place and what is due of a listing to post by hand (EVT-38); null for any other task.
      * @param  ?SourceRollFacts  $sourceRoll  What the import source should show of a membership out of step with it, and the two days compared (MIG-42); null for any other task.
      * @param  ?UnitToClearFacts  $unitToClear  The unit of an expired holding still to be cleared, and its clear-by day (SVC-15); null for any other task.
@@ -56,7 +56,7 @@ final readonly class TaskFact
         public ?TeachingOfferFacts $teachingOffer = null,
         public ?InstructorApplicationFacts $instructorApplication = null,
         public ?RefundNotMadeFacts $refundNotMade = null,
-        public ?InstructorEarningFacts $instructorEarning = null,
+        public ?PersonEarningFacts $personEarning = null,
         public ?EventListingFacts $eventListing = null,
         public ?SourceRollFacts $sourceRoll = null,
         public ?UnitToClearFacts $unitToClear = null,

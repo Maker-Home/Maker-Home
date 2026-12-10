@@ -331,7 +331,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null,
             'refundNotMade' => ['registrationIds' => [A::id('registration')], 'owed' => M::money(2500), 'cause' => $cause, 'lines' => [['lineId' => A::id('line'), 'owed' => M::money(2500)]]],
-            'instructorEarning' => null,
+            'personEarning' => null,
             'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ];
     }

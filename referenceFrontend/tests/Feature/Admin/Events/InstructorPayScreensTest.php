@@ -164,7 +164,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_cards_draw_the_pay_with_no_press_and_the_old_forms_are_gone(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptCourse(self::arrangement(self::flat()));
         $this->scriptCourse(null);
         $this->scriptEvent(self::eventArrangement(self::flat()));
@@ -189,7 +189,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_class_whose_pay_can_no_longer_be_set_says_each_type_in_one_line_and_not_set(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $lines = [
             'Not set' => [],
             'None' => ['type' => 'none'],
@@ -212,7 +212,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_no_card_is_drawn_where_the_answer_leaves_the_arrangement_out_or_for_an_event_that_is_no_class(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptEvent(null);
         $this->scriptEvent(self::eventArrangement(self::flat()), [], ['type' => 'generalEvent', 'course' => null, 'title' => 'A general one']);
 
@@ -222,7 +222,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_class_following_its_course_says_so_and_several_instructors_show_their_percents_and_equal_parts(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'fromCourse' => true, 'sharesEqual' => true, 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]), ['state' => 'canceled'], self::canceled());
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'sharesEqual' => false, 'shares' => [self::share('ann', 'Ann Teacher', 70), self::share('bo', 'Bo Teacher', 30)]]), ['state' => 'canceled'], self::canceled());
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 100)]]), ['state' => 'canceled'], self::canceled());
@@ -241,7 +241,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_courses_save_and_the_classs_save_are_offered_to_a_person_who_may_set_the_pay_alone(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptCourse(self::arrangement(self::flat()));
         $this->scriptEvent(self::eventArrangement(self::flat()));
         $this->scriptEvent(self::eventArrangement(self::flat()), [], ['attendanceSubmittedAt' => self::at('-1 hour')]);
@@ -256,7 +256,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_course_page_draws_save_disabled_for_a_person_who_may_read_the_pay_and_change_nothing(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $this->scriptCourse(self::arrangement(self::flat()));
 
         self::assertControlDisabled($this->get('/admin/courses/'.self::COURSE)->assertOk(), 'save');
@@ -264,7 +264,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_courses_edit_draws_the_group_after_its_picture_from_the_arrangement(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->scriptCourse(self::arrangement(['type' => 'hourly', 'amount' => ['amount' => 2550, 'currency' => 'USD'], 'hours' => 'taught']));
         $this->scriptCourse(self::arrangement());
@@ -289,7 +289,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_without_the_permission_to_set_the_pay_the_group_is_drawn_disabled_and_never_sent(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $this->scriptForms();
         $this->scriptCourse(self::arrangement(self::flat()));
         $this->api->answer('PATCH', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
@@ -309,7 +309,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_courses_save_sends_the_pay_only_where_it_changed_last_with_the_tag_the_call_before_answered(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
@@ -333,7 +333,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_courses_pay_sends_the_chosen_types_fields_alone_exactly_as_typed(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement()));
         $this->api->fallback('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement());
@@ -357,7 +357,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_person_who_may_set_the_pay_alone_opens_the_courses_edit_with_its_own_fields_disabled_and_sends_the_pay_alone(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement([...self::flat(), 'amount' => ['amount' => 6000, 'currency' => 'USD']]));
@@ -378,7 +378,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_pay_refused_after_the_fields_saved_keeps_the_amount_typed_with_the_refusal_at_its_field(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $words = 'Enter an amount in USD.';
         $this->scriptCourse(self::arrangement(self::flat()));
@@ -406,7 +406,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
     public function test_a_record_with_no_pay_set_saved_as_drawn_sends_nothing(): void
     {
         $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit,
-            PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+            PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement()));
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement()));
@@ -422,7 +422,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_course_reads_no_from_the_course_posted_anyway(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
@@ -437,7 +437,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_picture_refused_with_only_the_pay_changed_keeps_the_pay_typed(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $words = 'This file is not a picture that can be used.';
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
@@ -454,7 +454,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_pay_refused_after_the_picture_saved_says_the_other_changes_were_saved(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $words = 'Enter an amount in USD.';
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
@@ -473,7 +473,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_tax_class_posted_anyway_by_a_person_who_may_not_manage_the_course_is_answered_as_its_disabled_select_and_nothing_is_sent(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::MoneyTaxClassEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit, PermissionKey::MoneyTaxClassEdit);
 
         $this->patch(self::COURSE_PAGE, ['etag' => self::COURSE_TAG, 'drawn' => ['taxClasses' => ['classSeat' => '', 'materialsFee' => '']],
             'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant',
@@ -485,7 +485,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_an_amount_that_cannot_be_read_sends_nothing(): void
     {
-        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseMineView, PermissionKey::EventsCourseCreate, PermissionKey::EventsCourseDelete, PermissionKey::EventsCourseEdit, PermissionKey::EventsCourseInstructorCreate, PermissionKey::EventsCourseInstructorDelete, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE)->assertOk()->getContent(), 'courseForm');
@@ -499,7 +499,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_classs_edit_draws_the_group_after_access_with_from_the_course_first_and_each_instructors_percent(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->scriptEvent(self::eventArrangement(['type' => 'hourly', 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'hours' => 'taught', 'fromCourse' => true,
             'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]));
@@ -517,7 +517,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_classs_save_sends_the_facts_and_then_the_pay_with_the_tag_the_facts_answered(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $arrangement = self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]);
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith($arrangement));
@@ -539,7 +539,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_from_the_course_clears_the_classs_own_and_unticking_it_sets_one_of_the_classs_own(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->scriptEvent(self::eventArrangement(self::flat()));
         $this->scriptEvent(self::eventArrangement([...self::flat(), 'fromCourse' => true]));
@@ -560,7 +560,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_pay_refused_after_the_facts_saved_keeps_the_amounts_and_percents_typed_and_says_the_other_changes_were_saved(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $words = 'The percents must total 100.';
         $arrangement = self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]);
@@ -584,7 +584,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_percent_that_is_not_a_whole_number_sends_nothing(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]])));
         $form = self::fieldsOf((string) $this->get(self::EVENT_PAGE)->assertOk()->getContent(), 'eventFactsForm');
@@ -598,7 +598,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_the_pay_is_sent_only_for_a_class_as_read_that_the_save_keeps_a_class(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat())));
         $this->api->fallback('PATCH', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat()), ['etag' => self::TAG_ONE]));
@@ -613,7 +613,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_class_submitted_with_no_pay_set_draws_the_group_to_set_it_once(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $kept = self::eventArrangement(['shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]);
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith($kept, ['state' => 'published', 'publishedAt' => self::at('-3 days')], ['attendanceSubmittedAt' => self::at('-1 hour')]));
@@ -638,7 +638,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_for_an_event_of_a_run_the_group_is_for_this_event_alone_and_a_range_sends_no_pay(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $run = self::classWith(self::eventArrangement(self::flat()), [
             'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
@@ -675,7 +675,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_classs_group_is_disabled_and_not_sent_without_the_permission_and_left_out_once_its_attendance_is_submitted(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView);
         $this->scriptForms();
         $this->scriptEvent(self::eventArrangement(self::flat()));
         $this->scriptEvent(self::eventArrangement(self::flat()), ['state' => 'published', 'publishedAt' => self::at('-3 days')], ['attendanceSubmittedAt' => self::at('-1 hour')]);
@@ -701,7 +701,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
 
     public function test_a_person_who_may_set_the_pay_alone_opens_the_classs_edit_with_its_own_fields_disabled_and_sends_the_pay_alone(): void
     {
-        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyInstructorEarningView, PermissionKey::MoneyInstructorPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
+        $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::MoneyPersonEarningView, PermissionKey::MoneyPersonPaymentView, PermissionKey::MoneyPayArrangementDelete, PermissionKey::MoneyPayArrangementEdit);
         $this->scriptForms();
         $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat())));
         $this->api->answer('PUT', self::EVENT_PATH.'/payArrangement', 200, self::eventArrangement(self::flat()));

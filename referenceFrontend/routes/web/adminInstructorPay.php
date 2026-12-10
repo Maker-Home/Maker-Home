@@ -15,15 +15,15 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\InstructorPay\ApproveEarning;
 use App\Http\Controllers\Admin\InstructorPay\ChangeEarningAmount;
-use App\Http\Controllers\Admin\InstructorPay\RecordInstructorPayment;
+use App\Http\Controllers\Admin\InstructorPay\RecordPersonPayment;
 use App\Http\Controllers\Admin\InstructorPay\ShowApprovedEarnings;
 use App\Http\Controllers\Admin\InstructorPay\ShowChangeEarningAmount;
-use App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayment;
-use App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayments;
-use App\Http\Controllers\Admin\InstructorPay\ShowRecordInstructorPayment;
-use App\Http\Controllers\Admin\InstructorPay\ShowVoidInstructorPayment;
+use App\Http\Controllers\Admin\InstructorPay\ShowPersonPayment;
+use App\Http\Controllers\Admin\InstructorPay\ShowPersonPayments;
+use App\Http\Controllers\Admin\InstructorPay\ShowRecordPersonPayment;
+use App\Http\Controllers\Admin\InstructorPay\ShowVoidPersonPayment;
 use App\Http\Controllers\Admin\InstructorPay\ShowWaitingEarnings;
-use App\Http\Controllers\Admin\InstructorPay\VoidInstructorPayment;
+use App\Http\Controllers\Admin\InstructorPay\VoidPersonPayment;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -31,14 +31,14 @@ $id = '[A-Za-z0-9]{22,64}';
 
 Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(function () use ($id): void {
     Route::get('/instructorPay', ShowWaitingEarnings::class)->name('instructorPay.index');
-    Route::put('/instructorPay/earnings/{instructorEarningId}/approval', ApproveEarning::class)->where('instructorEarningId', $id)->name('instructorPay.approve');
-    Route::get('/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/amount', ShowChangeEarningAmount::class)->where(['eventId' => $id, 'instructorEarningId' => $id])->name('instructorPay.amount');
-    Route::post('/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/corrections', ChangeEarningAmount::class)->where(['eventId' => $id, 'instructorEarningId' => $id])->name('instructorPay.corrections');
+    Route::put('/instructorPay/earnings/{personEarningId}/approval', ApproveEarning::class)->where('personEarningId', $id)->name('instructorPay.approve');
+    Route::get('/instructorPay/classes/{eventId}/earnings/{personEarningId}/amount', ShowChangeEarningAmount::class)->where(['eventId' => $id, 'personEarningId' => $id])->name('instructorPay.amount');
+    Route::post('/instructorPay/classes/{eventId}/earnings/{personEarningId}/corrections', ChangeEarningAmount::class)->where(['eventId' => $id, 'personEarningId' => $id])->name('instructorPay.corrections');
     Route::get('/instructorPay/approved', ShowApprovedEarnings::class)->name('instructorPay.approved');
-    Route::get('/instructorPay/instructors/{personId}/payment', ShowRecordInstructorPayment::class)->where('personId', $id)->name('instructorPay.payment');
-    Route::post('/instructorPay/instructors/{personId}/payments', RecordInstructorPayment::class)->where('personId', $id)->name('instructorPay.record');
-    Route::get('/instructorPay/paid', ShowInstructorPayments::class)->name('instructorPay.paid');
-    Route::get('/instructorPay/payments/{instructorPaymentId}', ShowInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.show');
-    Route::get('/instructorPay/payments/{instructorPaymentId}/void', ShowVoidInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.voidForm');
-    Route::post('/instructorPay/payments/{instructorPaymentId}/void', VoidInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.void');
+    Route::get('/instructorPay/instructors/{personId}/payment', ShowRecordPersonPayment::class)->where('personId', $id)->name('instructorPay.payment');
+    Route::post('/instructorPay/instructors/{personId}/payments', RecordPersonPayment::class)->where('personId', $id)->name('instructorPay.record');
+    Route::get('/instructorPay/paid', ShowPersonPayments::class)->name('instructorPay.paid');
+    Route::get('/instructorPay/payments/{personPaymentId}', ShowPersonPayment::class)->where('personPaymentId', $id)->name('instructorPay.payments.show');
+    Route::get('/instructorPay/payments/{personPaymentId}/void', ShowVoidPersonPayment::class)->where('personPaymentId', $id)->name('instructorPay.payments.voidForm');
+    Route::post('/instructorPay/payments/{personPaymentId}/void', VoidPersonPayment::class)->where('personPaymentId', $id)->name('instructorPay.payments.void');
 });

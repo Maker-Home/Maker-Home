@@ -13,8 +13,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PUT /admin/instructorPay/earnings/{instructorEarningId}/approval`: Approve, from a row of the Waiting
- * tab (`approveInstructorEarning`, docs/design.md INS-5). The API asks a recent reauthentication, so the
+ * `PUT /admin/instructorPay/earnings/{personEarningId}/approval`: Approve, from a row of the Waiting
+ * tab (`approvePersonEarning`, docs/design.md INS-5). The API asks a recent reauthentication, so the
  * dialog may be drawn over the tab first. The tab is then drawn again as it was pressed on, without the
  * row, and says whose pay was approved; a refusal is drawn beside the row in the server's words. The
  * operation takes no idempotency key: an approval of a line approved already changes nothing.
@@ -35,29 +35,29 @@ final readonly class ApproveEarning
     /**
      * The name of a row's form, as its refusal names it.
      *
-     * @param  string  $instructorEarningId  The line.
+     * @param  string  $personEarningId  The line.
      */
-    public static function form(string $instructorEarningId): string
+    public static function form(string $personEarningId): string
     {
-        return 'approveEarning-'.$instructorEarningId;
+        return 'approveEarning-'.$personEarningId;
     }
 
     /**
      * Send it.
      *
      * @param  Request  $request  The form's request.
-     * @param  string  $instructorEarningId  The line, from the path.
+     * @param  string  $personEarningId  The line, from the path.
      */
-    public function __invoke(Request $request, string $instructorEarningId): RedirectResponse
+    public function __invoke(Request $request, string $personEarningId): RedirectResponse
     {
         $backTo = InstructorPayTabs::asPressedOn($request, $this->urls->route('admin.instructorPay.index'));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'approveInstructorEarning', self::form($instructorEarningId), $backTo);
+            return $this->outcome->untagged($request, 'approvePersonEarning', self::form($personEarningId), $backTo);
         }
-        $approved = $this->api->approveInstructorEarning($instructorEarningId, $etag);
+        $approved = $this->api->approvePersonEarning($personEarningId, $etag);
         if ($approved instanceof Refusal) {
-            return $this->outcome->refused($request, $approved, 'approveInstructorEarning', self::form($instructorEarningId), $backTo, ['instructorEarningId' => $instructorEarningId]);
+            return $this->outcome->refused($request, $approved, 'approvePersonEarning', self::form($personEarningId), $backTo, ['personEarningId' => $personEarningId]);
         }
 
         return $this->outcome->shown($request, $backTo, 'waitingList');

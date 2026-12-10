@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Contracts\Tasks\TaskListReader;
-use App\Enums\InstructorPay\InstructorEarningStatus;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\InstructorEarningApproval;
+use App\Models\InstructorPay\PersonEarning;
+use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Support\PublicId;
-use App\Support\Tasks\InstructorEarningFacts;
+use App\Support\Tasks\PersonEarningFacts;
 use App\Support\Tasks\TaskFact;
 use Illuminate\Database\Eloquent\Builder;
 
@@ -29,12 +29,12 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class InstructorPayTaskList implements TaskListReader
 {
     /**
-     * @param  InstructorEarningReader  $reader  The lines that wait and the lines owed.
+     * @param  PersonEarningReader  $reader  The lines that wait and the lines owed.
      * @param  PayArrangementTables  $tables  Whether the tables are there yet.
      * @param  EventRules  $rules  What each class is called.
      */
     public function __construct(
-        private InstructorEarningReader $reader,
+        private PersonEarningReader $reader,
         private PayArrangementTables $tables,
         private EventRules $rules,
     ) {}
@@ -78,23 +78,23 @@ final readonly class InstructorPayTaskList implements TaskListReader
         }
         $line = $this->ofPay()->where('public_id', $recordId->value)->first();
 
-        return $line instanceof InstructorEarning ? ($this->factsOf([$line])[0] ?? null) : null;
+        return $line instanceof PersonEarning ? ($this->factsOf([$line])[0] ?? null) : null;
     }
 
     /**
      * The lines that wait or are owed, but reimbursement lines, which the list Reimbursements holds.
      *
-     * @return Builder<InstructorEarning>
+     * @return Builder<PersonEarning>
      */
     private function ofPay(): Builder
     {
-        return $this->reader->waitingOrOwed()->where('type', '<>', InstructorEarningType::Reimbursement->value);
+        return $this->reader->waitingOrOwed()->where('type', '<>', PersonEarningType::Reimbursement->value);
     }
 
     /**
      * The items of some lines, each about its instructor, with its class, its amount and its status.
      *
-     * @param  list<InstructorEarning>  $lines  The lines, each waiting or owed.
+     * @param  list<PersonEarning>  $lines  The lines, each waiting or owed.
      * @return list<TaskFact>
      */
     private function factsOf(array $lines): array
@@ -102,8 +102,8 @@ final readonly class InstructorPayTaskList implements TaskListReader
         if ($lines === []) {
             return [];
         }
-        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (InstructorEarning $line): int => $line->person_id, $lines))))->get()->keyBy('id');
-        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (InstructorEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null))))->get()->all());
+        $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (PersonEarning $line): int => $line->person_id, $lines))))->get()->keyBy('id');
+        $events = array_values(Event::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (PersonEarning $line): ?int => $line->event_id, $lines), static fn (?int $key): bool => $key !== null))))->get()->all());
         $eventIds = [];
         foreach ($events as $event) {
             $eventIds[$event->id] = $event->publicId();
@@ -112,10 +112,10 @@ final readonly class InstructorPayTaskList implements TaskListReader
         foreach ($this->rules->of($events) as $key => $set) {
             $titles[$key] = $set->title;
         }
-        $keys = array_map(static fn (InstructorEarning $line): int => $line->id, $lines);
+        $keys = array_map(static fn (PersonEarning $line): int => $line->id, $lines);
         $approvedAt = [];
-        foreach (InstructorEarningApproval::query()->whereIn('instructor_earning_id', $keys)->get()->all() as $approval) {
-            $approvedAt[$approval->instructor_earning_id] = $approval->created_at;
+        foreach (PersonEarningApproval::query()->whereIn('person_earning_id', $keys)->get()->all() as $approval) {
+            $approvedAt[$approval->person_earning_id] = $approval->created_at;
         }
         $facts = [];
         foreach ($lines as $line) {
@@ -125,14 +125,14 @@ final readonly class InstructorPayTaskList implements TaskListReader
             }
             // Since what holds it: its adding while it waits, its approval while it is owed.
             $approved = $approvedAt[$line->id] ?? null;
-            $status = $approved === null ? InstructorEarningStatus::Waiting : InstructorEarningStatus::Approved;
+            $status = $approved === null ? PersonEarningStatus::Waiting : PersonEarningStatus::Approved;
             $since = $approved ?? $line->created_at;
             $facts[] = new TaskFact(
-                TaskRecordType::InstructorEarning,
+                TaskRecordType::PersonEarning,
                 $line->publicId(),
                 $person,
                 $since,
-                instructorEarning: new InstructorEarningFacts($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status),
+                personEarning: new PersonEarningFacts($eventIds[$line->event_id], $titles[$line->event_id] ?? '', $line->money(), $status),
             );
         }
 

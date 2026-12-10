@@ -200,7 +200,7 @@ final readonly class CalendarEvent
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?array $instructorsNotCertified = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?bool $mayTakeAttendance = null,
         #[ShownWith(Permission::EventsEventView, countsAsUse: false)] #[Derived] public ?bool $maySubmitAttendance = null,
-        #[MayBeLeftOut, ShownWith(Permission::MoneyInstructorEarningView, Permission::MoneyPayArrangementEdit, countsAsUse: false)] public ?EventPayArrangement $payArrangement = null,
+        #[MayBeLeftOut, ShownWith(Permission::MoneyPersonEarningView, Permission::MoneyPayArrangementEdit, countsAsUse: false)] public ?EventPayArrangement $payArrangement = null,
         /** @var ?list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event. */
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventView, countsAsUse: false)] public ?array $listings = null,
         /** @var ?EventRangeCounts How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event. */

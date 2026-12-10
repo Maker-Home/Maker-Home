@@ -51,8 +51,8 @@ final readonly class SampleSetLoader
      * @param  NoShowSamples  $noShows  The no-shows at past classes, with a warning and blocks that wait.
      * @param  TimeEntrySamples  $timeEntries  When the sample instructor started and stopped the timed class.
      * @param  PayArrangementSamples  $payArrangements  How each course pays its instructors.
-     * @param  InstructorEarningSamples  $instructorEarnings  One line of what the instructors earned, approved.
-     * @param  InstructorPaymentSamples  $instructorPayments  Two payments to instructors, by check and by transfer.
+     * @param  PersonEarningSamples  $personEarnings  One line of what the instructors earned, approved.
+     * @param  PersonPaymentSamples  $personPayments  Two person payments, by check and by transfer.
      * @param  ReimbursementRequestSamples  $reimbursementRequests  Five reimbursement requests, on a class and from Billing, paid out and as credit.
      * @param  PayoutSamples  $payouts  The development payment plugin's payouts.
      * @param  ClassRequestSamples  $classRequests  The class requests and suggestions.
@@ -92,8 +92,8 @@ final readonly class SampleSetLoader
         NoShowSamples $noShows,
         TimeEntrySamples $timeEntries,
         PayArrangementSamples $payArrangements,
-        InstructorEarningSamples $instructorEarnings,
-        InstructorPaymentSamples $instructorPayments,
+        PersonEarningSamples $personEarnings,
+        PersonPaymentSamples $personPayments,
         ReimbursementRequestSamples $reimbursementRequests,
         PayoutSamples $payouts,
         ClassRequestSamples $classRequests,
@@ -113,7 +113,7 @@ final readonly class SampleSetLoader
         MemberRecordSamples $memberRecords,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $reimbursementRequests, $tasks, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $personEarnings, $personPayments, $reimbursementRequests, $tasks, $reportedPayments, $mailingLists, $announcements, $referrals, $closures, $memberRecords, $search];
     }
 
     /**

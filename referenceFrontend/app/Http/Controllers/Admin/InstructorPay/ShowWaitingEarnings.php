@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\InstructorEarning;
-use App\ApiClient\InstructorEarningType;
+use App\ApiClient\PersonEarning;
+use App\ApiClient\PersonEarningType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\FormInput;
@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/instructorPay`: the Waiting tab of the treasurer's page of instructor pay (docs/design.md
- * INS-4, INS-5, listInstructorEarnings): the lines that wait for approval, a page at a time by the API's
+ * INS-4, INS-5, listAllPersonEarnings): the lines that wait for approval, a page at a time by the API's
  * cursor, the oldest first, grouped under each class in the order its first line comes. A correction
  * names the line it corrects where that line is on the page or, where it is not, among the lines of its
  * class, which are read once for each such class; where that read is refused, it says Correction alone.
@@ -65,7 +65,7 @@ final readonly class ShowWaitingEarnings
      */
     public function __invoke(Request $request): Response|RedirectResponse
     {
-        $unopened = $this->pages->unlessRoleGives('listInstructorEarnings', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('listAllPersonEarnings', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
@@ -88,7 +88,7 @@ final readonly class ShowWaitingEarnings
         $requests = $askedRequests->answer();
         $cursor = $query->get(ListDeclaration::CURSOR);
         if ($listed instanceof Refusal) {
-            return $this->pages->refusedPage($listed, 'listInstructorEarnings', InstructorPayTabs::TITLE);
+            return $this->pages->refusedPage($listed, 'listAllPersonEarnings', InstructorPayTabs::TITLE);
         }
         $groups = [];
         $read = [];
@@ -119,22 +119,22 @@ final readonly class ShowWaitingEarnings
     /**
      * The lines read, with those of each class whose corrections correct a line not on the page.
      *
-     * @param  list<InstructorEarning>  $lines  The page's lines.
-     * @param  array<string, InstructorEarning>  $read  The page's lines, by id.
-     * @return array<string, InstructorEarning>
+     * @param  list<PersonEarning>  $lines  The page's lines.
+     * @param  array<string, PersonEarning>  $read  The page's lines, by id.
+     * @return array<string, PersonEarning>
      */
     private function withCorrected(array $lines, array $read): array
     {
         $classes = [];
         foreach ($lines as $line) {
-            if ($line->type === InstructorEarningType::Correction && $line->corrects !== null && $line->event !== null && ! isset($read[$line->corrects])) {
+            if ($line->type === PersonEarningType::Correction && $line->corrects !== null && $line->event !== null && ! isset($read[$line->corrects])) {
                 $classes[$line->event->id] = true;
             }
         }
         // Each class's lines, asked together.
         $asked = [];
         foreach (array_keys($classes) as $eventId) {
-            $asked[] = $this->pool->listInstructorEarnings(eventId: (string) $eventId, limit: self::CLASS_LINES);
+            $asked[] = $this->pool->listAllPersonEarnings(eventId: (string) $eventId, limit: self::CLASS_LINES);
         }
         foreach ($asked as $one) {
             $ofClass = $one->answer();

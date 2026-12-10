@@ -11,7 +11,7 @@
 declare(strict_types=1);
 
 use App\Contracts\HasDeferredSteps;
-use App\Jobs\InstructorPay\WorkOutInstructorEarnings;
+use App\Jobs\InstructorPay\WorkOutPersonEarnings;
 use App\Support\Database\DeferredStep;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Database\ConnectionInterface;
@@ -39,11 +39,11 @@ return new class extends Migration implements HasDeferredSteps
             DeferredStep::closure('Work out what the instructors earned for classes submitted before earnings were kept', static function (ConnectionInterface $connection): void {
                 $ids = array_values(array_map(strval(...), $connection->table('events')->whereNotNull('attendance_submitted_at')
                     ->whereIn('id', $connection->table('event_submitted_pay_arrangements')->select('event_id'))
-                    ->whereNotIn('id', $connection->table('instructor_earnings')->select('event_id'))
+                    ->whereNotIn('id', $connection->table('person_earnings')->select('event_id'))
                     ->orderBy('id')->pluck('public_id')->all()));
                 $jobs = app(Dispatcher::class);
                 foreach (array_chunk($ids, self::CLASSES_PER_JOB) as $chunk) {
-                    $jobs->dispatch(new WorkOutInstructorEarnings($chunk));
+                    $jobs->dispatch(new WorkOutPersonEarnings($chunk));
                 }
             }),
         ];

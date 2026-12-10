@@ -28,9 +28,9 @@ final readonly class InstructorPayTabs
 
     /** @var array<string, string> The operation each tab's list is read by, by its route. */
     public const array OPERATIONS = [
-        'admin.instructorPay.index' => 'listInstructorEarnings',
-        'admin.instructorPay.approved' => 'listInstructorPaymentsDue',
-        'admin.instructorPay.paid' => 'listInstructorPayments',
+        'admin.instructorPay.index' => 'listAllPersonEarnings',
+        'admin.instructorPay.approved' => 'listPersonPaymentsDue',
+        'admin.instructorPay.paid' => 'listAllPersonPayments',
     ];
 
     /**

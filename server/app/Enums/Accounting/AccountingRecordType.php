@@ -25,11 +25,11 @@ enum AccountingRecordType: string
     /** What was given back of such a sale. */
     case OutsideSaleRefund = 'outsideSaleRefund';
 
-    /** A payment to an instructor or a person reimbursed, recorded (INS-6): its pay and its reimbursements. */
-    case InstructorPayment = 'instructorPayment';
+    /** A person payment or a person reimbursed, recorded (INS-6): its pay and its reimbursements. */
+    case PersonPayment = 'personPayment';
 
     /** The void of such a payment. */
-    case InstructorPaymentVoid = 'instructorPaymentVoid';
+    case PersonPaymentVoid = 'personPaymentVoid';
 
     /** A reimbursement given as credit: an expense against the liability for members' credit. */
     case ReimbursementCredit = 'reimbursementCredit';
@@ -44,7 +44,7 @@ enum AccountingRecordType: string
     public function voided(): ?self
     {
         return match ($this) {
-            self::InstructorPaymentVoid => self::InstructorPayment,
+            self::PersonPaymentVoid => self::PersonPayment,
             self::ReimbursementCreditVoid => self::ReimbursementCredit,
             default => null,
         };

@@ -4,7 +4,7 @@
     oldest first, paged by the API's cursor), each a row and its own anchor (`reimbursementRequest-` and its id):
     Person; Class, where it names one; Amount, with what was approved where it differs; What for; Way; where it
     stands, with the treasurer's reason under it; Asked, the day it was made; Books, for a person who may read
-    the postings ($books), where a credited request's posting stands, or a paid-out one's instructor payment's
+    the postings ($books), where a credited request's posting stands, or a paid-out one's person payment's
     ($postings, by the request's id), blank while unpaid; and, on a request that may be voided
     now as the server says ($asked->voidable), Void, opening its form in a modal (admin.reimbursements.void), drawn
     disabled with the kit's sentence for a person who may not void one; a request approved paid out whose line is

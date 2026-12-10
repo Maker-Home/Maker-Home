@@ -2854,146 +2854,9 @@ final class ApiPool
     }
 
     /**
-     * List what instructors earned.
-     *
-     * `GET /api/v1/instructorEarnings`, permission money.instructorEarning.view.
-     *
-     * @param  string|null  $personId  Only the lines of this instructor. An id that names nobody lists nothing.
-     * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
-     * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<InstructorEarningList>
-     */
-    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($personId !== null) {
-            $query['personId'] = $personId;
-        }
-        if ($eventId !== null) {
-            $query['eventId'] = $eventId;
-        }
-        if ($status !== null) {
-            $query['status'] = $status->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listInstructorEarnings', '/api/v1/instructorEarnings', $query, [],
-            static fn (Response $response): InstructorEarningList => InstructorEarningList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List the payments to instructors.
-     *
-     * `GET /api/v1/instructorPayments`, permission money.instructorPayment.view.
-     *
-     * @param  string|null  $personId  Only the payments to this instructor. An id that names nobody lists nothing.
-     * @param  string|null  $paidFrom  Only the payments made on this day or later, in the organization's time zone.
-     * @param  string|null  $paidUntil  Only the payments made on this day or earlier, in the organization's time zone.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<InstructorPaymentList>
-     */
-    public function listInstructorPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($personId !== null) {
-            $query['personId'] = $personId;
-        }
-        if ($paidFrom !== null) {
-            $query['paidFrom'] = $paidFrom;
-        }
-        if ($paidUntil !== null) {
-            $query['paidUntil'] = $paidUntil;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listInstructorPayments', '/api/v1/instructorPayments', $query, [],
-            static fn (Response $response): InstructorPaymentList => InstructorPaymentList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * Read one payment to an instructor.
-     *
-     * `GET /api/v1/instructorPayments/{instructorPaymentId}`, permission money.instructorPayment.view.
-     *
-     * @param  string  $instructorPaymentId  The instructor payment's id.
-     * @return PendingCall<InstructorPayment>
-     */
-    public function readInstructorPayment(string $instructorPaymentId): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('readInstructorPayment', strtr('/api/v1/instructorPayments/{instructorPaymentId}', ['{instructorPaymentId}' => rawurlencode((string) $instructorPaymentId)]), [], [],
-            static fn (Response $response): InstructorPayment => InstructorPayment::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * What each instructor is owed and not paid yet.
-     *
-     * `GET /api/v1/instructorPaymentsDue`, permission money.instructorPayment.view.
-     *
-     * @return PendingCall<InstructorPaymentDueList>
-     */
-    public function listInstructorPaymentsDue(): PendingCall
-    {
-        return $this->waiting[] = new PendingCall('listInstructorPaymentsDue', '/api/v1/instructorPaymentsDue', [], [],
-            static fn (Response $response): InstructorPaymentDueList => InstructorPaymentDueList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
-     * List what one instructor earned.
-     *
-     * `GET /api/v1/people/{personId}/instructorEarnings`, permission money.instructorEarning.view.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
-     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<InstructorEarningList>
-     */
-    public function listPersonInstructorEarnings(string $personId, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
-    {
-        $query = [];
-        if ($status !== null) {
-            $query['status'] = $status->value;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        if ($returnTotalSize !== null) {
-            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
-        }
-
-        return $this->waiting[] = new PendingCall('listPersonInstructorEarnings', strtr('/api/v1/people/{personId}/instructorEarnings', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): InstructorEarningList => InstructorEarningList::fromArray(Decode::asObject($response->object())), $this);
-    }
-
-    /**
      * Read what one instructor is owed and was paid.
      *
-     * `GET /api/v1/people/{personId}/instructorPay`, permission money.instructorEarning.view.
+     * `GET /api/v1/people/{personId}/instructorPay`, permission money.personEarning.view.
      *
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  The calendar year, in the organization's time zone, whose payments are added up; this year when left out.
@@ -3011,17 +2874,49 @@ final class ApiPool
     }
 
     /**
+     * List what one instructor earned.
+     *
+     * `GET /api/v1/people/{personId}/personEarnings`, permission money.personEarning.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  PersonEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PersonEarningList>
+     */
+    public function listPersonPersonEarnings(string $personId, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonPersonEarnings', strtr('/api/v1/people/{personId}/personEarnings', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): PersonEarningList => PersonEarningList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the payments made to one instructor.
      *
-     * `GET /api/v1/people/{personId}/instructorPayments`, permission money.instructorPayment.view.
+     * `GET /api/v1/people/{personId}/personPayments`, permission money.personPayment.view.
      *
      * @param  string  $personId  The person's id.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
-     * @return PendingCall<InstructorPaymentList>
+     * @return PendingCall<PersonPaymentList>
      */
-    public function listPersonInstructorPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listPersonPersonPayments(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($cursor !== null) {
@@ -3034,14 +2929,14 @@ final class ApiPool
             $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
         }
 
-        return $this->waiting[] = new PendingCall('listPersonInstructorPayments', strtr('/api/v1/people/{personId}/instructorPayments', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
-            static fn (Response $response): InstructorPaymentList => InstructorPaymentList::fromArray(Decode::asObject($response->object())), $this);
+        return $this->waiting[] = new PendingCall('listPersonPersonPayments', strtr('/api/v1/people/{personId}/personPayments', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): PersonPaymentList => PersonPaymentList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
      * List the classes one instructor taught.
      *
-     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.instructorEarning.view.
+     * `GET /api/v1/people/{personId}/taughtEvents`, permission money.personEarning.view.
      *
      * @param  string  $personId  The person's id.
      * @param  int|null  $year  Only the classes whose attendance was submitted in this calendar year, in the organization's time zone; this year when left out.
@@ -3068,6 +2963,111 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listPersonTaughtEvents', strtr('/api/v1/people/{personId}/taughtEvents', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
             static fn (Response $response): TaughtEventList => TaughtEventList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what instructors earned.
+     *
+     * `GET /api/v1/personEarnings`, permission money.personEarning.view.
+     *
+     * @param  string|null  $personId  Only the lines of this person. An id that names nobody lists nothing.
+     * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
+     * @param  PersonEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PersonEarningList>
+     */
+    public function listAllPersonEarnings(?string $personId = null, ?string $eventId = null, ?PersonEarningStatus $status = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($eventId !== null) {
+            $query['eventId'] = $eventId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAllPersonEarnings', '/api/v1/personEarnings', $query, [],
+            static fn (Response $response): PersonEarningList => PersonEarningList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the person payments.
+     *
+     * `GET /api/v1/personPayments`, permission money.personPayment.view.
+     *
+     * @param  string|null  $personId  Only the payments to this instructor. An id that names nobody lists nothing.
+     * @param  string|null  $paidFrom  Only the payments made on this day or later, in the organization's time zone.
+     * @param  string|null  $paidUntil  Only the payments made on this day or earlier, in the organization's time zone.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PersonPaymentList>
+     */
+    public function listAllPersonPayments(?string $personId = null, ?string $paidFrom = null, ?string $paidUntil = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($personId !== null) {
+            $query['personId'] = $personId;
+        }
+        if ($paidFrom !== null) {
+            $query['paidFrom'] = $paidFrom;
+        }
+        if ($paidUntil !== null) {
+            $query['paidUntil'] = $paidUntil;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listAllPersonPayments', '/api/v1/personPayments', $query, [],
+            static fn (Response $response): PersonPaymentList => PersonPaymentList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * Read one person payment.
+     *
+     * `GET /api/v1/personPayments/{personPaymentId}`, permission money.personPayment.view.
+     *
+     * @param  string  $personPaymentId  The person payment's id.
+     * @return PendingCall<PersonPayment>
+     */
+    public function readPersonPayment(string $personPaymentId): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('readPersonPayment', strtr('/api/v1/personPayments/{personPaymentId}', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), [], [],
+            static fn (Response $response): PersonPayment => PersonPayment::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * What each instructor is owed and not paid yet.
+     *
+     * `GET /api/v1/personPaymentsDue`, permission money.personPayment.view.
+     *
+     * @return PendingCall<PersonPaymentDueList>
+     */
+    public function listPersonPaymentsDue(): PendingCall
+    {
+        return $this->waiting[] = new PendingCall('listPersonPaymentsDue', '/api/v1/personPaymentsDue', [], [],
+            static fn (Response $response): PersonPaymentDueList => PersonPaymentDueList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

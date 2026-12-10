@@ -12,7 +12,7 @@ use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Credit;
 use App\Models\People\Person;
@@ -125,7 +125,7 @@ final class ReimbursementRequest extends Model implements AuditedRecord, RecordO
             'event_id' => AuditReference::toRecord(Event::class),
             'ended_by_person_id' => AuditReference::toRecord(Person::class),
             'ended_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
-            'earning_id' => AuditReference::toRecord(InstructorEarning::class),
+            'earning_id' => AuditReference::toRecord(PersonEarning::class),
             'credit_id' => AuditReference::toRecord(Credit::class),
         ];
     }

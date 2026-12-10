@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  * request that may be voided now, each drawn disabled for a person who may not give that answer. The route says
  * which tab it is. On All, for a person who may read the postings to the books (PAY-15), each request credited
  * says where its credit's posting stands, in a column Books, by listAccountingPostings for the credit
- * ({@see RecordPostings}), and each request paid out says where the posting of the instructor payment that
+ * ({@see RecordPostings}), and each request paid out says where the posting of the person payment that
  * paid it stands, every row's read sent together once the list is given; a request not yet paid, or with no
  * posting, has its cell blank. No request has a page of its own.
  */
@@ -95,8 +95,8 @@ final readonly class ShowReimbursementList
             foreach ($listed->items as $one) {
                 if ($one->credit !== null) {
                     $askedPostings[$one->id] = $this->postings->ask(AccountingRecordType::ReimbursementCredit, $one->credit);
-                } elseif ($one->instructorPayment !== null) {
-                    $askedPostings[$one->id] = $this->postings->ask(AccountingRecordType::InstructorPayment, $one->instructorPayment);
+                } elseif ($one->personPayment !== null) {
+                    $askedPostings[$one->id] = $this->postings->ask(AccountingRecordType::PersonPayment, $one->personPayment);
                 }
             }
         }

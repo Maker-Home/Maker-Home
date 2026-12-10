@@ -258,10 +258,6 @@ enum PermissionResource: string
 
     case MoneyHeldPayment = 'money.heldPayment';
 
-    case MoneyInstructorEarning = 'money.instructorEarning';
-
-    case MoneyInstructorPayment = 'money.instructorPayment';
-
     case MoneyInvoice = 'money.invoice';
 
     case MoneyInvoiceAdjustment = 'money.invoiceAdjustment';
@@ -277,6 +273,10 @@ enum PermissionResource: string
     case MoneyPayment = 'money.payment';
 
     case MoneyPaymentMethod = 'money.paymentMethod';
+
+    case MoneyPersonEarning = 'money.personEarning';
+
+    case MoneyPersonPayment = 'money.personPayment';
 
     case MoneyReconciliation = 'money.reconciliation';
 
@@ -487,8 +487,6 @@ enum PermissionResource: string
             self::MoneyDispute => 'paymentReports',
             self::MoneyGraceExtension => 'graceExtensions',
             self::MoneyHeldPayment => 'legacySubscriptions',
-            self::MoneyInstructorEarning => 'instructorPay',
-            self::MoneyInstructorPayment => 'instructorPay',
             self::MoneyInvoice => 'invoices',
             self::MoneyInvoiceAdjustment => 'invoiceAdjustments',
             self::MoneyLegacySubscription => 'legacySubscriptions',
@@ -497,6 +495,8 @@ enum PermissionResource: string
             self::MoneyPayArrangement => 'payArrangements',
             self::MoneyPayment => 'payments',
             self::MoneyPaymentMethod => 'charges',
+            self::MoneyPersonEarning => 'instructorPay',
+            self::MoneyPersonPayment => 'instructorPay',
             self::MoneyReconciliation => 'paymentReports',
             self::MoneyRecoveryCase => 'recovery',
             self::MoneyRefund => 'refunds',

@@ -75,8 +75,8 @@ final class AccountingWords
             AccountingRecordType::CreditMove => 'Credit',
             AccountingRecordType::OutsideSale => 'Sale at a register',
             AccountingRecordType::OutsideSaleRefund => 'Refund at a register',
-            AccountingRecordType::InstructorPayment => 'Instructor payment',
-            AccountingRecordType::InstructorPaymentVoid => 'Instructor payment voided',
+            AccountingRecordType::PersonPayment => 'Person payment',
+            AccountingRecordType::PersonPaymentVoid => 'Person payment voided',
             AccountingRecordType::ReimbursementCredit => 'Reimbursement as credit',
             AccountingRecordType::ReimbursementCreditVoid => 'Reimbursement as credit voided',
             AccountingRecordType::Payout => 'Payout',
@@ -152,7 +152,7 @@ final class AccountingWords
 
     /**
      * The page of the record a posting posts, where the admin screens have one, as its route's name and
-     * parameters: a payment's and an instructor payment's; null for any other, a refund among them, which
+     * parameters: a payment's and an person payment's; null for any other, a refund among them, which
      * stands on its payment's page.
      *
      * @param  AccountingPosting  $posting  The posting.
@@ -162,7 +162,7 @@ final class AccountingWords
     {
         return match ($posting->recordType) {
             AccountingRecordType::Payment => ['admin.payments.show', ['paymentId' => $posting->recordId]],
-            AccountingRecordType::InstructorPayment => ['admin.instructorPay.payments.show', ['instructorPaymentId' => $posting->recordId]],
+            AccountingRecordType::PersonPayment => ['admin.instructorPay.payments.show', ['personPaymentId' => $posting->recordId]],
             default => null,
         };
     }

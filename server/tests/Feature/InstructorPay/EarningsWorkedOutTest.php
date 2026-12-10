@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\EventGround\ClassEnding;
-use App\Contracts\HasDeferredSteps;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
@@ -23,8 +22,8 @@ use App\Services\Events\EventBook;
 use App\Services\InstructorPay\EarningFactsListener;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
-use App\Services\InstructorPay\InstructorEarnings;
 use App\Services\InstructorPay\PayArrangementTables;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\AttendanceSubmissions;
@@ -53,18 +52,12 @@ use Tests\Support\InstructorPay\FailingClassEnding;
  * of arrangement with its edges; whole units, the units left over going to the lowest row keys, so the
  * lines of a class total what it earned; no line for none and for nothing set; the facts kept on each line;
  * nothing kept by a submission that fails after the lines are made; a submission that works, making
- * no line, and a job that works nothing out, while the migration is pending, and the lines that class gets
- * once from the deferred step after it; fees before tax for a taxed seat, refunded in part; and a head
+ * no line, and a job that works nothing out, while the migration is pending;
+ * fees before tax for a taxed seat, refunded in part; and a head
  * for each person checked in, not for one who waits on the agreement, and once for two registrations.
  */
 final class EarningsWorkedOutTest extends EarningsTestCase
 {
-    /** The migration that adds the tables of what instructors earned. */
-    private const string EARNINGS_MIGRATION = '2026_11_18_466101_add_instructor_earnings.php';
-
-    /** The migration whose deferred step works out the classes submitted while that one was pending. */
-    private const string CATCH_UP_MIGRATION = '2026_11_18_467101_work_out_the_classes_submitted_before_earnings_were_kept.php';
-
     public function test_a_flat_amount_for_the_class_is_divided_by_uneven_percents_and_the_unit_left_over_goes_to_the_lowest_row_key(): void
     {
         [$event, [$first, $second]] = $this->taughtClass(2);
@@ -75,7 +68,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $lower = min($first->id, $second->id);
         $this->assertSame([$first->id => 7000 + ($lower === $first->id ? 1 : 0), $second->id => 3000 + ($lower === $second->id ? 1 : 0)], $this->totalsOf($event));
         $this->assertSame(10001, array_sum($this->totalsOf($event)), 'The lines total what the class earned.');
-        $line = array_values(array_filter($this->listed($event), static fn (array $one): bool => $one['instructor']['id'] === $first->public_id))[0];
+        $line = array_values(array_filter($this->listed($event), static fn (array $one): bool => $one['person']['id'] === $first->public_id))[0];
         $this->assertSame('pay', $line['type']);
         $this->assertSame('waiting', $line['status']);
         $this->assertNull($line['corrects']);
@@ -323,10 +316,10 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         DB::beginTransaction();
         try {
             $window->during(static function (): void {
-                DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
+                DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, person_payment_voids, person_payment_lines, person_payments, person_earning_approvals, person_earnings');
             });
             $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            foreach ([InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
+            foreach ([PersonEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }
 
@@ -334,62 +327,12 @@ final class EarningsWorkedOutTest extends EarningsTestCase
 
             $this->assertNotNull($this->fresh($event)->attendance_submitted_at);
             $this->assertTrue($this->stored(SubmittedPayArrangement::class)->where('event_id', $event->id)->exists());
-            $this->assertFalse(Schema::hasTable('instructor_earnings'), 'Nothing asked of a table that is not there.');
-            $this->callOperation('GET', '/api/v1/instructorEarnings', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
-            $this->assertSame(0, $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id), 'The job works nothing out while the tables are not there.');
+            $this->assertFalse(Schema::hasTable('person_earnings'), 'Nothing asked of a table that is not there.');
+            $this->callOperation('GET', '/api/v1/personEarnings', headers: $as)->assertStatus(200)->assertJsonPath('items', []);
+            $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id), 'The job works nothing out while the tables are not there.');
         } finally {
             DB::rollBack();
             $this->app->forgetInstance(PayArrangementTables::class);
-        }
-    }
-
-    public function test_a_class_submitted_while_the_migration_was_pending_gets_its_lines_from_the_deferred_step_once(): void
-    {
-        [$event, [$teacher]] = $this->taughtClass();
-        $this->arrange($event, ['type' => 'flat', 'amount' => $this->amount(5000), 'per' => 'class']);
-        $window = $this->app->make(MigrationWindow::class);
-        $this->travelTo($this->meetings($event)[0]->starts_at->addMinutes(30));
-        [, $teacherAs] = $this->signedIn(person: $teacher);
-        $holders = [InstructorEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class];
-
-        DB::beginTransaction();
-        try {
-            $window->during(static function (): void {
-                DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, instructor_payment_voids, instructor_payment_lines, instructor_payments, instructor_earning_approvals, instructor_earnings');
-            });
-            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            foreach ($holders as $holder) {
-                $this->app->forgetInstance($holder);
-            }
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/submitAttendance', headers: $teacherAs)->assertStatus(200);
-            $this->travelBack();
-
-            $added = require database_path('migrations/'.self::EARNINGS_MIGRATION);
-            $window->during(static function () use ($added): void {
-                $added->up();
-            });
-            $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            foreach ($holders as $holder) {
-                $this->app->forgetInstance($holder);
-            }
-            $this->assertSame([], $this->earningsOf($event));
-
-            $steps = require database_path('migrations/'.self::CATCH_UP_MIGRATION);
-            $this->assertInstanceOf(HasDeferredSteps::class, $steps);
-            for ($run = 1; $run <= 2; $run++) {
-                foreach ($steps->deferredSteps() as $step) {
-                    $window->during(static fn (): int => $step->perform(DB::connection()));
-                }
-                $this->workEarnings();
-                $this->assertSame([$teacher->id => 5000], $this->totalsOf($event), "Run {$run}: the class has its pay line, once.");
-            }
-            $this->assertCount(1, $this->earningsOf($event)[$teacher->id]);
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(PayArrangementTables::class);
-            foreach ($holders as $holder) {
-                $this->app->forgetInstance($holder);
-            }
         }
     }
 

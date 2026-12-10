@@ -32,7 +32,7 @@ final readonly class ReimbursementRequest
      * @param  bool  $paid  Whether its line is on a payment that stands; false for one not approved paid out. Derived.
      * @param  bool  $voidable  Whether it may be voided now: approved and not voided, its line not paid, or none of its credit spent or paid out. Derived.
      * @param  Reference|null  $endedByIntegrationKey  The integration key that approved or declined it, where a key did; null otherwise.
-     * @param  string|null  $instructorPayment  The payment that stands that paid its line, whose posting to the books a page reads (PAY-15); null while it is not paid. Derived.
+     * @param  string|null  $personPayment  The payment that stands that paid its line, whose posting to the books a page reads (PAY-15); null while it is not paid. Derived.
      */
     public function __construct(
         public string $id,
@@ -53,7 +53,7 @@ final readonly class ReimbursementRequest
         public bool $paid,
         public bool $voidable,
         public ?Reference $endedByIntegrationKey,
-        public ?string $instructorPayment,
+        public ?string $personPayment,
     ) {}
 
     /**
@@ -84,7 +84,7 @@ final readonly class ReimbursementRequest
             paid: Decode::asBool(Decode::field($data, 'paid')),
             voidable: Decode::asBool(Decode::field($data, 'voidable')),
             endedByIntegrationKey: ($data['endedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['endedByIntegrationKey'] ?? null)),
-            instructorPayment: (Decode::field($data, 'instructorPayment')) === null ? null : Decode::asString(Decode::field($data, 'instructorPayment')),
+            personPayment: (Decode::field($data, 'personPayment')) === null ? null : Decode::asString(Decode::field($data, 'personPayment')),
         );
     }
 
@@ -114,7 +114,7 @@ final readonly class ReimbursementRequest
         $fields['paid'] = $this->paid;
         $fields['voidable'] = $this->voidable;
         $fields['endedByIntegrationKey'] = $this->endedByIntegrationKey === null ? null : $this->endedByIntegrationKey->toArray();
-        $fields['instructorPayment'] = $this->instructorPayment;
+        $fields['personPayment'] = $this->personPayment;
 
         return $fields;
     }

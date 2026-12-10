@@ -82,7 +82,7 @@ abstract class AccountingExporterInterfaceConformance extends TestCase
         $posted = $exporter->post($this->payment('payment:'.bin2hex(random_bytes(6)), 'PostingVoid000000000003'));
         $this->assertInstanceOf(AccountingPosted::class, $posted);
         $object = new AccountingVoided($posted->externalType, $posted->externalId);
-        $void = new AccountingRecord(AccountingRecordType::InstructorPaymentVoid, 'instructorPaymentVoid:'.bin2hex(random_bytes(6)), 'PostingVoid000000000004', '2026-11-03', 'USD', [], 'Void', voids: $object);
+        $void = new AccountingRecord(AccountingRecordType::PersonPaymentVoid, 'personPaymentVoid:'.bin2hex(random_bytes(6)), 'PostingVoid000000000004', '2026-11-03', 'USD', [], 'Void', voids: $object);
 
         $this->assertTrue($exporter->stillThere($object));
         $this->assertInstanceOf(AccountingPosted::class, $exporter->post($void));

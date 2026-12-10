@@ -75,7 +75,7 @@
   "checkInRegistration": {"eventRegistrationId": "@eventRegistrationId", "meetingId": "@meetingId"},
   "closeRecoveryCase": {"reason": "Paid in cash at the front desk."},
   "confirmAuthenticatorSetUp": {"setUpId": "9f2c4e7a1b3d5f60718293a4b5c6d7e8", "name": "Phone", "code": "123456"},
-  "correctInstructorEarning": {"amount": {"amount": 3500, "currency": "USD"}, "reason": "The second meeting was cut short."},
+  "correctPersonEarning": {"amount": {"amount": 3500, "currency": "USD"}, "reason": "The second meeting was cut short."},
   "createReimbursementRequest": {"amount": {"amount": 4250, "currency": "USD"}, "description": "Plywood and glue for the students", "receiptsBase64": ["iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAFklEQVR4nGNgYPj/n4GB4T8DAwMDAwAk3wP9l4ezGgAAAABJRU5ErkJggg=="]},
   "declineReimbursementRequest": {"reason": "The receipt is for a personal purchase."},
   "correctTimeEntry": {"startedAt": null, "stoppedAt": null, "reason": "The buttons were pressed by mistake on a day the class did not meet."},
@@ -159,7 +159,7 @@
   "readSearchNeighbors": {"_query": "search=Sample"},
   "recordHandedOverMethods": {"pairs": {}},
   "recordIdentityCheck": {"documentType": "drivingLicense"},
-  "recordInstructorPayment": {"personId": "@personId", "earningIds": ["@instructorEarningId"], "method": "check", "reference": "1042", "paidOn": "@date-1"},
+  "recordPersonPayment": {"personId": "@personId", "earningIds": ["@personEarningId"], "method": "check", "reference": "1042", "paidOn": "@date-1"},
   "recordOutsidePayment": {"method": "cash", "amount": {"amount": 100, "currency": "USD"}, "receivedOn": "@date-1"},
   "recordOutsideRefund": {"amount": {"amount": 100, "currency": "USD"}, "givenBackOn": "@date-1", "reason": "Holders refund"},
   "recordPaperSignature": {"documentId": "@documentId", "versionNumber": 1, "signedOn": "@date-1", "nameAsSigned": "Holders Person"},
@@ -237,7 +237,7 @@
   "takeToolOutOfService": {"reason": "Blade being replaced"},
   "tieChatAccount": {"account": "Holders account"},
   "uploadHardwareRelease": {"_binary": "releaseProgram"},
-  "voidInstructorPayment": {"reason": "Recorded against the wrong instructor."},
+  "voidPersonPayment": {"reason": "Recorded against the wrong instructor."},
   "voidReimbursementRequest": {"reason": "Approved against the wrong class."},
   "withdrawClassRequest": {"_query": "reason=Holders"}
 }

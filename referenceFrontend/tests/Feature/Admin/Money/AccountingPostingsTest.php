@@ -32,7 +32,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Accounting postings');
         $this->assertSame(['state' => 'failed', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/accountingPostings')[0]['query']);
         $page->assertSeeInOrder(['Payment', 'QB-1001', 'Open in QuickBooks', '$50.00', 'Posted']);
-        $page->assertSeeInOrder(['Instructor payment', 'Waits for a person', 'Pick the vendor for Sample Teacher.', 'Retry']);
+        $page->assertSeeInOrder(['Person payment', 'Waits for a person', 'Pick the vendor for Sample Teacher.', 'Retry']);
         $page->assertSeeInOrder(['Refund', 'Deleted in the books', 'Post again']);
         $page->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'"', false);
         $page->assertSeeInOrder(['Clearing balances', 'Square', '$120.00', 'Not read']);
@@ -48,7 +48,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     public function test_retry_goes_back_to_the_page_it_was_pressed_on_and_a_refusal_stands_beside_it(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->answer('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'instructorPayment', 'posted'));
+        $this->api->answer('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'personPayment', 'posted'));
         $this->api->answer('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('stillThere', 'It is still in the books. Delete it there first.'));
         $from = 'http://localhost/admin/accountingPostings?state=failed';
 
@@ -113,7 +113,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     {
         $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([
             self::posting('posting1', 'payment', 'posted', ['docNumber' => 'QB-1001', 'externalLink' => 'https://app.qbo.example/app/salesreceipt?txnId=12', 'externalId' => '12', 'externalType' => 'SalesReceipt', 'recordId' => A::id('payment')]),
-            self::posting('posting2', 'instructorPayment', 'needsPerson', ['lastFaultCode' => 'needsPerson', 'lastFaultWords' => 'Pick the vendor for Sample Teacher.']),
+            self::posting('posting2', 'personPayment', 'needsPerson', ['lastFaultCode' => 'needsPerson', 'lastFaultWords' => 'Pick the vendor for Sample Teacher.']),
             self::posting('posting3', 'refund', 'deletedThere', ['lastFaultWords' => 'The object was deleted in QuickBooks.']),
             self::posting('posting6', 'payout', 'switchOff'),
         ]));

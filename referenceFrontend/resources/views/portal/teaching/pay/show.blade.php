@@ -8,7 +8,7 @@
     GET that redraws the figures and the classes of the year in place (ShowPay::YEAR), the pages of the
     other lists kept in it.
 
-    The part #payEarnings: the person's lines ($earnings, listPersonInstructorEarnings), a page at a time
+    The part #payEarnings: the person's lines ($earnings, listPersonPersonEarnings), a page at a time
     in the server's order, each its own anchor (`earning-` and its id), with Class, Type (Pay, a correction,
     or Reimbursement, EarningWords::type with the lines of the page, $read), Worked from (the words of the
     treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
@@ -19,7 +19,7 @@
     gives none; a class not timed has no such columns. Then "Earned", "Approved so far" (paid lines among
     them, as the server counts it, so it is never added to what was paid) and "Paid so far".
 
-    The part #payPayments: the payments made to the person ($payments, listPersonInstructorPayments), Date
+    The part #payPayments: the payments made to the person ($payments, listPersonPersonPayments), Date
     paid, Method, Reference and Amount, a voided one marked Voided.
 
     The part #payReimbursements: the person's reimbursement requests ($requests,
@@ -30,7 +30,7 @@
     shown in its card, in the server's words.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
-@use('App\Http\Controllers\Admin\InstructorPay\InstructorPaymentWords')
+@use('App\Http\Controllers\Admin\InstructorPay\PersonPaymentWords')
 @use('App\Http\Controllers\Portal\Teaching\Pay\PayWords')
 @use('App\Http\Controllers\Portal\Teaching\Pay\ShowPay')
 @use('App\Support\InstructorPay\ReimbursementWords')
@@ -144,7 +144,7 @@
                         <td>{{ MembershipWords::day($payment->paidOn) }}@if ($payment->void !== null) <x-status tone="neutral" class="ms-1" data-testid="paymentVoided">Voided</x-status>@endif</td>
                         <td>{{ MoneyWords::outsideMethod($payment->method) }}</td>
                         <td>{{ $payment->reference ?? '—' }}</td>
-                        <td data-testid="paymentAmount">{{ InstructorPaymentWords::amount($payment) }}</td>
+                        <td data-testid="paymentAmount">{{ PersonPaymentWords::amount($payment) }}</td>
                     </tr>
                 @endforeach
             </x-table>

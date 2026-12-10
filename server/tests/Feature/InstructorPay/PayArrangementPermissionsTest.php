@@ -62,7 +62,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         [$event] = $this->taughtClass();
         [, $admin] = $this->payAdmin();
         $this->setEvent($event, ['type' => 'perAttendee', 'amount' => $this->amount(700)], $admin)->assertStatus(200);
-        [, $moneyViewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
+        [, $moneyViewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
         [, $eventsViewer] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsCourseView]);
 
         $this->managed($event, $moneyViewer)->assertStatus(200)->assertJsonPath('payArrangement.type', 'perAttendee');
@@ -121,7 +121,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $course = $this->courseOf($event);
         [, $admin] = $this->payAdmin();
         $this->setCourse($course, ['type' => 'perAttendee', 'amount' => $this->amount(700)], $admin)->assertStatus(200);
-        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView->value, Permission::EventsEventView, Permission::EventsEventPublisherView->value, Permission::EventsCourseView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN));
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Pay reader '.$this->unknownId()->value, 'permissions' => [Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView->value, Permission::EventsEventView, Permission::EventsEventPublisherView->value, Permission::EventsCourseView->value], 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')], $this->holding(StartingRoles::SYSTEM_ADMIN));
         $made->assertStatus(201);
         $key = ['MH-Integration-Key' => (string) $made->json('key')];
 

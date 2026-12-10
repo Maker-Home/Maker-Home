@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\InstructorEarningType;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Enums\InstructorPay\PersonEarningType;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
@@ -69,10 +69,10 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         // path, in a migration's window.
         DB::transaction(function () use ($teacher, $event, $line, $treasurer, $other): void {
             $this->app->make(MigrationWindow::class)->during(static function () use ($teacher, $event, $line, $treasurer, $other): void {
-                DB::table('instructor_earnings')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_id' => $teacher->id, 'event_id' => $event->id, 'type' => InstructorEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
+                DB::table('person_earnings')->insert(['public_id' => bin2hex(random_bytes(11)), 'person_id' => $teacher->id, 'event_id' => $event->id, 'type' => PersonEarningType::Correction->value, 'amount' => 700, 'currency' => $other, 'corrects_earning_id' => $line->id, 'reason' => 'Paid in another currency.', 'made_by_person_id' => $treasurer->id, 'worked_out' => false, 'created_at' => now(), 'updated_at' => now()]);
             });
         });
-        $foreign = $this->stored(InstructorEarning::class)->where('event_id', $event->id)->where('currency', $other)->sole();
+        $foreign = $this->stored(PersonEarning::class)->where('event_id', $event->id)->where('currency', $other)->sole();
         $currency = $this->money(0)->currency;
         // Each list is in the order of the currency's code.
         $byCode = static function (array $amounts): array {
@@ -173,7 +173,7 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->taughtLine($other, 3000);
         $as = $this->asInstructor($teacher);
         [, $member] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $this->member(null));
-        [, $viewer] = $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
+        [, $viewer] = $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $year = $this->yearOf($event);
 
         foreach (['/instructorPay', '/taughtEvents'] as $read) {

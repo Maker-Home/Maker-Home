@@ -343,22 +343,22 @@ final class RouteWalkTest extends TestCase
         // No operation declares the step once every one serves a key, so one is given it here, by hand.
         $operations = $this->app->make(OperationDeclarations::class);
         foreach ($routes as $route) {
-            if ($operations->operationId($route) === 'approveInstructorEarning') {
+            if ($operations->operationId($route) === 'approvePersonEarning') {
                 $route->middleware(NoKeyYet::class);
             }
         }
         $rows = KeyCensus::ROWS;
         $rows[] = ['listRoles', 'app/Http/Controllers/Api/Roles/ListRoles.php', 'D'];
         $rows[] = ['listPermissions', 'app/Http/Controllers/Api/Roles/ListPermissions.php', 'D'];
-        $rows[] = ['approveInstructorEarning', 'app/Http/Controllers/Api/InstructorPay/ApproveInstructorEarning.php', 'fact'];
+        $rows[] = ['approvePersonEarning', 'app/Http/Controllers/Api/InstructorPay/ApprovePersonEarning.php', 'fact'];
         $rows[] = ['scheduleClass', 'app/Http/Controllers/Api/Events/NoSuchFile.php', 'fact'];
 
         $findings = $walk->keyCensusFindings($routes, $rows);
 
-        $this->assertContains('approveInstructorEarning: declares NoKeyYet and is not in the census, which only shrinks', $findings);
+        $this->assertContains('approvePersonEarning: declares NoKeyYet and is not in the census, which only shrinks', $findings);
         $this->assertContains('listRoles: no longer declares NoKeyYet, so its census row goes', $findings);
-        $this->assertContains('approveInstructorEarning: its census row is a fact, and a role gives money.instructorEarning.approve, so a key may hold it', $findings);
-        $this->assertContains('approveInstructorEarning: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
+        $this->assertContains('approvePersonEarning: its census row is a fact, and a role gives money.personEarning.approve, so a key may hold it', $findings);
+        $this->assertContains('approvePersonEarning: its census row is a fact, and it declares NoKeyYet, which no key reaches', $findings);
         $this->assertContains('the census row of scheduleClass names app/Http/Controllers/Api/Events/NoSuchFile.php, which is not there', $findings);
         $held = count(array_filter($rows, static fn (array $row): bool => $row[2] === 'D'));
         $this->assertContains("the census holds {$held} rows of D, more than the ".KeyCensus::LIMITS['D'].' it may: a row is never added', $findings);

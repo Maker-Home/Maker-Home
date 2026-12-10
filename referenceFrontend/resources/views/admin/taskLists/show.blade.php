@@ -119,8 +119,8 @@
                                     @if ($row->violationReview !== null)
                                         <span class="d-block text-secondary small" data-testid="itemViolationReview">{{ TaskListWords::violationReview($row->violationReview) }}. Newest: {{ $row->violationReview->violationType->name }}, <x-moment :at="$row->violationReview->occurredAt" day /></span>
                                     @endif
-                                    @if ($row->instructorEarning !== null)
-                                        <span class="d-block text-secondary small" data-testid="itemInstructorEarning">{{ TaskListWords::instructorEarning($row->instructorEarning, $row->person?->name) }}</span>
+                                    @if ($row->personEarning !== null)
+                                        <span class="d-block text-secondary small" data-testid="itemPersonEarning">{{ TaskListWords::personEarning($row->personEarning, $row->person?->name) }}</span>
                                     @endif
                                     @if ($row->reimbursementRequest !== null)
                                         <span class="d-block text-secondary small" data-testid="itemReimbursementRequest">{{ TaskListWords::reimbursementRequest($row->reimbursementRequest, $row->person?->name) }}</span>

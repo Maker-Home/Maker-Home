@@ -30,16 +30,16 @@
                 @foreach ($cards as $card)
                     @php
                         $owed = $card['owed'];
-                        $key = $owed->instructor->id.'-'.$owed->amount->currency;
+                        $key = $owed->person->id.'-'.$owed->amount->currency;
                         $total = MoneyAmount::shown($owed->amount->amount, $owed->amount->currency);
                     @endphp
                     <section class="card mb-3" id="toPay-{{ $key }}" aria-labelledby="toPay-{{ $key }}-title" data-testid="toPayCard">
                         <div class="card-header">
-                            <h3 class="card-title" id="toPay-{{ $key }}-title"><x-person-link :person="$owed->instructor" data-testid="toPayPerson" size="md" />@if ($card['alone']): <span data-testid="toPayAmount">{{ $total }}</span>@endif</h3>
+                            <h3 class="card-title" id="toPay-{{ $key }}-title"><x-person-link :person="$owed->person" data-testid="toPayPerson" size="md" />@if ($card['alone']): <span data-testid="toPayAmount">{{ $total }}</span>@endif</h3>
                         </div>
-                        <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->instructor->id]) }}" id="toPay-form-{{ $key }}" data-mh-modal data-mh-target="toPayList">
+                        <form method="get" action="{{ route('admin.instructorPay.payment', ['personId' => $owed->person->id]) }}" id="toPay-form-{{ $key }}" data-mh-modal data-mh-target="toPayList">
                             <input type="hidden" name="{{ ReimbursementsTabs::FROM }}" value="{{ ReimbursementsTabs::FROM_REIMBURSEMENTS }}">
-                            <x-table :label="'Reimbursements approved for '.$owed->instructor->name" :headings="[...($owed->payable ? ['Pay'] : []), 'For', 'Amount']">
+                            <x-table :label="'Reimbursements approved for '.$owed->person->name" :headings="[...($owed->payable ? ['Pay'] : []), 'For', 'Amount']">
                                 @foreach ($card['lines'] as $line)
                                     <tr id="earning-{{ $line->id }}" data-testid="toPayLine">
                                         @if ($owed->payable)
@@ -56,8 +56,8 @@
                             <div class="card-body">
                                 @if ($owed->payable)
                                     <p class="text-secondary">The payment is the total of the lines ticked.@unless ($card['alone']) They are also owed pay, which is on the page Instructor pay.@endunless</p>
-                                    <x-permitted-action operation="recordInstructorPayment" label="Record payment" testid="recordPayment">
-                                        <x-button variant="primary" :of="'to '.($owed->instructor->name)" testid="recordPayment">Record payment</x-button>
+                                    <x-permitted-action operation="recordPersonPayment" label="Record payment" testid="recordPayment">
+                                        <x-button variant="primary" :of="'to '.($owed->person->name)" testid="recordPayment">Record payment</x-button>
                                     </x-permitted-action>
                                 @else
                                     <p class="mb-0" data-testid="nothingToPay">Nothing to pay: what they are owed comes to {{ $total }}.</p>

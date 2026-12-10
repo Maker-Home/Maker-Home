@@ -120,7 +120,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
             'id' => A::id('item'),
             'etag' => '"r384d1267d8feff85097c3da79fedbac8"', 'taskListKey' => 'disputes', 'record' => ['type' => 'dispute', 'id' => A::id('dispute'), 'etag' => '"r90a6ea6c6ad550140a1707e3e5f5930f"'],
             'person' => A::personSummary('payer', 'Sample Payer'), 'since' => A::MOMENT, 'assignee' => null, 'assignedAt' => null, 'title' => null, 'count' => null, 'lastSeenAt' => null, 'lastResolution' => null, 'fingerprint' => null, 'reimbursementRequest' => null, 'violationReview' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'personEarning' => null, 'eventListing' => null, 'firstTerm' => null, 'sourceRoll' => null, 'unitToClear' => null,
         ]]));
 
         $this->get('/admin/taskLists/disputes')->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'" data-testid="itemLeadsTo">The dispute</a>', false);

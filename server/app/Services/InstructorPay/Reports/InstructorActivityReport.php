@@ -8,18 +8,18 @@ use App\Contracts\EventGround\ClassTimes;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\InstructorEarningStatus;
-use App\Enums\InstructorPay\InstructorEarningType;
 use App\Enums\InstructorPay\PaidHours;
 use App\Enums\InstructorPay\PayArrangementType;
+use App\Enums\InstructorPay\PersonEarningStatus;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Registrations\Registration;
 use App\Services\InstructorPay\EarningFigures;
-use App\Services\InstructorPay\InstructorEarningReader;
 use App\Services\InstructorPay\PayArrangementReader;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
@@ -35,7 +35,7 @@ use Illuminate\Database\Eloquent\Builder;
  * passed, the fees collected, what the instructor's lines of pay came to by their status at the period's
  * end, and what their `reimbursement` lines came to, apart, since a reimbursement is not earnings (PAY-79). The head count and the fees are read as the part works them out ({@see EarningFigures}), the hours
  * taught as the class times answer them ({@see ClassTimes}), and each line's status by the part's reader
- * ({@see InstructorEarningReader::statusesAt()}). A row for each class with its arrangement is how the
+ * ({@see PersonEarningReader::statusesAt()}). A row for each class with its arrangement is how the
  * earnings by arrangement are given. It asks the permission that reads instructor pay and names each
  * instructor, so it holds personal data; a row tells what its instructor earned, of the class `money`.
  */
@@ -49,14 +49,14 @@ final readonly class InstructorActivityReport implements ReportDefinition
      * @param  PayArrangementReader  $arrangements  What each class kept, and who it kept.
      * @param  EarningFigures  $figures  The head count and the fees, as the part works them out.
      * @param  ClassTimes  $times  The hours each instructor taught.
-     * @param  InstructorEarningReader  $earnings  Each line's status at a moment.
+     * @param  PersonEarningReader  $earnings  Each line's status at a moment.
      */
     public function __construct(
         private InstructorPayReportClasses $classes,
         private PayArrangementReader $arrangements,
         private EarningFigures $figures,
         private ClassTimes $times,
-        private InstructorEarningReader $earnings,
+        private PersonEarningReader $earnings,
     ) {}
 
     /**
@@ -176,7 +176,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorEarningView, Permission::MoneyInstructorEarningMineView];
+        return [Permission::MoneyPersonEarningView, Permission::MoneyPersonEarningMineView];
     }
 
     /**
@@ -255,7 +255,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
         $keys = array_map(static fn (Event $event): int => $event->id, $events);
         $inForce = $this->arrangements->inForceOfEvents($events);
         $lines = $this->classes->lines($keys, $query);
-        $statuses = $this->earnings->statusesAt(array_map(static fn (InstructorEarning $line): int => $line->id, $lines), $query->at, $query->to);
+        $statuses = $this->earnings->statusesAt(array_map(static fn (PersonEarning $line): int => $line->id, $lines), $query->at, $query->to);
         $teachers = [];
         foreach ($inForce as $eventKey => [, , $shares]) {
             foreach ($shares as [$person]) {
@@ -269,7 +269,7 @@ final readonly class InstructorActivityReport implements ReportDefinition
             }
             $teachers[$line->event_id][$line->person_id] = true;
             $sum = $sums[$line->event_id][$line->person_id][$line->currency] ?? ['earned' => 0, 'approved' => 0, 'paid' => 0, 'owed' => 0, 'reimbursed' => 0];
-            if ($line->type === InstructorEarningType::Reimbursement) {
+            if ($line->type === PersonEarningType::Reimbursement) {
                 $sum['reimbursed'] += $line->amount;
                 $sums[$line->event_id][$line->person_id][$line->currency] = $sum;
 
@@ -277,13 +277,13 @@ final readonly class InstructorActivityReport implements ReportDefinition
             }
             $sum['earned'] += $line->amount;
             $status = $statuses[$line->id];
-            if ($status !== InstructorEarningStatus::Waiting) {
+            if ($status !== PersonEarningStatus::Waiting) {
                 $sum['approved'] += $line->amount;
             }
-            if ($status === InstructorEarningStatus::Paid) {
+            if ($status === PersonEarningStatus::Paid) {
                 $sum['paid'] += $line->amount;
             }
-            if ($status === InstructorEarningStatus::Approved) {
+            if ($status === PersonEarningStatus::Approved) {
                 $sum['owed'] += $line->amount;
             }
             $sums[$line->event_id][$line->person_id][$line->currency] = $sum;

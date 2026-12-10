@@ -171,8 +171,6 @@ final class OldWordAllowlist
         'server/tests/Unit/OldWordRuleTest.php',
         // The tests of migrations that forgot the kept answers of operations by the names they were stored under.
         'server/tests/Feature/BillingSwitch/SourceRollKeptAnswersMigrationTest.php',
-        'server/tests/Feature/InstructorPay/InstructorEarningKeyKeptAnswersMigrationTest.php',
-        'server/tests/Feature/InstructorPay/InstructorPayKeptAnswersMigrationTest.php',
         'server/tests/Feature/People/HasPhotoKeptAnswersMigrationTest.php',
     ];
 

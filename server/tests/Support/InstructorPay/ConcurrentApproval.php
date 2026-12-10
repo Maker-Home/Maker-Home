@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
-use App\Services\InstructorPay\InstructorEarningReader;
-use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\InstructorPay\PersonEarningReader;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Support\ActedBy;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -59,9 +59,9 @@ final class ConcurrentApproval
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $earning = $app->make(InstructorEarningReader::class)->find($earningId) ?? throw new \RuntimeException('No such line.');
+        $earning = $app->make(PersonEarningReader::class)->find($earningId) ?? throw new \RuntimeException('No such line.');
         $by = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
-        $earnings = $app->make(InstructorEarnings::class);
+        $earnings = $app->make(PersonEarnings::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\InstructorEarning;
+use App\ApiClient\PersonEarning;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Support\Admin\IdempotencyKeys;
@@ -15,8 +15,8 @@ use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `GET /admin/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/amount`: Change amount, from
- * a row of the Waiting tab (docs/design.md INS-5, correctInstructorEarning): the figure the instructor is
+ * `GET /admin/instructorPay/classes/{eventId}/earnings/{personEarningId}/amount`: Change amount, from
+ * a row of the Waiting tab (docs/design.md INS-5, correctPersonEarning): the figure the instructor is
  * to have for the class in all, never below nothing, with the treasurer's reason, offered to a person who
  * may manage instructor pay. It reads the class's lines once, finds the row's line among them, and shows
  * the instructor's lines of the class as the server answers them, each with its amount and status; it
@@ -49,21 +49,21 @@ final readonly class ShowChangeEarningAmount
      *
      * @param  Request  $request  The request.
      * @param  string  $eventId  The class, from the path.
-     * @param  string  $instructorEarningId  The line, from the path.
+     * @param  string  $personEarningId  The line, from the path.
      *
      * @throws NotFoundHttpException For a line the class does not have.
      */
-    public function __invoke(Request $request, string $eventId, string $instructorEarningId): Response
+    public function __invoke(Request $request, string $eventId, string $personEarningId): Response
     {
-        $unopened = $this->pages->unlessRoleGives('correctInstructorEarning', InstructorPayTabs::TITLE);
+        $unopened = $this->pages->unlessRoleGives('correctPersonEarning', InstructorPayTabs::TITLE);
         if ($unopened !== null) {
             return $unopened;
         }
-        $ofClass = $this->pool->listInstructorEarnings(eventId: $eventId, limit: self::CLASS_LINES)->answer();
+        $ofClass = $this->pool->listAllPersonEarnings(eventId: $eventId, limit: self::CLASS_LINES)->answer();
         if ($ofClass instanceof Refusal) {
-            return $this->pages->refusedPage($ofClass, 'listInstructorEarnings', InstructorPayTabs::TITLE);
+            return $this->pages->refusedPage($ofClass, 'listAllPersonEarnings', InstructorPayTabs::TITLE);
         }
-        $line = array_find($ofClass->items, static fn (InstructorEarning $line): bool => $line->id === $instructorEarningId);
+        $line = array_find($ofClass->items, static fn (PersonEarning $line): bool => $line->id === $personEarningId);
         if ($line === null) {
             throw new NotFoundHttpException;
         }
@@ -74,7 +74,7 @@ final readonly class ShowChangeEarningAmount
 
         return new Response($this->views->make('admin.instructorPay.changeAmount', [
             'line' => $line,
-            'theirs' => array_values(array_filter($ofClass->items, static fn (InstructorEarning $other): bool => $other->instructor->id === $line->instructor->id)),
+            'theirs' => array_values(array_filter($ofClass->items, static fn (PersonEarning $other): bool => $other->person->id === $line->person->id)),
             'read' => $read,
             'more' => $ofClass->nextCursor !== null,
             'cursor' => InstructorPayTabs::cursorOf($request),

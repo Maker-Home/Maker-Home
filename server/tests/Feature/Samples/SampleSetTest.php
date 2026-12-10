@@ -583,11 +583,11 @@ final class SampleSetTest extends SampleSetTestCase
     {
         $submitted = DB::table('events')->whereNotNull('attendance_submitted_at')
             ->whereIn('id', DB::table('event_instructors')->where('person_id', $this->person('Ada')->id)->select('event_id'))->sole(['id']);
-        $pay = DB::table('instructor_earnings')->where('event_id', $submitted->id)->where('type', 'pay')->get(['person_id', 'terms_type'])->all();
+        $pay = DB::table('person_earnings')->where('event_id', $submitted->id)->where('type', 'pay')->get(['person_id', 'terms_type'])->all();
 
         $this->assertCount(1, $pay, 'Its instructor has one pay line, made as its attendance was submitted.');
         $this->assertSame([$this->person('Ada')->id, 'hourly'], [(int) $pay[0]->person_id, $pay[0]->terms_type]);
-        $this->assertSame(1, DB::table('instructor_earning_approvals')->whereIn('instructor_earning_id', DB::table('instructor_earnings')->where('event_id', $submitted->id)->select('id'))->count(), 'One line of the class is approved.');
+        $this->assertSame(1, DB::table('person_earning_approvals')->whereIn('person_earning_id', DB::table('person_earnings')->where('event_id', $submitted->id)->select('id'))->count(), 'One line of the class is approved.');
     }
 
     public function test_every_course_pays_a_flat_fee_and_the_course_of_the_submitted_class_pays_by_the_hours_taught(): void

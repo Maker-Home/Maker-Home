@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 use PHPUnit\Framework\Attributes\Group;
@@ -69,8 +69,8 @@ final class OnboardingClassRecordsTest extends EarningsTestCase
             'noShows' => $this->stored(EventNoShow::class)->where('event_meeting_id', $meeting->id)->count(),
             'submitted' => $this->fresh($event)->attendance_submitted_at !== null,
             'attendance' => array_values(array_map(static fn (array $row): ?string => $row['attendance'], $rows)),
-            'pay' => array_map(static fn (InstructorEarning $line): int => $line->amount, $earnings),
-            'heads' => array_map(static fn (InstructorEarning $line): ?int => $line->head_count, $earnings),
+            'pay' => array_map(static fn (PersonEarning $line): int => $line->amount, $earnings),
+            'heads' => array_map(static fn (PersonEarning $line): ?int => $line->head_count, $earnings),
         ];
     }
 }

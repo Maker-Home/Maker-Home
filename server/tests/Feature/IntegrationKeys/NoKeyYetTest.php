@@ -30,7 +30,7 @@ final class NoKeyYetTest extends IntegrationKeysTestCase
     {
         $operations = $this->app->make(OperationDeclarations::class);
         $notYetServed = KeyCensus::notYetServed();
-        $byHand = $notYetServed === [] ? ['approveInstructorEarning'] : [];
+        $byHand = $notYetServed === [] ? ['approvePersonEarning'] : [];
         $routes = [];
         foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
             /** @var Route $route */

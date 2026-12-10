@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class InstructorPayReimbursementsTest extends AdminScreenTestCase
 {
     /** The treasurer's permissions for instructor pay and its reimbursements. */
-    private const array TREASURER = ['money.instructorEarning.view', 'money.instructorPayment.view', 'money.instructorEarning.approve', 'money.instructorEarning.correct', 'money.instructorPayment.create', 'money.instructorPayment.void',
+    private const array TREASURER = ['money.personEarning.view', 'money.personPayment.view', 'money.personEarning.approve', 'money.personEarning.correct', 'money.personPayment.create', 'money.personPayment.void',
         'money.reimbursementRequest.view', 'money.reimbursementRequest.approve'];
 
     /** The requests' path on the API. */
@@ -33,7 +33,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->api->fallback('GET', '/api/v1/instructorEarnings', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/personEarnings', 200, A::list([]));
     }
 
     /**
@@ -51,7 +51,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
             'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'amount' => ['amount' => 4250, 'currency' => 'USD'], 'description' => 'Plywood and glue', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
-            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
+            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
             ...$fields,
         ];
     }
@@ -113,7 +113,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
 
     public function test_approve_and_decline_are_drawn_disabled_with_their_words_without_the_permission(): void
     {
-        $this->signInHolding(['money.instructorEarning.view', 'money.instructorPayment.view', 'money.reimbursementRequest.view']);
+        $this->signInHolding(['money.personEarning.view', 'money.personPayment.view', 'money.reimbursementRequest.view']);
         $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked')]));
 
         $page = (string) $this->get('/admin/instructorPay')->getContent();
@@ -129,13 +129,13 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $line = [
             'id' => A::id('back'), 'etag' => '"rad6e01b67aa0eccd5893014cb4193e35"',
-            'instructor' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
+            'person' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
             'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => '"r6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d"', 'name' => 'Plywood and glue'],
             'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
         ];
-        $this->api->answer('GET', '/api/v1/instructorPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'instructor' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);
+        $this->api->answer('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);
         $this->api->answer('GET', self::REQUESTS, 200, A::list([self::request('asked', ['state' => 'approved', 'approvedAmount' => ['amount' => 4250, 'currency' => 'USD'], 'earning' => A::id('back')])]));
 
         $page = $this->get('/admin/instructorPay/approved');

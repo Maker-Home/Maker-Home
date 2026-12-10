@@ -82,7 +82,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
         }
         $payees = [];
         if ($record->party !== null) {
-            $type = $record->type === AccountingRecordType::InstructorPayment ? AccountingPayeeType::Vendor : AccountingPayeeType::Customer;
+            $type = $record->type === AccountingRecordType::PersonPayment ? AccountingPayeeType::Vendor : AccountingPayeeType::Customer;
             $key = $type->value.':'.$record->party->personId;
             $this->books->payees[$key] ??= ($record->party->reference($type) ?? $type->value.'-'.(count($this->books->payees) + 1));
             $payees[] = new AccountingPayee($record->party->personId, $type, $this->books->payees[$key], $record->party->name);

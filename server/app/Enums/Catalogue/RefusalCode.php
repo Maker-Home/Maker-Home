@@ -1094,10 +1094,10 @@ enum RefusalCode: string
 
     // The instructor pay part.
 
-    /** A line named for a payment to an instructor waits for approval, is another instructor's, or is on a payment that is not voided (INS-6). */
+    /** A line named for a person payment waits for approval, is another person's, or is on a payment that is not voided (INS-6). */
     case EarningNotPayable = 'earningNotPayable';
 
-    /** The payment to an instructor is voided already (INS-6). */
+    /** The person payment is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
     /** The reimbursement request no longer waits: it was approved, declined or withdrawn already; or, for a void, it is not approved, or is voided already (PAY-76, PAY-77). */

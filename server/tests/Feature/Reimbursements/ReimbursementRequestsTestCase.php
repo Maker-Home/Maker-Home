@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\InstructorPay\InstructorPaymentsTestCase;
+use Tests\Feature\InstructorPay\PersonPaymentsTestCase;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
@@ -25,7 +25,7 @@ use Tests\Support\Files\LocalStorageInTest;
  * own, a treasurer who also answers requests, and approving, declining, withdrawing and voiding one through the
  * API.
  */
-abstract class ReimbursementRequestsTestCase extends InstructorPaymentsTestCase
+abstract class ReimbursementRequestsTestCase extends PersonPaymentsTestCase
 {
     use LocalStorageInTest;
 
@@ -73,7 +73,7 @@ abstract class ReimbursementRequestsTestCase extends InstructorPaymentsTestCase
     #[\Override]
     protected function treasurer(?Person $person = null): array
     {
-        return $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorEarningApprove, Permission::MoneyInstructorEarningCorrect, Permission::MoneyInstructorPaymentCreate, Permission::MoneyInstructorPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyReimbursementRequestView, Permission::MoneyReimbursementRequestApprove, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
+        return $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyPersonEarningApprove, Permission::MoneyPersonEarningCorrect, Permission::MoneyPersonPaymentCreate, Permission::MoneyPersonPaymentVoid, Permission::MoneyPayArrangementDelete, Permission::MoneyPayArrangementEdit, Permission::MoneyReimbursementRequestView, Permission::MoneyReimbursementRequestApprove, Permission::EventsCourseView, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], person: $person);
     }
 
     /**

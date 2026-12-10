@@ -20,7 +20,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 final class ReimbursementsPageTest extends AdminScreenTestCase
 {
     /** The treasurer's permissions for reimbursements and the payment that pays them. */
-    private const array TREASURER = ['money.reimbursementRequest.view', 'money.reimbursementRequest.approve', 'money.instructorEarning.view', 'money.instructorPayment.view', 'money.instructorPayment.create', 'members.person.view'];
+    private const array TREASURER = ['money.reimbursementRequest.view', 'money.reimbursementRequest.approve', 'money.personEarning.view', 'money.personPayment.view', 'money.personPayment.create', 'members.person.view'];
 
     /** The requests' path on the API. */
     private const string REQUESTS = '/api/v1/reimbursementRequests';
@@ -43,7 +43,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'event' => null,
             'amount' => ['amount' => 2899, 'currency' => 'USD'], 'description' => 'Filament for the printers', 'method' => 'paidOut',
             'receipts' => [['id' => A::id('receipt'), 'etag' => '"r9decc5e5bf3883cf5259f7c30ba2b843"', 'url' => 'https://server.example.org/api/v1/reimbursementRequests/'.A::id($word).'/receipts/'.A::id('receipt'), 'width' => 600, 'height' => 800]],
-            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
+            'state' => 'waiting', 'createdAt' => A::MOMENT, 'endedAt' => null, 'reason' => null, 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
             ...$fields,
         ];
     }
@@ -59,7 +59,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
-            'instructor' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
+            'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'event' => null,
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => self::TAG, 'name' => 'Filament for the printers'],
             'type' => 'reimbursement', 'amount' => ['amount' => 2899, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
@@ -128,9 +128,9 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $pay = self::line('pay', ['type' => 'pay', 'reimbursementRequest' => null, 'event' => ['id' => A::id('laser'), 'etag' => '"re50bb2fb35a2339fec3b1facc308632c"', 'name' => 'Laser engraver basics'], 'amount' => ['amount' => 5000, 'currency' => 'USD']]);
-        $this->api->answer('GET', '/api/v1/instructorPaymentsDue', 200, ['items' => [
-            ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'instructor' => ['id' => A::id('member'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Member'], 'amount' => ['amount' => 7899, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay, self::line('back')]],
-            ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'instructor' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],
+        $this->api->answer('GET', '/api/v1/personPaymentsDue', 200, ['items' => [
+            ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('member'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Member'], 'amount' => ['amount' => 7899, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay, self::line('back')]],
+            ['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('teacher'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Teacher'], 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$pay]],
         ]]);
 
         $page = $this->get('/admin/reimbursements/toPay');
@@ -141,9 +141,9 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $page->assertDontSee('Laser engraver basics');
         $page->assertSee('name="earnings[]" value="'.A::id('back').'" checked', false)->assertDontSee('value="'.A::id('pay').'"', false);
         $page->assertSee('<input type="hidden" name="from" value="reimbursements">', false);
-        $this->api->answer('POST', '/api/v1/instructorPayments', 201, [
+        $this->api->answer('POST', '/api/v1/personPayments', 201, [
             'id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"',
-            'instructor' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
+            'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'method' => 'check', 'reference' => null, 'paidOn' => '2030-01-15', 'note' => null, 'amount' => ['amount' => 2899, 'currency' => 'USD'],
             'earnings' => [self::line('back', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"', 'paidOn' => '2030-01-15']])],
             'recordedAt' => A::MOMENT, 'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'), 'recordedByIntegrationKey' => null, 'void' => null,
@@ -152,7 +152,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $this->post('/admin/instructorPay/instructors/'.A::id('member').'/payments', ['earningIds' => [A::id('back')], 'method' => 'check', 'paidOn' => '2030-01-15', 'from' => 'reimbursements', 'idempotencyKey' => str_repeat('p', 32)])
             ->assertRedirect('/admin/reimbursements/toPay');
 
-        $this->assertSame([A::id('back')], $this->api->callsTo('POST', '/api/v1/instructorPayments')[0]['body']['earningIds'] ?? null);
+        $this->assertSame([A::id('back')], $this->api->callsTo('POST', '/api/v1/personPayments')[0]['body']['earningIds'] ?? null);
     }
 
     public function test_all_offers_void_where_the_server_says_and_the_form_of_a_credit_says_it_is_taken_back(): void
@@ -185,19 +185,19 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $this->signInHolding([...self::TREASURER, 'money.accountingPosting.view']);
         $this->api->answer('GET', self::REQUESTS, 200, A::list([
             self::request('credited', ['state' => 'approved', 'method' => 'credit', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'credit' => A::id('credit'), 'voidable' => true]),
-            self::request('paid', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('back'), 'paid' => true, 'instructorPayment' => A::id('payment')]),
+            self::request('paid', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('back'), 'paid' => true, 'personPayment' => A::id('payment')]),
             self::request('owed', ['state' => 'approved', 'approvedAmount' => ['amount' => 2899, 'currency' => 'USD'], 'earning' => A::id('owed')]),
         ]));
         $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('posting', 'reimbursementCredit', 'failed', ['recordId' => A::id('credit')])]));
-        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('paidPosting', 'instructorPayment', 'posted', ['recordId' => A::id('payment')])]));
+        $this->api->answer('GET', '/api/v1/accountingPostings', 200, A::list([AccountingPostingsTest::posting('paidPosting', 'personPayment', 'posted', ['recordId' => A::id('payment')])]));
 
         $page = $this->get('/admin/reimbursements/all')->assertOk();
 
         $page->assertSeeInOrder(['Asked', 'Books', 'Actions', 'Filament for the printers', 'Failed', 'Posted']);
         $this->assertSame([
             ['recordType' => 'reimbursementCredit', 'recordId' => A::id('credit')],
-            ['recordType' => 'instructorPayment', 'recordId' => A::id('payment')],
-        ], array_column($this->api->callsTo('GET', '/api/v1/accountingPostings'), 'query'), 'A credited request is read by its credit, a paid-out one by its instructor payment, and one still owed not at all.');
+            ['recordType' => 'personPayment', 'recordId' => A::id('payment')],
+        ], array_column($this->api->callsTo('GET', '/api/v1/accountingPostings'), 'query'), 'A credited request is read by its credit, a paid-out one by its person payment, and one still owed not at all.');
         $this->assertSame(3, substr_count((string) $page->getContent(), 'data-testid="reimbursementBooks"'));
     }
 

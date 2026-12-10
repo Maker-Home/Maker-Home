@@ -351,7 +351,7 @@ final class EventReadersTest extends EventsTestCase
         [$holderPerson, $holder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
         $lapsed = $this->callers->signedIn(null, null, false);
         $this->give($lapsed['person'], [Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView]);
-        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView, Permission::MoneyTaxTableView]);
+        [$moneyPerson, $moneyHolder] = $this->signedIn([Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventRosterView, Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView, Permission::MoneyTaxTableView]);
         $memberPerson = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $this->app->make(RegistrationFixture::class)->registered($events['everyone'], $memberPerson);
         $otherTeacher = $this->people->withSignIn();
@@ -382,7 +382,7 @@ final class EventReadersTest extends EventsTestCase
             // Its person sees money too, but it was given the events area alone, so it is shown nothing that only money shows.
             'moneyNarrowed' => $this->callers->withPersonalToken($moneyPerson, [TokenScope::EventsRead, TokenScope::RolePowers])['headers'],
             // Seeing money and not reading every event gives nothing of an event that only money shows.
-            'moneyViewer' => $this->signedIn([Permission::MoneyInstructorEarningView, Permission::MoneyInstructorPaymentView])[1],
+            'moneyViewer' => $this->signedIn([Permission::MoneyPersonEarningView, Permission::MoneyPersonPaymentView])[1],
         ];
 
         return [$events, $callers];

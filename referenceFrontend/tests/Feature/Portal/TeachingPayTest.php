@@ -31,7 +31,7 @@ final class TeachingPayTest extends PortalTestCase
         parent::setUp();
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
-        $this->api->fallback('GET', $this->path('instructorEarnings'), 200, A::list([]));
+        $this->api->fallback('GET', $this->path('personEarnings'), 200, A::list([]));
     }
 
     /**
@@ -58,9 +58,9 @@ final class TeachingPayTest extends PortalTestCase
     {
         $this->api->answer('GET', $this->path('instructorPay'), 200, ['etag' => '"r5f1e0c2d9a7b4e6c8d3f2a1b0c9e8d7f"', 'waiting' => [], 'due' => [], 'paidInYear' => [], 'reimbursedInYear' => [], ...$figures]);
         $this->api->answer('GET', $this->path('reimbursementRequests'), 200, A::list($requests));
-        $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list($earnings, $nextLines));
+        $this->api->answer('GET', $this->path('personEarnings'), 200, A::list($earnings, $nextLines));
         $this->api->answer('GET', $this->path('taughtEvents'), 200, A::list($taught));
-        $this->api->answer('GET', $this->path('instructorPayments'), 200, A::list($payments));
+        $this->api->answer('GET', $this->path('personPayments'), 200, A::list($payments));
     }
 
     /**
@@ -87,7 +87,7 @@ final class TeachingPayTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"r91c30ed2c256cead759f76098cbf1808"',
-            'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
+            'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
             'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => null,
             'type' => 'pay',
@@ -187,7 +187,7 @@ final class TeachingPayTest extends PortalTestCase
             'Laser engraver basics', 'Flat fee: $50.00 for the class', '$50.00', 'Waiting',
             'Approved', 'Paid '.$this->now->format('j M Y')]);
         $page->assertSee('href="http://localhost/portal/teaching/pay?cursor=nextLines" rel="next" data-testid="nextPage" data-mh-target="'.ShowPay::EARNINGS.'"', false);
-        $this->assertSame('25', (string) $this->lastQuery('instructorEarnings')['limit']);
+        $this->assertSame('25', (string) $this->lastQuery('personEarnings')['limit']);
     }
 
     public function test_the_classes_taught_show_the_times_of_a_timed_class_not_recorded_where_none_and_no_time_columns_for_a_class_not_timed(): void
@@ -221,7 +221,7 @@ final class TeachingPayTest extends PortalTestCase
         $this->signInAsMember();
         $payment = [
             'id' => A::id('payment'),
-            'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'instructor' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'], 'method' => 'check', 'reference' => '1042',
+            'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'], 'method' => 'check', 'reference' => '1042',
             'paidOn' => $this->now->format('Y-m-d'), 'note' => null, 'amount' => self::money(7500), 'earnings' => [], 'recordedAt' => A::MOMENT,
             'recordedBy' => null, 'recordedByIntegrationKey' => null, 'void' => null,
         ];
@@ -255,7 +255,7 @@ final class TeachingPayTest extends PortalTestCase
             'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'],
             'event' => ['id' => A::id('laser'), 'etag' => '"r9a4cfdac4cd7fa46222704ff9bbe008e"', 'name' => 'Laser engraver basics'],
             'amount' => self::money(4250), 'description' => 'Plywood and glue', 'method' => 'paidOut', 'receipts' => [], 'state' => 'declined', 'createdAt' => A::MOMENT, 'endedAt' => A::MOMENT,
-            'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'instructorPayment' => null,
+            'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
             $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'facts' => null, 'status' => 'approved']),

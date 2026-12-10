@@ -53,7 +53,7 @@ final readonly class Task
      * @param  ?TaskTeachingOffer  $teachingOffer  For a task of the list of offers to teach, what the offer is for; null for any other task. Derived.
      * @param  ?TaskInstructorApplication  $instructorApplication  For a task of the list of instructor applications, what the application is for; null for any other task. Derived.
      * @param  ?TaskRefundNotMade  $refundNotMade  For a payment's task of the task list of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other task. Derived.
-     * @param  ?TaskInstructorEarning  $instructorEarning  For a task of the list of instructor pay, what the line of earnings is; null for any other task. Derived.
+     * @param  ?TaskPersonEarning  $personEarning  For a task of the list of instructor pay, what the line of earnings is; null for any other task. Derived.
      * @param  ?TaskEventListing  $eventListing  For a task of the list of listings to post, its event, its place and what is due there; null for any other task. Derived.
      * @param  ?TaskSourceRoll  $sourceRoll  For a task of the list out of step with the source, what the source should show of the membership and the two days compared; null for any other task. Derived.
      * @param  ?TaskUnitToClear  $unitToClear  For a task of the list of expired tasks, the unit still to be cleared, where it is and the day it was to be cleared by; null for any other task. Derived.
@@ -81,7 +81,7 @@ final readonly class Task
         #[Derived] public ?TaskTeachingOffer $teachingOffer,
         #[Derived] public ?TaskInstructorApplication $instructorApplication,
         #[Derived] public ?TaskRefundNotMade $refundNotMade,
-        #[Derived] public ?TaskInstructorEarning $instructorEarning,
+        #[Derived] public ?TaskPersonEarning $personEarning,
         #[Derived] public ?TaskEventListing $eventListing,
         #[Derived] public ?TaskSourceRoll $sourceRoll,
         #[Derived] public ?TaskUnitToClear $unitToClear,
@@ -125,7 +125,7 @@ final readonly class Task
             $taskListKey === TaskListKey::TeachingOffers && $fact->teachingOffer !== null ? TaskTeachingOffer::of($fact->teachingOffer) : null,
             $taskListKey === TaskListKey::InstructorApplications && $fact->instructorApplication !== null ? TaskInstructorApplication::of($fact->instructorApplication) : null,
             $taskListKey === TaskListKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? TaskRefundNotMade::of($fact->refundNotMade) : null,
-            $taskListKey === TaskListKey::InstructorPay && $fact->instructorEarning !== null ? TaskInstructorEarning::of($fact->instructorEarning) : null,
+            $taskListKey === TaskListKey::InstructorPay && $fact->personEarning !== null ? TaskPersonEarning::of($fact->personEarning) : null,
             $taskListKey === TaskListKey::ListingsToPost && $fact->eventListing !== null ? TaskEventListing::of($fact->eventListing) : null,
             $taskListKey === TaskListKey::SourceOutOfStep && $fact->sourceRoll !== null ? TaskSourceRoll::of($fact->sourceRoll) : null,
             $taskListKey === TaskListKey::ExpiredItems && $fact->unitToClear !== null ? TaskUnitToClear::of($fact->unitToClear) : null,

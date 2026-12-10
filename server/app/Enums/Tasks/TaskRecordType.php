@@ -103,8 +103,8 @@ enum TaskRecordType: string
 
     // The instructor pay part.
 
-    /** A line of what an instructor earned for a class, read in `/instructorEarnings` (INS-5). */
-    case InstructorEarning = 'instructorEarning';
+    /** A line of what an instructor earned for a class, read in `/personEarnings` (INS-5). */
+    case PersonEarning = 'personEarning';
 
     /** A reimbursement request that waits, or is approved paid out and owed, read at `/reimbursementRequests/{reimbursementRequestId}` (PAY-76). */
     case ReimbursementRequest = 'reimbursementRequest';

@@ -11,7 +11,7 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Models\People\Person;
 use App\Models\TimeEntries\EventTimeEntry;
@@ -45,7 +45,7 @@ final readonly class TaughtEventReader
      * @param  MembershipDays  $days  Where a year starts, where the organization is.
      * @param  EventRules  $rules  What each class is called.
      * @param  TimedClasses  $timed  Which classes were paid by the hours taught.
-     * @param  InstructorEarningReader  $earnings  The approvals and the payments of the lines.
+     * @param  PersonEarningReader  $earnings  The approvals and the payments of the lines.
      */
     public function __construct(
         private PayArrangementTables $tables,
@@ -54,7 +54,7 @@ final readonly class TaughtEventReader
         private MembershipDays $days,
         private EventRules $rules,
         private TimedClasses $timed,
-        private InstructorEarningReader $earnings,
+        private PersonEarningReader $earnings,
     ) {}
 
     /**
@@ -106,9 +106,9 @@ final readonly class TaughtEventReader
         $entries = $this->ownEntries($person, $meetings, $timed);
         $lines = [];
         if ($this->tables->earningsAreThere()) {
-            $lines = array_values(InstructorEarning::query()->where('person_id', $person->id)->whereIn('event_id', $eventKeys)->orderBy('id')->get()->all());
+            $lines = array_values(PersonEarning::query()->where('person_id', $person->id)->whereIn('event_id', $eventKeys)->orderBy('id')->get()->all());
         }
-        $lineKeys = array_map(static fn (InstructorEarning $line): int => $line->id, $lines);
+        $lineKeys = array_map(static fn (PersonEarning $line): int => $line->id, $lines);
         $approved = array_flip($this->earnings->approvedOf($lineKeys));
         $paid = $this->earnings->paymentsOf($lineKeys);
         $byEvent = [];
@@ -131,8 +131,8 @@ final readonly class TaughtEventReader
                     return new TaughtMeeting($meeting->publicId(), $meeting->starts_at, $meeting->ends_at, $entry?->started_at, $entry?->stopped_at);
                 }, $meetings[$event->id] ?? []),
                 self::totals($ofEvent),
-                self::totals(array_values(array_filter($ofEvent, static fn (InstructorEarning $line): bool => isset($approved[$line->id])))),
-                self::totals(array_values(array_filter($ofEvent, static fn (InstructorEarning $line): bool => isset($paid[$line->id])))),
+                self::totals(array_values(array_filter($ofEvent, static fn (PersonEarning $line): bool => isset($approved[$line->id])))),
+                self::totals(array_values(array_filter($ofEvent, static fn (PersonEarning $line): bool => isset($paid[$line->id])))),
             );
         }, $events);
     }
@@ -170,7 +170,7 @@ final readonly class TaughtEventReader
     /**
      * What some lines come to, added up for each currency, by the currency's code.
      *
-     * @param  list<InstructorEarning>  $lines  The lines.
+     * @param  list<PersonEarning>  $lines  The lines.
      * @return list<Money>
      */
     private static function totals(array $lines): array

@@ -13,12 +13,12 @@ use App\Enums\Files\FileRefusalReason;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditVoid;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
-use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
 use App\Support\ActedBy;
@@ -41,10 +41,10 @@ use Psr\Log\LoggerInterface;
  * the person is named on as an instructor, canceled or submitted or not. The request waits until one of three
  * ends it, under its row's lock: the treasurer approves it, for the amount asked or another not below nothing
  * with a reason, the way prefilled with the person's, which writes in the same transaction either one
- * `reimbursement` line owed to the person ({@see InstructorEarnings::reimburse()}) or a credit on the ledger
+ * `reimbursement` line owed to the person ({@see PersonEarnings::reimburse()}) or a credit on the ledger
  * that names the request ({@see Ledger::giveCredit()}); the treasurer declines it with a reason; or the person
  * withdraws it. An approved request is voided with a reason: a line not paid by the negating line
- * ({@see InstructorEarnings::voidReimbursement()}), a credit none of which is spent by the void that takes it
+ * ({@see PersonEarnings::voidReimbursement()}), a credit none of which is spent by the void that takes it
  * back whole ({@see Ledger::voidCredit()}); the request is then voided, worked out from those. A request of the
  * treasurer's own is answered as anyone's. Each act is announced, and the person is told of an approval, a
  * decline and a void by those hooks.
@@ -60,7 +60,7 @@ final readonly class ReimbursementRequests
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ReimbursementReceipts  $receipts  Keeps the receipts.
-     * @param  InstructorEarnings  $earnings  Writes the line of a paid-out approval and of its void.
+     * @param  PersonEarnings  $earnings  Writes the line of a paid-out approval and of its void.
      * @param  Ledger  $ledger  Gives the credit of an approval as credit, and takes it back on a void.
      * @param  Teaching  $teaching  Whether a class names the person as an instructor.
      * @param  HookAnnouncer  $hooks  Announces each act.
@@ -71,7 +71,7 @@ final readonly class ReimbursementRequests
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ReimbursementReceipts $receipts,
-        private InstructorEarnings $earnings,
+        private PersonEarnings $earnings,
         private Ledger $ledger,
         private Teaching $teaching,
         private HookAnnouncer $hooks,
@@ -282,7 +282,7 @@ final readonly class ReimbursementRequests
                 if ($locked->ended_as !== ReimbursementRequestEnd::Approved || ($locked->earning_id === null && $locked->credit_id === null)) {
                     throw new ReimbursementRefused(self::ended('void', $locked->ended_as === null ? 'waiting' : $locked->ended_as->value));
                 }
-                $voided = $locked->credit_id !== null ? $this->voidCredit($locked->credit_id, $reason, $by) : $this->earnings->voidReimbursement(InstructorEarning::query()->whereKey($locked->earning_id)->firstOrFail(), $reason, $by);
+                $voided = $locked->credit_id !== null ? $this->voidCredit($locked->credit_id, $reason, $by) : $this->earnings->voidReimbursement(PersonEarning::query()->whereKey($locked->earning_id)->firstOrFail(), $reason, $by);
                 if ($voided instanceof Refusal) {
                     throw new ReimbursementRefused($voided);
                 }

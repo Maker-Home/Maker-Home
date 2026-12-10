@@ -222,7 +222,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
      */
     public function test_a_payment_to_a_person_is_a_purchase_to_a_new_1099_vendor_with_its_pay_its_reimbursement_and_receipts(): void
     {
-        $record = new AccountingRecord(AccountingRecordType::InstructorPayment, 'instructorPayment:pay-one', 'PostingPaid0000000001', '2026-11-03', 'USD', [
+        $record = new AccountingRecord(AccountingRecordType::PersonPayment, 'personPayment:pay-one', 'PostingPaid0000000001', '2026-11-03', 'USD', [
             new AccountingLine(AccountingLine::PAY, 12000, 'Pay'),
             new AccountingLine(AccountingLine::REIMBURSEMENT, 2350, 'Plywood', null, new SettingChoice('63', 'Supplies')),
         ], 'Payment', 'check', null, null, '2201', new AccountingParty('ZyXwVuTsRqPoNmLkJiHgFe', 'Grace Hopper', 'grace@example.org'), receipts: [new AccountingReceipt('receipt-1.jpg', 'image/jpeg', "\xFF\xD8\xFFreceipt-bytes")]);
@@ -246,10 +246,10 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $plugin = $this->exporter();
         $plugin->post($this->payment('payment:customer', 'PostingCustomer000001'));
         $this->harness->quickBooks->objects['Vendor']['900'] = ['Id' => '900', 'DisplayName' => 'Grace Hopper', 'SyncToken' => '0'];
-        $record = new AccountingRecord(AccountingRecordType::InstructorPayment, 'instructorPayment:named', 'PostingNamed00000000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::PAY, 5000, 'Pay')], 'Payment', 'cash', party: new AccountingParty('ZyXwVuTsRqPoNmLkJiHgFe', 'Grace Hopper', null));
+        $record = new AccountingRecord(AccountingRecordType::PersonPayment, 'personPayment:named', 'PostingNamed00000000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::PAY, 5000, 'Pay')], 'Payment', 'cash', party: new AccountingParty('ZyXwVuTsRqPoNmLkJiHgFe', 'Grace Hopper', null));
 
         $refused = $plugin->post($record);
-        $picked = $plugin->post(new AccountingRecord(AccountingRecordType::InstructorPayment, 'instructorPayment:named', 'PostingNamed00000000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::PAY, 5000, 'Pay')], 'Payment', 'cash', party: new AccountingParty('ZyXwVuTsRqPoNmLkJiHgFe', 'Grace Hopper', null, ['vendor' => '900'])));
+        $picked = $plugin->post(new AccountingRecord(AccountingRecordType::PersonPayment, 'personPayment:named', 'PostingNamed00000000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::PAY, 5000, 'Pay')], 'Payment', 'cash', party: new AccountingParty('ZyXwVuTsRqPoNmLkJiHgFe', 'Grace Hopper', null, ['vendor' => '900'])));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NeedsPerson, $refused->code);
@@ -314,7 +314,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $receipt = $plugin->post($this->payment('payment:to-void', 'PostingToVoid000000001'));
         $this->assertInstanceOf(AccountingPosted::class, $receipt);
 
-        $plugin->post(new AccountingRecord(AccountingRecordType::InstructorPaymentVoid, 'instructorPaymentVoid:one', 'PostingVoidOne000000001', '2026-11-05', 'USD', [], 'Void', voids: new AccountingVoided('SalesReceipt', $receipt->externalId)));
+        $plugin->post(new AccountingRecord(AccountingRecordType::PersonPaymentVoid, 'personPaymentVoid:one', 'PostingVoidOne000000001', '2026-11-05', 'USD', [], 'Void', voids: new AccountingVoided('SalesReceipt', $receipt->externalId)));
 
         $this->assertStringContainsString('operation=void', $this->harness->quickBooks->lastRequest()->url());
         $this->assertFalse($plugin->stillThere(new AccountingVoided('SalesReceipt', $receipt->externalId)));
@@ -426,7 +426,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
     public function test_a_receipt_a_try_failed_to_attach_is_attached_by_the_next_and_none_twice(): void
     {
         $plugin = $this->exporter();
-        $record = new AccountingRecord(AccountingRecordType::InstructorPayment, 'instructorPayment:receipts', 'PostingReceipts0000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::REIMBURSEMENT, 900, 'Glue')], 'Payment', 'cash', party: new AccountingParty('ReceiptPersonId0000001', 'Ruth Receipt', null), receipts: [new AccountingReceipt('receipt-1.png', 'image/png', "\x89PNGbytes"), new AccountingReceipt('receipt-2.png', 'image/png', "\x89PNGmore")]);
+        $record = new AccountingRecord(AccountingRecordType::PersonPayment, 'personPayment:receipts', 'PostingReceipts0000001', '2026-11-03', 'USD', [new AccountingLine(AccountingLine::REIMBURSEMENT, 900, 'Glue')], 'Payment', 'cash', party: new AccountingParty('ReceiptPersonId0000001', 'Ruth Receipt', null), receipts: [new AccountingReceipt('receipt-1.png', 'image/png', "\x89PNGbytes"), new AccountingReceipt('receipt-2.png', 'image/png', "\x89PNGmore")]);
         $this->harness->quickBooks->faults['upload'] = [500, '10000', 'Upload failed'];
 
         $first = $plugin->post($record);

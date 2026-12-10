@@ -12,13 +12,13 @@ use App\Http\Resources\Reference;
 use App\Http\Resources\Reimbursements\ReimbursementReceipt as ReceiptAnswer;
 use App\Http\Resources\Reimbursements\ReimbursementRequest as Answer;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementReceipt;
 use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Events\EventRules;
-use App\Services\InstructorPay\InstructorEarningReader;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Files\PictureAddresses;
@@ -34,7 +34,7 @@ final readonly class ReimbursementRequestAnswers
 {
     /**
      * @param  ReimbursementRequestReader  $reader  The lines that void the requests' lines and the voids of their credits.
-     * @param  InstructorEarningReader  $earnings  Whether a request's line is paid.
+     * @param  PersonEarningReader  $earnings  Whether a request's line is paid.
      * @param  LedgerReader  $ledger  What is left of a request's credit.
      * @param  ReimbursementReceipts  $receipts  The receipts.
      * @param  EventRules  $rules  What each class is called.
@@ -43,7 +43,7 @@ final readonly class ReimbursementRequestAnswers
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
-        private InstructorEarningReader $earnings,
+        private PersonEarningReader $earnings,
         private LedgerReader $ledger,
         private ReimbursementReceipts $receipts,
         private EventRules $rules,
@@ -85,7 +85,7 @@ final readonly class ReimbursementRequestAnswers
         $earningKeys = array_values(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->earning_id, $requests), static fn (?int $key): bool => $key !== null));
         $creditKeys = array_values(array_filter(array_map(static fn (ReimbursementRequest $request): ?int => $request->credit_id, $requests), static fn (?int $key): bool => $key !== null));
         $lines = [];
-        foreach (InstructorEarning::query()->whereKey($earningKeys)->get(['id', 'public_id'])->all() as $line) {
+        foreach (PersonEarning::query()->whereKey($earningKeys)->get(['id', 'public_id'])->all() as $line) {
             $lines[$line->id] = $line->publicId();
         }
         $credits = [];

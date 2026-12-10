@@ -1,5 +1,5 @@
 {{--
-    A payment to an instructor (App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayment, INS-6):
+    A person payment (App\Http\Controllers\Admin\InstructorPay\ShowPersonPayment, INS-6):
     $payment as read: whom it was paid to, the day, how, its reference and its amount, the server's; the
     lines it covers, each with its class, what it was worked from and its amount; its note; who recorded
     it; where it was voided, who voided it and why; and, where it has a posting to the books the person may
@@ -7,18 +7,18 @@
     element marked data-mh-modal-body; with script off it is a page of its own, with a way back.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
-@use('App\Http\Controllers\Admin\InstructorPay\InstructorPaymentWords')
+@use('App\Http\Controllers\Admin\InstructorPay\PersonPaymentWords')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @php
-    $title = 'Payment to '.$payment->instructor->name;
-    $recordedBy = InstructorPaymentWords::recordedBy($payment);
+    $title = 'Payment to '.$payment->person->name;
+    $recordedBy = PersonPaymentWords::recordedBy($payment);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
-    <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="instructorPaymentTitle" aria-labelledby="instructorPaymentTitle" data-testid="instructorPayment">
-        <x-modal-header :title="$title" id="instructorPaymentTitle">
+    <section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="personPaymentTitle" aria-labelledby="personPaymentTitle" data-testid="personPayment">
+        <x-modal-header :title="$title" id="personPaymentTitle">
             @if ($payment->void !== null)
-                <p class="mh-modal__line" data-testid="paymentVoided">{{ InstructorPaymentWords::voided($payment->void) }}</p>
+                <p class="mh-modal__line" data-testid="paymentVoided">{{ PersonPaymentWords::voided($payment->void) }}</p>
             @endif
         </x-modal-header>
         <div class="mh-modal__answer">
@@ -30,7 +30,7 @@
                 <dt class="col-5">Reference</dt>
                 <dd class="col-7">{{ $payment->reference ?? '—' }}</dd>
                 <dt class="col-5">Amount</dt>
-                <dd class="col-7" data-testid="paymentAmount">{{ InstructorPaymentWords::amount($payment) }}</dd>
+                <dd class="col-7" data-testid="paymentAmount">{{ PersonPaymentWords::amount($payment) }}</dd>
                 <dt class="col-5">Note</dt>
                 <dd class="col-7" data-testid="paymentNote">{{ $payment->note ?? '—' }}</dd>
                 @if ($recordedBy !== null)
@@ -38,7 +38,7 @@
                     <dd class="col-7" data-testid="recordedBy">{{ $recordedBy }}</dd>
                 @endif
             </dl>
-            <div id="instructorPaymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="instructorPaymentPosting" :books="$booksName" step /></div>
+            <div id="personPaymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="personPaymentPosting" :books="$booksName" step /></div>
             <x-table label="The lines it covers" :headings="['Class', 'Worked from', 'Amount']">
                 @foreach ($payment->earnings as $line)
                     <tr data-testid="paymentLine">

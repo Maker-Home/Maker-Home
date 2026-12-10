@@ -142,7 +142,7 @@ final readonly class Course implements ShownForRecord
         #[MayBeLeftOut] #[Derived] public ?ClassSummary $nextClass = null,
         #[MayBeLeftOut] #[Derived] public ?CourseYours $yours = null,
         #[ShownWith(Permission::EventsDemandView, Permission::EventsDemandMineView)] #[Derived] public ?CourseDemand $demand = null,
-        #[ShownWith(Permission::MoneyInstructorEarningView, Permission::MoneyPayArrangementEdit)] public ?PayArrangement $payArrangement = null,
+        #[ShownWith(Permission::MoneyPersonEarningView, Permission::MoneyPayArrangementEdit)] public ?PayArrangement $payArrangement = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $retiredAt = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt = null,
         #[MayBeLeftOut] public ?\DateTimeInterface $updatedAt = null,

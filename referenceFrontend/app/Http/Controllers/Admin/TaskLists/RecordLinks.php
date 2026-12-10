@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\TaskLists;
 
-use App\ApiClient\InstructorEarningStatus;
+use App\ApiClient\PersonEarningStatus;
 use App\ApiClient\ReimbursementRequestState;
 use App\ApiClient\Task;
 use App\ApiClient\TaskListKey;
@@ -58,10 +58,10 @@ final readonly class RecordLinks
         'registrationBlock' => ['admin.noShows.show', 'readRegistrationBlock', 'The block'],
         'noShowAppeal' => ['admin.noShows.appeal', 'readNoShowAppeal', 'The appeal'],
         'instructorApplication' => ['admin.classDemand.applications', 'listInstructorApplications', 'The application'],
-        'instructorEarning' => ['admin.instructorPay.index', 'listInstructorEarnings', 'The instructor\'s pay'],
-        'instructorEarningApproved' => ['admin.instructorPay.approved', 'listInstructorPaymentsDue', 'The instructor\'s pay'],
+        'personEarning' => ['admin.instructorPay.index', 'listAllPersonEarnings', 'The instructor\'s pay'],
+        'personEarningApproved' => ['admin.instructorPay.approved', 'listPersonPaymentsDue', 'The instructor\'s pay'],
         'reimbursementRequest' => ['admin.reimbursements.index', 'listReimbursementRequests', 'The reimbursement request'],
-        'reimbursementRequestOwed' => ['admin.reimbursements.toPay', 'listInstructorPaymentsDue', 'The reimbursement to pay'],
+        'reimbursementRequestOwed' => ['admin.reimbursements.toPay', 'listPersonPaymentsDue', 'The reimbursement to pay'],
         'sourceRoll' => ['admin.memberships.show', 'readMembership', 'The membership'],
         'eventListing' => ['admin.events.show', 'readEventNeighbors', 'The event'],
         'feedbackReport' => ['admin.feedback.show', 'readFeedbackReport', 'The report'],
@@ -81,7 +81,7 @@ final readonly class RecordLinks
      * and a feedback report, about the person who sent it, is read and closed on its own page (ADM-19),
      * and a person's newest counting violation, about the person, is reviewed on its own page (VIO-5).
      */
-    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'instructorEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
+    public const array OWN_PAGE = ['payment', 'dispute', 'recoveryCase', 'teachingOffer', 'instructorApplication', 'registrationBlock', 'noShowAppeal', 'personEarning', 'reimbursementRequest', 'feedbackReport', 'violation'];
 
     /**
      * Whether a task about a person leads on to another screen as well as to the person's page: one of a
@@ -125,7 +125,7 @@ final readonly class RecordLinks
             $type === 'course' && $taskList === TaskListKey::ClassDemand->value => 'courseNotMeetingDemand',
             $type === 'course' && $taskList === TaskListKey::NeedsTeacher->value => 'courseNeedsTeacher',
             $type === 'event' && $taskList === TaskListKey::NeedsTeacher->value => 'classNeedsTeacher',
-            $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Approved => 'instructorEarningApproved',
+            $type === 'personEarning' && $item->personEarning?->status === PersonEarningStatus::Approved => 'personEarningApproved',
             $type === 'reimbursementRequest' && $item->reimbursementRequest?->state === ReimbursementRequestState::Approved => 'reimbursementRequestOwed',
             default => $type,
         };
@@ -160,7 +160,7 @@ final readonly class RecordLinks
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
-            'instructorEarning', 'instructorEarningApproved' => '#earning-'.$id,
+            'personEarning', 'personEarningApproved' => '#earning-'.$id,
             'reimbursementRequest' => '#reimbursementRequest-'.$id,
             'eventListing' => '#'.ShowEvent::LISTINGS,
             default => '',

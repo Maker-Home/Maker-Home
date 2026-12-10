@@ -1205,30 +1205,6 @@ enum Permission: string
     /** View held payments. */
     case MoneyHeldPaymentView = 'money.heldPayment.view';
 
-    /** Approve an instructor's earning. */
-    case MoneyInstructorEarningApprove = 'money.instructorEarning.approve';
-
-    /** Correct an instructor's earning. */
-    case MoneyInstructorEarningCorrect = 'money.instructorEarning.correct';
-
-    /** View instructors' earnings. */
-    case MoneyInstructorEarningMineView = 'money.instructorEarning.mine.view';
-
-    /** View instructors' earnings. */
-    case MoneyInstructorEarningView = 'money.instructorEarning.view';
-
-    /** Record a payment to an instructor. */
-    case MoneyInstructorPaymentCreate = 'money.instructorPayment.create';
-
-    /** View payments to instructors. */
-    case MoneyInstructorPaymentMineView = 'money.instructorPayment.mine.view';
-
-    /** View payments to instructors. */
-    case MoneyInstructorPaymentView = 'money.instructorPayment.view';
-
-    /** Void a payment to an instructor. */
-    case MoneyInstructorPaymentVoid = 'money.instructorPayment.void';
-
     /** Raise an invoice. */
     case MoneyInvoiceCreate = 'money.invoice.create';
 
@@ -1306,6 +1282,30 @@ enum Permission: string
 
     /** View saved payment methods. */
     case MoneyPaymentMethodView = 'money.paymentMethod.view';
+
+    /** Approve a person earning. */
+    case MoneyPersonEarningApprove = 'money.personEarning.approve';
+
+    /** Correct a person earning. */
+    case MoneyPersonEarningCorrect = 'money.personEarning.correct';
+
+    /** View person earnings. */
+    case MoneyPersonEarningMineView = 'money.personEarning.mine.view';
+
+    /** View person earnings. */
+    case MoneyPersonEarningView = 'money.personEarning.view';
+
+    /** Record a person payment. */
+    case MoneyPersonPaymentCreate = 'money.personPayment.create';
+
+    /** View person payments. */
+    case MoneyPersonPaymentMineView = 'money.personPayment.mine.view';
+
+    /** View person payments. */
+    case MoneyPersonPaymentView = 'money.personPayment.view';
+
+    /** Void a person payment. */
+    case MoneyPersonPaymentVoid = 'money.personPayment.void';
 
     /** View the reconciliation report. */
     case MoneyReconciliationView = 'money.reconciliation.view';
@@ -1894,8 +1894,6 @@ enum Permission: string
             self::MoneyAccountMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyChargeMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyCheckoutMineCreate => ['own', 'scopeSubject'],
-            self::MoneyInstructorEarningMineView => ['own'],
-            self::MoneyInstructorPaymentMineView => ['own'],
             self::MoneyInvoiceMinePay => ['own', 'scopeSubject'],
             self::MoneyInvoiceMineView => ['householdAdult', 'own', 'payer', 'scopeSubject'],
             self::MoneyLegacySubscriptionMineView => ['own', 'payer'],
@@ -1904,6 +1902,8 @@ enum Permission: string
             self::MoneyPaymentMethodMineReplace => ['own', 'scopeSubject'],
             self::MoneyPaymentMethodMineSave => ['own', 'scopeSubject'],
             self::MoneyPaymentMethodMineView => ['householdAdult', 'own', 'payer'],
+            self::MoneyPersonEarningMineView => ['own'],
+            self::MoneyPersonPaymentMineView => ['own'],
             self::MoneyRecoveryCaseMineView => ['householdAdult', 'own', 'payer', 'scopeSubject'],
             self::MoneyRefundOrderMineView => ['householdAdult', 'own', 'payer'],
             self::MoneyReimbursementRequestMineCreate => ['own'],

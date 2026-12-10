@@ -6,7 +6,7 @@ namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\EventGround\ClassTimes;
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -17,7 +17,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Models\Registrations\Registration;
 use App\Services\InstructorPay\EarningFigures;
-use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Services\Ledger\Ledger;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -55,14 +55,14 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->workEarnings();
 
         [$pay, $correction] = $this->earningsOf($event)[$teacher->id];
-        $this->assertSame(InstructorEarningType::Correction, $correction->type);
+        $this->assertSame(PersonEarningType::Correction, $correction->type);
         $this->assertSame(-1250, $correction->amount);
         $this->assertSame($pay->id, $correction->corrects_earning_id);
         $this->assertSame('Worked out again after a change of the fees collected.', $correction->reason);
         $this->assertSame(2500, $correction->fees_collected);
         $this->assertSame([$teacher->id => 1250], $this->totalsOf($event), 'The lines total what the class now earned.');
 
-        $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id);
+        $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id);
         $this->assertCount(2, $this->earningsOf($event)[$teacher->id], 'A second run adds nothing.');
     }
 
@@ -82,7 +82,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->workEarnings();
 
         $this->assertSame([$teacher->id => 200], $this->totalsOf($event));
-        $this->assertSame(InstructorEarningType::Correction, $this->earningsOf($event)[$teacher->id][1]->type);
+        $this->assertSame(PersonEarningType::Correction, $this->earningsOf($event)[$teacher->id][1]->type);
     }
 
     public function test_a_corrected_class_time_adds_a_correction(): void
@@ -143,9 +143,9 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->workEarnings();
 
         $this->assertSame([$first->id => 5400, $second->id => 3600], array_replace([$first->id => null, $second->id => null], $this->totalsOf($event)));
-        $this->assertSame(InstructorEarningType::Pay, $this->earningsOf($event)[$first->id][0]->type);
+        $this->assertSame(PersonEarningType::Pay, $this->earningsOf($event)[$first->id][0]->type);
         $this->assertCount(1, $this->earningsOf($event)[$first->id]);
-        $this->assertSame(0, $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id));
+        $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id));
     }
 
     public function test_a_figure_set_to_nothing_stands_and_a_refund_after_it_brings_one_waiting_line_of_nothing(): void
@@ -164,10 +164,10 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $lines = $this->earningsOf($event)[$teacher->id];
         $this->assertCount(3, $lines);
         $last = $lines[2];
-        $this->assertSame([InstructorEarningType::Correction, 0, $pay->id, 'A refund of $10.00 came after this was set.', 1500], [$last->type, $last->amount, $last->corrects_earning_id, $last->reason, $last->fees_collected]);
+        $this->assertSame([PersonEarningType::Correction, 0, $pay->id, 'A refund of $10.00 came after this was set.', 1500], [$last->type, $last->amount, $last->corrects_earning_id, $last->reason, $last->fees_collected]);
         $this->assertSame('waiting', $this->listedLine($event, $last)['status'], 'It comes before the treasurer again.');
 
-        $this->assertSame(0, $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id), 'A second run adds none.');
+        $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id), 'A second run adds none.');
         $this->assertCount(3, $this->earningsOf($event)[$teacher->id]);
     }
 
@@ -205,7 +205,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$set->id => 2000, $notSet->id => 2000], array_replace([$set->id => null, $notSet->id => null], $this->totalsOf($event)));
         $this->assertSame(-500, $this->earningsOf($event)[$notSet->id][1]->amount, 'Half of the refund comes off the one not set.');
         $this->assertSame(0, $this->earningsOf($event)[$set->id][2]->amount, 'The one set gets a line of nothing.');
-        $this->assertSame(0, $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id));
+        $this->assertSame(0, $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id));
     }
 
     public function test_a_correction_the_job_works_out_never_takes_a_total_below_nothing(): void
@@ -255,10 +255,10 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
                 return [];
             }
         });
-        foreach ([EarningFigures::class, InstructorEarnings::class] as $holder) {
+        foreach ([EarningFigures::class, PersonEarnings::class] as $holder) {
             $this->app->forgetInstance($holder);
         }
-        $this->app->make(InstructorEarnings::class)->workOutAgain($event->public_id);
+        $this->app->make(PersonEarnings::class)->workOutAgain($event->public_id);
 
         $this->assertSame([$teacher->id => 0], $this->totalsOf($event), 'Taken to nothing.');
         $correction = $this->earningsOf($event)[$teacher->id][1];

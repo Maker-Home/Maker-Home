@@ -16,7 +16,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * asked about apart, as a later migration makes them: until it has run, a submission keeps nothing and a
  * class submitted is read as one submitted before it. The two tables of what each instructor earned are
  * asked about apart too, as a third migration makes them: until it has run, attendance is submitted and
- * nothing is worked out, and nothing is worked out again. The three tables of the payments to instructors
+ * nothing is worked out, and nothing is worked out again. The three tables of the person payments
  * are asked about apart too, as a fourth migration makes them: until it has run, nothing is paid, and no
  * payment is recorded or voided.
  */
@@ -31,7 +31,7 @@ final class PayArrangementTables
     /** Whether the tables of what each instructor earned were found. */
     private bool $earningsFound = false;
 
-    /** Whether the tables of the payments to instructors were found. */
+    /** Whether the tables of the person payments were found. */
     private bool $paymentsFound = false;
 
     /**
@@ -86,14 +86,14 @@ final class PayArrangementTables
             if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->earningsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('instructor_earning_approvals');
+            $this->earningsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('person_earning_approvals');
         }
 
         return $this->earningsFound;
     }
 
     /**
-     * Whether the tables of the payments to instructors, their lines and their voids are there, asked until
+     * Whether the tables of the person payments, their lines and their voids are there, asked until
      * they are found. The three are made by one migration, so the last of them made answers for all.
      *
      * @throws \LogicException When the connection is not one of Laravel's.
@@ -104,7 +104,7 @@ final class PayArrangementTables
             if (! $this->connections->connection() instanceof Connection) {
                 throw new \LogicException('The tables are asked about through one of Laravel\'s connections.');
             }
-            $this->paymentsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('instructor_payment_voids');
+            $this->paymentsFound = $this->connections->connection()->getSchemaBuilder()->hasTable('person_payment_voids');
         }
 
         return $this->paymentsFound;

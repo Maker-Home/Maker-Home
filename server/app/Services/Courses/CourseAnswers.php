@@ -153,7 +153,7 @@ final readonly class CourseAnswers
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
-        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyInstructorEarningView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyInstructorEarningView) === true
+        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyPersonEarningView) === true
             || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementEdit) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         // Which lines are set apart is the tax table's, shown to a caller who reads or keeps it (PAY-67).

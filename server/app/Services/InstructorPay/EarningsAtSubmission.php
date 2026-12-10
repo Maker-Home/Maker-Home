@@ -17,9 +17,9 @@ use App\Models\Events\Event;
 final readonly class EarningsAtSubmission implements ClassEnding
 {
     /**
-     * @param  InstructorEarnings  $earnings  Writes the lines.
+     * @param  PersonEarnings  $earnings  Writes the lines.
      */
-    public function __construct(private InstructorEarnings $earnings) {}
+    public function __construct(private PersonEarnings $earnings) {}
 
     /**
      * Write the lines.

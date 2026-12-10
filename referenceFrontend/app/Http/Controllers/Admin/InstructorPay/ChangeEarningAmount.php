@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\CorrectInstructorEarningRequest;
-use App\ApiClient\CorrectInstructorEarningRequestAmount;
+use App\ApiClient\CorrectPersonEarningRequest;
+use App\ApiClient\CorrectPersonEarningRequestAmount;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
@@ -18,8 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/corrections`: Change
- * amount's Save (docs/design.md INS-5, correctInstructorEarning): the figure the instructor is to have for
+ * `POST /admin/instructorPay/classes/{eventId}/earnings/{personEarningId}/corrections`: Change
+ * amount's Save (docs/design.md INS-5, correctPersonEarning): the figure the instructor is to have for
  * the class in all, nothing allowed, and the reason, with the key the form carries, and back to the
  * Waiting tab at the page it was opened from (`cursor`, which the form carries), from which the server
  * has taken every waiting line of that instructor's for the class. An
@@ -47,12 +47,12 @@ final readonly class ChangeEarningAmount
      *
      * @param  Request  $request  The form, with `amount`, `reason`, the currency, the idempotency key and the tab's page.
      * @param  string  $eventId  The class, from the path.
-     * @param  string  $instructorEarningId  The line, from the path.
+     * @param  string  $personEarningId  The line, from the path.
      */
-    public function __invoke(Request $request, string $eventId, string $instructorEarningId): RedirectResponse
+    public function __invoke(Request $request, string $eventId, string $personEarningId): RedirectResponse
     {
         $cursor = InstructorPayTabs::cursorOf($request);
-        $backTo = $this->urls->route('admin.instructorPay.amount', array_filter(['eventId' => $eventId, 'instructorEarningId' => $instructorEarningId, 'cursor' => $cursor]));
+        $backTo = $this->urls->route('admin.instructorPay.amount', array_filter(['eventId' => $eventId, 'personEarningId' => $personEarningId, 'cursor' => $cursor]));
         $currency = MoneyForms::currency($request);
         $typed = FormInput::filled($request, 'amount');
         $amount = $typed === null ? null : MoneyAmount::minorUnits($typed, $currency);
@@ -66,11 +66,11 @@ final readonly class ChangeEarningAmount
         }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->outcome->untagged($request, 'correctInstructorEarning', ShowChangeEarningAmount::FORM, $backTo);
+            return $this->outcome->untagged($request, 'correctPersonEarning', ShowChangeEarningAmount::FORM, $backTo);
         }
-        $corrected = $this->api->correctInstructorEarning($instructorEarningId, new CorrectInstructorEarningRequest(new CorrectInstructorEarningRequestAmount($amount, $currency), $reason), MoneyForms::key($request), $etag);
+        $corrected = $this->api->correctPersonEarning($personEarningId, new CorrectPersonEarningRequest(new CorrectPersonEarningRequestAmount($amount, $currency), $reason), MoneyForms::key($request), $etag);
         if ($corrected instanceof Refusal) {
-            return $this->outcome->refused($request, $corrected, 'correctInstructorEarning', ShowChangeEarningAmount::FORM, $backTo, ['instructorEarningId' => $instructorEarningId]);
+            return $this->outcome->refused($request, $corrected, 'correctPersonEarning', ShowChangeEarningAmount::FORM, $backTo, ['personEarningId' => $personEarningId]);
         }
 
         return $this->outcome->done($request, InstructorPayTabs::atPage($this->urls->route('admin.instructorPay.index'), $cursor),

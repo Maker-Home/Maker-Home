@@ -8,7 +8,7 @@ use App\Contracts\SettingsReader;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Reports\ReportQuery;
@@ -132,7 +132,7 @@ final readonly class InstructorPayReportClasses
      *
      * @param  list<int>  $eventKeys  The classes' row keys.
      * @param  ReportQuery  $query  The moment.
-     * @return list<InstructorEarning>
+     * @return list<PersonEarning>
      */
     public function lines(array $eventKeys, ReportQuery $query): array
     {
@@ -140,7 +140,7 @@ final readonly class InstructorPayReportClasses
             return [];
         }
 
-        return array_values(InstructorEarning::query()->whereIn('event_id', $eventKeys)->where('created_at', '<=', $query->atText())->orderBy('id')->get()->all());
+        return array_values(PersonEarning::query()->whereIn('event_id', $eventKeys)->where('created_at', '<=', $query->atText())->orderBy('id')->get()->all());
     }
 
     /**

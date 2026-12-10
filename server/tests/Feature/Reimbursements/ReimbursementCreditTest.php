@@ -7,9 +7,9 @@ namespace Tests\Feature\Reimbursements;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Ledger\LedgerOutsideMethod;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\CreditVoid;
@@ -44,7 +44,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
             ->assertJsonPath('approvedAmount.amount', 3450)->assertJsonPath('paid', false)->assertJsonPath('voidable', true);
         $this->assertSame([$member->id, 3450, ReimbursementRequests::CREDIT_SOURCE_PREFIX.$request->public_id, false], [$credit->payer_person_id, $credit->amount, $credit->source_record, $credit->awaiting_decision]);
         $this->assertNull($stored->earning_id);
-        $this->assertSame(0, $this->stored(InstructorEarning::class)->where('person_id', $member->id)->count(), 'No line is owed for credit.');
+        $this->assertSame(0, $this->stored(PersonEarning::class)->where('person_id', $member->id)->count(), 'No line is owed for credit.');
         $this->assertSame([$treasurer->id, 'approved'], [$stored->ended_by_person_id, $stored->ended_as?->value]);
         $this->assertSame(3450, $this->app->make(LedgerReader::class)->spendableTotal($member), 'The person may spend it.');
         $this->assertSame(1, $this->hooksAbout(HookName::ReimbursementRequestApproved->value, 'reimbursementRequestId', $request->public_id));
@@ -64,8 +64,8 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         $this->approve($toPaidOut, ['method' => 'paidOut'], $as)->assertStatus(200)->assertJsonPath('method', 'paidOut')->assertJsonPath('credit', null);
 
         $this->assertNotNull($this->request($toCredit->public_id)->credit_id);
-        $line = $this->stored(InstructorEarning::class)->whereKey($this->request($toPaidOut->public_id)->earning_id)->sole();
-        $this->assertSame([InstructorEarningType::Reimbursement, 800, null], [$line->type, $line->amount, $line->event_id], 'A line owed to the person, naming no class.');
+        $line = $this->stored(PersonEarning::class)->whereKey($this->request($toPaidOut->public_id)->earning_id)->sole();
+        $this->assertSame([PersonEarningType::Reimbursement, 800, null], [$line->type, $line->amount, $line->event_id], 'A line owed to the person, naming no class.');
     }
 
     public function test_an_approval_and_its_credit_are_one_transaction(): void
@@ -150,9 +150,9 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         $request = $this->asked(null, $member, 2899);
         [, $as] = $this->treasurer();
         $this->approve($request, [], $as)->assertStatus(200)->assertJsonPath('paid', false)->assertJsonPath('voidable', true);
-        $line = $this->stored(InstructorEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
+        $line = $this->stored(PersonEarning::class)->whereKey($this->request($request->public_id)->earning_id)->sole();
 
-        $due = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/instructorPaymentsDue', headers: $as)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['instructor']['id'] === $member->public_id));
+        $due = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/personPaymentsDue', headers: $as)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['person']['id'] === $member->public_id));
         $this->assertSame([2899, null, $request->public_id], [$due[0]['amount']['amount'], $due[0]['earnings'][0]['event'], $due[0]['earnings'][0]['reimbursementRequest']['id']]);
         $this->record($member, [$line], $as)->assertStatus(201)->assertJsonPath('amount.amount', 2899);
 

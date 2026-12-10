@@ -8,12 +8,12 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
-use App\Models\InstructorPay\InstructorPayment;
-use App\Models\InstructorPay\InstructorPaymentLine;
-use App\Services\InstructorPay\InstructorPaymentReader;
+use App\Models\InstructorPay\PersonPayment;
+use App\Models\InstructorPay\PersonPaymentLine;
+use App\Services\InstructorPay\PersonPaymentReader;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\Money;
 use App\Support\Reports\ReportColumn;
@@ -26,7 +26,7 @@ use App\Support\Reports\ReportRowValues;
  * What each instructor was paid over a period, run for a year for the organization's tax reporting
  * (docs/design.md INS-8, INS-6): a row for each instructor and currency with a payment whose day paid
  * falls in the period and that stands when the report is run, as the part's reader keeps them
- * ({@see InstructorPaymentReader::standingAt()}). Unlike the other reports it reads what is known now and
+ * ({@see PersonPaymentReader::standingAt()}). Unlike the other reports it reads what is known now and
  * not what was known at the period's end, since it is the total handed on for tax: a payment recorded
  * after the year with a day paid in it belongs to that year, and one voided after the year is left out. A payment's amount is the total of its lines, as the part
  * states it. What was paid is split into pay and reimbursements, the `reimbursement` lines, so that the pay alone
@@ -36,13 +36,13 @@ use App\Support\Reports\ReportRowValues;
 final readonly class InstructorPaidInYearReport implements ReportDefinition
 {
     /**
-     * @param  InstructorPaymentReader  $payments  The payments that stood at a moment.
+     * @param  PersonPaymentReader  $payments  The payments that stood at a moment.
      * @param  InstructorPayReportClasses  $classes  The people paid.
      * @param  PersonRecords  $records  Each person's email address.
      * @param  MembershipDays  $days  The moment the report is run.
      */
     public function __construct(
-        private InstructorPaymentReader $payments,
+        private PersonPaymentReader $payments,
         private InstructorPayReportClasses $classes,
         private PersonRecords $records,
         private MembershipDays $days,
@@ -84,7 +84,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     public function numbers(): array
     {
         return [
-            new ReportNumber('Payment', 'A payment to an instructor whose day paid falls in the period and that stands when the report is run: one recorded after the period is counted, and one voided at any time before the run is not.'),
+            new ReportNumber('Payment', 'A person payment whose day paid falls in the period and that stands when the report is run: one recorded after the period is counted, and one voided at any time before the run is not.'),
             new ReportNumber('Payments', 'How many such payments the instructor had.'),
             new ReportNumber('Pay', 'What those payments came to for pay: their lines that are not reimbursements. This is what is handed on for tax.'),
             new ReportNumber('Reimbursements', 'What those payments came to for supplies paid back against a receipt, which is not pay.'),
@@ -148,7 +148,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MoneyInstructorPaymentView, Permission::MoneyInstructorPaymentMineView];
+        return [Permission::MoneyPersonPaymentView, Permission::MoneyPersonPaymentMineView];
     }
 
     /**
@@ -251,13 +251,13 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
         }
         $personOf = [];
         foreach ($payments as $payment) {
-            /** @var InstructorPayment $payment */
+            /** @var PersonPayment $payment */
             $personOf[$payment->id] = $payment->person_id;
         }
-        $amounts = InstructorPaymentLine::query()->join('instructor_earnings', 'instructor_earnings.id', '=', 'instructor_payment_lines.instructor_earning_id')
-            ->whereIn('instructor_payment_lines.instructor_payment_id', array_keys($personOf))
-            ->groupBy('instructor_payment_lines.instructor_payment_id', 'instructor_earnings.currency')
-            ->selectRaw('instructor_payment_lines.instructor_payment_id as payment_id, instructor_earnings.currency, sum(instructor_earnings.amount) as amount, sum(case when instructor_earnings.type = ? then instructor_earnings.amount else 0 end) as reimbursed', [InstructorEarningType::Reimbursement->value])->toBase()->get()->all();
+        $amounts = PersonPaymentLine::query()->join('person_earnings', 'person_earnings.id', '=', 'person_payment_lines.person_earning_id')
+            ->whereIn('person_payment_lines.person_payment_id', array_keys($personOf))
+            ->groupBy('person_payment_lines.person_payment_id', 'person_earnings.currency')
+            ->selectRaw('person_payment_lines.person_payment_id as payment_id, person_earnings.currency, sum(person_earnings.amount) as amount, sum(case when person_earnings.type = ? then person_earnings.amount else 0 end) as reimbursed', [PersonEarningType::Reimbursement->value])->toBase()->get()->all();
         $sums = [];
         foreach ($amounts as $row) {
             /** @var object{payment_id: int|string, currency: string, amount: int|string, reimbursed: int|string} $row */

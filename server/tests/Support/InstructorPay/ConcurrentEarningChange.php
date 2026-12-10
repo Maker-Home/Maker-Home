@@ -8,8 +8,8 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
-use App\Services\InstructorPay\InstructorEarningReader;
-use App\Services\InstructorPay\InstructorEarnings;
+use App\Services\InstructorPay\PersonEarningReader;
+use App\Services\InstructorPay\PersonEarnings;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\SettingDeclarations;
@@ -76,12 +76,12 @@ final class ConcurrentEarningChange
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext($eventId === null ? FakeActorContext::person() : FakeActorContext::job('queuedJob:instructorPay')));
-        $earnings = $app->make(InstructorEarnings::class);
+        $earnings = $app->make(PersonEarnings::class);
         $act = null;
         if ($eventId !== null) {
             $act = static fn (): int => $earnings->workOutAgain($eventId);
         } else {
-            $earning = $app->make(InstructorEarningReader::class)->find((string) $earningId) ?? throw new \RuntimeException('No such line.');
+            $earning = $app->make(PersonEarningReader::class)->find((string) $earningId) ?? throw new \RuntimeException('No such line.');
             $by = $app->make(PersonRecords::class)->find((string) $personId) ?? throw new \RuntimeException('No such person.');
             $act = static fn (): object => $earnings->correct($earning, new Money((int) $figure, $earning->currency), 'Set at the same moment.', ActedBy::person($by));
         }

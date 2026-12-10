@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\Reimbursements;
 
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Enums\Reimbursements\ReimbursementRequestState;
 use App\Models\Events\Event;
-use App\Models\InstructorPay\InstructorEarning;
+use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\CreditVoid;
 use App\Models\People\Person;
 use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\Events\EventRules;
-use App\Services\InstructorPay\InstructorEarningReader;
+use App\Services\InstructorPay\PersonEarningReader;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -33,9 +33,9 @@ final readonly class ReimbursementRequestReader
     /**
      * @param  CursorPager  $pager  Pages the lists and seals their cursors.
      * @param  EventRules  $rules  What a class is called.
-     * @param  InstructorEarningReader  $earnings  The lines owed.
+     * @param  PersonEarningReader  $earnings  The lines owed.
      */
-    public function __construct(private CursorPager $pager, private EventRules $rules, private InstructorEarningReader $earnings) {}
+    public function __construct(private CursorPager $pager, private EventRules $rules, private PersonEarningReader $earnings) {}
 
     /**
      * One request, by its public id; null for none.
@@ -143,7 +143,7 @@ final readonly class ReimbursementRequestReader
      * The line that voids the line of each of some approved requests, in one statement.
      *
      * @param  list<int>  $earningKeys  The row keys of the requests' lines.
-     * @return array<int, InstructorEarning> The negating line, by the row key of the line it voids; a line not voided is left out.
+     * @return array<int, PersonEarning> The negating line, by the row key of the line it voids; a line not voided is left out.
      */
     public function voidsOf(array $earningKeys): array
     {
@@ -151,7 +151,7 @@ final readonly class ReimbursementRequestReader
             return [];
         }
         $voids = [];
-        foreach (InstructorEarning::query()->where('type', InstructorEarningType::Reimbursement->value)->whereIn('corrects_earning_id', $earningKeys)->get()->all() as $line) {
+        foreach (PersonEarning::query()->where('type', PersonEarningType::Reimbursement->value)->whereIn('corrects_earning_id', $earningKeys)->get()->all() as $line) {
             $voids[(int) $line->corrects_earning_id] = $line;
         }
 
@@ -197,7 +197,7 @@ final readonly class ReimbursementRequestReader
      */
     private function ofState(Builder $query, ReimbursementRequestState $state): Builder
     {
-        $voidedLines = InstructorEarning::query()->where('type', InstructorEarningType::Reimbursement->value)->whereNotNull('corrects_earning_id')->select('corrects_earning_id');
+        $voidedLines = PersonEarning::query()->where('type', PersonEarningType::Reimbursement->value)->whereNotNull('corrects_earning_id')->select('corrects_earning_id');
         $voidedCredits = CreditVoid::query()->select('credit_id');
         $voided = static fn (Builder $either): Builder => $either->whereIn('reimbursement_requests.earning_id', $voidedLines)->orWhereIn('reimbursement_requests.credit_id', $voidedCredits);
         $standing = static fn (Builder $either): Builder => $either

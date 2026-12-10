@@ -14,14 +14,14 @@ use App\Contracts\Capabilities\SettingChoice;
 use App\Enums\Accounting\AccountingPostingState;
 use App\Enums\Accounting\AccountingRecordType;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\InstructorPay\InstructorEarningType;
+use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Ledger\LedgerMovementSource;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentSettlementItemType;
-use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\InstructorPayment;
-use App\Models\InstructorPay\InstructorPaymentLine;
-use App\Models\InstructorPay\InstructorPaymentVoid;
+use App\Models\InstructorPay\PersonEarning;
+use App\Models\InstructorPay\PersonPayment;
+use App\Models\InstructorPay\PersonPaymentLine;
+use App\Models\InstructorPay\PersonPaymentVoid;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -155,11 +155,11 @@ final readonly class AccountingRecords
             $add(AccountingRecordType::OutsideSaleRefund, array_map(static fn (OutsideSaleRefund $refund): array => [$refund->public_id, (string) $refund->refunded_on], $given->all()));
         }
 
-        $paid = InstructorPayment::query()->where('paid_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::InstructorPayment))->orderBy('id')->limit($limit)->get();
-        $add(AccountingRecordType::InstructorPayment, array_map(static fn (InstructorPayment $payment): array => [$payment->public_id, $payment->paid_on], $paid->all()));
-        $paidVoids = InstructorPaymentVoid::query()->whereIn('instructor_payment_id', InstructorPayment::query()->select('id')->where('paid_on', '>=', $from))
-            ->whereNotIn('public_id', $posted(AccountingRecordType::InstructorPaymentVoid))->orderBy('id')->limit($limit)->get();
-        $add(AccountingRecordType::InstructorPaymentVoid, array_map(fn (InstructorPaymentVoid $void): array => [$void->public_id, $this->days->dayOf($void->created_at)], $paidVoids->all()));
+        $paid = PersonPayment::query()->where('paid_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::PersonPayment))->orderBy('id')->limit($limit)->get();
+        $add(AccountingRecordType::PersonPayment, array_map(static fn (PersonPayment $payment): array => [$payment->public_id, $payment->paid_on], $paid->all()));
+        $paidVoids = PersonPaymentVoid::query()->whereIn('person_payment_id', PersonPayment::query()->select('id')->where('paid_on', '>=', $from))
+            ->whereNotIn('public_id', $posted(AccountingRecordType::PersonPaymentVoid))->orderBy('id')->limit($limit)->get();
+        $add(AccountingRecordType::PersonPaymentVoid, array_map(fn (PersonPaymentVoid $void): array => [$void->public_id, $this->days->dayOf($void->created_at)], $paidVoids->all()));
 
         $credited = Credit::query()->where('source_record', 'like', 'reimbursementRequest:%')->where('created_at', '>=', $from)
             ->whereNotIn('public_id', $posted(AccountingRecordType::ReimbursementCredit))->orderBy('id')->limit($limit)->get();
@@ -199,8 +199,8 @@ final readonly class AccountingRecords
             AccountingRecordType::CreditMove => $this->creditMove($posting),
             AccountingRecordType::OutsideSale => $this->outsideSale($posting),
             AccountingRecordType::OutsideSaleRefund => $this->outsideSaleRefund($posting),
-            AccountingRecordType::InstructorPayment => $this->instructorPayment($posting),
-            AccountingRecordType::InstructorPaymentVoid => $this->instructorPaymentVoid($posting, $pluginKey),
+            AccountingRecordType::PersonPayment => $this->personPayment($posting),
+            AccountingRecordType::PersonPaymentVoid => $this->personPaymentVoid($posting, $pluginKey),
             AccountingRecordType::ReimbursementCredit => $this->reimbursementCredit($posting),
             AccountingRecordType::ReimbursementCreditVoid => $this->reimbursementCreditVoid($posting, $pluginKey),
             AccountingRecordType::Payout => $this->payout($posting, $pluginKey),
@@ -229,10 +229,10 @@ final readonly class AccountingRecords
                 : ['currency' => $sale->currency, 'amount' => $sale->amount, 'person' => $sale->person_id, 'paymentPlugin' => PluginRecord::query()->whereKey($sale->plugin_id)->value('name')],
             AccountingRecordType::OutsideSaleRefund => ($given = OutsideSaleRefund::query()->where('public_id', $id)->first()) === null || ($sold = OutsideSale::query()->find($given->outside_sale_id)) === null ? null
                 : ['currency' => $sold->currency, 'amount' => $given->amount, 'person' => $sold->person_id, 'paymentPlugin' => PluginRecord::query()->whereKey($sold->plugin_id)->value('name')],
-            AccountingRecordType::InstructorPayment => ($payment = InstructorPayment::query()->where('public_id', $id)->first()) === null ? null
-                : ['currency' => $this->earningsOf($payment)[0]->currency ?? '', 'amount' => array_sum(array_map(static fn (InstructorEarning $earning): int => $earning->amount, $this->earningsOf($payment))), 'person' => $payment->person_id, 'paymentPlugin' => null],
-            AccountingRecordType::InstructorPaymentVoid => ($void = InstructorPaymentVoid::query()->where('public_id', $id)->first()) === null || ($payment = InstructorPayment::query()->find($void->instructor_payment_id)) === null ? null
-                : ['currency' => $this->earningsOf($payment)[0]->currency ?? '', 'amount' => array_sum(array_map(static fn (InstructorEarning $earning): int => $earning->amount, $this->earningsOf($payment))), 'person' => $payment->person_id, 'paymentPlugin' => null],
+            AccountingRecordType::PersonPayment => ($payment = PersonPayment::query()->where('public_id', $id)->first()) === null ? null
+                : ['currency' => $this->earningsOf($payment)[0]->currency ?? '', 'amount' => array_sum(array_map(static fn (PersonEarning $earning): int => $earning->amount, $this->earningsOf($payment))), 'person' => $payment->person_id, 'paymentPlugin' => null],
+            AccountingRecordType::PersonPaymentVoid => ($void = PersonPaymentVoid::query()->where('public_id', $id)->first()) === null || ($payment = PersonPayment::query()->find($void->person_payment_id)) === null ? null
+                : ['currency' => $this->earningsOf($payment)[0]->currency ?? '', 'amount' => array_sum(array_map(static fn (PersonEarning $earning): int => $earning->amount, $this->earningsOf($payment))), 'person' => $payment->person_id, 'paymentPlugin' => null],
             AccountingRecordType::ReimbursementCredit => ($credit = Credit::query()->where('public_id', $id)->first()) === null ? null
                 : ['currency' => $credit->currency, 'amount' => $credit->amount, 'person' => $credit->payer_person_id, 'paymentPlugin' => null],
             AccountingRecordType::ReimbursementCreditVoid => ($void = CreditVoid::query()->where('public_id', $id)->first()) === null || ($credit = Credit::query()->find($void->credit_id)) === null ? null
@@ -431,9 +431,9 @@ final readonly class AccountingRecords
      *
      * @param  AccountingPostingRow  $posting  Its posting.
      */
-    private function instructorPayment(AccountingPostingRow $posting): AccountingRecord|Refusal|null
+    private function personPayment(AccountingPostingRow $posting): AccountingRecord|Refusal|null
     {
-        $payment = InstructorPayment::query()->where('public_id', $posting->recordId)->first();
+        $payment = PersonPayment::query()->where('public_id', $posting->recordId)->first();
         if ($payment === null) {
             return null;
         }
@@ -442,7 +442,7 @@ final readonly class AccountingRecords
         $lines = [];
         $receipts = [];
         foreach ($earnings as $earning) {
-            if ($earning->type !== InstructorEarningType::Reimbursement) {
+            if ($earning->type !== PersonEarningType::Reimbursement) {
                 $pay += $earning->amount;
 
                 continue;
@@ -462,8 +462,8 @@ final readonly class AccountingRecords
         }
 
         return new AccountingRecord(
-            AccountingRecordType::InstructorPayment,
-            'instructorPayment:'.$payment->public_id,
+            AccountingRecordType::PersonPayment,
+            'personPayment:'.$payment->public_id,
             $posting->publicId,
             $payment->paid_on,
             $earnings[0]->currency ?? $posting->currency,
@@ -484,15 +484,15 @@ final readonly class AccountingRecords
      * @param  AccountingPostingRow  $posting  Its posting.
      * @param  int  $pluginKey  The plugin's row key.
      */
-    private function instructorPaymentVoid(AccountingPostingRow $posting, int $pluginKey): AccountingRecord|Refusal|null
+    private function personPaymentVoid(AccountingPostingRow $posting, int $pluginKey): AccountingRecord|Refusal|null
     {
-        $void = InstructorPaymentVoid::query()->where('public_id', $posting->recordId)->first();
-        $payment = $void === null ? null : InstructorPayment::query()->find($void->instructor_payment_id);
+        $void = PersonPaymentVoid::query()->where('public_id', $posting->recordId)->first();
+        $payment = $void === null ? null : PersonPayment::query()->find($void->person_payment_id);
         if ($void === null || $payment === null) {
             return null;
         }
 
-        return $this->voidOf(AccountingRecordType::InstructorPaymentVoid, 'instructorPaymentVoid:'.$void->public_id, $posting, $pluginKey, AccountingRecordType::InstructorPayment, $payment->public_id, $payment->person_id, 'Void of payment '.$payment->public_id.': '.$void->reason);
+        return $this->voidOf(AccountingRecordType::PersonPaymentVoid, 'personPaymentVoid:'.$void->public_id, $posting, $pluginKey, AccountingRecordType::PersonPayment, $payment->public_id, $payment->person_id, 'Void of payment '.$payment->public_id.': '.$void->reason);
     }
 
     /**
@@ -708,14 +708,14 @@ final readonly class AccountingRecords
     /**
      * The lines of earnings a payment to a person paid.
      *
-     * @param  InstructorPayment  $payment  The payment.
-     * @return list<InstructorEarning>
+     * @param  PersonPayment  $payment  The payment.
+     * @return list<PersonEarning>
      */
-    private function earningsOf(InstructorPayment $payment): array
+    private function earningsOf(PersonPayment $payment): array
     {
-        $keys = InstructorPaymentLine::query()->where('instructor_payment_id', $payment->id)->orderBy('id')->pluck('instructor_earning_id')->all();
+        $keys = PersonPaymentLine::query()->where('person_payment_id', $payment->id)->orderBy('id')->pluck('person_earning_id')->all();
 
-        return array_values(InstructorEarning::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
+        return array_values(PersonEarning::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
     }
 
     /**
