@@ -9,7 +9,6 @@ use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
-use App\Support\FirstParty\FirstPartyLanding;
 use Illuminate\Validation\Rule;
 
 /**
@@ -56,17 +55,5 @@ final class RequestSignInLinkRequest extends ApiRequest
             FrontendLinkType::PasswordReset => LinkType::Reset,
             default => throw new \LogicException('A frontend asks for a sign-in link or a reset link, as the rules hold it.'),
         };
-    }
-
-    /**
-     * The origin the link was asked from: the frontend's own, as the first-party step passed it, which is
-     * checked again when the link is sent.
-     *
-     * @throws \LogicException When the call did not come through the first-party step, which every
-     *                         operation of this tag stands behind.
-     */
-    public function askedFrom(): string
-    {
-        return FirstPartyLanding::of($this) ?? throw new \LogicException('A link asked through a frontend is asked behind the first-party step, which keeps the frontend\'s origin.');
     }
 }

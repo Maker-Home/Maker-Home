@@ -35,8 +35,10 @@ use Psr\Log\LoggerInterface;
  *
  * Every call carries the frontend's own key (`MH-Integration-Key`), the signed-in person's token when
  * there is one (`Authorization: Bearer`), the address of the person it is calling for
- * (`MH-Caller-Address`, from {@see CallerAddress}) and the id of the request it serves
- * (`MH-Request-Id`), so the server's log lines and the frontend's are found together.
+ * (`MH-Caller-Address`, from {@see CallerAddress}), the id of the request it serves
+ * (`MH-Request-Id`), so the server's log lines and the frontend's are found together, and the frontend's
+ * own address the browser used (`MH-Frontend-Origin`, from MH_FRONTEND_ADDRESSES and never from the
+ * request's Host), so a link the call causes lands where the browser is (API-13).
  *
  * Whatever goes wrong comes back as an answer the client can read, so a page always gets a refusal it
  * can show and never an exception for a server that is down: a call that cannot be made at all is
@@ -51,10 +53,9 @@ use Psr\Log\LoggerInterface;
  * with the marker `MH-First-Party` among its headers, and one that is made with the frontend's key alone
  * with `MH-Key-Only` (D199). Neither marker is sent. A first-party call also carries the browser's handle
  * (`MH-Browser-Session`, from {@see BrowserHandle}) where the browser has one, what the browser says it
- * is (`MH-Caller-Device`, cut to 200 characters), and the frontend's own address the browser used
- * (`MH-Frontend-Origin`, from MH_FRONTEND_ADDRESSES and never from the request's Host); and the handle
- * its answer gives, refusal or not, is kept in the holder in place of the old one. No other call carries
- * any of the three, nor reads the handle off its answer. A key-only call carries no token, whoever is
+ * is (`MH-Caller-Device`, cut to 200 characters), and it is not made where the frontend has no address of
+ * its own to state; and the handle its answer gives, refusal or not, is kept in the holder in place of
+ * the old one. No other call carries either of the two, nor reads the handle off its answer. A key-only call carries no token, whoever is
  * signed in, and nothing about the person's token is asked or renewed for it.
  *
  * What a call sends is marked sensitive, so a trace of a failure never shows a password, a code or a
@@ -747,6 +748,12 @@ final readonly class HttpApiTransport implements ApiTransport
         $requestId = $this->context->get(TraceRequest::CONTEXT_KEY);
         if (is_string($requestId)) {
             $headers[TraceRequest::HEADER] = $requestId;
+        }
+        try {
+            $headers[self::ORIGIN_HEADER] = $this->wiring->addressToState($this->request->getSchemeAndHttpHost());
+        } catch (\RuntimeException) {
+            // With no address of its own set, the frontend states none, and a link a call causes lands on
+            // its client's first address. A first-party call states one or is not made.
         }
 
         return $headers;

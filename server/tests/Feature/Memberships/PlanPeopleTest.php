@@ -24,6 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -124,6 +125,26 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->add($membership, ['legalName' => "Robin\nExample", 'ageBand' => 0], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['legalName']]]);
         $this->assertNull($this->membershipNow($membership)->household_id, 'Nothing refused is written.');
         $this->assertSame(0, $this->stored(MembershipInvitation::class)->where('membership_id', $membership->id)->count());
+    }
+
+    public function test_a_childs_set_up_link_asked_through_a_frontend_carries_that_frontends_origin_and_one_asked_through_no_key_none(): void
+    {
+        $frontend = $this->app->make(MarkedFrontends::class)->make();
+        $asked = [];
+        foreach ([true, false] as $throughFrontend) {
+            [$membership, , $as] = $this->familyOfOne();
+
+            $response = $this->add($membership, $this->person(0, $this->address()), $throughFrontend ? $frontend->headers(null, $as) : $as)->assertStatus(200);
+
+            $child = (string) $response->json('people.0.person.id');
+            foreach ($this->queued(SendSetUpLink::class) as $job) {
+                if ($job->personId === $child) {
+                    $asked[] = $job->askedFrom;
+                }
+            }
+        }
+
+        $this->assertSame([$frontend->origin, null], $asked, 'The link lands on the frontend the payer called through, and else on the frontend on file (API-13).');
     }
 
     public function test_an_answer_is_alike_for_an_address_on_file_and_one_unknown(): void

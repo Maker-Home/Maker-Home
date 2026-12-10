@@ -35,10 +35,12 @@ final readonly class RequestOwnSignInAddressChange
      * @param  SignInAddressRequests  $addressRequests  Asks the new address to confirm, refusing while an
      *                                                  undo can still be pressed and past the numbers of links to the address.
      * @param  SignIns  $signIns  The sign-in session the browser is signed in to, which the link names.
+     * @param  FirstPartyLanding  $landing  The frontend's origin, which the link lands on.
      */
     public function __construct(
         private SignInAddressRequests $addressRequests,
         private SignIns $signIns,
+        private FirstPartyLanding $landing,
     ) {}
 
     /**
@@ -57,7 +59,7 @@ final readonly class RequestOwnSignInAddressChange
     public function __invoke(RequestOwnSignInAddressChangeRequest $request, Person $personId): RefusalResponse|Refusal|null
     {
         $session = $this->signIns->current() ?? throw new \LogicException('The first-party step passes this operation only for a browser signed in to the session the token names.');
-        $asked = $this->addressRequests->askOwn($personId, $request->address(), $session, $request, FirstPartyLanding::of($request));
+        $asked = $this->addressRequests->askOwn($personId, $request->address(), $session, $request, $this->landing->of($request));
 
         return $asked === true ? null : $asked;
     }

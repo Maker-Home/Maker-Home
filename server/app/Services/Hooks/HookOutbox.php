@@ -58,6 +58,8 @@ final readonly class HookOutbox
             'request_id' => $hook->requestId,
             'caused_by_person' => $hook->causedByPersonId,
             'caused_by_integration_key' => $hook->causedByIntegrationKeyId,
+            'frontend_key' => $hook->frontendKeyId,
+            'frontend_origin' => $hook->frontendOrigin,
             'fanned_out_at' => null,
             'created_at' => CarbonImmutable::instance($this->clock->now())->utc()->format(self::MOMENT_FORMAT),
         ];
@@ -141,6 +143,8 @@ final readonly class HookOutbox
             self::text($row, 'request_id'),
             self::text($row, 'caused_by_person'),
             self::text($row, 'caused_by_integration_key'),
+            self::text($row, 'frontend_key'),
+            self::text($row, 'frontend_origin'),
         );
     }
 

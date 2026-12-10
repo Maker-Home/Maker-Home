@@ -23,7 +23,9 @@ use App\Support\Refusal;
  * the operating-system account. A person acting with a token names the sign-in session it belongs to, or
  * the personal token (its own session), so one token's writes can be told from another's (API-18). A
  * single-purpose link that stands for an address and no person acts as the link, named by the sign-in
- * session its token belongs to, which names the link, and no person (R56).
+ * session its token belongs to, which names the link, and no person (R56). Beside them, and not in the
+ * trail, the first-party frontend the call came through, its key and the origin it stated, which a job
+ * pushed in the call carries on, so a link the work causes lands there (API-13).
  *
  * The constructor refuses a combination the trail could not answer for, by throwing: setting an actor
  * is wiring, so a wrong one is a bug, not an answer. Every id is a public id; no row key is ever here.
@@ -49,6 +51,11 @@ final readonly class Actor
      * @param  ?string  $systemAccount  The operating-system account it ran as; required for the command line.
      * @param  ?string  $signInSessionId  The sign-in session or personal token a person's token belongs to;
      *                                    required for a link, whose token's session names it.
+     * @param  ?string  $frontendKeyId  The key of the first-party frontend the call came through, or that
+     *                                  the request a job was pushed in came through: a frontend's key
+     *                                  that may state the caller's address, whether or not it stated one.
+     * @param  ?string  $frontendOrigin  The origin that frontend stated for itself, checked against the
+     *                                   client its live marked key names; null where none passed.
      *
      * @throws \InvalidArgumentException When the facts do not fit together.
      */
@@ -70,9 +77,12 @@ final readonly class Actor
         public ?string $host = null,
         public ?string $systemAccount = null,
         public ?string $signInSessionId = null,
+        public ?string $frontendKeyId = null,
+        public ?string $frontendOrigin = null,
     ) {
         foreach (['requestId' => $requestId, 'personId' => $personId, 'integrationKeyId' => $integrationKeyId,
-            'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId, 'signInSessionId' => $signInSessionId] as $name => $id) {
+            'forPersonId' => $forPersonId, 'vouchingIntegrationKeyId' => $vouchingIntegrationKeyId, 'signInSessionId' => $signInSessionId,
+            'frontendKeyId' => $frontendKeyId] as $name => $id) {
             if ($id !== null && PublicId::fromText($id) instanceof Refusal) {
                 throw new \InvalidArgumentException("An actor's {$name} is a public id.");
             }
@@ -115,6 +125,9 @@ final readonly class Actor
         }
         if (($addressVouchedBy === AddressVoucher::FrontendKey) !== ($vouchingIntegrationKeyId !== null)) {
             throw new \InvalidArgumentException("A frontend's key that vouched is named, and only then.");
+        }
+        if ($frontendOrigin !== null && $frontendKeyId === null) {
+            throw new \InvalidArgumentException("A frontend's origin is kept only with the key it came through.");
         }
     }
 

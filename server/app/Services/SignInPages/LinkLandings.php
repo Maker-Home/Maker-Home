@@ -14,9 +14,12 @@ use Illuminate\Http\Request;
  * link lands where it was asked from. Asked through a first-party frontend's call, it lands on that
  * frontend's origin ({@see FirstPartyLanding}). Asked on the server's pages, it lands on the first-party
  * frontend that sent the browser there, at the origin of the return address the browser's sign-in state
- * holds ({@see sentFrom()}). A link nothing caused, an admin's change, a joining or the command line,
- * lands on the first-party frontend on file ({@see FrontendHome}), and on the server's own page only while
- * no first-party frontend is registered. Every link lands at the one path a frontend has for links,
+ * holds ({@see sentFrom()}). Caused by any other call through a first-party frontend's key, for the
+ * caller or for another person, an admin's change, a joining or a typed address for messages among them,
+ * it lands on that frontend too ({@see FirstPartyLanding}). A link no call caused, of the command line or
+ * a scheduled job, or caused through no first-party frontend's key, lands on the first-party frontend on
+ * file ({@see FrontendHome}), and on the server's own page only while no first-party frontend is
+ * registered. Every link lands at the one path a frontend has for links,
  * {@see SignInPagesAddresses::FRONTEND_LINK}, and the frontend draws its page by its type.
  *
  * The origin a link was asked from may have been kept in a job's data until the worker sends the link, so
@@ -38,8 +41,8 @@ final readonly class LinkLandings
      * @param  ?string  $askedFrom  The origin the link was asked from: of the first-party frontend whose
      *                              marked key made the call that caused it ({@see FirstPartyLanding}), or
      *                              that sent the browser to the server's pages where it was asked
-     *                              ({@see sentFrom()}); null where nothing did: an admin's change, a typed
-     *                              address for messages, a joining, the command line.
+     *                              ({@see sentFrom()}); null where nothing did: the command line, a
+     *                              scheduled job, a call through no first-party frontend's key.
      * @return ?string The landing on a frontend, as {@see SignInPagesAddresses::frontendLanding()} gives it,
      *                 to put the link's secret on ({@see SignInPagesAddresses::landedAt()}); null for the
      *                 server's own page, while no first-party frontend is registered.

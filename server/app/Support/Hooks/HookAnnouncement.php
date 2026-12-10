@@ -11,8 +11,10 @@ use App\Support\Refusal;
 
 /**
  * One hook, as it was announced (docs/design.md section 6.3, INT-7): its name, its own id, the version of
- * its payload, when it happened, the payload, the request it came from and who caused it. What a listener
- * is given, and what every delivery to an outgoing webhook is made from.
+ * its payload, when it happened, the payload, the request it came from, who caused it and the first-party
+ * frontend the call came through. What a listener is given, and what every delivery to an outgoing
+ * webhook is made from; the frontend is a listener's alone, so a link it sends lands there (API-13), and
+ * no delivery carries it.
  *
  * The payload is what the announcer was told ({@see HookAnnouncer}), split by one rule: a key ending in
  * `Id` is an id of a record the hook is about and holds a public id, or null for none, which is left out;
@@ -35,6 +37,8 @@ final readonly class HookAnnouncement
      * @param  ?string  $requestId  The request it came from (LOG-2); null for work no request led to.
      * @param  ?string  $causedByPersonId  The public id of the person who caused it, when one did.
      * @param  ?string  $causedByIntegrationKeyId  The public id of the integration key that caused it, when one did.
+     * @param  ?string  $frontendKeyId  The public id of the frontend's key the call came through, when one did.
+     * @param  ?string  $frontendOrigin  The origin that frontend stated for itself, checked; null for none.
      */
     public function __construct(
         public PublicId $hookId,
@@ -47,6 +51,8 @@ final readonly class HookAnnouncement
         public ?string $requestId,
         public ?string $causedByPersonId,
         public ?string $causedByIntegrationKeyId,
+        public ?string $frontendKeyId = null,
+        public ?string $frontendOrigin = null,
     ) {}
 
     /** What a changed field's name looks like: the API's lowerCamelCase (D64). */

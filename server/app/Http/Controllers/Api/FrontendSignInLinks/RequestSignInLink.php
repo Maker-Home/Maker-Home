@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\FrontendSignInLinks;
 use App\Http\Requests\FrontendSignInLinks\RequestSignInLinkRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\Api\RefusalResponse;
+use App\Support\FirstParty\FirstPartyLanding;
 
 /**
  * Ask for a sign-in link or a link that sets a new password, for an address a person typed on a
@@ -29,8 +30,12 @@ final readonly class RequestSignInLink
 {
     /**
      * @param  SignInFlows  $flows  Asks for the link.
+     * @param  FirstPartyLanding  $landing  The frontend's origin, which the link lands on.
      */
-    public function __construct(private SignInFlows $flows) {}
+    public function __construct(
+        private SignInFlows $flows,
+        private FirstPartyLanding $landing,
+    ) {}
 
     /**
      * Ask for it.
@@ -41,7 +46,7 @@ final readonly class RequestSignInLink
      */
     public function __invoke(RequestSignInLinkRequest $request): ?RefusalResponse
     {
-        $asked = $this->flows->askLink($request, $request->address(), $request->linkType(), $request->askedFrom());
+        $asked = $this->flows->askLink($request, $request->address(), $request->linkType(), $this->landing->of($request));
 
         return $asked === true ? null : $asked;
     }

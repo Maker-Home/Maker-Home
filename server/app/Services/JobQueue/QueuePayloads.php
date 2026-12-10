@@ -16,8 +16,8 @@ use Illuminate\Log\Context\Repository;
  *
  * Every job gets its block of facts ({@see QueuedJobFacts}): an id of its own from the system's random
  * source, which is the item's id in the API and stays with it through a failure and a retry; its type;
- * the request id from Laravel's Context; and the person who caused it, from the actor acting as it is
- * pushed. A job that sets no bounds of its own is given the queue's: five attempts, with delays that
+ * the request id from Laravel's Context; and the person who caused it and the first-party frontend the
+ * call came through, from the actor acting as it is pushed. A job that sets no bounds of its own is given the queue's: five attempts, with delays that
  * grow from ten seconds to half an hour, so no job is tried without end.
  *
  * The application keeps this class for the life of a process, so Laravel's Context is asked for at each
@@ -61,6 +61,8 @@ final readonly class QueuePayloads
                 is_string($requestId) ? $requestId : null,
                 $actor->personId ?? $actor?->forPersonId,
                 null,
+                frontendKeyId: $actor?->frontendKeyId,
+                frontendOrigin: $actor?->frontendOrigin,
             ))->toArray(),
         ];
         if (($payload['maxTries'] ?? null) === null) {

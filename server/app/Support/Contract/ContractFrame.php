@@ -141,7 +141,9 @@ A personal token travels the same way. An integration key travels in `MH-Integra
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
-nothing else (SEC-54). For a browser that holds a key of its own, such as a check-in tablet, it carries
+nothing else (SEC-54). It states its own address in `MH-Frontend-Origin` on every call, and a link
+the call causes lands there where it is the origin of one of the return addresses of the client
+its marked key names; otherwise on that client's first (API-13). For a browser that holds a key of its own, such as a check-in tablet, it carries
 that key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it
 states is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).

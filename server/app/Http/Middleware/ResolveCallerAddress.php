@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\CallerAddress;
+use App\Contracts\SignIn\FrontendOrigins;
 use App\Enums\LogContextKey;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\Api\RefusalResponse;
+use App\Support\FirstParty\FirstPartyCall;
 use App\Support\Refusal;
 use Closure;
 use Illuminate\Http\Request;
@@ -25,6 +27,11 @@ use Symfony\Component\HttpFoundation\Response;
  * followed from the frontend's log into the server's. It is believed only where the stated address is,
  * from a frontend's key, only in the shape of an id, and it replaces nothing: the server's id is still
  * the one every log line, job, hook and audit entry carries.
+ *
+ * And one more (API-13): the origin a frontend states for itself in `MH-Frontend-Origin`, on any call
+ * through its key, is kept beside the key only where it is exactly the origin of one of the return
+ * addresses of the client that live marked key names. One that fails is dropped, and a link the call
+ * causes lands on that client's home instead.
  */
 final readonly class ResolveCallerAddress
 {
@@ -34,10 +41,12 @@ final readonly class ResolveCallerAddress
     /**
      * @param  CallerAddress  $addresses  The caller-address function.
      * @param  Context  $context  Laravel's Context.
+     * @param  FrontendOrigins  $frontends  Checks the origin a frontend states.
      */
     public function __construct(
         private CallerAddress $addresses,
         private Context $context,
+        private FrontendOrigins $frontends,
     ) {}
 
     /**
@@ -51,6 +60,10 @@ final readonly class ResolveCallerAddress
         $facts = $this->addresses->ofCaller($request, AddressFacts::of($request), Caller::of($request));
         if ($facts instanceof Refusal) {
             return new RefusalResponse($facts);
+        }
+        $origin = $request->headers->get(FirstPartyCall::ORIGIN_HEADER);
+        if ($facts->frontendKeyId !== null && is_string($origin) && $origin !== '') {
+            $facts = $facts->withFrontendOrigin($this->frontends->statedOriginThrough($facts->frontendKeyId->value, $origin));
         }
         $facts->keepOn($request);
         $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);

@@ -414,6 +414,8 @@ final readonly class WrapInTransaction
             addressVouchedBy: $address->vouchedBy,
             vouchingIntegrationKeyId: $address->vouchingIntegrationKeyId?->value,
             signInSessionId: $type === ActorType::Person || $type === ActorType::Link ? $caller->signInSessionId?->value : null,
+            frontendKeyId: $address->frontendKeyId?->value,
+            frontendOrigin: $address->frontendOrigin,
         );
     }
 }

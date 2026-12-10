@@ -69,7 +69,7 @@ final class BrowserHandleTest extends TestCase
         $response = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('/anOtherCall');
 
         $response->assertOk();
-        Http::assertSent(static fn (SentRequest $sent): bool => ! $sent->hasHeader('MH-Browser-Session') && ! $sent->hasHeader('MH-Frontend-Origin'));
+        Http::assertSent(static fn (SentRequest $sent): bool => ! $sent->hasHeader('MH-Browser-Session'));
         self::assertTheOneCookieNamesASession($response);
     }
 

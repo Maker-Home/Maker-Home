@@ -24,8 +24,9 @@ use Psr\Log\LoggerInterface;
  * It refuses outside a transaction. In one, it writes the hook's row in the outbox and pushes the one job
  * that fans it out, both in the caller's transaction: the queue is the database's, never held back for
  * the commit, so a change rolled back leaves neither and a change committed has both. Who caused the hook
- * and the request it came from are taken from the actor acting, which every way in (a request, a queued
- * job, a scheduled job, the command line) sets with its request id, and never from Laravel's Context: the
+ * and the request it came from, with the first-party frontend that request came through, are taken from
+ * the actor acting, which every way in (a request, a queued job, a scheduled job, the command line) sets
+ * with its request id, and never from Laravel's Context: the
  * announcer lives as long as its process, and a worker replaces the Context before every job. Work whose actor
  * is an import announces nothing, so a record brought in is never announced. The fields the part says
  * changed travel on the row to every delivery.
@@ -87,6 +88,8 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
             $actor?->requestId,
             $actor->personId ?? $actor?->forPersonId,
             $actor?->integrationKeyId,
+            $actor?->frontendKeyId,
+            $actor?->frontendOrigin,
         );
         $this->outbox->record($announcement);
         $this->bus->dispatch((new FanOutHook($announcement->hookId->value))->onQueue($this->queue->name));

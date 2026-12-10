@@ -13,7 +13,8 @@ use App\Services\SignInPages\SignInAddressRequests;
  * the transaction that asks for the change, so the link goes exactly when the request is kept, and sent
  * from the worker, where no transaction holds the message back. The link is made here, so its secret
  * is never in the queue. The origin of the first-party frontend whose call asked the change is kept in
- * the job's data, and in no record, so the link lands there ({@see LinkLandings}).
+ * the job's data, and in no record, so the link lands there ({@see LinkLandings}), whether the person
+ * asked the change or an admin made it for them.
  */
 final class SendSignInAddressLink extends QueuedJob
 {
@@ -22,8 +23,8 @@ final class SendSignInAddressLink extends QueuedJob
      * @param  string  $newAddress  The new address.
      * @param  ?string  $checkId  The public id of the ID check, for a change made for them.
      * @param  ?string  $signInSessionId  The public id of the sign-in session, for their own change.
-     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change;
-     *                                 null where none did, for an admin's change or the server's page.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change,
+     *                                 the person's own or an admin's; null where none did.
      */
     public function __construct(
         public readonly string $personId,

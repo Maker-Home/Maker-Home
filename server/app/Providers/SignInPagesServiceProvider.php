@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\SettingsReader;
+use App\Contracts\SignIn\FrontendOrigins;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignInPages\BreachedPasswords;
 use App\Contracts\SignInPages\HeldGuesses;
@@ -94,6 +95,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(HeldGuesses::class, HeldGuessEvents::class);
         $this->app->singleton(RecoveryStamps::class, StoredRecoveryStamps::class);
         $this->app->singleton(SetUpLinks::class, QueuedSetUpLinks::class);
+        $this->app->singleton(FrontendOrigins::class, FrontendHome::class);
         $this->app->singleton(AddressFingerprints::class);
         $this->app->singleton(ClientOrigins::class);
         $this->app->singleton(DevelopmentSignIns::class);

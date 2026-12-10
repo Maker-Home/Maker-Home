@@ -479,7 +479,7 @@ final class HttpApiTransportTest extends TestCase
         $this->assertFalse($sent->hasHeader('MH-Key-Only'));
     }
 
-    public function test_a_call_that_is_not_first_party_carries_none_of_the_three_and_keeps_no_handle_its_answer_gives(): void
+    public function test_a_call_that_is_not_first_party_carries_its_own_address_and_neither_of_the_two_and_keeps_no_handle_its_answer_gives(): void
     {
         $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
         $this->handle->arrived(self::HANDLE);
@@ -489,7 +489,7 @@ final class HttpApiTransportTest extends TestCase
         $sent = $this->onlySent();
         $this->assertFalse($sent->hasHeader('MH-Browser-Session'));
         $this->assertFalse($sent->hasHeader('MH-Caller-Device'));
-        $this->assertFalse($sent->hasHeader('MH-Frontend-Origin'));
+        $this->assertSame('https://members.example.org', $sent->header('MH-Frontend-Origin')[0], 'Every call states the frontend\'s own address, so a link it causes lands there.');
         $this->assertSame(self::HANDLE, $this->handle->current());
         $this->assertNull($this->handle->toWrite());
     }
@@ -643,7 +643,7 @@ final class HttpApiTransportTest extends TestCase
 
         $sent = $this->onlySent();
         $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Caller-Key')[0]);
-        foreach (['Authorization', 'MH-Browser-Session', 'MH-Caller-Device', 'MH-Frontend-Origin', 'MH-First-Party'] as $header) {
+        foreach (['Authorization', 'MH-Browser-Session', 'MH-Caller-Device', 'MH-First-Party'] as $header) {
             $this->assertFalse($sent->hasHeader($header), "A call for the hardware carries no {$header}.");
         }
         $this->assertSame(self::HANDLE, $this->handle->current(), 'No handle its answer gives is kept.');

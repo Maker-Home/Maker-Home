@@ -9,7 +9,8 @@ use App\Support\Refusal;
 
 /**
  * The facts the queue keeps in a job's payload, under its own key: the item's id, its type, the request
- * that led to it, the person who caused it, and, once it has failed for good, how many attempts it had and
+ * that led to it, the person who caused it, the first-party frontend that request came through, its key
+ * and the origin it stated once checked, so a link the job causes lands there (API-13), and, once it has failed for good, how many attempts it had and
  * what it failed with, as a person may read it. Laravel's own fields beside it are left as Laravel writes
  * them.
  *
@@ -32,6 +33,8 @@ final readonly class QueuedJobFacts
      * @param  ?string  $forPersonId  The public id of the person who caused it, when a person did.
      * @param  ?int  $attempts  The attempts it had when it failed for good; null before.
      * @param  ?string  $lastError  What it failed with for good, as a person may read it; null before.
+     * @param  ?string  $frontendKeyId  The public id of the frontend's key the request came through.
+     * @param  ?string  $frontendOrigin  The origin that frontend stated, checked; null for none.
      */
     public function __construct(
         public string $id,
@@ -40,6 +43,8 @@ final readonly class QueuedJobFacts
         public ?string $forPersonId,
         public ?int $attempts,
         public ?string $lastError = null,
+        public ?string $frontendKeyId = null,
+        public ?string $frontendOrigin = null,
     ) {}
 
     /**
@@ -81,6 +86,9 @@ final readonly class QueuedJobFacts
         $forPersonId = $block['forPersonId'] ?? null;
         $attempts = $block['attempts'] ?? null;
         $lastError = $block['lastError'] ?? null;
+        $frontendKeyId = $block['frontendKeyId'] ?? null;
+        $frontendOrigin = $block['frontendOrigin'] ?? null;
+        $frontendKeyId = is_string($frontendKeyId) && ! PublicId::fromText($frontendKeyId) instanceof Refusal ? $frontendKeyId : null;
 
         return new self(
             $block['id'],
@@ -89,17 +97,25 @@ final readonly class QueuedJobFacts
             is_string($forPersonId) && ! PublicId::fromText($forPersonId) instanceof Refusal ? $forPersonId : null,
             is_int($attempts) ? $attempts : null,
             is_string($lastError) ? $lastError : null,
+            $frontendKeyId,
+            $frontendKeyId !== null && is_string($frontendOrigin) ? $frontendOrigin : null,
         );
     }
 
     /**
      * The facts as the payload keeps them.
      *
-     * @return array{id: string, type: string, requestId: ?string, forPersonId: ?string, attempts?: int, lastError?: string}
+     * @return array{id: string, type: string, requestId: ?string, forPersonId: ?string, frontendKeyId?: string, frontendOrigin?: string, attempts?: int, lastError?: string}
      */
     public function toArray(): array
     {
         $block = ['id' => $this->id, 'type' => $this->type, 'requestId' => $this->requestId, 'forPersonId' => $this->forPersonId];
+        if ($this->frontendKeyId !== null) {
+            $block['frontendKeyId'] = $this->frontendKeyId;
+        }
+        if ($this->frontendOrigin !== null) {
+            $block['frontendOrigin'] = $this->frontendOrigin;
+        }
         if ($this->attempts !== null) {
             $block['attempts'] = $this->attempts;
         }
@@ -118,7 +134,7 @@ final readonly class QueuedJobFacts
      */
     public function withFailure(int $attempts, ?string $lastError): self
     {
-        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, $attempts, $lastError);
+        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, $attempts, $lastError, $this->frontendKeyId, $this->frontendOrigin);
     }
 
     /**
@@ -126,6 +142,6 @@ final readonly class QueuedJobFacts
      */
     public function beforeFailure(): self
     {
-        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, null, null);
+        return new self($this->id, $this->type, $this->requestId, $this->forPersonId, null, null, $this->frontendKeyId, $this->frontendOrigin);
     }
 }

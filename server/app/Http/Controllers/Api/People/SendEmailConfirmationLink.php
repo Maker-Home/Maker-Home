@@ -6,8 +6,10 @@ namespace App\Http\Controllers\Api\People;
 
 use App\Jobs\SignInPages\SendMessageAddressLink;
 use App\Models\People\Person;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\SignInPages\SignInPagesQueue;
 use Illuminate\Contracts\Bus\Dispatcher;
+use Illuminate\Http\Request;
 
 /**
  * Ask again for the link that confirms the address a person's messages go to (docs/design.md SEC-14,
@@ -19,27 +21,30 @@ use Illuminate\Contracts\Bus\Dispatcher;
  * `messageAddressLinksPerPersonPerDay`): each ask for an address not yet confirmed is counted, whether a
  * link is sent or not, and a try of the same ask again after a transport could not take it is not
  * counted again. What one address can be sent is bounded by the cap on an address nobody confirmed
- * (NTF-7).
+ * (NTF-7). The link lands on the first-party frontend that made the call (API-13).
  */
 final readonly class SendEmailConfirmationLink
 {
     /**
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
+     * @param  FirstPartyLanding  $landing  The frontend the link lands on.
      */
     public function __construct(
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
+        private FirstPartyLanding $landing,
     ) {}
 
     /**
      * Push the job that sends the link, in the call's transaction.
      *
+     * @param  Request  $request  The call.
      * @param  Person  $personId  The person the path named, whom the caller reaches.
      */
-    public function __invoke(Person $personId): null
+    public function __invoke(Request $request, Person $personId): null
     {
-        $this->jobs->dispatch((new SendMessageAddressLink($personId->public_id))->onQueue($this->queue->name));
+        $this->jobs->dispatch((new SendMessageAddressLink($personId->public_id, $this->landing->of($request)))->onQueue($this->queue->name));
 
         return null;
     }

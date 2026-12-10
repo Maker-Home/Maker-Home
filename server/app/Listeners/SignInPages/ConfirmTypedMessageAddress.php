@@ -9,6 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\LinkMessages;
+use App\Support\FirstParty\FirstPartyLanding;
 use App\Support\Hooks\HookAnnouncement;
 
 /**
@@ -20,7 +21,9 @@ use App\Support\Hooks\HookAnnouncement;
  * from the record when the listener runs, never from the hook, and one confirmed or changed meanwhile
  * gets none. Nothing is sent to an address another person signs in with, nor past the day's number of
  * such links for one person ({@see LinkMessages::sendMessageAddress()}), the hook's id naming the ask.
- * Run twice for one hook it is one ask and sends a second link, which works as the first.
+ * Run twice for one hook it is one ask and sends a second link, which works as the first. The link lands
+ * on the first-party frontend whose call typed the address, as the hook kept it, else on the frontend on
+ * file (API-13).
  */
 final readonly class ConfirmTypedMessageAddress implements HookListener
 {
@@ -33,13 +36,14 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     /**
      * @param  PersonRecords  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
-     * @param  LinkLandings  $landings  Where it lands: the first-party frontend on file, since a hook
-     *                                  carries no frontend's call.
+     * @param  LinkLandings  $landings  Where it lands.
+     * @param  FirstPartyLanding  $landing  The frontend the hook's call came through.
      */
     public function __construct(
         private PersonRecords $people,
         private LinkMessages $messages,
         private LinkLandings $landings,
+        private FirstPartyLanding $landing,
     ) {}
 
     /**
@@ -56,7 +60,7 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
         }
         $person = $this->people->find($personId);
         if ($person !== null) {
-            $this->messages->sendMessageAddressWhileUnconfirmed($person, $hook->hookId->value, $this->landings->landing(null));
+            $this->messages->sendMessageAddressWhileUnconfirmed($person, $hook->hookId->value, $this->landings->landing($this->landing->through($hook->frontendKeyId, $hook->frontendOrigin)));
         }
     }
 }

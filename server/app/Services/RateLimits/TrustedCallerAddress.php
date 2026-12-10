@@ -31,7 +31,8 @@ use Illuminate\Http\Request;
  * stated in `MH-Caller-Address` is believed only from an integration key that holds
  * `system.callerAddress.state`, which is a frontend's key (API-17), and is ignored from anyone else. Where
  * a frontend carries another key for a browser (HW-13), the caller is the carried key and the
- * frontend's key is kept beside it only to vouch: that key is asked, never the caller's. A
+ * frontend's key is kept beside it only to vouch: that key is asked, never the caller's. A key that may
+ * state an address is kept as the frontend the request came through whether or not it stated one. A
  * believed address that is not an address is refused as malformed: what vouched for it is broken. Every
  * address is in its canonical text. A request whose caller's address, or whose connection's, is in a
  * block that holds is refused as `addressBlocked`, and the refusal is counted. The test cases are
@@ -104,15 +105,18 @@ final readonly class TrustedCallerAddress implements CallerAddress
     {
         $sent = $request->headers->get(self::STATED_ADDRESS_HEADER);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request)->id ?? $caller->integrationKeyId;
-        if ($sent === null || $vouching === null || ! $this->keyMayState($vouching)) {
+        if ($vouching === null || ! $this->keyMayState($vouching)) {
             return $connection;
+        }
+        if ($sent === null) {
+            return $connection->throughFrontend($vouching);
         }
         $stated = IpAddress::parse($sent);
         if ($stated === null) {
             return StandardRefusals::malformed([self::STATED_ADDRESS_HEADER => 'This is not a network address.'], 'The stated address is not a network address.');
         }
 
-        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $vouching, $connection->throughConnector));
+        return $this->unlessBlocked(new AddressFacts($connection->connectionAddress, $stated->text(), AddressVoucher::FrontendKey, $vouching, $connection->throughConnector, $vouching));
     }
 
     /**

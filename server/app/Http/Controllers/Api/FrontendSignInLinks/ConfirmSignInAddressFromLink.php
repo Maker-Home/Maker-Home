@@ -29,8 +29,12 @@ final readonly class ConfirmSignInAddressFromLink
 {
     /**
      * @param  SignInFlows  $flows  Presses the link.
+     * @param  FirstPartyLanding  $landing  The frontend's origin, which the undo's link lands on.
      */
-    public function __construct(private SignInFlows $flows) {}
+    public function __construct(
+        private SignInFlows $flows,
+        private FirstPartyLanding $landing,
+    ) {}
 
     /**
      * Confirm it.
@@ -40,7 +44,7 @@ final readonly class ConfirmSignInAddressFromLink
      */
     public function __invoke(ConfirmSignInAddressFromLinkRequest $request): ?Refusal
     {
-        $outcome = $this->flows->confirmSignInAddress($request, $request->openingId(), FirstPartyLanding::of($request));
+        $outcome = $this->flows->confirmSignInAddress($request, $request->openingId(), $this->landing->of($request));
 
         return $outcome instanceof LinkActOutcome ? null : $outcome;
     }

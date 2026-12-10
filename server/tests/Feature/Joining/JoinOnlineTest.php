@@ -32,13 +32,16 @@ use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Purchases\Purchases;
+use App\Services\SignInPages\LinkLandings;
 use App\Support\Documents\DocumentChange;
 use App\Support\Joining\JoiningSettings;
 use App\Support\People\NewPerson;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\SignInPages\SignInPagesAddresses;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Agreements\TestAgreements;
+use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 use Tests\Support\TableText;
 
@@ -106,6 +109,40 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->work();
         $this->assertCount(1, $this->peopleAt($body['email']), 'Paid twice, it is still one member.');
         $this->assertSame(1, $this->stored(Membership::class)->where('person_id', $person->id)->count());
+    }
+
+    public function test_a_visitor_who_joins_through_a_frontend_not_on_file_is_sent_the_set_up_link_to_land_on_it(): void
+    {
+        $frontends = $this->app->make(MarkedFrontends::class);
+        $frontends->make();
+        $this->travel(5)->seconds();
+        $through = $frontends->make();
+        $as = $through->headers();
+        $body = $this->visitor();
+        [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body, $as);
+        $this->signAll($purchaseId, $secret);
+        $begun = $this->checkout($purchaseId, $secret)->assertStatus(201);
+
+        $this->complete((string) $begun->json('checkout.id'), (string) $begun->json('secret'), headers: $as)->assertStatus(202);
+        $taken = 0;
+        while (DB::table('jobs')->where('queue', $this->queue)->where('available_at', '<=', now()->getTimestamp())->exists()) {
+            // As a worker takes them, so each job acts as the actor its payload names.
+            [$exitCode, $output] = $this->runCommand('queue:work', ['--queue' => $this->queue, '--once' => true, '--sleep' => 0, '--tries' => 1]);
+            $this->assertSame(0, $exitCode, $output);
+            $this->assertLessThan(50, ++$taken, 'The job queue drains.');
+        }
+
+        $person = $this->peopleAt($body['email'])[0];
+        $asked = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%'.class_basename(SendSetUpLink::class).'%')->where('payload', 'like', '%'.$person->public_id.'%')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [SendSetUpLink::class]]) : null;
+            if ($job instanceof SendSetUpLink) {
+                $asked[] = $job->askedFrom;
+            }
+        }
+        $this->assertSame([$through->origin], $asked, 'The charge is carried out in a worker, which carries the frontend the visitor joined through.');
+        $this->assertSame($through->origin.SignInPagesAddresses::FRONTEND_LINK, $this->app->make(LinkLandings::class)->landing($asked[0]));
     }
 
     public function test_a_new_member_is_sent_the_set_up_link_then_the_receipt_then_the_welcome_and_none_carries_what_was_typed(): void

@@ -56,8 +56,8 @@ use Psr\Log\LoggerInterface;
  * (SEC-14): past it nothing is sent, the page answers the same, and the log says so.
  *
  * The confirming link and the undo's link land where {@see LinkLandings} says: on the first-party
- * frontend the change was asked or confirmed from, whose origin each job carries; else on the one on file
- * (API-13).
+ * frontend whose call asked or confirmed the change, an admin's for the person included
+ * ({@see FirstPartyLanding}), whose origin each job carries; else on the one on file (API-13).
  */
 final readonly class SignInAddressRequests implements SignInAddressConfirmations
 {
@@ -81,6 +81,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  AfterTransactions  $after  Writes the count outside any transaction.
      * @param  LoggerInterface  $log  Where an ask past the number is logged.
      * @param  LinkLandings  $landings  Where a link lands.
+     * @param  FirstPartyLanding  $landing  The frontend whose call asks an admin's change for the person.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -99,10 +100,12 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private AfterTransactions $after,
         private LoggerInterface $log,
         private LinkLandings $landings,
+        private FirstPartyLanding $landing,
     ) {}
 
     /**
-     * Ask the new address to confirm a change made for the person.
+     * Ask the new address to confirm a change made for the person. The link lands on the frontend whose
+     * call made the change ({@see FirstPartyLanding::current()}).
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The new address.
@@ -111,7 +114,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
     #[\Override]
     public function ask(Person $person, string $address, SignInAddressCheck $check): true
     {
-        $this->push($person, $address, $check->public_id, null, null);
+        $this->push($person, $address, $check->public_id, null, $this->landing->current());
 
         return true;
     }
@@ -173,8 +176,8 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  string  $newAddress  The new address.
      * @param  ?string  $checkId  The ID check's public id.
      * @param  ?string  $signInSessionId  The sign-in session's public id.
-     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change;
-     *                                 null where none did.
+     * @param  ?string  $statedOrigin  The origin of the first-party frontend whose call asked the change,
+     *                                 the person's own or an admin's; null where none did.
      */
     public function send(string $personId, string $newAddress, ?string $checkId, ?string $signInSessionId, ?string $statedOrigin): void
     {

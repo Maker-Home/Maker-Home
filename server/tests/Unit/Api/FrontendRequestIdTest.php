@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api;
 
 use App\Contracts\CallerAddress;
+use App\Contracts\SignIn\FrontendOrigins;
 use App\Enums\AddressVoucher;
 use App\Enums\CredentialType;
 use App\Enums\LogContextKey;
@@ -90,7 +91,22 @@ final class FrontendRequestIdTest extends TestCase
         (new AddressFacts('203.0.113.9'))->keepOn($request);
         (new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat('k', 16))))->keepOn($request);
 
-        $response = (new ResolveCallerAddress($addresses, $context))->handle($request, static fn (Request $passed): Response => new Response);
+        $origins = new class implements FrontendOrigins
+        {
+            /**
+             * No origin passes: the call states none.
+             *
+             * @param  string  $keyId  The key.
+             * @param  string  $stated  The origin stated.
+             */
+            #[\Override]
+            public function statedOriginThrough(string $keyId, string $stated): ?string
+            {
+                return null;
+            }
+        };
+
+        $response = (new ResolveCallerAddress($addresses, $context, $origins))->handle($request, static fn (Request $passed): Response => new Response);
 
         $this->assertSame(200, $response->getStatusCode());
 

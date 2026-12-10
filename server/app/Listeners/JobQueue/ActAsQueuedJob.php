@@ -21,7 +21,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Sets the actor of a job as a worker starts it, and forgets it as the job ends (docs/design.md AUD-4,
  * LOG-2): what a job writes is the system's doing, caused by the job, for the person who caused the job,
- * under the request id it was pushed with. One job's actor never carries into the next.
+ * under the request id it was pushed with, through the first-party frontend that request came through,
+ * so a link the job causes lands there (API-13). One job's actor never carries into the next.
  *
  * A job pushed before the queue wrote its facts into payloads carries none, and runs as the system with
  * its Laravel name as the cause.
@@ -62,6 +63,8 @@ final readonly class ActAsQueuedJob
             requestId: is_string($requestId) ? $requestId : null,
             forPersonId: $facts?->forPersonId,
             cause: 'queuedJob:'.$type,
+            frontendKeyId: $facts?->frontendKeyId,
+            frontendOrigin: $facts?->frontendOrigin,
         ));
         $this->log->debug('Queued job started', ['attempt' => $event->job->attempts()]);
     }
