@@ -83,7 +83,7 @@ final class EmailedLinkTest extends SignInPagesTestCase
         $this->workQueue();
         $sent = $this->notifier->to(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person));
         $this->assertCount(2, $sent);
-        $older = self::linkPath($sent[0]->secrets['link']);
+        $older = $this->onServer($sent[0]->secrets['link']);
 
         $this->cookie = null;
         $this->browse('GET', $older);

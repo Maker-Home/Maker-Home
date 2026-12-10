@@ -298,6 +298,18 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $this->assertNotSame([], $sent, "A {$key} went to the address.");
         $link = $sent[count($sent) - 1]->secrets['link'] ?? null;
         $this->assertIsString($link);
+
+        return $this->onServer($link);
+    }
+
+    /**
+     * The server's own address, path and query, for the secret a sent link carries, wherever it landed:
+     * the run's other tests may leave a first-party frontend registered, and a link sent then lands on it.
+     *
+     * @param  string  $link  The link's full address, as it was sent.
+     */
+    protected function onServer(string $link): string
+    {
         $secret = self::secretOf($link);
         $this->assertNotSame('', $secret, 'The link carries its secret in its query.');
 
