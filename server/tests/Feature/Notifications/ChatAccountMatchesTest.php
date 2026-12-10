@@ -24,6 +24,7 @@ use App\Services\Notifications\ChatAccountService;
 use App\Support\ActedBy;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Integrations\IntegrationSettings;
 use App\Support\Notifications\ChatAccountTie;
 use App\Support\People\DetailsChange;
 use App\Support\Refusal;
@@ -430,6 +431,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     {
         $chat = $this->finder();
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 5);
+        // The lookup below takes the run's whole time, which must stay inside a plugin call's own limit, or
+        // the guard refuses it as timed out and the person is not asked.
+        $this->settings->set(IntegrationSettings::CALL_SECONDS, ChatAccountMatches::MOST_RUN_SECONDS + 1);
         $people = [$this->knownPerson(), $this->knownPerson(), $this->knownPerson()];
         foreach ($people as $person) {
             $this->accountFor($person);

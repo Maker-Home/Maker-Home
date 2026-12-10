@@ -168,26 +168,15 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * Whether a service keeps nothing between two uses: it is read-only and keeps no memo. One that keeps
-     * a memo by the objects of one request, as the subjects of a token's scope are kept, is shared as the
-     * other memos are.
+     * Whether a service is one a swap forgets: a read-only class, which keeps nothing between two uses but
+     * a memo by the objects of one request, so it is built again from the collaborators now bound. A class
+     * that is not read-only is a registry the parts filled as the application booted, and it stays.
      *
      * @param  object  $service  The service.
      */
     private static function keepsNothing(object $service): bool
     {
-        $class = new \ReflectionClass($service::class);
-        if (! $class->isReadOnly()) {
-            return false;
-        }
-        foreach ($class->getProperties() as $property) {
-            $type = $property->getType();
-            if ($type instanceof \ReflectionNamedType && $type->getName() === \WeakMap::class) {
-                return false;
-            }
-        }
-
-        return true;
+        return new \ReflectionClass($service::class)->isReadOnly();
     }
 
     /**
