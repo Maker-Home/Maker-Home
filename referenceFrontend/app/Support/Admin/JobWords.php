@@ -66,6 +66,7 @@ final class JobWords
         $pastTheHour = preg_match('/^:([0-5][0-9])$/', (string) ($timing->time ?? ''), $minute) === 1 ? (int) $minute[1] : 0;
         $words = match ($frequency) {
             'everyMinute' => 'Every minute',
+            'everyFiveMinutes' => 'Every five minutes',
             'everyTenMinutes' => 'Every ten minutes',
             'hourly' => $pastTheHour === 0 ? 'Every hour' : 'Every hour at '.$pastTheHour.' minutes past',
             'daily' => 'Every day at '.$at,

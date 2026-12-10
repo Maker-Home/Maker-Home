@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
+use App\Jobs\Accounting\PostAccountingRecords;
 use App\Jobs\Backups\TestRestore;
 use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
@@ -94,6 +95,7 @@ final class ListScheduledJobsTest extends JobsTestCase
         $this->assertSame(['frequency' => 'daily', 'time' => '09:00', 'dayOfWeek' => null, 'timeZone' => $zone], $byKey[AnnounceCertificationMoments::key()]['timing']);
         $this->assertSame(['frequency' => 'weekly', 'time' => '06:00', 'dayOfWeek' => 0, 'timeZone' => 'UTC'], $byKey[TestRestore::key()]['timing']);
         $this->assertSame(['frequency' => 'everyMinute', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['jobQueue.stuckJobWatch']['timing']);
+        $this->assertSame(['frequency' => 'everyFiveMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[PostAccountingRecords::key()]['timing']);
         $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[RunDirectorySyncs::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[CatchUpSearch::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => ':30', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[SwitchReadyMemberships::key()]['timing']);

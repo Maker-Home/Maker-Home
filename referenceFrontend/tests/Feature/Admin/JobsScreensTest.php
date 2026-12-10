@@ -65,6 +65,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $this->organizationIn('America/New_York');
         $this->answer('GET', '/api/v1/scheduledJobs', 200, ['items' => [
             self::builtInJob('a.everyMinute', self::timing('everyMinute')),
+            self::builtInJob('a.everyFiveMinutes', self::timing('everyFiveMinutes')),
             self::builtInJob('a.everyTenMinutes', self::timing('everyTenMinutes')),
             self::builtInJob('a.hourly', self::timing('hourly')),
             self::builtInJob('a.daily', self::timing('daily', '09:00', zone: 'America/New_York')),
@@ -75,7 +76,7 @@ final class JobsScreensTest extends SystemScreenTestCase
         $response = $this->get('/admin/jobs')->assertOk();
 
         $said = array_map(static fn (array $row): string => $row[1], array_chunk(PageCells::of($response), 6));
-        $this->assertSame(['Every minute', 'Every ten minutes', 'Every hour', 'Every day at 9:00 am', 'Every Sunday at 6:00 am (UTC)', 'On its own schedule'], $said);
+        $this->assertSame(['Every minute', 'Every five minutes', 'Every ten minutes', 'Every hour', 'Every day at 9:00 am', 'Every Sunday at 6:00 am (UTC)', 'On its own schedule'], $said);
     }
 
     public function test_the_menu_offers_the_jobs_only_to_a_person_who_may_view_them(): void

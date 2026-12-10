@@ -13,6 +13,9 @@ enum ScheduleFrequency: string
     /** Every minute. */
     case EveryMinute = 'everyMinute';
 
+    /** When the minute divides by five. */
+    case EveryFiveMinutes = 'everyFiveMinutes';
+
     /** When the minute divides by ten. */
     case EveryTenMinutes = 'everyTenMinutes';
 

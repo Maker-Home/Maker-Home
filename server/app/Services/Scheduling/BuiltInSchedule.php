@@ -78,8 +78,8 @@ final readonly class BuiltInSchedule
     }
 
     /**
-     * When an event runs, from its cron expression and time zone: every minute (`* * * * *`), every ten
-     * minutes (a step of 10 in the minute), hourly (`M * * * *`, with the minute past the hour as `:MM` where it
+     * When an event runs, from its cron expression and time zone: every minute (`* * * * *`), every five
+     * minutes (a step of 5 in the minute), every ten minutes (a step of 10), hourly (`M * * * *`, with the minute past the hour as `:MM` where it
      * is not the hour itself), daily at a time (`M H * * *`) or weekly on one day at a time (`M H * * D`); null
      * for any other expression.
      *
@@ -96,6 +96,7 @@ final readonly class BuiltInSchedule
         $expression = trim((string) preg_replace('/\s+/', ' ', $event->expression));
         $fixed = match ($expression) {
             '* * * * *' => ScheduleFrequency::EveryMinute,
+            '*/5 * * * *' => ScheduleFrequency::EveryFiveMinutes,
             '*/10 * * * *' => ScheduleFrequency::EveryTenMinutes,
             '0 * * * *' => ScheduleFrequency::Hourly,
             default => null,

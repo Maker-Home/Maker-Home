@@ -12,6 +12,7 @@ use App\Models\Events\Event;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
 use App\Services\Events\EventBook;
+use App\Support\Api\ApiControllerDispatcher;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PlainHttp;
 use App\Support\Api\RecordTag;
@@ -183,13 +184,17 @@ abstract class TestCase extends LaravelTestCase
      * Forget each stateless service the container built and still shares, under every name it is shared
      * by, so the next one asked for is built anew with the collaborators in place now. One the test put in
      * place instead is kept. The container keeps what it shares out of sight, so it is read from inside it.
+     * The controller dispatcher is forgotten with them: it extends Laravel's, which is not read-only, and
+     * holds the answer writer, which would otherwise write every later answer with the services of the
+     * first call, so a memo by the objects of one request, the subject of a link's token among them, would
+     * be asked of one instance by the checks and of another by the answer.
      */
     protected function forgetBuiltServices(): void
     {
         /** @var array<string, mixed> $shared */
         $shared = (fn (): array => $this->instances)->call($this->app);
         foreach ($shared as $name => $object) {
-            if (is_object($object) && isset($this->builtServices[$object])) {
+            if (is_object($object) && (isset($this->builtServices[$object]) || $object instanceof ApiControllerDispatcher)) {
                 $this->app->forgetInstance($name);
             }
         }
