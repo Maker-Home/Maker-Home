@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
+use App\Contracts\Capabilities\PaymentInterface;
 use App\Services\Contract\ContractFiles;
 
 /**
@@ -25,7 +26,7 @@ final class ListPluginInterfacesTest extends SystemTestCase
         $payment = $items['paymentInterface'];
         $this->assertSame('capability', $payment['role']);
         $this->assertSame('payments', $payment['part']);
-        $this->assertSame('1', $payment['version']);
+        $this->assertSame(PaymentInterface::VERSION, $payment['version']);
         $this->assertSame('server/app/Contracts/Capabilities/PaymentInterface.php', $payment['file']);
         $this->assertSame('Tests\\Support\\Integrations\\FakePaymentPlugin', $payment['fake']);
         $this->assertSame('Tests\\Support\\Integrations\\Conformance\\PaymentInterfaceConformance', $payment['conformance']);
@@ -63,11 +64,13 @@ final class ListPluginInterfacesTest extends SystemTestCase
         $items = $response->json('items');
         $this->assertSame(['pluginInterface', 'common'], [$items[0]['id'], $items[0]['role']]);
         $roles = array_column($items, 'role');
-        $this->assertSame(['common', 'capability', 'receiver', 'rule', 'context'], array_values(array_unique($roles)), 'In the order of the roles.');
+        $this->assertSame(['common', 'capability', 'receiver', 'rule', 'declared', 'context'], array_values(array_unique($roles)), 'In the order of the roles.');
         $byId = array_column($items, null, 'id');
         $this->assertSame('the manifest\'s webhook', $byId['webhookReceiver']['declaredBy']);
         $this->assertSame('3', $byId['webhookReceiver']['version']);
         $this->assertSame('the ability addsAccessRule', $byId['accessRule']['declaredBy']);
+        $this->assertSame('the ability connectsByOAuth', $byId['oAuthConnector']['declaredBy']);
+        $this->assertSame('a setting of type choice, or a choice map, in the manifest', $byId['settingChoices']['declaredBy']);
         $this->assertSame('1', $byId['accessRule']['version']);
         $this->assertSame('pricing', $byId['priceRule']['part']);
         $this->assertSame('reportsFacts', array_column($items[0]['methods'], 'ability', 'name')['facts']);

@@ -12,7 +12,7 @@
     $byRole = static fn (PluginInterfaceRole ...$roles): array => array_values(array_filter($interfaces->items, static fn ($item): bool => in_array($item->role, $roles, true)));
     $common = $byRole(PluginInterfaceRole::Common);
     $capabilities = $byRole(PluginInterfaceRole::Capability);
-    $beside = $byRole(PluginInterfaceRole::Receiver, PluginInterfaceRole::Rule);
+    $beside = $byRole(PluginInterfaceRole::Receiver, PluginInterfaceRole::Rule, PluginInterfaceRole::Declared);
     $context = $byRole(PluginInterfaceRole::Context);
     $links = [
         ['label' => 'Writing a plugin', 'href' => '#writingPlugin'],

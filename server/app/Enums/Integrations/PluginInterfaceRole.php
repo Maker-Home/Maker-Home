@@ -23,6 +23,9 @@ enum PluginInterfaceRole: string
     /** A rule inside a decision of the core, which a plugin may bring beside its capability (INT-10). */
     case Rule = 'rule';
 
+    /** A contract the manifest's own declarations call for, which the plugin implements beside its capability: an ability's calls, or the lists a setting of type choice is picked from. */
+    case Declared = 'declared';
+
     /** What the core hands a plugin when it makes it: its context, its settings, its store and its memory. */
     case Context = 'context';
 }
