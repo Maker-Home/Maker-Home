@@ -15,15 +15,17 @@ namespace App\Console\Commands\Lint;
  * why the hazard does not reach this system and what ends the acceptance. One that no longer matches an
  * advisory is reported, to be removed.
  */
-final class AcceptedAdvisories
+final readonly class AcceptedAdvisories
 {
     /** @var array<string, array{package: string, reason: string}> The accepted advisories, by id. */
-    public const array ACCEPTED = [
-        'GHSA-w3p9-g4p2-h3rr' => [
-            'package' => 'phpseclib/phpseclib',
-            'reason' => 'Laravel Passport requires phpseclib at exactly 4.0.1, and the fix is in 4.0.3. The advisory is about parsing an encrypted key, PFX or CMS with an unbounded key-derivation work factor. The only code that loads phpseclib is Passport\'s own passport:keys command, which the server does not offer (App\Support\SignIn\PassportWithoutCommands): the token signing pair is made with OpenSSL (App\Services\SignIn\SigningKeys) and nothing parses an outside key, PFX or CMS. Removed when Passport allows a fixed version.',
-        ],
-    ];
+    public const array ACCEPTED = [];
+
+    /**
+     * The acceptances the check judges by: the list above, unless a test gives its own.
+     *
+     * @param  array<string, array{package: string, reason: string}>  $accepted  The accepted advisories, by id.
+     */
+    public function __construct(public array $accepted = self::ACCEPTED) {}
 
     /**
      * Whether an advisory of a package is accepted.
@@ -31,10 +33,10 @@ final class AcceptedAdvisories
      * @param  string  $package  The package's name, as its manager names it.
      * @param  list<string>  $ids  Every id the advisory carries.
      */
-    public static function accepts(string $package, array $ids): bool
+    public function accepts(string $package, array $ids): bool
     {
         foreach ($ids as $id) {
-            if ((self::ACCEPTED[$id]['package'] ?? null) === $package) {
+            if (($this->accepted[$id]['package'] ?? null) === $package) {
                 return true;
             }
         }

@@ -28,7 +28,15 @@ final class DependenciesCommandTest extends TestCase
     /** A report of npm audit over twelve packages that finds nothing. */
     private const string NPM_CLEAN = '{"auditReportVersion":2,"vulnerabilities":{},"metadata":{"vulnerabilities":{"total":0},"dependencies":{"prod":0,"dev":12,"total":12}}}';
 
-    /** The PHP advisory the project has accepted, as Composer reports it. */
+    /** @var array<string, array{package: string, reason: string}> The acceptance the test gives the check, for the advisory below. */
+    private const array SAMPLE_ACCEPTED = [
+        'GHSA-w3p9-g4p2-h3rr' => [
+            'package' => 'phpseclib/phpseclib',
+            'reason' => 'A sample acceptance for the test: the advisory is about parsing an encrypted key, and nothing here parses an outside key.',
+        ],
+    ];
+
+    /** The PHP advisory the test accepts, as Composer reports it. */
     private const string ACCEPTED_REPORT = '{"advisories":{"phpseclib/phpseclib":[{"advisoryId":"PKSA-h7cz-q7zq-mdkt","packageName":"phpseclib/phpseclib","title":"phpseclib unbounded PBKDF iteration count","cve":null,"link":"https://github.com/phpseclib/phpseclib/security/advisories/GHSA-w3p9-g4p2-h3rr"}]},"abandoned":[]}';
 
     public function test_with_only_the_accepted_advisory_reported_every_lock_file_passes(): void
@@ -196,7 +204,7 @@ final class DependenciesCommandTest extends TestCase
 
     public function test_every_acceptance_names_its_package_and_its_reason(): void
     {
-        foreach (AcceptedAdvisories::ACCEPTED as $id => $acceptance) {
+        foreach ([...AcceptedAdvisories::ACCEPTED, ...self::SAMPLE_ACCEPTED] as $id => $acceptance) {
             $this->assertMatchesRegularExpression('/^(GHSA(-[23456789cfghjmpqrvwx]{4}){3}|CVE-\d{4}-\d{4,})$/', $id);
             $this->assertNotSame('', $acceptance['package']);
             $this->assertGreaterThan(80, strlen($acceptance['reason']), $id);
@@ -230,6 +238,7 @@ final class DependenciesCommandTest extends TestCase
         $this->swap(FrontendCheckout::class, new FrontendCheckout($this->app, $this->frontend));
         // The reports are kept in the test's own folder, never beside the checkout's.
         $this->swap(KeptReports::class, new KeptReports($this->app, new MockClock, $this->frontend));
+        $this->swap(AcceptedAdvisories::class, new AcceptedAdvisories(self::SAMPLE_ACCEPTED));
     }
 
     #[\Override]

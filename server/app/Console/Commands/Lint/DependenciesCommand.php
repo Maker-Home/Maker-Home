@@ -62,16 +62,21 @@ final class DependenciesCommand extends Command
     /** @var list<string> The audits whose kept reports are read as given in place of asking. */
     private array $readsKept = [];
 
+    /** The advisories the project has accepted. */
+    private AcceptedAdvisories $accepted;
+
     /**
      * Run each audit and judge what it reports.
      *
      * @param  Factory  $processes  Laravel's process runner.
      * @param  FrontendCheckout  $frontend  The frontend's folder.
      * @param  KeptReports  $kept  The reports kept for a day.
+     * @param  AcceptedAdvisories  $accepted  The advisories the project has accepted.
      */
-    public function handle(Factory $processes, FrontendCheckout $frontend, KeptReports $kept): int
+    public function handle(Factory $processes, FrontendCheckout $frontend, KeptReports $kept, AcceptedAdvisories $accepted): int
     {
         $this->matched = [];
+        $this->accepted = $accepted;
         $this->kept = $kept;
         $this->readsKept = array_values(array_filter((array) $this->option('kept'), is_string(...)));
         $failed = ! $this->judge('The server', $this->composerAdvisories($processes, $this->laravel->basePath(), 'server'));
@@ -87,7 +92,7 @@ final class DependenciesCommand extends Command
             is_string($report) && $report !== '' => $this->reportedNpmAdvisories($report),
             default => $this->npmAdvisories($processes, $browserTests),
         }) || $failed;
-        foreach (array_diff_key(AcceptedAdvisories::ACCEPTED, $this->matched) as $id => $acceptance) {
+        foreach (array_diff_key($accepted->accepted, $this->matched) as $id => $acceptance) {
             $this->warn("Accepted but no longer reported: {$id} ({$acceptance['package']}). Remove it from AcceptedAdvisories.");
         }
 
@@ -110,7 +115,7 @@ final class DependenciesCommand extends Command
         $refused = 0;
         foreach ($found as $advisory) {
             $name = "{$advisory['package']}: {$advisory['title']} ({$advisory['link']})";
-            if (AcceptedAdvisories::accepts($advisory['package'], $advisory['ids'])) {
+            if ($this->accepted->accepts($advisory['package'], $advisory['ids'])) {
                 foreach ($advisory['ids'] as $id) {
                     $this->matched[$id] = true;
                 }
