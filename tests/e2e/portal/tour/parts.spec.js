@@ -150,7 +150,7 @@ test('a browser that took this version is not shown it by itself', async ({ page
 });
 
 test('the component page offers the tour until Not now is pressed, and Take the tour leads to it', async ({ page }) => {
-    await openPage(page, '/components/flows/portal');
+    await openPage(page, '/components/flows');
     const offer = page.getByTestId('tourOffer');
     await expect(offer).toBeVisible();
     await expect(offer.getByRole('link', { name: 'Take the tour' })).toHaveAttribute('href', new RegExp(`${PAGE}$`));

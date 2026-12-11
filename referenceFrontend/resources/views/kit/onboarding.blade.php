@@ -1,8 +1,8 @@
 {{--
     The list of onboarding's steps (App\Http\Controllers\Kit\ShowOnboardingParts), in the member's layout,
     with sample words: one card, two of five steps done, whose rows show between them every state of a
-    step; and a second with a step whose other acts are under More, one of them drawn disabled. $form is where each working button leads (the kit's sample form), and $components the component
-    page in the member's layout.
+    step; and a second with a step whose other acts are under More, one of them drawn disabled. $form is where each working button leads (the kit's sample form), and $components the overview
+    of Frontend components.
 --}}
 <x-layouts.portal title="Onboarding parts" width="reading">
     <x-page-header title="Onboarding parts" :back="$components" back-label="Frontend components">

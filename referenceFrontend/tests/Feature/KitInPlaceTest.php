@@ -340,12 +340,10 @@ final class KitInPlaceTest extends TestCase
 
     public function test_the_component_page_leads_to_the_parts_that_act_in_place(): void
     {
-        foreach (['/components', '/components/portal', '/components/admin'] as $path) {
-            $html = (string) $this->get($path)->assertOk()->getContent();
+        $html = (string) $this->get('/components')->assertOk()->getContent();
 
-            $this->assertStringContainsString('data-testid="kitGroup-inPlace"', $html, $path);
-            $this->assertStringContainsString('href="'.route('kit.inPlace').'"', $html, $path);
-        }
+        $this->assertStringContainsString('data-testid="kitGroup-inPlace"', $html);
+        $this->assertStringContainsString('href="'.route('kit.inPlace').'"', $html);
     }
 
     #[\Override]

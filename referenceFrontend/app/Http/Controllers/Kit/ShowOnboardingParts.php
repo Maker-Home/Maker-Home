@@ -41,7 +41,7 @@ final readonly class ShowOnboardingParts
 
         return $this->views->make('kit.onboarding', [
             'form' => $this->urls->route('kit.modal', [], false),
-            'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'components' => $this->urls->route('kit.components', [], false),
         ]);
     }
 }

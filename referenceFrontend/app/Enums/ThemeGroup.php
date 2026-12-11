@@ -6,8 +6,8 @@ namespace App\Enums;
 
 /**
  * The groups of the theme's elements on the component pages (docs/design.md ADM-20, D168), as the theme's
- * own documentation groups them, each a page of its own, /components/theme/{group} and
- * /components/theme/{group}/{face} (App\Http\Controllers\Kit\ShowThemeGroup, resources/views/kit/theme/).
+ * own documentation groups them, each a page of its own, /components/theme/{group}
+ * (App\Http\Controllers\Kit\ShowThemeGroup, resources/views/kit/theme/).
  * Each element is named here by the id of its heading on its group's page, with its name, its one line,
  * the classes that make its variants, and the kit's component that wraps it, where one does, which the
  * overview and the group's page both draw (<x-kit.element>).
@@ -54,7 +54,7 @@ enum ThemeGroup: string
     }
 
     /**
-     * The group's name in the row of groups.
+     * The group's name in the menu of Frontend components.
      */
     public function label(): string
     {
@@ -85,12 +85,11 @@ enum ThemeGroup: string
     /**
      * The parameters of the route of the group's page.
      *
-     * @param  ?string  $face  `portal` or `admin`; null for the public face.
      * @return array<string, string>
      */
-    public function routeParameters(?string $face = null): array
+    public function routeParameters(): array
     {
-        return $face === null ? ['group' => $this->value] : ['group' => $this->value, 'face' => $face];
+        return ['group' => $this->value];
     }
 
     /**

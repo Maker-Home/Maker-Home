@@ -107,14 +107,12 @@ final class KitTourTest extends TestCase
 
     public function test_the_component_page_leads_to_the_tour_and_offers_it(): void
     {
-        foreach (['/components/flows', '/components/flows/portal', '/components/flows/admin'] as $path) {
-            $html = (string) $this->get($path)->assertOk()->getContent();
+        $html = (string) $this->get('/components/flows')->assertOk()->getContent();
 
-            $this->assertStringContainsString('data-testid="tourPartsLink"', $html, $path);
-            $this->assertStringContainsString('hidden data-mh-tour-offer="kitSample" data-mh-tour-version="2"', $html, $path);
-            $this->assertStringContainsString('href="'.route('kit.tour').'" data-testid="tourOfferTake"', $html, $path);
-            $this->assertStringNotContainsString('driver.js', $html, $path);
-        }
+        $this->assertStringContainsString('data-testid="tourPartsLink"', $html);
+        $this->assertStringContainsString('hidden data-mh-tour-offer="kitSample" data-mh-tour-version="2"', $html);
+        $this->assertStringContainsString('href="'.route('kit.tour').'" data-testid="tourOfferTake"', $html);
+        $this->assertStringNotContainsString('driver.js', $html);
     }
 
     public function test_the_librarys_folder_holds_its_two_files_its_licence_and_what_it_is(): void

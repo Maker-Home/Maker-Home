@@ -1,12 +1,12 @@
-// The tablet's smoke until check-in and hand-over have screens of their own: the component page in the
-// admin layout, and in the kit's own shell in each area, at a tablet's size and with touch (docs/design.md
+// The tablet's smoke until check-in and hand-over have screens of their own: Frontend components, and the
+// component page in the kit's own shell in each area, at a tablet's size and with touch (docs/design.md
 // D168). On a tablet the menu is still a sheet opened by a link to its id.
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
-smokeTest('the component page in the admin layout works on a tablet', '/components/admin');
+smokeTest('Frontend components works on a tablet', '/components');
 
 for (const area of ['public', 'member', 'admin']) {
     smokeTest(`the component page in the kit's ${area} shell works on a tablet`, `/components/shell/${area}`);

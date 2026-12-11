@@ -1,6 +1,6 @@
 {{--
-    The kit's group Pages and records (App\Enums\KitGroup::Pages), in the layout of the face $face names
-    (App\Support\Admin\Face): a record's head, sections and aside, each drawn on a page of their own and
+    The kit's group Pages and records (App\Enums\KitGroup::Pages), in the reference's own layout
+    (<x-layouts.reference>): a record's head, sections and aside, each drawn on a page of their own and
     linked here, stepping through a list, a detail page's two columns, and tabs and their panel. Each
     component is an <x-kit.part>. The sample tabs
     lead out of this page, so each is a page of its own.
@@ -8,7 +8,7 @@
 @php
     $here = request()->url();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.part tag="record-head" testid="recordPartsLink" :usage="['title' => 'the record\'s name, the h1', 'line' => 'its status', 'tone' => 'the status\'s colour', 'steps' => 'the way back and stepping', 'sections' => 'each tab\'s id and words', 'flags' => 'a word beside a tab', 'disabled' => 'a tab the person may not open', 'form' => 'the form Save sends', 'save' => 'Save\'s words', 'saves' => 'several Saves', 'actions' => 'the lines of More', 'act' => 'the main act of a record with no form']" :pages="['Money', 'People', 'Events', 'Courses', 'Store']" more>
@@ -67,4 +67,4 @@
     <x-kit.part tag="tab-panel" :usage="['slot' => 'what the tab shown draws']" :pages="['Class demand', 'Jobs', 'Roles', 'Money', 'Security']" more>
         <p class="mh-kit-part__line mb-0">The tabs above stand over one.</p>
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

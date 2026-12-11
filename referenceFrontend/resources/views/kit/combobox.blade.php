@@ -11,7 +11,7 @@
     or for no match. Then a value of a form, picked, with Clear; one drawn disabled
     with the kit's sentence; the tablet's large one; and the rows as the source draws them: the typed
     letters marked ($sam, typed "sam"), no match, more than are drawn and a source that cannot be read
-    ($cannotRead). $components is the component page in the admin's layout.
+    ($cannotRead). $components is the overview of Frontend components.
 --}}
 <x-layouts.admin title="Combobox parts" width="full">
     <x-slot:scripts>

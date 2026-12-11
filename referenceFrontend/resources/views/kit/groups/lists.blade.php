@@ -1,6 +1,6 @@
 {{--
-    The kit's group Lists (App\Enums\KitGroup::Lists), in the layout of the face $face names
-    (App\Support\Admin\Face): a table with its pages, stacking on a phone and scrolling in its own box,
+    The kit's group Lists (App\Enums\KitGroup::Lists), in the reference's own layout
+    (<x-layouts.reference>): a table with its pages, stacking on a phone and scrolling in its own box,
     the list's bar over a sample list with its pages ($bar, App\Support\Admin\Lists\ListBar), chips, tabs
     between the lists of one area, what a list says when there is nothing, the search box, a person and
     a moment ($today). Every sample is from App\Support\Kit\ComponentSamples, and every link and form of the samples leads back to this page. Each component is an <x-kit.part>.
@@ -8,7 +8,7 @@
 @php
     $here = request()->url();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.part tag="table" :usage="['headings' => 'the columns\' headings', 'label' => 'its name for a screen reader', 'actions' => 'the last column holds the row\'s acts', 'scroll' => 'scrolls in its own box', 'wide' => 'scrolls where wider than its card', 'card' => 'false: no frame of its own', 'caption' => 'its caption', 'data-minor' => 'a cell a phone leaves out']" :pages="['Money', 'Events', 'People', 'Roles', 'Documents']" more>
@@ -114,4 +114,4 @@
     <x-kit.part tag="moment" :usage="['at' => 'the moment', 'day' => 'its day alone']" :pages="['Money', 'People', 'Events', 'Hooks', 'Store']" more>
         <p class="mb-0"><x-moment :at="$today" /> · <x-moment :at="$today" day /> · <x-moment /></p>
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

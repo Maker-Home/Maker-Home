@@ -52,7 +52,7 @@ final readonly class ShowTabParts
         return $this->views->make('kit.tabs', [
             'reading' => $request->routeIs(self::READING),
             'readAt' => $this->clock->today()->format('g:i:s a'),
-            'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'components' => $this->urls->route('kit.components', [], false),
         ]);
     }
 }

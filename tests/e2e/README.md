@@ -28,13 +28,13 @@ A browser test is required for signing in, joining and paying, buying in the Sto
 |---|---|---|---|
 | `public/` | `public` and `publicPhone`, which `mh test e2e public` runs together | A desktop, and a phone 360 pixels wide | Joining and paying, registering for a class, the checkout, the visitor's home and the public menu, along the top and as a sheet on a phone, with script on and off |
 | `portal/` | `portal` | A phone 360 pixels wide, with touch | The badge, buying in the Store, the member's home, the member's menu and the account menu, and the installable shell with the network cut |
-| `admin/` | `admin` | A desktop | The kit's pages in the admin layout, the Billing switch, and the admin screens that keep a spec; every other admin screen is held by its feature tests |
+| `admin/` | `admin` | A desktop | Frontend components, the Billing switch, and the admin screens that keep a spec; every other admin screen is held by its feature tests |
 | `tablet/` | `tablet` | A tablet, with touch | The kit's pages at a tablet's size, until check-in and hand-over have screens of their own |
 | `signIn/` | `signIn` | A desktop | Signing in on the frontend's own form, by password, by link and with a second factor; the dialog that confirms it is you; the person's own security pages; and the server's own sign-in pages, as a client that is not first-party uses them |
 | `stage/` | `stage` | No page | The server's smoke, the fixture address, and the helpers' own checks |
 | `helpers/` | | | What every spec uses |
 
-Each project also opens the kit's own pages, the overview `/components`, each group's page `/components/{group}` and `/components/shell/...` (`referenceFrontend/README.md`), most of them in a `components.spec.js`. That is how the kit and the shell are held to the accessibility check, to 360 pixels and to the content security policy before a screen is built on them.
+Three projects also open the kit's own pages, each in a `components.spec.js`: the admin project Frontend components, its overview `/components`, each group's page `/components/{group}` and each theme page `/components/theme/{group}`, and the admin, portal and tablet projects the kit's shells, `/components/shell/...` (`referenceFrontend/README.md`). That is how the kit and the shell are held to the accessibility check, to 360 pixels and to the content security policy before a screen is built on them.
 
 ## Writing a spec
 

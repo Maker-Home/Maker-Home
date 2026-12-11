@@ -7,7 +7,7 @@
     $unusable given and not usable now ($notUsable); and a certification's form within an area. Each part
     stands under its own second-level heading, so each area's title is a third-level heading whose button
     opens and closes its card, with All, None and the count beside it. Its script is
-    public/assets/permissions.js. $components is the component page in the admin's layout.
+    public/assets/permissions.js. $components is the overview of Frontend components.
 --}}
 <x-layouts.admin title="Permission parts" width="full">
     <x-slot:scripts>

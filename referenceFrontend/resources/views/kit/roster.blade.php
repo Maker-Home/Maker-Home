@@ -15,7 +15,7 @@
     each redrawing its own section (#scanParts, #codeParts), and the row's as ordinary forms, since they
     name the teaching card's parts, which this page does not draw.
     $arrived is the sample moment of a check-in, $photo a sample photo's address and $photoSize its width
-    and height, $components the component page in the member's layout.
+    and height, $components the overview of Frontend components.
 
     Under the samples, the teaching card's live scan panel (portal.teaching.scanPanel) with its script,
     public/assets/portal/scan.js: $scan's form sends a code to the kit's own address, which answers as the

@@ -34,7 +34,7 @@ final readonly class ShowRecordParts
      */
     public function __invoke(): View
     {
-        $components = $this->urls->route('kit.components', ['face' => 'admin'], false);
+        $components = $this->urls->route('kit.components', [], false);
 
         return $this->views->make('kit.record', [
             'steps' => Steps::backAlone($components, 'the components'),

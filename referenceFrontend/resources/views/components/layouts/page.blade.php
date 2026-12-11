@@ -80,6 +80,9 @@
     changes it, so a tab's page (public/assets/parts.js) is known to be drawn in the same layout as this
     one by it, whatever a script added to the body since.
 
+    `heading`, a slot, is a layout's own title, drawn in the header after the brand: the reference's
+    Frontend components (<x-layouts.reference>).
+
     `search`, a slot, is the area's search box (<x-search-box>), drawn in the header after the brand and
     the menu along the top, before the space. `searchLink`, a slot, is the magnifier that stands for it
     on a phone (<x-feature::shell.search-link>), drawn apart from it, before `actions`.
@@ -110,7 +113,7 @@
     place: turned on, it is drawn as its plain list until the next page loads its stylesheet and script.
     For nobody signed in, and on a kiosk page, there is no such part.
 --}}
-@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null])
+@props(['title', 'navigation' => null, 'bodyClass' => '', 'head' => null, 'scripts' => null, 'siteName' => null, 'area' => 'public', 'width' => 'full', 'home' => null, 'heading' => null, 'menu' => null, 'actions' => null, 'lead' => null, 'search' => null, 'searchLink' => null, 'kiosk' => false, 'kept' => false, 'organizationLogo' => null])
 @php
     if ($siteName === null) {
         try {
@@ -235,6 +238,9 @@
                     <span class="mh-header__brand" data-testid="organizationName">@if ($logo !== null)<img class="mh-header__logo" src="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}" alt="" width="{{ $logo->width }}" height="{{ $logo->height }}" data-testid="organizationLogo">@else<span class="mh-header__mark" aria-hidden="true"></span>@endif<span class="mh-header__name">{{ $siteName }}</span></span>
                 @else
                     <a class="mh-header__brand" href="{{ $home ?? '/' }}" id="siteBrand" data-mh-part data-testid="organizationName">@if ($logo !== null)<img class="mh-header__logo" src="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}" alt="" width="{{ $logo->width }}" height="{{ $logo->height }}" data-testid="organizationLogo">@else<span class="mh-header__mark" aria-hidden="true"></span>@endif<span class="mh-header__name">{{ $siteName }}</span></a>
+                @endif
+                @if ($heading !== null)
+                    {{ $heading }}
                 @endif
                 @if ($hasMenu && ! $pageArea->menuDownTheSide())
                     {{ $menu }}

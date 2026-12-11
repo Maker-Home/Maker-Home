@@ -6,9 +6,9 @@ namespace App\Enums;
 
 /**
  * The groups of the kit's components on the component pages (docs/design.md ADM-20), in the order the
- * overview shows them (/components, App\Http\Controllers\Kit\ShowComponents). Each group but one has a page
- * of its own, /components/{group} and /components/{group}/{face} (App\Http\Controllers\Kit\ShowComponentGroup,
- * resources/views/kit/groups/); Acting in place is the kit's page of the parts that act in place
+ * overview and the menu of Frontend components show them (/components, App\Http\Controllers\Kit\ShowComponents,
+ * App\Support\Kit\ReferenceMenu). Each group but one has a page of its own, /components/{group}
+ * (App\Http\Controllers\Kit\ShowComponentGroup, resources/views/kit/groups/); Acting in place is the kit's page of the parts that act in place
  * (/components/inPlace). Each entry is one component of resources/views/components, by its tag without the
  * `x-` (`table`, `pager`), with its name and its one line, which the overview and the group's page
  * both draw (<x-kit.part>). A component under a folder is drawn with the entry of its parent
@@ -87,7 +87,7 @@ enum KitGroup: string
     }
 
     /**
-     * The group's name in the row of groups.
+     * The group's name in the menu of Frontend components.
      */
     public function label(): string
     {
@@ -125,16 +125,13 @@ enum KitGroup: string
     /**
      * The parameters of the route of the group's page ({@see routeName()}).
      *
-     * @param  ?string  $face  `portal` or `admin`; null for the public face. Acting in place has one page, in the member's layout, whatever the face.
+     * Acting in place has one page, in the member's layout, and takes none.
+     *
      * @return array<string, string>
      */
-    public function routeParameters(?string $face = null): array
+    public function routeParameters(): array
     {
-        if ($this === self::InPlace) {
-            return [];
-        }
-
-        return $face === null ? ['group' => $this->value] : ['group' => $this->value, 'face' => $face];
+        return $this === self::InPlace ? [] : ['group' => $this->value];
     }
 
     /**
@@ -155,12 +152,12 @@ enum KitGroup: string
                 'layouts.admin' => ['Admin layout', 'The layout of an admin\'s page.'],
                 'layouts.face' => ['Shared layout', 'The layout of a page every face shares, chosen by the page it serves.'],
                 'layouts.badge' => ['Badge layout', 'The layout of the badge page.'],
+                'layouts.reference' => ['Reference layout', 'The layout of Frontend components, with its menu down the side.'],
                 'layouts.page' => ['Page shell', 'The shell every layout stands on: the header, the menu, the footer and the modal.'],
                 'kit.part' => ['Component entry', 'One entry of these pages.'],
                 'kit.element' => ['Theme element entry', 'One theme element on these pages.'],
                 'kit.where' => ['Where it stands', 'The pages that use a component, under its entry.'],
                 'kit.link' => ['Link to an entry', 'A link to a component\'s entry.'],
-                'kit.groups' => ['Group links', 'The rows of the groups of these pages.'],
             ],
             self::Pages => [
                 'record-head' => ['Record head', 'The head of a record\'s page in sections: the way back, the title with its status, the tabs, More and Save.'],

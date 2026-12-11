@@ -76,7 +76,7 @@ final readonly class ShowPermissionParts
             'notUsable' => array_fill_keys($unusable, 'Not usable now'),
             'sent' => is_array($sent) ? array_values(array_filter($sent, is_string(...))) : null,
             'send' => $this->urls->route('kit.permissions.send', [], false),
-            'components' => $this->urls->route('kit.components', ['face' => 'admin'], false),
+            'components' => $this->urls->route('kit.components', [], false),
         ]);
     }
 

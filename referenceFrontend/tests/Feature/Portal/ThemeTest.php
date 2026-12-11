@@ -14,7 +14,8 @@ use Tests\Support\Admin\ContractAnswers as A;
 /**
  * The site's theme a person chooses, Light, Dark or Auto (docs/design.md section 5.4, API-27), with the
  * client faked: the control is drawn in Preferences with the present choice pressed, the account menu
- * holds none and offers Preferences, and a page for nobody signed in is light with no control, whatever the cookie says; each
+ * holds none and offers Preferences, and a page for nobody signed in is light with no control, whatever the cookie says;
+ * Frontend components shows a signed-in person's theme and account menu; each
  * choice sets the page's theme and the cookie and sends one merge of the frontend's app data naming the
  * theme alone; the first page after a sign-in takes the person's kept choice over the cookie, and no page
  * after it reads the app data again; nobody's choice is
@@ -35,6 +36,17 @@ final class ThemeTest extends PortalTestCase
             $page->assertDontSee('data-testid="themeChoice"', false);
         }
         $this->assertSame([], $this->api->callsBesideTheOrganization(), 'A visitor\'s page asks the API nothing for the theme.');
+    }
+
+    public function test_frontend_components_show_a_signed_in_persons_theme_and_account_menu(): void
+    {
+        $this->signInAsMember();
+        $this->withSession([ThemeChoice::CHECKED => true]);
+
+        $page = $this->withCookie(ThemeChoice::COOKIE, 'dark')->get('/components')->assertOk();
+
+        self::assertShownIn($page, 'dark', 'dark');
+        $page->assertSee('data-testid="accountMenu"', false);
     }
 
     public function test_a_choice_sent_by_nobody_signed_in_is_sent_to_sign_in_and_keeps_nothing(): void

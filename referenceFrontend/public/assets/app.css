@@ -552,6 +552,33 @@ dialog.mh-confirm::backdrop {
     object-fit: contain;
 }
 
+/* A layout's own title after the brand, as the reference's Frontend components, set apart by a rule. On a
+   phone it is drawn small, on two lines at most. */
+.mh-header__title {
+    flex: none;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--mh-line);
+    color: var(--mh-muted);
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.mh-header__title:hover {
+    color: var(--tblr-body-color);
+}
+
+@media (width < 36rem) {
+    .mh-header__title {
+        flex: 0 1 auto;
+        min-width: 0;
+        padding-left: 0.5rem;
+        font-size: 0.8125rem;
+        line-height: 1.15;
+        white-space: normal;
+    }
+}
+
 .mh-header__space {
     flex: 1;
 }
@@ -619,6 +646,16 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 
 .mh-menu .nav-link.disabled {
     color: var(--mh-muted);
+}
+
+/* The few words after an entry's label that say more of its page, such as the layout it is drawn in. */
+.mh-menu__detail {
+    margin-left: auto;
+    padding-left: 0.5rem;
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    white-space: nowrap;
 }
 
 .mh-menu__group > summary {
@@ -3247,22 +3284,6 @@ a.mh-month__day:hover {
 /* A theme element's samples, each variant beside the next, wrapping. */
 .mh-kit-theme > * + * {
     margin-top: 1rem;
-}
-
-/* The rows of the groups: the kit's, then the theme's, each with its label. */
-.mh-kit-groups {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.25rem 0.75rem;
-    margin-top: 0.5rem;
-}
-
-.mh-kit-groups__label {
-    min-width: 3.5rem;
-    color: var(--mh-muted);
-    font-size: 0.875rem;
-    font-weight: 600;
 }
 
 /* Where a part stands in the app, under its samples. */

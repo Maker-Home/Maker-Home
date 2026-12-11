@@ -1,20 +1,41 @@
-// The admin face's smoke, on a desktop: the component pages' overview and each group's page in the admin
-// layout, which together show every component the admin screens use, and the overview in the kit's own
-// shell for the admin area (docs/design.md D168).
-// Then what the kit's parts do on a wide screen: the switch marks the admin side, the account menu opens
-// and Escape closes it (assets/menu.js), and the calendar says when it has nothing on.
+// The smoke of Frontend components, on a desktop: the overview, each group's page of the kit and each page
+// of the theme's elements, all in the reference's own shell, which together show every component the
+// screens use, and the overview in the kit's own shell for the admin area (docs/design.md D168).
+// Then what the kit's parts do on a wide screen: the reference's menu marks the page shown, the switch
+// marks the admin side, the account menu opens and Escape closes it (assets/menu.js), and the calendar
+// says when it has nothing on.
 
 import { openPage } from '../helpers/pages.js';
 import { smokeTest } from '../helpers/smoke.js';
 import { expect, test } from '../helpers/watch.js';
 
-smokeTest('the component page in the admin layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/admin');
+smokeTest('Frontend components passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components');
 
 for (const group of ['start', 'pages', 'lists', 'forms', 'cards', 'telling', 'navigation', 'flows', 'calendar']) {
-    smokeTest(`the kit's page of the group ${group} in the admin layout passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}/admin`);
+    smokeTest(`the kit's page of the group ${group} passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/${group}`);
+}
+
+for (const group of ['base', 'layout', 'components', 'forms']) {
+    smokeTest(`the theme's page of the group ${group} passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing`, `/components/theme/${group}`);
 }
 
 smokeTest('the component page in the kit\'s admin shell passes the accessibility check, fits 360 pixels, carries the policy, sets one cookie and logs nothing', '/components/shell/admin');
+
+test('the reference\'s menu stands down the side, marks the page shown and opens its section', async ({ page }) => {
+    await openPage(page, '/components/lists');
+
+    const menu = page.getByTestId('referenceNavigation');
+    await expect(menu).toBeVisible();
+    await expect(menu.getByRole('link', { name: 'Lists', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(menu.getByRole('link', { name: /^Roster/ })).toBeHidden();
+
+    await menu.locator('summary', { hasText: 'Sample pages' }).click();
+    await expect(menu.getByRole('link', { name: /^Roster/ })).toContainText('member layout');
+    await menu.locator('summary', { hasText: 'Theme' }).click();
+    await menu.getByRole('link', { name: 'Forms', exact: true }).click();
+    await expect(page).toHaveURL(/\/components\/theme\/forms$/);
+    await expect(page.getByTestId('referenceNavigation')).toBeVisible();
+});
 
 test('the switch in the header marks the admin side and leads to the member side', async ({ page }) => {
     await openPage(page, '/components/shell/admin');
@@ -52,7 +73,7 @@ test('the account menu opens under the name and closes on Escape and on a press 
 });
 
 test('a calendar with nothing on says so, and one filtered to nothing offers everything again', async ({ page }) => {
-    await openPage(page, '/components/calendar/admin');
+    await openPage(page, '/components/calendar');
 
     await expect(page.getByTestId('emptyCalendar').getByText('Nothing is on the calendar yet.')).toBeVisible();
     const filtered = page.getByTestId('filteredCalendar');

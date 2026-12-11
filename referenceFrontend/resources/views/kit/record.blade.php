@@ -8,7 +8,7 @@
     name; beside them the record's aside (<x-record-aside>), At a glance, with a lead card, Status, whose
     lines link to the tabs, and a card after it, Customer; and a link to the sample of a page saved in
     several ways ($saves). Its script is public/assets/recordHead.js, which shows one section at a time,
-    the open tab's. $components is the component page in the admin's layout.
+    the open tab's. $components is the overview of Frontend components.
 --}}
 @use('App\Enums\Tone')
 <x-layouts.admin title="Record parts">

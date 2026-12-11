@@ -24,7 +24,7 @@
     Show the code ($codeShown), whose panel is marked data-mh-reveal and stands below the page's header.
     It is the page of the kit's group Acting in place (App\Enums\KitGroup::InPlace): after the patterns stand
     the group's components, each an <x-kit.part>, the version a form carries and what a press kept.
-    $components is the component pages' overview in the member's layout.
+    $components is the overview of Frontend components.
 --}}
 @php
     $kit = \App\Http\Controllers\Kit\ShowInPlaceParts::class;

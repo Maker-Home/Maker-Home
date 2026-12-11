@@ -49,13 +49,11 @@ final class PagesTest extends TestCase
         return [
             'the public home page' => ['/', false],
             'the component page' => ['/components', false],
-            'the component page in the portal layout' => ['/components/portal', false],
-            'the component page in the admin layout' => ['/components/admin', false],
             'a group\'s page of the kit' => ['/components/forms', false],
             'the theme\'s page of its base' => ['/components/theme/base', false],
             'the theme\'s page of its layout' => ['/components/theme/layout', false],
             'the theme\'s page of its components' => ['/components/theme/components', false],
-            'the theme\'s page of its forms' => ['/components/theme/forms/admin', false],
+            'the theme\'s page of its forms' => ['/components/theme/forms', false],
             'a page that does not exist' => ['/noSuchPage', false],
             'the portal home page' => ['/portal', true],
             'the admin home page' => ['/admin', true],
@@ -332,15 +330,13 @@ final class PagesTest extends TestCase
         $this->assertStringContainsString('href="http://localhost/components/modal"', $html);
     }
 
-    public function test_the_component_page_shows_each_component_in_each_face(): void
+    public function test_the_component_page_shows_each_component_in_the_reference_layout(): void
     {
         $this->organizationForTheKit();
-        foreach (['' => 'publicNavigation', '/portal' => 'portalNavigation', '/admin' => 'adminNavigation'] as $face => $navigation) {
-            foreach (['forms' => [$navigation, 'buttons', 'form', 'modal', 'refusal'], 'telling' => [$navigation, 'alerts'], 'lists' => [$navigation, 'x-table']] as $group => $testIds) {
-                $response = $this->get('/components/'.$group.$face)->assertOk();
-                foreach ($testIds as $testId) {
-                    $response->assertSee('data-testid="'.$testId.'"', false);
-                }
+        foreach (['forms' => ['referenceNavigation', 'buttons', 'form', 'modal', 'refusal'], 'telling' => ['referenceNavigation', 'alerts'], 'lists' => ['referenceNavigation', 'x-table']] as $group => $testIds) {
+            $response = $this->get('/components/'.$group)->assertOk();
+            foreach ($testIds as $testId) {
+                $response->assertSee('data-testid="'.$testId.'"', false);
             }
         }
         $this->get('/components/other')->assertNotFound();

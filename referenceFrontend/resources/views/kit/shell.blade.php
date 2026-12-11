@@ -2,7 +2,8 @@
     The component pages' overview in the kit's own shell (App\Http\Controllers\Kit\ShowComponentShell), in the area
     $area names (App\Enums\PageArea): the header, the area's menu with sample entries and groups, the
     badge button on a phone, the switch for the member's and the admin's areas, and the account menu, or
-    "Sign in" for the public one. The badge button leads to the kit's badge page.
+    "Sign in" for the public one. The badge button leads to the kit's badge page. Its way back leads to
+    the overview of Frontend components.
     Every entry leads back to this page. The menu carries the area's test id, as a layout's does.
 --}}
 @php
@@ -72,11 +73,8 @@
         @endif
     </x-slot:actions>
 
-    <x-page-header title="Frontend components" :back="route('public.home')" back-label="Home">
-        The parts of the kit the pages are built from, in the kit's own shell, in the {{ $area->value }} area. Each group's page draws its parts in a face's layout.
-        <x-slot:actions>
-            @include('kit.layouts', ['shown' => 'shell-'.$area->value])
-        </x-slot:actions>
+    <x-page-header title="Frontend components" :back="route('kit.components')" back-label="Frontend components">
+        The parts of the kit the pages are built from, in the kit's own shell, in the {{ $area->value }} area.
     </x-page-header>
-    @include('kit.overview', ['linkFace' => null])
+    @include('kit.overview')
 </x-layouts.page>

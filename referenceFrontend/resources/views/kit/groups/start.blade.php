@@ -1,15 +1,15 @@
 {{--
-    The kit's group Start here (App\Enums\KitGroup::Start), in the layout of the face $face names
-    (App\Support\Admin\Face): the shells and the approved sketches, each drawn whole on a page of their own
+    The kit's group Start here (App\Enums\KitGroup::Start), in the reference's own layout
+    (<x-layouts.reference>): the shells and the approved sketches, each drawn whole on a page of their own
     and linked here with the sketches' parts (kit/sketchParts.blade.php); then the page head, the headline
     block, the icon, and the layouts and the kit's own components, which have no sample. Each component is an <x-kit.part>.
 --}}
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <section class="mh-kit-part" aria-labelledby="shellsTitle" data-testid="shells">
         <h2 class="mh-kit-part__title" id="shellsTitle">The shells and the approved sketches</h2>
-        <p class="mh-kit-part__line">This page is drawn in the {{ $face->value }} layout. Each shell and each sketch is drawn whole on a page of its own.</p>
+        <p class="mh-kit-part__line">Each shell and each sketch is drawn whole on a page of its own.</p>
         <nav aria-label="The shells" data-testid="shellPages">
             <ul class="nav nav-pills">
                 @foreach (['public' => 'Public shell', 'member' => 'Member shell', 'admin' => 'Admin shell'] as $area => $label)
@@ -37,12 +37,12 @@
     <x-kit.part tag="layouts.public" own :usage="['title' => 'the page\'s title', 'width' => 'full or reading', 'lead' => 'the headline block', 'head' => 'added to the head', 'signInReturnTo' => 'where a sign-in comes back to']" :pages="['Sign in', 'Events', 'Join', 'Donate', 'Home']" more />
     <x-kit.part tag="layouts.portal" own :usage="['title' => 'the page\'s title', 'width' => 'full or reading', 'lead' => 'the headline block', 'head' => 'added to the head', 'scripts' => 'the page\'s scripts']" :pages="['Teaching', 'Onboarding', 'Store', 'Profile', 'Membership']" more />
     <x-kit.part tag="layouts.admin" own :usage="['title' => 'the page\'s title', 'width' => 'full or reading', 'scripts' => 'the page\'s scripts']" :pages="['Money', 'People', 'Events', 'Roles', 'Hardware']" more />
-    <x-kit.part tag="layouts.face" own :usage="['face' => 'the face whose layout it draws', 'title' => 'the page\'s title', 'width' => 'full or reading']" :pages="['Confirm', 'Frontend components']" />
+    <x-kit.part tag="layouts.face" own :usage="['face' => 'the face whose layout it draws', 'title' => 'the page\'s title', 'width' => 'full or reading']" :pages="['Confirm', 'Registration panel']" />
     <x-kit.part tag="layouts.badge" own :usage="['title' => 'the page\'s title', 'close' => 'Close\'s address', 'name' => 'the member\'s name', 'turn' => 'the next code\'s line', 'notice' => 'the badge\'s sentences']" :pages="['Badge']" />
-    <x-kit.part tag="layouts.page" own :usage="['title' => 'the page\'s title', 'area' => 'public, member or admin', 'navigation' => 'the area\'s menu', 'actions' => 'the header\'s right', 'lead' => 'drawn under the header', 'kept' => 'the page the worker keeps']" :pages="['Every page']" />
+    <x-kit.part tag="layouts.reference" own :usage="['title' => 'the page\'s title', 'width' => 'full or reading']" :pages="['Frontend components']" />
+    <x-kit.part tag="layouts.page" own :usage="['title' => 'the page\'s title', 'area' => 'public, member or admin', 'navigation' => 'the area\'s menu', 'heading' => 'the layout\'s title after the brand', 'actions' => 'the header\'s right', 'lead' => 'drawn under the header', 'kept' => 'the page the worker keeps']" :pages="['Every page']" />
     <x-kit.part tag="kit.part" own :usage="['tag' => 'the component, without x-', 'usage' => 'each attribute with its words', 'own' => 'no sample', 'pages' => 'where it stands']" :pages="['Frontend components']" />
     <x-kit.part tag="kit.element" own :usage="['element' => 'the element\'s id']" :pages="['Frontend components']" />
     <x-kit.part tag="kit.where" own :usage="['pages' => 'up to five', 'more' => 'and others']" :pages="['Frontend components']" />
     <x-kit.part tag="kit.link" own :usage="['tag' => 'the component, without x-']" :pages="['Frontend components']" />
-    <x-kit.part tag="kit.groups" own :usage="['face' => 'the face the links lead to', 'shown' => 'the group shown']" :pages="['Frontend components']" />
-</x-layouts.face>
+</x-layouts.reference>

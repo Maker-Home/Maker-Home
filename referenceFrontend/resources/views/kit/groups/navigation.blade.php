@@ -1,16 +1,16 @@
 {{--
-    The kit's group Navigation (App\Enums\KitGroup::Navigation), in the layout of the face $face names
-    (App\Support\Admin\Face): the menus down the side, along the top and offline, and the dropdown
+    The kit's group Navigation (App\Enums\KitGroup::Navigation), in the reference's own layout
+    (<x-layouts.reference>): the menus down the side, along the top and offline, and the dropdown
     button, each as a layout or a page draws it, shown here in place, and the links to another site, a
     document, a file and a link's own address. Each component is an <x-kit.part>. Every entry leads back to this page.
 --}}
 @php
     $here = request()->url();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
-    <x-kit.part tag="menu" testid="menus" :usage="['variant' => 'side or top', 'label' => 'its name', 'id' => 'menu for a page\'s own', 'before' => 'first in the phone\'s sheet', 'x-menu.group' => 'label, open, secondary', 'x-menu.entry' => 'href, label, current, disabled, noPermission']" :pages="['Every page']">
+    <x-kit.part tag="menu" testid="menus" :usage="['variant' => 'side or top', 'label' => 'its name', 'id' => 'menu for a page\'s own', 'before' => 'first in the phone\'s sheet', 'x-menu.group' => 'label, open, secondary', 'x-menu.entry' => 'href, label, detail, current, disabled, noPermission']" :pages="['Every page']">
         <div class="mh-kit-samples">
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">Down the side</h3>
@@ -90,4 +90,4 @@
     <x-kit.part tag="open-link" :usage="['address' => 'the link\'s address']" :pages="['Documents']">
         <x-open-link address="https://example.org/guide" />
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

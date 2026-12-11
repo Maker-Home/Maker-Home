@@ -1,6 +1,6 @@
 {{--
-    The theme's group Components (App\Enums\ThemeGroup::Components), in the layout of the face $face names
-    (App\Support\Admin\Face): each of the theme's components in its variants, drawn with the theme's own
+    The theme's group Components (App\Enums\ThemeGroup::Components), in the reference's own layout
+    (<x-layouts.reference>): each of the theme's components in its variants, drawn with the theme's own
     markup (<x-kit.element>). What opens, slides or shows on a press (an accordion, a carousel, a dropdown,
     a modal, an offcanvas, a popover, a tooltip, a toast, tabs, a switch icon, confetti) is driven by the
     theme's own script through its data attributes, which the layout loads; the page has no script of its
@@ -9,7 +9,7 @@
 @php
     $picture = static fn (string $color): string => 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="240" height="160"><rect width="240" height="160" fill="'.$color.'"/></svg>');
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.element element="themeAccordion">
@@ -605,4 +605,4 @@
             <span class="text-red d-inline-flex align-items-center lh-1">8% <x-icon name="chevron-down" /></span>
         </div>
     </x-kit.element>
-</x-layouts.face>
+</x-layouts.reference>

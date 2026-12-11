@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Kit;
 
 use App\ApiClient\Item;
 use App\Enums\KitGroup;
-use App\Support\Admin\Face;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\ComponentSamples;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -15,9 +14,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Response;
 
 /**
- * `GET /components/{group}` and `GET /components/{group}/{face}`: one group's page of the kit's components
- * (App\Enums\KitGroup), in the layout of one face, one view for each group under
- * resources/views/kit/groups/. Each entry stands in the same order: its tag and name, its line, its usage,
+ * `GET /components/{group}`: one group's page of the kit's components (App\Enums\KitGroup), in the
+ * reference's own layout (<x-layouts.reference>), one view for each group under resources/views/kit/groups/. Each entry stands in the same order: its tag and name, its line, its usage,
  * its sample and where it stands in the app (<x-kit.part>). The page asks the samples (ComponentSamples)
  * only for what its own entries draw: the forms a refusal, the lists a list's bar, the cards the Store's
  * items, whose prices need the organization's currency, and the calendar its lines. It calls no API but
@@ -38,15 +36,14 @@ final readonly class ShowComponentGroup
     ) {}
 
     /**
-     * The group's page in one face's layout.
+     * The group's page.
      *
      * @param  string  $group  The group, a value of App\Enums\KitGroup that has a page of its own, as the route allows.
-     * @param  ?string  $face  `portal` or `admin`; null for the public face.
      */
-    public function __invoke(string $group, ?string $face = null): View|Response
+    public function __invoke(string $group): View|Response
     {
         $shown = KitGroup::from($group);
-        $here = $this->urls->route('kit.group', $face === null ? ['group' => $group] : ['group' => $group, 'face' => $face], false);
+        $here = $this->urls->route('kit.group', ['group' => $group], false);
         $samples = match ($shown) {
             KitGroup::Forms => ['refusal' => $this->samples->refusal()],
             KitGroup::Lists => ['bar' => $this->samples->listBar($here), 'today' => $this->samples->today()],
@@ -73,7 +70,6 @@ final readonly class ShowComponentGroup
 
         return $this->views->make($view, [
             'group' => $shown,
-            'face' => Face::from($face ?? Face::Public->value),
             ...$samples,
         ]);
     }

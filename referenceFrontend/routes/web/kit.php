@@ -1,11 +1,10 @@
 <?php
 
 /*
- * The component pages: the overview of the kit's groups, in each face's layout (/components,
- * /components/portal, /components/admin), and each group's page of parts in each face's layout
- * (/components/{group}, /components/{group}/{face}, App\Enums\KitGroup), and each group's page of the
- * theme's elements (/components/theme/{group}, /components/theme/{group}/{face}, App\Enums\ThemeGroup),
- * registered after the kit's other pages so each keeps its own address; and
+ * Frontend components, in the reference's own layout: the overview of the kit's groups (/components), each
+ * group's page of parts (/components/{group}, App\Enums\KitGroup) and each group's page of the theme's
+ * elements (/components/theme/{group}, App\Enums\ThemeGroup), registered after the kit's other pages so each
+ * keeps its own address; and the sample pages, each in an app's layout:
  * the overview in the kit's own shell in each area (/components/shell/public, member, admin), with a sample form's
  * page that it opens in the modal (/components/modal), and the approved sketches drawn whole from the
  * kit's parts (/components/sketches/visitorHome, visitorPanel, memberPanel, memberHome, badge), and the
@@ -66,7 +65,7 @@ Route::match(['POST', 'PUT', 'PATCH', 'DELETE'], '/components/roster/sample', Se
 Route::post('/components/roster/scan', SendScanSample::class)->name('kit.roster.scan');
 Route::get('/components/onboarding', ShowOnboardingParts::class)->name('kit.onboarding');
 Route::get('/components/tour', ShowTourParts::class)->name('kit.tour');
-Route::get('/components/register/{face?}', ShowRegisterParts::class)->whereIn('face', ShowComponents::FACES)->name('kit.register');
+Route::get('/components/register/{face?}', ShowRegisterParts::class)->whereIn('face', ShowRegisterParts::FACES)->name('kit.register');
 Route::get('/components/tabs', ShowTabParts::class)->name(ShowTabParts::OVERVIEW);
 Route::get('/components/tabs/reading', ShowTabParts::class)->name(ShowTabParts::READING);
 Route::get('/components/record', ShowRecordParts::class)->name('kit.record');
@@ -81,12 +80,8 @@ Route::post('/components/inPlace/{press}', SendInPlaceSample::class)
 Route::get('/components/permissions', ShowPermissionParts::class)->name('kit.permissions');
 Route::post('/components/permissions', SendPermissionsSample::class)->name('kit.permissions.send');
 Route::match(['GET', 'POST'], '/components/combobox', ShowComboboxParts::class)->name('kit.combobox');
-Route::get('/components/theme/{group}/{face?}', ShowThemeGroup::class)
+Route::get('/components/theme/{group}', ShowThemeGroup::class)
     ->whereIn('group', array_map(static fn (ThemeGroup $group): string => $group->value, ThemeGroup::cases()))
-    ->whereIn('face', ShowComponents::FACES)
     ->name('kit.theme');
-Route::get('/components/{group}/{face?}', ShowComponentGroup::class)
-    ->whereIn('group', KitGroup::withPages())
-    ->whereIn('face', ShowComponents::FACES)
-    ->name('kit.group');
-Route::get('/components/{face?}', ShowComponents::class)->whereIn('face', ShowComponents::FACES)->name('kit.components');
+Route::get('/components/{group}', ShowComponentGroup::class)->whereIn('group', KitGroup::withPages())->name('kit.group');
+Route::get('/components', ShowComponents::class)->name('kit.components');

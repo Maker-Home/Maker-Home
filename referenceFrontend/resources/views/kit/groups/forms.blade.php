@@ -1,6 +1,6 @@
 {{--
-    The kit's group Forms (App\Enums\KitGroup::Forms), in the layout of the face $face names
-    (App\Support\Admin\Face): buttons, every type of field with its widths and the picture field, a row of
+    The kit's group Forms (App\Enums\KitGroup::Forms), in the reference's own layout
+    (<x-layouts.reference>): buttons, every type of field with its widths and the picture field, a row of
     fields, choices, pills, a time before a start, the combobox (on a page of its own, linked here), a
     repeater, choosing a file, the modal's form and its head, a refusal ($refusal, of the type the API
     gives) with a field's error and a record changed since it was read, the fields kept for a review, and
@@ -16,7 +16,7 @@
     $here = request()->url();
     $noFaults = new \App\Support\Admin\FormFaults();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.part tag="button" testid="buttons" :usage="['slot' => 'its words', 'variant' => 'primary, secondary, danger, link or soft', 'small' => 'a row\'s or a card head\'s', 'href' => 'a link that looks as a button', 'type' => 'button: sends nothing', 'name, value' => 'the pair it sends', 'icon' => 'an icon before the words', 'of' => 'what it acts on, heard alone', 'modal' => 'opens its page in the modal', 'target' => 'the parts its answer redraws', 'newTab' => 'opens in a new tab', 'showsOnly' => 'writes nothing', 'operation, also, relationships, when' => 'disabled where the person may not']" :pages="['Events', 'People', 'Sign in', 'Money', 'Registrations']" more>
@@ -156,4 +156,4 @@
             </div>
         </div>
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

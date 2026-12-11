@@ -86,7 +86,7 @@ final readonly class ShowComboboxParts
             'sam' => array_slice(self::find('sam'), 0, 3),
             'cannotRead' => new ShownRefusal('unavailable', 'The member system did not answer. Try again in a minute.'),
             'source' => $this->urls->route('kit.combobox', [], false),
-            'components' => $this->urls->route('kit.components', ['face' => 'admin'], false),
+            'components' => $this->urls->route('kit.components', [], false),
         ]);
     }
 

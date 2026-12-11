@@ -1,9 +1,9 @@
 {{--
-    The theme's group Layout (App\Enums\ThemeGroup::Layout), in the layout of the face $face names
-    (App\Support\Admin\Face): a navigation bar, navs and tabs in each style, and page headers, each drawn
+    The theme's group Layout (App\Enums\ThemeGroup::Layout), in the reference's own layout
+    (<x-layouts.reference>): a navigation bar, navs and tabs in each style, and page headers, each drawn
     with the theme's own markup (<x-kit.element>).
 --}}
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.element element="themeNavbars">
@@ -69,4 +69,4 @@
             </div>
         </div>
     </x-kit.element>
-</x-layouts.face>
+</x-layouts.reference>

@@ -67,7 +67,7 @@ final readonly class ShowTourParts
         return $this->views->make('kit.tour', [
             'tour' => self::tour(),
             'action' => $this->urls->route('kit.modal.save', [], false),
-            'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'components' => $this->urls->route('kit.components', [], false),
         ]);
     }
 }

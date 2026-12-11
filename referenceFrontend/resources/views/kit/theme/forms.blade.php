@@ -1,13 +1,13 @@
 {{--
-    The theme's group Forms (App\Enums\ThemeGroup::Forms), in the layout of the face $face names
-    (App\Support\Admin\Face): colour and picture checks, the form elements, a fieldset, floating labels,
+    The theme's group Forms (App\Enums\ThemeGroup::Forms), in the reference's own layout
+    (<x-layouts.reference>): colour and picture checks, the form elements, a fieldset, floating labels,
     the helpers, a number, a code of characters, select groups, a password's strength and validation, each
     drawn with the theme's own markup (<x-kit.element>). No form here sends anything.
 --}}
 @php
     $picture = static fn (string $color): string => 'data:image/svg+xml;base64,'.base64_encode('<svg xmlns="http://www.w3.org/2000/svg" width="120" height="90"><rect width="120" height="90" fill="'.$color.'"/></svg>');
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.element element="themeColorCheck">
@@ -172,4 +172,4 @@
             <input type="text" id="themeValidLite" class="form-control is-valid-lite" value="Sample">
         </div>
     </x-kit.element>
-</x-layouts.face>
+</x-layouts.reference>

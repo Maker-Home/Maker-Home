@@ -65,7 +65,7 @@ final readonly class ShowRosterParts
             'more' => $this->urls->route('kit.roster', [], false).'#sampleSheet',
             'photo' => self::PHOTO,
             'photoSize' => self::PHOTO_SIZE,
-            'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'components' => $this->urls->route('kit.components', [], false),
             'scan' => ['action' => $this->urls->route('kit.roster.scan', [], false), 'answer' => $scanned['answer'] ?? null, 'tone' => $scanned['tone'] ?? null, 'early' => $scanned['tooEarly'] ?? false],
         ]);
     }

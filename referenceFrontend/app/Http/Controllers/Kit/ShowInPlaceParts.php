@@ -156,7 +156,7 @@ final readonly class ShowInPlaceParts
             'send' => fn (string $press): string => $this->urls->route('kit.inPlace.send', ['press' => $press], false),
             'noteForm' => $this->urls->route('kit.inPlace.note', [], false),
             'guestsSheet' => $this->urls->route('kit.inPlace.guests', [], false),
-            'components' => $this->urls->route('kit.components', ['face' => 'portal'], false),
+            'components' => $this->urls->route('kit.components', [], false),
             ...$this->list($request, $people, $path),
         ]);
     }

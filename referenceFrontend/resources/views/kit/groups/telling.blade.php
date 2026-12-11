@@ -1,13 +1,13 @@
 {{--
-    The kit's group Telling the person (App\Enums\KitGroup::Telling), in the layout of the face $face names
-    (App\Support\Admin\Face): alerts, notices, which the shell draws and the samples of other pages show,
+    The kit's group Telling the person (App\Enums\KitGroup::Telling), in the reference's own layout
+    (<x-layouts.reference>): alerts, notices, which the shell draws and the samples of other pages show,
     statuses, a control the person lacks the permission for in each place one stands, a popover, and the
     dialog that confirms it is you, which the shell draws. Each component is an <x-kit.part>.
 --}}
 @php
     $here = request()->url();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.part tag="alert" testid="alerts" :usage="['slot' => 'its words', 'tone' => 'success, info, warning or danger', 'title' => 'a heading over them', 'icon' => 'an icon before them']" :pages="['Money', 'Sign in', 'Events', 'Hardware', 'People']" more>
@@ -65,4 +65,4 @@
     <x-kit.part tag="confirm-dialog" :usage="['dialog' => 'what the server asks to confirm']" :pages="['Every page, over a press that asks it']">
         <p class="mh-kit-part__line mb-0">The page shell draws it over the page whose press the server asks a person to confirm.</p>
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

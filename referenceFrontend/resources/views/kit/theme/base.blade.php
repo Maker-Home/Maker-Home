@@ -1,9 +1,9 @@
 {{--
-    The theme's group Base (App\Enums\ThemeGroup::Base), in the layout of the face $face names
-    (App\Support\Admin\Face): its colours as text, links and backgrounds, its type, and prose, each drawn
+    The theme's group Base (App\Enums\ThemeGroup::Base), in the reference's own layout
+    (<x-layouts.reference>): its colours as text, links and backgrounds, its type, and prose, each drawn
     with the theme's own markup (<x-kit.element>).
 --}}
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.element element="themeColors">
@@ -48,4 +48,4 @@
             <blockquote><p>A sample quote.</p></blockquote>
         </div>
     </x-kit.element>
-</x-layouts.face>
+</x-layouts.reference>

@@ -1,6 +1,6 @@
 {{--
-    The kit's group Cards and tiles (App\Enums\KitGroup::Cards), in the layout of the face $face names
-    (App\Support\Admin\Face): cards in a grid, a plain card, figure tiles as the admin's home draws them,
+    The kit's group Cards and tiles (App\Enums\KitGroup::Cards), in the reference's own layout
+    (<x-layouts.reference>): cards in a grid, a plain card, figure tiles as the admin's home draws them,
     item tiles ($items, two sample items of the Store, and $itemPicture, the picture drawn for the first),
     facts, a gallery and a picture, all from App\Support\Kit\ComponentSamples.
     Each component is an <x-kit.part>.
@@ -8,7 +8,7 @@
 @php
     $here = request()->url();
 @endphp
-<x-layouts.face :face="$face" :title="$group->title()">
+<x-layouts.reference :title="$group->title()">
     @include('kit.groupHead')
 
     <x-kit.part tag="card" :usage="['title' => 'its heading', 'id' => 'the title\'s id', 'slot' => 'what one operation answers', 'href, more' => 'the link to more and its words', 'actions' => 'Add in its head', 'subtitle' => 'a line under the title', 'level' => 'the heading level', 'flush' => 'no padding', 'plain' => 'the public and member look', 'part' => 'redrawn in place']" :pages="['Money', 'Registrations', 'People', 'Roles', 'Store']" more>
@@ -84,4 +84,4 @@
             <x-picture icon="inbox" tile-class="mh-item-tile__placeholder" />
         </p>
     </x-kit.part>
-</x-layouts.face>
+</x-layouts.reference>

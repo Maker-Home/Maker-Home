@@ -23,8 +23,8 @@ use Tests\TestCase;
 /**
  * The frontend's own kit (resources/views/components): the page shell and its width rule, the menus,
  * the switch, the account menu, cards, tiles, tables, filters and the calendar, each drawn as a layout or
- * a page draws it; and the component page that shows them, in each face's layout and in the kit's own
- * shell in each area.
+ * a page draws it; and the component page that shows them, in the reference's own layout and in the kit's
+ * own shell in each area.
  */
 final class KitTest extends TestCase
 {
@@ -205,14 +205,14 @@ final class KitTest extends TestCase
 
     public function test_the_component_page_shows_a_tile_with_its_progress_under_its_second_line(): void
     {
-        $html = (string) $this->get('/components/cards/admin')->assertOk()->getContent();
+        $html = (string) $this->get('/components/cards')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="sampleProgress"\s*>\s*<a class="mh-tile" href="[^"]+">\s*<span class="mh-tile__label">Seats filled</span>\s*<span class="mh-tile__figure" data-testid="count">82%</span>\s*<span class="small text-secondary" data-testid="note">41 of 50 seats this week</span>\s*<progress class="progress progress-sm" value="41" max="50" aria-label="Seats filled" data-testid="progress">#', $html);
     }
 
     public function test_the_component_page_shows_an_item_tile_with_a_picture_and_one_without(): void
     {
-        $html = (string) $this->get('/components/cards/portal')->assertOk()->getContent();
+        $html = (string) $this->get('/components/cards')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-testid="itemTiles"', $html);
         $this->assertMatchesRegularExpression('#<a class="mh-item-tile" href="[^"]+" data-testid="sampleItemTile1">\s*<span class="mh-item-tile__picture">\s*<img src="data:image/svg\+xml;base64,[^"]+" width="400" height="300" alt=""#', $html);
@@ -294,7 +294,7 @@ final class KitTest extends TestCase
 
     public function test_the_component_page_shows_stepping_opened_from_a_list_and_back_alone_opened_another_way(): void
     {
-        $html = (string) $this->get('/components/pages/admin')->assertOk()->getContent();
+        $html = (string) $this->get('/components/pages')->assertOk()->getContent();
 
         $this->assertSame(1, preg_match('#data-testid="sampleStepsFromList">(.*?)</nav>#s', $html, $found));
         $fromList = $found[1] ?? '';
@@ -524,25 +524,23 @@ final class KitTest extends TestCase
         $this->assertStringContainsString('data-testid="publicNavigation"', $html);
     }
 
-    public function test_the_component_page_shows_each_part_of_the_kit_in_each_face(): void
+    public function test_the_component_page_shows_each_part_of_the_kit(): void
     {
         $parts = [
-            'navigation' => ['componentLayouts', 'menus', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'],
-            'cards' => ['componentLayouts', 'grid', 'tiles', 'itemTiles', 'x-gallery', 'sampleGallery'],
-            'pages' => ['componentLayouts', 'x-split', 'x-tabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone'],
-            'lists' => ['componentLayouts', 'emptyStates', 'areaTabs', 'stackingTable', 'scrollingTable', 'x-chips'],
-            'calendar' => ['componentLayouts', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar'],
+            'navigation' => ['referenceNavigation', 'menus', 'dropdowns', 'sampleDropdown', 'sampleDropdownClosed'],
+            'cards' => ['referenceNavigation', 'grid', 'tiles', 'itemTiles', 'x-gallery', 'sampleGallery'],
+            'pages' => ['referenceNavigation', 'x-split', 'x-tabs', 'steppingParts', 'sampleStepsFromList', 'sampleStepsBackAlone'],
+            'lists' => ['referenceNavigation', 'emptyStates', 'areaTabs', 'stackingTable', 'scrollingTable', 'x-chips'],
+            'calendar' => ['referenceNavigation', 'calendars', 'sampleCalendar', 'emptyCalendar', 'filteredCalendar'],
         ];
-        foreach (['', '/portal', '/admin'] as $face) {
-            foreach ($parts as $group => $testIds) {
-                $response = $this->get('/components/'.$group.$face)->assertOk();
-                foreach ($testIds as $testId) {
-                    $response->assertSee('data-testid="'.$testId.'"', false);
-                }
+        foreach ($parts as $group => $testIds) {
+            $response = $this->get('/components/'.$group)->assertOk();
+            foreach ($testIds as $testId) {
+                $response->assertSee('data-testid="'.$testId.'"', false);
             }
-            $this->get('/components/calendar'.$face)->assertSee('Nothing is on the calendar yet.');
-            $this->get('/components/lists'.$face)->assertSee('No results.');
         }
+        $this->get('/components/calendar')->assertSee('Nothing is on the calendar yet.');
+        $this->get('/components/lists')->assertSee('No results.');
     }
 
     public function test_the_component_page_shows_the_kits_own_shell_in_each_area(): void
@@ -572,7 +570,7 @@ final class KitTest extends TestCase
     {
         $this->app->instance(ApiTransport::class, (new ScriptedApi)->always('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Later.')));
 
-        foreach (['/components/cards', '/components/cards/admin', '/components/sketches/visitorHome'] as $path) {
+        foreach (['/components/cards', '/components/sketches/visitorHome'] as $path) {
             $this->get($path)->assertStatus(503)->assertSee('data-testid="errorPage"', false)->assertDontSee('$40.00');
             $this->asANewRequest();
         }

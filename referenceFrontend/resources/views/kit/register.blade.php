@@ -1,7 +1,7 @@
 {{--
     The registration panel with sample words (App\Http\Controllers\Kit\ShowRegisterParts), in the layout of
     the face $face names (App\Support\Admin\Face): the samples of kit/registerParts.blade.php, whose
-    member's side signs in and comes back here. $components is the component page in the same face.
+    member's side signs in and comes back here. $components is the overview of Frontend components.
 --}}
 <x-layouts.face :face="$face" title="Registration panel parts">
     <x-page-header title="Registration panel parts" :back="$components" back-label="Frontend components">
