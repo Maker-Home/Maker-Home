@@ -1217,6 +1217,30 @@ details[open] > .btn.mh-account__toggle {
     }
 }
 
+/* In the phone's sheet the menu fills the sheet, its lines inset as the sheet's title and Cancel are. */
+@media (width < 36rem) {
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account {
+        width: auto;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account .mh-account__who,
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account .nav-link,
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account .mh-account__group > summary {
+        padding-left: 1.25rem;
+        padding-right: 1.25rem;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account .nav-link {
+        min-height: 3rem;
+        border-radius: 0;
+        font-size: 1rem;
+    }
+
+    details.mh-dropdown[open]:not(.mh-kit-sample *) > .dropdown-menu > .mh-account .mh-account__out {
+        padding: 0.75rem 1.25rem 0;
+    }
+}
+
 /*
  * ---------- A person's own choices: Preferences (preferences/show.blade.php) ----------
  * The modal the account menu opens, its choices in groups, each group a heading over its rows, a line
