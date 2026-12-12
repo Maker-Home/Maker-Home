@@ -34,20 +34,20 @@ final class TestCommandTest extends TestCase
         $this->assertSame($this->checkout.'/server', $processes->runs()[1]['workingDirectory']);
     }
 
-    public function test_the_whole_run_asks_for_coverage_when_a_driver_is_there(): void
+    public function test_the_whole_run_asks_for_coverage_with_the_option_where_a_driver_is_there(): void
     {
         $processes = new RecordingProcessRunner;
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug']))->run(['phpunit']);
+        $this->command($processes, new FixedHostFacts(['pdo_pgsql', 'xdebug']))->run(['phpunit', '--coverage']);
 
         $this->assertSame(['php vendor/bin/phpunit --coverage-html tests/coverage'], $processes->commandLines());
         $this->assertSame(['XDEBUG_MODE' => 'coverage'], $processes->runs()[0]['environment']);
     }
 
-    public function test_without_a_driver_the_whole_run_says_so_and_runs_without_coverage(): void
+    public function test_without_a_driver_the_option_says_so_and_the_run_has_no_coverage(): void
     {
         $processes = new RecordingProcessRunner;
         $terminal = new MemoryTerminal;
-        $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['phpunit']);
+        $this->command($processes, new FixedHostFacts(['pdo_pgsql']), $terminal)->run(['phpunit', '--coverage']);
 
         $this->assertSame(['php vendor/bin/phpunit'], $processes->commandLines());
         $this->assertStringContainsString('no coverage driver', $terminal->output());
@@ -81,7 +81,7 @@ final class TestCommandTest extends TestCase
         touch($this->checkout.'/referenceFrontend/phpunit.xml');
         $processes = new RecordingProcessRunner;
 
-        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit']);
+        $this->command($processes, new FixedHostFacts([], '1000:1000'))->run(['phpunit', '--coverage']);
 
         $this->assertSame(
             'docker compose exec -T --user 1000:1000 -e HOME=/tmp -e XDEBUG_MODE=coverage -w /opt/makerhome/referenceFrontend mh-frontend php vendor/bin/phpunit --coverage-html tests/coverage',
@@ -426,7 +426,7 @@ final class TestCommandTest extends TestCase
 
         $path = new RecordingProcessRunner([], [$this->listing('Tests\\Unit\\PublicIdTest::test_one'), new ProcessOutput(2, "PHPUnit\n\nTest file \"tests/Unit/PublicIdTest.php\" not found\n")]);
         $this->assertSame(0, $this->bothProjects($path, $terminal)->run(['phpunit', 'tests/Unit/PublicIdTest.php']));
-        $this->assertSame('php vendor/bin/phpunit --coverage-html tests/coverage tests/Unit/PublicIdTest.php', $path->commandLines()[1]);
+        $this->assertSame('php vendor/bin/phpunit tests/Unit/PublicIdTest.php', $path->commandLines()[1]);
         $this->assertCount(3, $path->runs());
         $this->assertStringContainsString('(Test file "tests/Unit/PublicIdTest.php" not found)', $terminal->output());
     }

@@ -86,9 +86,6 @@ final readonly class FeatureRuns
         for ($index = 0; $index < count($arguments); $index++) {
             $argument = $arguments[$index];
             $option = explode('=', $argument, 2)[0];
-            if ($argument === '--no-coverage') {
-                continue;
-            }
             if (in_array($option, ['--testsuite', '--filter', '--exclude-filter', '--group', '--exclude-group'], true)) {
                 $value = $option === $argument ? ($arguments[++$index] ?? '') : explode('=', $argument, 2)[1];
                 if ($option === '--testsuite') {
@@ -132,7 +129,7 @@ final readonly class FeatureRuns
         for ($index = 0; $index < count($arguments); $index++) {
             if ($arguments[$index] === '--testsuite') {
                 $index++;
-            } elseif (! str_starts_with($arguments[$index], '--testsuite=') && $arguments[$index] !== '--no-coverage') {
+            } elseif (! str_starts_with($arguments[$index], '--testsuite=')) {
                 $kept[] = $arguments[$index];
             }
         }

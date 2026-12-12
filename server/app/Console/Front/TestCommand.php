@@ -11,10 +11,10 @@ namespace App\Console\Front;
  * `phpunit` runs the server's two suites, then the frontend's when it has a `phpunit.xml`, each stopping
  * the command at its failure: the server's where the database driver is, the frontend's here or in its
  * own container ({@see Workplace}). `server` or `frontend` first runs that project's suites alone. `unit`
- * and `integration` name the suites `Unit` and `Feature`. The whole run asks for a coverage report when a
- * coverage driver is there; a named suite runs without one. Arguments after the suite go to PHPUnit
- * unchanged. Without a coverage report the frontend's suites, and the server's unit suite named alone,
- * run their test classes beside each other, as the rule tests do, and end with the counts added up. The
+ * and `integration` name the suites `Unit` and `Feature`. A run makes a coverage report only with
+ * `--coverage`, where a coverage driver is there, since coverage triples the time of each test and the
+ * report takes minutes more. Arguments after the suite go to PHPUnit unchanged. Without a coverage report
+ * the frontend's suites, and the server's unit suite named alone, run their test classes beside each other, as the rule tests do, and end with the counts added up. The
  * server's integration suite runs as several runs beside each other, each with its own database, wherever a
  * run reaches it with no more than choosing options or folders under it ({@see FeatureRuns}): half the
  * machine's processors, at most sixteen, or as many as `--runs N` says, `--runs 1` being one run. It brings
@@ -104,7 +104,8 @@ final readonly class TestCommand
     /**
      * The PHPUnit suites.
      *
-     * @param  list<string>  $arguments  An optional project word, an optional suite word, then arguments for PHPUnit.
+     * @param  list<string>  $arguments  An optional project word, an optional suite word, then arguments for PHPUnit,
+     *                                   `--coverage` among them asking for the coverage report and going no further.
      */
     private function phpunit(array $arguments): int
     {
@@ -112,16 +113,18 @@ final readonly class TestCommand
         if ($runs === null) {
             return ExitCode::Error->value;
         }
+        $coverage = in_array('--coverage', $arguments, true);
+        $arguments = array_values(array_filter($arguments, static fn (string $argument): bool => $argument !== '--coverage'));
         $only = self::PROJECT_WORDS[$arguments[0] ?? ''] ?? null;
         if ($only !== null) {
             $arguments = array_slice($arguments, 1);
         }
         $suite = self::SUITES[$arguments[0] ?? ''] ?? null;
         if ($suite !== null) {
-            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], false, $only, $runs);
+            return $this->runSuites(['--testsuite', $suite, ...array_slice($arguments, 1)], $coverage, $only, $runs);
         }
 
-        return $this->runSuites($arguments, ! in_array('--no-coverage', $arguments, true), $only, $runs);
+        return $this->runSuites($arguments, $coverage, $only, $runs);
     }
 
     /**
@@ -242,8 +245,7 @@ final readonly class TestCommand
     }
 
     /**
-     * Whether the arguments choose tests beyond a suite: anything but `--testsuite <name>` and
-     * `--no-coverage`.
+     * Whether the arguments choose tests beyond a suite: anything but `--testsuite <name>`.
      *
      * @param  list<string>  $arguments  Arguments for PHPUnit.
      */
@@ -256,9 +258,7 @@ final readonly class TestCommand
 
                 continue;
             }
-            if ($arguments[$index] !== '--no-coverage') {
-                $rest[] = $arguments[$index];
-            }
+            $rest[] = $arguments[$index];
         }
 
         return $rest !== [];
@@ -331,7 +331,7 @@ final readonly class TestCommand
                 if ($option !== '--testsuite') {
                     array_push($passedOn, ...$pair);
                 }
-            } elseif (($argument !== '--no-coverage' && str_starts_with($argument, '-')) || str_ends_with($argument, '.php')) {
+            } elseif (str_starts_with($argument, '-') || str_ends_with($argument, '.php')) {
                 return null;
             }
         }

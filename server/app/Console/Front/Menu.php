@@ -20,7 +20,7 @@ final readonly class Menu
     /** The front's own commands, as words after `mh`, to their description. */
     public const array FRONT_COMMANDS = [
         'update' => 'Pull the code, install the packages, migrate and restart; in production, stop the services only for a migration, and back up with --backup',
-        'test phpunit' => 'Both PHPUnit suites, with a coverage report',
+        'test phpunit' => 'Both PHPUnit suites; --coverage adds a coverage report',
         'test phpunit unit' => 'The unit suite',
         'test phpunit integration' => 'The integration suite, against a database of its own',
         'test phpunit frontend' => 'The frontend\'s suites alone, their test classes beside each other',
