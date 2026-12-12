@@ -91,7 +91,7 @@ final class CourseLimitStudentsTest extends StudentsTestCase
             $this->assertGreaterThanOrEqual(400, $response->getStatusCode(), "Refused: {$what}.");
         }
         $read = (array) $this->readPerson($waiting, $as)->assertStatus(200)->json();
-        foreach (['memberships', 'standing', 'email', 'phone'] as $field) {
+        foreach (['memberships', 'status', 'email', 'phone'] as $field) {
             $this->assertArrayNotHasKey($field, $read, "{$field} is left out.");
         }
     }

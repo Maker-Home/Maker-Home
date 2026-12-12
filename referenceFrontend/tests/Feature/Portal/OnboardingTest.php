@@ -44,7 +44,7 @@ final class OnboardingTest extends PortalTestCase
      */
     private static function row(string $word, string $displayName, ?string $legalName = null): array
     {
-        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
+        return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'status' => 'good'];
     }
 
     public function test_orientation_in_the_homes_utilities_card_opens_the_page_which_is_no_entry_of_the_menu_and_leads_back_home(): void
@@ -154,14 +154,14 @@ final class OnboardingTest extends PortalTestCase
     public function test_waiting_lists_the_new_members_whose_first_term_waits_then_the_newest_in_good_standing_and_more_adds_the_next_page_under_them(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
-        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('pending', 'Pending Newcomer') + ['etag' => '"rb26aeedb85b867ee45be893abb30b837"', 'standing' => 'pending']]));
+        $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('pending', 'Pending Newcomer') + ['etag' => '"rb26aeedb85b867ee45be893abb30b837"', 'status' => 'pending']]));
         $this->api->respond('GET', self::PEOPLE, 200, A::list([self::row('first', 'First Waiting')], 'cursorTwo'));
 
         $page = $this->get(self::PAGE)->assertOk();
 
         $calls = $this->api->callsTo('GET', self::PEOPLE);
         $this->assertSame(['firstTermWaits' => 'true', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[0]['query'], 'The new members whose first term waits for a course are read first (MEM-24).');
-        $this->assertSame(['standing' => 'good', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[1]['query']);
+        $this->assertSame(['status' => 'good', 'holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt', 'limit' => '25'], $calls[1]['query']);
         $first = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
         $this->assertLessThan(strpos($first, 'First Waiting'), strpos($first, 'Pending Newcomer'));
         $more = 'http://localhost/portal/onboarding?after%5B0%5D=cursorTwo';

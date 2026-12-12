@@ -54,11 +54,11 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $completerAccount = $this->tieChat($completer, $chat);
         $before = $this->people->person();
         $beforeAccount = $this->tieChat($before, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $beforeAccount]);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $beforeAccount]);
 
-        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id], 'place' => $place], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])
             ->assertStatus(201)->assertJsonPath('peopleSet', ['set' => 'completedCourse', 'record' => ['id' => $course->public_id, 'name' => $course->name]])->assertJsonPath('removesPeople', false);
-        $channel = (new DirectorySync)->newQuery()->where('place', $place)->sole();
+        $channel = (new DirectorySync)->newQuery()->where('channel_reference', $channelId)->sole();
         $this->assertInstanceOf(DirectorySync::class, $channel);
         $this->complete($class, [$completer], $admin);
 
@@ -66,7 +66,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $beforeAccount, $completerAccount];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'Who completed is added, and who was there before stays.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'Who completed is added, and who was there before stays.');
         $this->assertSame(0, $this->kept->removals);
     }
 
@@ -90,9 +90,9 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $clearedAccount = $this->tieChat($cleared, $chat);
         $kept = $this->people->person();
         $keptAccount = $this->tieChat($kept, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT]);
-        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id], 'place' => $place], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])->assertStatus(201);
-        $channel = (new DirectorySync)->newQuery()->where('place', $place)->sole();
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT]);
+        $this->callOperation('POST', '/api/v1/directorySyncs', ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'completedCourse', 'recordId' => $course->public_id], 'channelId' => $channelId], [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value])->assertStatus(201);
+        $channel = (new DirectorySync)->newQuery()->where('channel_reference', $channelId)->sole();
         $this->assertInstanceOf(DirectorySync::class, $channel);
         [$registration, $keptFirst] = $this->complete($class, [$cleared, $kept], $admin);
         $this->syncOnce($channel);
@@ -108,7 +108,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $this->assertSame([$kept->id], array_map(static fn (Person $person): int => $person->id, $set->listPeople($course->public_id)), 'A person who completed it in a second class stays when the first mark is cleared.');
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $clearedAccount, $keptAccount];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'The channel removes nobody by itself.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'The channel removes nobody by itself.');
         $this->assertSame(0, $this->kept->removals);
     }
 

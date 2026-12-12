@@ -7,7 +7,7 @@ namespace App\Http\Resources\PaymentReports;
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -50,7 +50,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordResource
      * @param  ?PublicId  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
      * @param  ?Reference  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person or the system did.
      * @param  ?Reference  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits.
-     * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  ?PaymentStatus  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -73,7 +73,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordResource
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $confirmedByPersonId,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $orderedByIntegrationKey,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $confirmedByIntegrationKey,
-        #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
+        #[Visibility(VisibilityClass::Admin)] public ?PaymentStatus $reportedOutcome,
     ) {}
 
     /**

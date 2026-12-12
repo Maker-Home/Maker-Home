@@ -14,7 +14,7 @@ use App\Services\Documents\DocumentRepository;
 use App\Support\ActedBy;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\WebAddress;
+use App\Support\WebUrl;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -34,27 +34,27 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentView]);
 
-        $made = $this->createLink(['title' => self::TITLE, 'linkAddress' => 'HTTPS://Quarry.EXAMPLE/lathe manual.pdf', 'audience' => null], $as)->assertStatus(201)
-            ->assertJsonPath('linkAddress', 'https://quarry.example/lathe%20manual.pdf')->assertJsonPath('bodyFormat', 'link')->assertJsonPath('body', '')->assertJsonPath('files', []);
+        $made = $this->createLink(['title' => self::TITLE, 'linkUrl' => 'HTTPS://Quarry.EXAMPLE/lathe manual.pdf', 'audience' => null], $as)->assertStatus(201)
+            ->assertJsonPath('linkUrl', 'https://quarry.example/lathe%20manual.pdf')->assertJsonPath('bodyFormat', 'link')->assertJsonPath('body', '')->assertJsonPath('files', []);
         $document = $this->stored(Document::class)->where('public_id', $made->json('id'))->sole();
         $path = self::pathOf($document);
 
-        $this->publish($path, ['title' => self::TITLE, 'linkAddress' => 'https://quarry.example/lathe-v2.pdf'], $as)->assertStatus(201)
-            ->assertJsonPath('version', 2)->assertJsonPath('linkAddress', 'https://quarry.example/lathe-v2.pdf');
-        $this->publish($path, ['title' => self::TITLE, 'linkAddress' => 'https://QUARRY.example/lathe-v2.pdf'], $as)->assertStatus(201)->assertJsonPath('version', 2);
+        $this->publish($path, ['title' => self::TITLE, 'linkUrl' => 'https://quarry.example/lathe-v2.pdf'], $as)->assertStatus(201)
+            ->assertJsonPath('version', 2)->assertJsonPath('linkUrl', 'https://quarry.example/lathe-v2.pdf');
+        $this->publish($path, ['title' => self::TITLE, 'linkUrl' => 'https://QUARRY.example/lathe-v2.pdf'], $as)->assertStatus(201)->assertJsonPath('version', 2);
 
         $this->callOperation('GET', $path.'/versions/1', headers: $as)->assertStatus(200)
-            ->assertJsonPath('bodyFormat', 'link')->assertJsonPath('linkAddress', 'https://quarry.example/lathe%20manual.pdf');
-        $this->assertSame([2, DocumentBodyFormat::Link, '', 'https://quarry.example/lathe-v2.pdf'], [$this->current($document)->number, $this->current($document)->body_format, $this->current($document)->body, $this->current($document)->link_address]);
-        $this->assertContains('https://quarry.example/lathe-v2.pdf', array_column((array) $this->callOperation('GET', '/api/v1/documents?limit=200', headers: $as)->json('items'), 'linkAddress'), 'A row of the list carries the address.');
+            ->assertJsonPath('bodyFormat', 'link')->assertJsonPath('linkUrl', 'https://quarry.example/lathe%20manual.pdf');
+        $this->assertSame([2, DocumentBodyFormat::Link, '', 'https://quarry.example/lathe-v2.pdf'], [$this->current($document)->number, $this->current($document)->body_format, $this->current($document)->body, $this->current($document)->link_url]);
+        $this->assertContains('https://quarry.example/lathe-v2.pdf', array_column((array) $this->callOperation('GET', '/api/v1/documents?limit=200', headers: $as)->json('items'), 'linkUrl'), 'A row of the list carries the address.');
     }
 
     public function test_an_address_a_browser_reads_otherwise_than_it_looks_is_kept_as_the_browser_reads_it_and_one_that_is_not_http_is_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
 
-        $this->createLink(['title' => self::TITLE, 'linkAddress' => 'https://quarry.example\\@other.example/', 'audience' => null], $as)->assertStatus(201)
-            ->assertJsonPath('linkAddress', 'https://quarry.example/@other.example/');
+        $this->createLink(['title' => self::TITLE, 'linkUrl' => 'https://quarry.example\\@other.example/', 'audience' => null], $as)->assertStatus(201)
+            ->assertJsonPath('linkUrl', 'https://quarry.example/@other.example/');
 
         $refused = [
             'a script' => 'javascript:alert(1)',
@@ -63,15 +63,15 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
             'a password' => 'https://someone:secret@quarry.example/',
             'no host' => 'http:',
             'not an address' => 'the lathe manual',
-            'too long' => 'https://quarry.example/'.str_repeat('a', WebAddress::MAX),
+            'too long' => 'https://quarry.example/'.str_repeat('a', WebUrl::MAX),
         ];
         $before = DB::table('document_versions')->where('title', self::TITLE)->count();
         foreach ($refused as $what => $url) {
-            $response = $this->createLink(['title' => self::TITLE, 'linkAddress' => $url, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-            $this->assertNotNull($response->json('error.fields.linkAddress'), $what);
+            $response = $this->createLink(['title' => self::TITLE, 'linkUrl' => $url, 'audience' => null], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
+            $this->assertNotNull($response->json('error.fields.linkUrl'), $what);
         }
-        $both = $this->createLink(['title' => self::TITLE, 'body' => 'Text.', 'linkAddress' => 'https://quarry.example/', 'audience' => null], $as)->assertStatus(400);
-        $this->assertSame('Give the text or a web address, not both.', $both->json('error.fields.linkAddress'));
+        $both = $this->createLink(['title' => self::TITLE, 'body' => 'Text.', 'linkUrl' => 'https://quarry.example/', 'audience' => null], $as)->assertStatus(400);
+        $this->assertSame('Give the text or a web address, not both.', $both->json('error.fields.linkUrl'));
         $this->assertSame($before, DB::table('document_versions')->where('title', self::TITLE)->count(), 'Nothing refused is written.');
     }
 
@@ -83,7 +83,7 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
 
         $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'body' => "Text.\n"], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->json('error.fields.body'));
         $this->assertNotNull($this->publish(self::pathOf($link), ['title' => self::TITLE, 'pdfBase64' => base64_encode('%PDF-1.7 lathe')], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')->json('error.fields.pdfBase64'));
-        $this->assertSame('Only a link takes a web address.', $this->publish(self::pathOf($text), ['title' => self::TITLE, 'linkAddress' => 'https://quarry.example/'], $as)->assertStatus(400)->json('error.fields.linkAddress'));
+        $this->assertSame('Only a link takes a web address.', $this->publish(self::pathOf($text), ['title' => self::TITLE, 'linkUrl' => 'https://quarry.example/'], $as)->assertStatus(400)->json('error.fields.linkUrl'));
 
         $this->assertSame([1, 1], [$this->rowsOf('document_versions', $link->id), $this->rowsOf('document_versions', $text->id)]);
     }
@@ -124,9 +124,9 @@ final class LinkDocumentsTest extends AttachedDocumentsTestCase
         $path = '/api/v1/courses/'.$course->public_id;
 
         $this->callOperation('GET', $path, headers: $manager)->assertStatus(200)
-            ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkAddress', null);
+            ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkUrl', null);
         $this->callOperation('GET', $path, headers: $reader)->assertStatus(200)
-            ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkAddress', 'https://quarry.example/lathe.pdf');
+            ->assertJsonPath('documents.0.id', $link->public_id)->assertJsonPath('documents.0.linkUrl', 'https://quarry.example/lathe.pdf');
     }
 
     public function test_an_instructor_of_a_course_is_refused_a_change_of_its_documents_and_the_list_stays(): void

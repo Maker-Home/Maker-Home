@@ -326,7 +326,7 @@ final class CertificationPageTest extends AdminScreenTestCase
             'description' => "Safe use.\nAir assist on.", 'validityDays' => 365, 'renewalMethods' => ['grant', 'refresherCourse'],
             'area' => ['id' => A::id('main'), 'etag' => self::TAG, 'name' => 'Main building'], 'permissions' => ['members.person.view'], 'permissionsWithin' => 'area',
             'requirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null], ['type' => 'credential', 'document' => null, 'accepts' => 'badge']],
-            'documents' => [['id' => A::id('procedure'), 'etag' => self::TAG, 'title' => 'Procedure', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkAddress' => null]],
+            'documents' => [['id' => A::id('procedure'), 'etag' => self::TAG, 'title' => 'Procedure', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null]],
         ]));
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('procedure', 1, ['title' => 'Procedure', 'signing' => null])]));
         $page = 'http://localhost/admin/certifications/'.self::id();

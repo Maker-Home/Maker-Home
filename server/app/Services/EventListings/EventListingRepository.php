@@ -18,7 +18,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
-use App\Support\EventListings\EventListingPlace;
+use App\Support\EventListings\EventListingDestination;
 use App\Support\EventListings\EventListingView;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\EventListings\ListingRun;
@@ -27,16 +27,16 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The listings of events at the places they are posted to (docs/design.md EVT-13, EVT-38, EVT-15, P6):
+ * The listings of events at the destinations they are posted to (docs/design.md EVT-13, EVT-38, EVT-15, P6):
  * the one writer of `event_listings`, and the one reader of where each stands.
  *
- * A run of repeats has one listing at a place, its first event's, and what happens to any event of the run
- * changes it. A row is written before publishing for a place whoever manages the event chose, and when
- * the run is first published for each place then, so a place taken into use later is no place of it.
+ * A run of repeats has one listing at a destination, its first event's, and what happens to any event of the run
+ * changes it. A row is written before publishing for a destination whoever manages the event chose, and when
+ * the run is first published for each destination then, so a destination taken into use later is no place of it.
  * What is due is worked out from the row, the run and what the listing says now: a post where nothing
  * was posted; a change where what was posted differs; a cancel where something was posted and the run is
- * canceled, or the place is switched off for it.
- * Nothing is due of a run that is over, or at a plugin that is off (INT-15). A listing waits for a person where something is due and its place takes it
+ * canceled, or the destination is switched off for it.
+ * Nothing is due of a run that is over, or at a plugin that is off (INT-15). A listing waits for a person where something is due and its destination takes it
  * only by hand.
  */
 final readonly class EventListingRepository
@@ -50,9 +50,9 @@ final readonly class EventListingRepository
     /**
      * @param  EventRepository  $events  The events of a run and their meetings.
      * @param  EventDays  $days  The time now.
-     * @param  EventListingPlaces  $places  The places.
-     * @param  EventListingOptions  $options  Whether an event is posted to a place.
-     * @param  EventPublisherDefaultRepository  $defaults  Each place's default by type of event.
+     * @param  EventListingDestinations  $destinations  The destinations.
+     * @param  EventListingOptions  $options  Whether an event is posted to a destination.
+     * @param  EventPublisherDefaultRepository  $defaults  Each destination's default by type of event.
      * @param  EventListingContent  $content  What a listing says now.
      * @param  KeyColumns  $keyColumns  Who marked a listing posted.
      * @param  NamedLock  $locks  The lock a listing is worked under.
@@ -61,7 +61,7 @@ final readonly class EventListingRepository
     public function __construct(
         private EventRepository $events,
         private EventDays $days,
-        private EventListingPlaces $places,
+        private EventListingDestinations $destinations,
         private EventListingOptions $options,
         private EventPublisherDefaultRepository $defaults,
         private EventListingContent $content,
@@ -108,10 +108,10 @@ final readonly class EventListingRepository
     }
 
     /**
-     * Write the rows of a run that was published: one for each place now, at the first event of the run,
-     * each with whether it is posted there as that is in force now, so a later change of a place's default
+     * Write the rows of a run that was published: one for each destination now, at the first event of the run,
+     * each with whether it is posted there as that is in force now, so a later change of a destination's default
      * leaves the run as it is. A repeat published while the first event of its run is published adds none,
-     * since the run's places were fixed when it was published. A row already there keeps its choice.
+     * since the run's destinations were fixed when it was published. A row already there keeps its choice.
      *
      * @param  Event  $event  The event published.
      * @return list<EventListing> The run's listings, every one.
@@ -134,12 +134,12 @@ final readonly class EventListingRepository
             foreach (EventListing::query()->where('event_id', $head->id)->orderBy('id')->lockForUpdate()->get() as $row) {
                 $rows[$row->plugin_id] = $row;
             }
-            foreach ($this->places->all() as $place) {
-                $recordId = $place->plugin->recordId;
+            foreach ($this->destinations->all() as $destination) {
+                $recordId = $destination->plugin->recordId;
                 if ($recordId === null) {
                     continue;
                 }
-                $posted = $this->options->postsTo($head, $place);
+                $posted = $this->options->postsTo($head, $destination);
                 $listing = $rows[$recordId] ?? null;
                 if ($listing === null) {
                     (new EventListing(['event_id' => $head->id, 'plugin_id' => $recordId, 'chosen_posted' => $posted, 'by_hand' => false, 'round' => 1]))->save();
@@ -149,7 +149,7 @@ final readonly class EventListingRepository
                 }
                 unset($rows[$recordId]);
             }
-            // A place chosen before publishing that is no place now is not posted to.
+            // A destination chosen before publishing that is no destination now is not posted to.
             foreach ($rows as $listing) {
                 if ($listing->chosen_posted === null) {
                     $listing->chosen_posted = false;
@@ -162,15 +162,15 @@ final readonly class EventListingRepository
     }
 
     /**
-     * Write what whoever manages an event chose for each place, onto the listings of its run, at its first
-     * event. A place given null follows its default: until the run is published the choice is taken away,
+     * Write what whoever manages an event chose for each destination, onto the listings of its run, at its first
+     * event. A destination given null follows its default: until the run is published the choice is taken away,
      * and once it is published the default in force now is written, so a later change of the default leaves
-     * it as it is. Before publishing a row is written only for a place given a choice. Once published, a
-     * place switched back on whose listing was canceled there is posted afresh: its round is raised and
-     * what was posted is forgotten. A place switched off is canceled where it was posted, by its job.
+     * it as it is. Before publishing a row is written only for a destination given a choice. Once published, a
+     * destination switched back on whose listing was canceled there is posted afresh: its round is raised and
+     * what was posted is forgotten. A destination switched off is canceled where it was posted, by its job.
      *
      * @param  Event  $event  The event, the first of its run, locked by the caller.
-     * @param  array<int, ?bool>  $choices  What is chosen for each place, by its plugin's row key; null to follow its default.
+     * @param  array<int, ?bool>  $choices  What is chosen for each destination, by its plugin's row key; null to follow its default.
      * @return list<EventListing> The listings of a published run whose choice changed, for their jobs.
      *
      * @throws \LogicException When no transaction is open.
@@ -178,7 +178,7 @@ final readonly class EventListingRepository
     public function choose(Event $event, array $choices): array
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
-            throw new \LogicException('A choice of places is written inside a transaction.');
+            throw new \LogicException('A choice of destinations is written inside a transaction.');
         }
         $published = $event->published_at !== null;
         $rows = [];
@@ -204,8 +204,8 @@ final readonly class EventListingRepository
             $listing->chosen_posted = $chosen;
             if ($published && $chosen === true && $listing->canceled_at !== null) {
                 $listing->fill([
-                    'outside_reference' => null,
-                    'address' => null,
+                    'external_reference' => null,
+                    'url' => null,
                     'posted_digest' => null,
                     'posted_at' => null,
                     'posted_by_person_id' => null,
@@ -247,15 +247,15 @@ final readonly class EventListingRepository
     }
 
     /**
-     * The listing of an event's run at a place, by the place's id; null where the run has none there.
+     * The listing of an event's run at a destination, by the destination's id; null where the run has none there.
      *
      * @param  Event  $event  The event, or any event of its run.
-     * @param  string  $placeId  The place's plugin's public id.
+     * @param  string  $placeId  The destination's plugin's public id.
      */
     public function atPlace(Event $event, string $placeId): ?EventListing
     {
         foreach ($this->listingsOf($event) as $listing) {
-            if ($this->places->ofRecord($listing->plugin_id)?->id()->value === $placeId) {
+            if ($this->destinations->ofRecord($listing->plugin_id)?->id()->value === $placeId) {
                 return $listing;
             }
         }
@@ -264,7 +264,7 @@ final readonly class EventListingRepository
     }
 
     /**
-     * The listings that may wait for a person: those whose place takes them only by hand.
+     * The listings that may wait for a person: those whose destination takes them only by hand.
      *
      * @return list<EventListingView> Those that wait, the oldest first.
      */
@@ -292,28 +292,28 @@ final readonly class EventListingRepository
     {
         $event = Event::query()->whereKey($listing->event_id)->first() ?? throw new \LogicException('A listing names an event on record.');
         $run = $this->runOf($event);
-        $place = $this->places->ofRecord($listing->plugin_id);
+        $destination = $this->destinations->ofRecord($listing->plugin_id);
         $prepared = $this->content->of($run);
-        $digest = $place === null || $prepared === null ? null : $this->content->digestAt($place, $prepared);
-        $due = $place === null ? null : $this->dueOf($listing, $run, $digest, $place);
+        $digest = $destination === null || $prepared === null ? null : $this->content->digestAt($destination, $prepared);
+        $due = $destination === null ? null : $this->dueOf($listing, $run, $digest, $destination);
 
-        return new EventListingView($listing, $place, $run, $prepared, $digest, $due, self::statusOf($listing, $due));
+        return new EventListingView($listing, $destination, $run, $prepared, $digest, $due, self::statusOf($listing, $due));
     }
 
     /**
-     * What a listing needs at its place now; null for nothing.
+     * What a listing needs at its destination now; null for nothing.
      *
      * @param  EventListing  $listing  The row.
      * @param  ListingRun  $run  The event's run.
-     * @param  ?string  $digest  The digest of what the place would show now; null while it cannot be said.
-     * @param  EventListingPlace  $place  Its place.
+     * @param  ?string  $digest  The digest of what the destination would show now; null while it cannot be said.
+     * @param  EventListingDestination  $destination  Its destination.
      */
-    private function dueOf(EventListing $listing, ListingRun $run, ?string $digest, EventListingPlace $place): ?EventListingDue
+    private function dueOf(EventListing $listing, ListingRun $run, ?string $digest, EventListingDestination $destination): ?EventListingDue
     {
-        if ($listing->canceled_at !== null || $run->over || $place->plugin->state !== PluginState::InUse) {
+        if ($listing->canceled_at !== null || $run->over || $destination->plugin->state !== PluginState::InUse) {
             return null;
         }
-        if ($run->canceled() || ! $this->options->postsTo($run->head, $place)) {
+        if ($run->canceled() || ! $this->options->postsTo($run->head, $destination)) {
             return $listing->posted_at === null ? null : EventListingDue::Cancel;
         }
         if ($listing->posted_digest === null) {
@@ -341,15 +341,15 @@ final readonly class EventListingRepository
     }
 
     /**
-     * Record that the place now says what the listing says, after a call that went through: a post, with
-     * the place's id for it and its address there, a change, or a cancel. The system posted it, so it names
+     * Record that the destination now says what the listing says, after a call that went through: a post, with
+     * the destination's id for it and its address there, a change, or a cancel. The system posted it, so it names
      * nobody, and it no longer waits for a person. The row is read again under its lock first: where a
      * person or a key marked it posted while the call was out, their marking stands, and only what the
-     * place answered for a post is kept beside it.
+     * destination answered for a post is kept beside it.
      *
      * @param  EventListing  $listing  The row, as it was read before the call.
      * @param  EventListingDue  $done  What was done.
-     * @param  string  $digest  The digest of what the place was sent.
+     * @param  string  $digest  The digest of what the destination was sent.
      * @param  ?PublishedEventListing  $posted  What a publisher answered for a post; null for anything else.
      */
     public function sent(EventListing $listing, EventListingDue $done, string $digest, ?PublishedEventListing $posted): void
@@ -365,8 +365,8 @@ final readonly class EventListingRepository
                 return;
             }
             if ($posted !== null) {
-                $fresh->outside_reference = $posted->externalId;
-                $fresh->address ??= $posted->url;
+                $fresh->external_reference = $posted->externalId;
+                $fresh->url ??= $posted->url;
                 $fresh->save();
             }
             $listing->setRawAttributes($fresh->getAttributes(), true);
@@ -378,7 +378,7 @@ final readonly class EventListingRepository
      *
      * @param  EventListing  $listing  The row.
      * @param  EventListingDue  $done  What was done.
-     * @param  string  $digest  The digest of what the place was sent.
+     * @param  string  $digest  The digest of what the destination was sent.
      * @param  ?PublishedEventListing  $posted  What a publisher answered for a post; null for anything else.
      */
     private function writeSent(EventListing $listing, EventListingDue $done, string $digest, ?PublishedEventListing $posted): void
@@ -391,7 +391,7 @@ final readonly class EventListingRepository
             'failure' => null,
         ]);
         if ($posted !== null) {
-            $listing->fill(['outside_reference' => $posted->externalId, 'address' => $posted->url]);
+            $listing->fill(['external_reference' => $posted->externalId, 'url' => $posted->url]);
         }
         if ($done === EventListingDue::Cancel) {
             $listing->canceled_at = CarbonImmutable::instance($this->days->now());
@@ -412,10 +412,10 @@ final readonly class EventListingRepository
     }
 
     /**
-     * Record that the place will not take the listing by program, so it waits for a person.
+     * Record that the destination will not take the listing by program, so it waits for a person.
      *
      * @param  EventListing  $listing  The row.
-     * @param  string  $words  What the place said, in words for an admin.
+     * @param  string  $words  What the destination said, in words for an admin.
      */
     public function byHand(EventListing $listing, string $words): void
     {
@@ -438,14 +438,14 @@ final readonly class EventListingRepository
     }
 
     /**
-     * Mark a listing that waits as posted by hand: the place now says what the event says, a cancellation
+     * Mark a listing that waits as posted by hand: the destination now says what the event says, a cancellation
      * included, from this moment, by whoever marked it. A listing that does not wait is answered as it
      * stands, and nothing is written.
      *
      * @param  EventListing  $listing  The row.
      * @param  ActedBy  $by  Who marked it: a person or an integration key.
-     * @param  ?string  $url  The listing's address at the place; null to keep the one known.
-     * @return EventListingView|Refusal A refusal with code `unavailable` while its job is sending it to the place past the wait.
+     * @param  ?string  $url  The listing's address at the destination; null to keep the one known.
+     * @return EventListingView|Refusal A refusal with code `unavailable` while its job is sending it to the destination past the wait.
      *
      * @throws \LogicException When no transaction is open.
      */
@@ -455,7 +455,7 @@ final readonly class EventListingRepository
             throw new \LogicException('A listing is marked posted inside a transaction.');
         }
         if (! $this->locks->acquireForTransaction(self::LOCK.$listing->public_id, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
-            return new Refusal(RefusalCode::Unavailable, 'This listing is being sent to its place just now. Try again shortly.', 'The listing\'s job held its lock past the wait.');
+            return new Refusal(RefusalCode::Unavailable, 'This listing is being sent to its destination just now. Try again shortly.', 'The listing\'s job held its lock past the wait.');
         }
         $locked = EventListing::query()->whereKey($listing->id)->lockForUpdate()->firstOrFail();
         $view = $this->viewOf($locked);
@@ -470,7 +470,7 @@ final readonly class EventListingRepository
             'failure' => null,
         ]);
         if ($url !== null) {
-            $locked->address = $url;
+            $locked->url = $url;
         }
         if ($view->due === EventListingDue::Cancel) {
             $locked->canceled_at = $now;

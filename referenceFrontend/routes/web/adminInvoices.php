@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\Money\Invoices\AdjustInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ListInvoices;
 use App\Http\Controllers\Admin\Money\Invoices\RaiseInvoice;
-use App\Http\Controllers\Admin\Money\Invoices\RecordOutsidePayment;
+use App\Http\Controllers\Admin\Money\Invoices\RecordExternalPayment;
 use App\Http\Controllers\Admin\Money\Invoices\ShowAdjustInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ShowInvoice;
 use App\Http\Controllers\Admin\Money\Invoices\ShowRaiseInvoice;
@@ -27,7 +27,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/invoices/{invoiceId}', ShowInvoice::class)->where('invoiceId', $id)->name('invoices.show');
     Route::post('/invoices/{invoiceId}/charge', ChargeInvoice::class)->where('invoiceId', $id)->name('invoices.charge');
     Route::get('/invoices/{invoiceId}/payment', ShowRecordPayment::class)->where('invoiceId', $id)->name('invoices.payment');
-    Route::post('/invoices/{invoiceId}/outsidePayments', RecordOutsidePayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
+    Route::post('/invoices/{invoiceId}/externalPayments', RecordExternalPayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
     Route::get('/invoices/{invoiceId}/lines/{lineId}/adjust', ShowAdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjust');
     Route::post('/invoices/{invoiceId}/lines/{lineId}/adjustments', AdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjustments');
     Route::get('/people/{personId}/invoices/new', ShowRaiseInvoice::class)->where('personId', $id)->name('invoices.create');

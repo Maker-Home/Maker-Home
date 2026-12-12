@@ -9,26 +9,26 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * The input of changing a notification (docs/design.md NTF-1, SLK-5, D201): its long version, its short
- * version, either or both, and its shared places, sent whole. Only what is sent is changed, and
+ * version, either or both, and its destinations, sent whole. Only what is sent is changed, and
  * something must be.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('longVersion', 'notificationLongVersionInput')]
 #[NamedInput('shortVersion', 'notificationShortVersionInput')]
-#[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
+#[NamedInput('destinations.*', 'transportDestinationInput')]
 #[Describes('The long version, which email carries; only a notification with a channel that carries it takes one.', field: 'longVersion')]
 #[Describes('The subject line, which is not blank.', field: 'longVersion.subject')]
-#[Describes('The short version, which a chat message carries, to one person or to a shared place; only a notification with a channel that carries it takes one.', field: 'shortVersion')]
-#[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.pluginId')]
-#[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
+#[Describes('The short version, which a chat message carries, to one person or to a destination; only a notification with a channel that carries it takes one.', field: 'shortVersion')]
+#[Describes('The message transport that reaches the destination.', field: 'destinations.*.pluginId')]
+#[Describes('The transport\'s own name or id for the destination.', field: 'destinations.*.destination')]
 final class ChangeNotificationRequest extends ApiRequest
 {
     use ReadsWording;
@@ -44,10 +44,10 @@ final class ChangeNotificationRequest extends ApiRequest
         return [
             ...self::versionRules(WordingVersion::Long),
             ...self::versionRules(WordingVersion::Short),
-            'sharedPlaces' => ['sometimes', 'list', 'max:10'],
-            'sharedPlaces.*' => ['array'],
-            'sharedPlaces.*.pluginId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
-            'sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
+            'destinations' => ['sometimes', 'list', 'max:10'],
+            'destinations.*' => ['array'],
+            'destinations.*.pluginId' => ['required', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
 
@@ -62,26 +62,26 @@ final class ChangeNotificationRequest extends ApiRequest
     }
 
     /**
-     * The shared places sent; null when none were.
+     * The destinations sent; null when none were.
      *
-     * @return ?list<SharedPlace>
+     * @return ?list<TransportDestination>
      *
      * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
      */
-    public function sharedPlaces(): ?array
+    public function destinations(): ?array
     {
-        $places = $this->validated('sharedPlaces');
-        if (! is_array($places)) {
+        $destinations = $this->validated('destinations');
+        if (! is_array($destinations)) {
             return null;
         }
         $read = [];
-        foreach ($places as $place) {
-            $place = (array) $place;
-            $pluginId = PublicId::fromText((string) $place['pluginId']);
+        foreach ($destinations as $destination) {
+            $destination = (array) $destination;
+            $pluginId = PublicId::fromText((string) $destination['pluginId']);
             if ($pluginId instanceof Refusal) {
-                throw new \LogicException('A shared place\'s plugin id is checked by the rules.');
+                throw new \LogicException('A destination\'s plugin id is checked by the rules.');
             }
-            $read[] = new SharedPlace($pluginId, (string) $place['place']);
+            $read[] = new TransportDestination($pluginId, (string) $destination['destination']);
         }
 
         return $read;

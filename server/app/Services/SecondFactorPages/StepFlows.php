@@ -20,11 +20,11 @@ use App\Services\SignInPages\SignIns;
 use App\Support\Api\AddressDetails;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
 use App\Support\SignInPages\SignInInProgress;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
 
@@ -181,7 +181,7 @@ final readonly class StepFlows
             return self::linkGone();
         }
         if ($this->step->getLinkStep($link) === null) {
-            return StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
+            return StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesUrls::NEW_PASSWORD);
         }
         $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepType::Link->value, $person);
 
@@ -216,7 +216,7 @@ final readonly class StepFlows
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::SIGN_IN_STEP, $this->wrongAnswers->waitOf($checked, $person));
+            return StepOutcome::wrong($checked, SecondFactorPagesUrls::SIGN_IN_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
         $device = $this->signIns->deviceOf($request);
         $session = $this->connections->connection()->transaction(function () use ($request, $signIn, $way, $device, $from): SignInSession|Refusal {
@@ -228,7 +228,7 @@ final readonly class StepFlows
             return $session;
         });
         if ($session instanceof Refusal) {
-            return $session->code === RefusalCode::NoCredential ? $this->ranOut($request) : StepOutcome::wrong($session, SecondFactorPagesAddresses::SIGN_IN_STEP);
+            return $session->code === RefusalCode::NoCredential ? $this->ranOut($request) : StepOutcome::wrong($session, SecondFactorPagesUrls::SIGN_IN_STEP);
         }
         SignInInProgress::forget($request->session());
         $url = $this->signIns->returnUrl($request);
@@ -251,13 +251,13 @@ final readonly class StepFlows
         if ($link === null || $person === null) {
             return self::linkGone();
         }
-        $next = StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
+        $next = StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesUrls::NEW_PASSWORD);
         if ($this->step->linkReauthenticationKept($link)) {
             return $next;
         }
         $checked = $this->step->check($person, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return StepOutcome::wrong($checked, SecondFactorPagesAddresses::LINK_STEP, $this->wrongAnswers->waitOf($checked, $person));
+            return StepOutcome::wrong($checked, SecondFactorPagesUrls::LINK_STEP, $this->wrongAnswers->waitOf($checked, $person));
         }
         $this->step->keepLinkReauthentication($link, $way->signInFactor());
 
@@ -277,7 +277,7 @@ final readonly class StepFlows
 
         return StepOutcome::ended(
             new Refusal(RefusalCode::SignInRanOut, self::RAN_OUT, 'No sign-in waits for its second factor in this browser, or it waited too long, or its person may no longer sign in.'),
-            SignInPagesAddresses::SIGN_IN,
+            SignInPagesUrls::SIGN_IN,
             $notice,
         );
     }
@@ -292,7 +292,7 @@ final readonly class StepFlows
     {
         return StepOutcome::ended(
             new Refusal(RefusalCode::SignInRanOut, self::NO_WAY_HERE, 'The person has a second factor set up and no way to give it at this address: their passkeys belong to another address and no recovery code is left.'),
-            SignInPagesAddresses::SIGN_IN,
+            SignInPagesUrls::SIGN_IN,
             self::NO_WAY_HERE,
         );
     }
@@ -304,7 +304,7 @@ final readonly class StepFlows
     {
         return StepOutcome::ended(
             new Refusal(RefusalCode::SignInRanOut, self::LINK_GONE, 'No set-up or reset link that still works is open in this browser.'),
-            SignInPagesAddresses::LINK_NOT_WORKING,
+            SignInPagesUrls::LINK_NOT_WORKING,
             null,
         );
     }

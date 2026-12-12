@@ -30,7 +30,7 @@
                         <td><a href="{{ route('admin.clients.show', ['clientId' => $client->id, ...$from]) }}">{{ $client->name }}</a></td>
                         <td>
                             <ul class="list-unstyled mb-0">
-                                @foreach ($client->returnAddresses as $address)
+                                @foreach ($client->redirectUris as $address)
                                     <li class="text-break"><code>{{ $address }}</code></li>
                                 @endforeach
                             </ul>

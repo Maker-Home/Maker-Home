@@ -6,7 +6,7 @@ namespace App\Http\Resources\Broadcasts;
 
 /**
  * A broadcast's short version, as the API gives it (docs/design.md MSG-4, D201): the body a text and a post to
- * a shared place are made from, as the admin wrote it.
+ * a destination are made from, as the admin wrote it.
  */
 final readonly class BroadcastShortVersion
 {

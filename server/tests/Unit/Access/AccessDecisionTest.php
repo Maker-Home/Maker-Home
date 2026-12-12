@@ -6,7 +6,7 @@ namespace Tests\Unit\Access;
 
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessQuestion;
@@ -40,7 +40,7 @@ final class AccessDecisionTest extends TestCase
     public function test_a_credential_of_the_person_that_does_not_work_is_refused_for_its_own_reason_before_any_standing(): void
     {
         $standings = new ScriptedStatuses;
-        $standings->standing = Standing::Suspended;
+        $standings->standing = MembershipStatus::Suspended;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
 
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
@@ -62,15 +62,15 @@ final class AccessDecisionTest extends TestCase
         $standings = new ScriptedStatuses;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $expected = [
-            [Standing::Good, true, [], null],
-            [Standing::Grace, true, [], AccessNotice::PaymentOverdue],
-            [Standing::Suspended, false, [AccessReason::Suspended], null],
-            [Standing::Pending, false, [AccessReason::MembershipPending], null],
-            [Standing::Lapsed, false, [AccessReason::MembershipLapsed], null],
-            [Standing::Ended, false, [AccessReason::NoMembership], null],
+            [MembershipStatus::Good, true, [], null],
+            [MembershipStatus::Grace, true, [], AccessNotice::PaymentOverdue],
+            [MembershipStatus::Suspended, false, [AccessReason::Suspended], null],
+            [MembershipStatus::Pending, false, [AccessReason::MembershipPending], null],
+            [MembershipStatus::Lapsed, false, [AccessReason::MembershipLapsed], null],
+            [MembershipStatus::Ended, false, [AccessReason::NoMembership], null],
             [null, false, [AccessReason::NoMembership], null],
         ];
-        $this->assertCount(count(Standing::cases()) + 1, $expected, 'Every standing, and none, is answered.');
+        $this->assertCount(count(MembershipStatus::cases()) + 1, $expected, 'Every standing, and none, is answered.');
 
         foreach ($expected as [$standing, $allowed, $reasons, $notice]) {
             $standings->standing = $standing;
@@ -86,12 +86,12 @@ final class AccessDecisionTest extends TestCase
         $standings = new ScriptedStatuses;
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $expected = [
-            [Standing::Good, [AccessReason::OutOfService]],
-            [Standing::Grace, [AccessReason::OutOfService]],
-            [Standing::Suspended, [AccessReason::Suspended]],
-            [Standing::Pending, [AccessReason::OutOfService, AccessReason::MembershipPending]],
-            [Standing::Lapsed, [AccessReason::OutOfService, AccessReason::MembershipLapsed]],
-            [Standing::Ended, [AccessReason::OutOfService, AccessReason::NoMembership]],
+            [MembershipStatus::Good, [AccessReason::OutOfService]],
+            [MembershipStatus::Grace, [AccessReason::OutOfService]],
+            [MembershipStatus::Suspended, [AccessReason::Suspended]],
+            [MembershipStatus::Pending, [AccessReason::OutOfService, AccessReason::MembershipPending]],
+            [MembershipStatus::Lapsed, [AccessReason::OutOfService, AccessReason::MembershipLapsed]],
+            [MembershipStatus::Ended, [AccessReason::OutOfService, AccessReason::NoMembership]],
             [null, [AccessReason::OutOfService, AccessReason::NoMembership]],
         ];
 
@@ -111,11 +111,11 @@ final class AccessDecisionTest extends TestCase
         $decision = new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts());
         $at = new \DateTimeImmutable('@0');
         $expected = [
-            [Standing::Good, true, [AccessReason::InUse]],
-            [Standing::Good, false, [AccessReason::OutOfService, AccessReason::InUse]],
-            [Standing::Lapsed, true, [AccessReason::InUse, AccessReason::MembershipLapsed]],
-            [Standing::Lapsed, false, [AccessReason::OutOfService, AccessReason::InUse, AccessReason::MembershipLapsed]],
-            [Standing::Suspended, true, [AccessReason::Suspended]],
+            [MembershipStatus::Good, true, [AccessReason::InUse]],
+            [MembershipStatus::Good, false, [AccessReason::OutOfService, AccessReason::InUse]],
+            [MembershipStatus::Lapsed, true, [AccessReason::InUse, AccessReason::MembershipLapsed]],
+            [MembershipStatus::Lapsed, false, [AccessReason::OutOfService, AccessReason::InUse, AccessReason::MembershipLapsed]],
+            [MembershipStatus::Suspended, true, [AccessReason::Suspended]],
         ];
 
         foreach ($expected as [$standing, $inService, $reasons]) {
@@ -125,7 +125,7 @@ final class AccessDecisionTest extends TestCase
 
             $this->assertSame([false, $reasons], [$result->allowed, $result->reasons], 'For '.($standing->value ?? 'none').': in use comes after out of service, and the later reasons are collected after it.');
         }
-        $standings->standing = Standing::Good;
+        $standings->standing = MembershipStatus::Good;
         $this->assertTrue($decision->decide(new AccessQuestion(new Person, $at, true, inUse: false))->allowed, 'A free tool lets in whom the rest lets in.');
         $this->assertSame([AccessReason::CredentialUnknown], $decision->decide(new AccessQuestion(null, $at, true, inUse: true))->reasons, 'A code nobody holds is still unknown.');
         $this->assertSame([AccessReason::BadgeExpired], $decision->decide(new AccessQuestion(new Person, $at, true, AccessReason::BadgeExpired, inUse: true))->reasons, 'A credential that does not work is refused for its own reason first.');
@@ -135,7 +135,7 @@ final class AccessDecisionTest extends TestCase
     public function test_the_moment_asked_about_is_the_moment_standing_is_asked_at(): void
     {
         $standings = new ScriptedStatuses;
-        $standings->standing = Standing::Good;
+        $standings->standing = MembershipStatus::Good;
         $past = new \DateTimeImmutable('@1000000');
 
         (new AccessDecision($standings, new ScriptedAccessRegistrations, new ScriptedAccessDoors, new ScriptedAccessCertifications, ...(new ScriptedStepsFiveAndSix)->parts()))->decide(new AccessQuestion(new Person, $past, true));

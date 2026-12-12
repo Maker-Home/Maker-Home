@@ -25,8 +25,8 @@ use Illuminate\Http\Client\Response;
  */
 final class RoutedApiTransport implements ApiTransport
 {
-    use AnswersTogetherInTurn;
     use GivesIncludes;
+    use RespondsTogetherInTurn;
 
     /** @var array<string, list<array{0: int, 1: string, 2: array<string, string>}>> The answers still to give, by method and path. */
     private array $responses = [];

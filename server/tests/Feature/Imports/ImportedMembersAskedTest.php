@@ -92,7 +92,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->settings->set(SystemSettings::ORGANIZATION_NAME, 'Sample Space');
         $this->notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $this->notifier);

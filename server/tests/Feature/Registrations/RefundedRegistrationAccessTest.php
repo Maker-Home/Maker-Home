@@ -197,7 +197,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $payment = $this->paymentOf($registration);
         $charge = $this->stored(Charge::class)->where('public_id', $payment->reference)->sole();
         $this->assertInstanceOf(Charge::class, $charge);
-        $reference = (string) $charge->company_reference;
+        $reference = (string) $charge->provider_reference;
 
         DB::transaction(function () use ($reference, $payment): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(self::PRICE, $payment->currency), disputeStatus: PaymentDisputeState::Lost));

@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
@@ -76,21 +76,21 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
      * notice settings are set, fetch the signing certificate from the address set, so a mistyped or stale
      * address is found before a notice is refused for it.
      *
-     * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` for a certificate address that
-     *                                 may not be fetched.
+     * @return SelfTestResult|Refusal A refusal with code `addressRefused` for a certificate address that
+     *                                may not be fetched.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
         $settings = SesSettings::read($this->context->settings);
         $refused = $settings->sendingRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         try {
             $account = $this->clients->ses($settings)->getAccount()->toArray();
         } catch (AwsException $failed) {
-            return new SelfTestOutcome(false, $failed->isConnectionError()
+            return new SelfTestResult(false, $failed->isConnectionError()
                 ? 'Amazon SES could not be reached in the region set.'
                 : 'Amazon SES refused the call ('.self::codeOf($failed).'). Check the key, its policy and the region.');
         }
@@ -102,7 +102,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             .sprintf(' It may send %d messages a day and has sent %d in the last 24 hours.', (int) ($quota['Max24HourSend'] ?? 0), (int) ($quota['SentLast24Hours'] ?? 0));
         $notices = $settings->noticeRefusal();
         if ($notices !== null) {
-            return new SelfTestOutcome($sending, $detail.' Bounces and complaints cannot be heard yet: '.$notices);
+            return new SelfTestResult($sending, $detail.' Bounces and complaints cannot be heard yet: '.$notices);
         }
         $certificate = $this->proof->certificateRefusal($settings, $this->context);
         if ($certificate?->code === RefusalCode::AddressRefused) {
@@ -110,8 +110,8 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
         }
 
         return $certificate === null
-            ? new SelfTestOutcome($sending, $detail.' The signing certificate was fetched from the address set.')
-            : new SelfTestOutcome(false, $detail.' The signing certificate could not be had from the address set, so no bounce or complaint can be proven: '.$certificate->message);
+            ? new SelfTestResult($sending, $detail.' The signing certificate was fetched from the address set.')
+            : new SelfTestResult(false, $detail.' The signing certificate could not be had from the address set, so no bounce or complaint can be proven: '.$certificate->message);
     }
 
     /**

@@ -102,10 +102,10 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     public function test_a_day_the_scheduler_missed_is_sent_by_the_next_run_once_for_its_own_period(): void
     {
         $plugin = $this->realNotifier();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues(null, ['group' => 'a', 'count' => 2])], Permission::MembersPersonListView, ReportPeriodType::Period, personal: false);
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'weekly', 'place' => ['pluginId' => $plugin->id->value, 'place' => $place]], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'weekly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => $destination]], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $made = CarbonImmutable::parse($this->today());
 
         $this->travel(8)->days();
@@ -119,7 +119,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
             array_map(static fn (ReportQuery $query): array => [$query->from, $query->to], $sample->asked),
             'The week missed on its day is sent the day after, for its own week, and the next week follows it with no gap and no overlap.',
         );
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(2, $posts);
         $this->assertStringContainsString(': 1 rows.', $posts[0]->text, 'A report that holds no personal data is posted with how many rows it found.');
     }
@@ -203,7 +203,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         [, $other] = $this->signedIn($permissions);
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Red', 'parameters' => ['colour' => 'red']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $theirViewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $sample->key(), 'name' => 'Theirs', 'parameters' => ['colour' => 'blue']], [...$other, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
-        $body = static fn (string $view): array => ['reportKey' => $sample->key(), 'savedViewId' => $view, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']];
+        $body = static fn (string $view): array => ['reportKey' => $sample->key(), 'savedViewId' => $view, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']];
 
         $theirs = $this->callOperation('POST', '/api/v1/reportSchedules', $body($theirViewId), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
         $none = $this->callOperation('POST', '/api/v1/reportSchedules', $body($this->ids->next()->value), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
@@ -223,7 +223,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $plugin = $this->realNotifier();
         [, $maker] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->assertSame('-createdAt', $made->json('sort'), 'The schedule answers its order.');
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $maker)->assertStatus(200);
         $this->travel(1)->days();
@@ -244,7 +244,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $schedule = function (string $reportKey, array $view) use ($plugin, $headers): string {
             $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => $reportKey, 'name' => 'View '.$this->ids->next()->value, ...$view], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
 
-            return (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+            return (string) $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $reportKey, 'savedViewId' => $viewId, 'frequency' => 'daily', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$headers, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         };
         $byFilter = $schedule('peopleList', ['parameters' => ['savedMethod' => 'none']]);
         $byOrder = $schedule($sorted->key(), ['sort' => 'age']);
@@ -266,20 +266,20 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $chatless = $this->transport(['carriesEmail']);
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $this->people->person();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
-        $body = static fn (string $pluginId): array => ['reportKey' => 'peopleList', 'frequency' => 'daily', 'place' => ['pluginId' => $pluginId, 'place' => $place]];
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
+        $body = static fn (string $pluginId): array => ['reportKey' => 'peopleList', 'frequency' => 'daily', 'destination' => ['pluginId' => $pluginId, 'destination' => $destination]];
 
         foreach ([$this->ids->next()->value, $chatless->id->value] as $refused) {
             $this->callOperation('POST', '/api/v1/reportSchedules', $body($refused), [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
-                ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['place.pluginId']]]);
+                ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['destination.pluginId']]]);
         }
         $this->callOperation('POST', '/api/v1/reportSchedules', $body($plugin->id->value), [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
-        $this->assertDoesNotMatchRegularExpression('/\d+ rows/', $posts[0]->text, 'How many people stand so is not told to everyone in the place.');
+        $this->assertDoesNotMatchRegularExpression('/\d+ rows/', $posts[0]->text, 'How many people stand so is not told to everyone in the destination.');
         $this->assertStringNotContainsString('/admin/', $posts[0]->text);
     }
 

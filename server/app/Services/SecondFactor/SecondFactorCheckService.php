@@ -54,7 +54,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  SecondFactorService  $factors  The person's factors.
      * @param  SignInSessionRepository  $sessions  Records the reauthentication on the session.
      * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
-     * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
+     * @param  VerifyPasskeyForOrigin  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
      * @param  WrongAnswers  $wrong  Counts each answer for the person.
      * @param  SignInSessionTypes  $types  Whether a factor is ever proven in a session of each type.
@@ -65,7 +65,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
         private SecondFactorService $factors,
         private SignInSessionRepository $sessions,
         private SecondFactorVerificationOptions $verificationOptions,
-        private VerifyPasskeyAtAddress $verifyPasskey,
+        private VerifyPasskeyForOrigin $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
         private WrongAnswers $wrong,
         private SignInSessionTypes $types,

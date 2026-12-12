@@ -6,7 +6,7 @@ namespace App\Http\Requests\People;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\PersonSort;
 use App\Enums\People\SavedMethodFilter;
 use App\Http\Requests\Courses\CourseFields;
@@ -31,7 +31,7 @@ trait PersonListFields
      * of a course, are on no private field: whoever reads the list may ask them.
      */
     private const array FILTER_CLASSES = [
-        'standing' => VisibilityClass::Account,
+        'status' => VisibilityClass::Account,
         'firstTermWaits' => VisibilityClass::Account,
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
@@ -54,7 +54,7 @@ trait PersonListFields
     {
         return [
             'search' => ['sometimes', 'string', 'min:2', 'max:100'],
-            'standing' => ['sometimes', Rule::enum(Standing::class)],
+            'status' => ['sometimes', Rule::enum(MembershipStatus::class)],
             'firstTermWaits' => ['sometimes', new QueryBoolean],
             'planId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'suspended' => ['sometimes', new QueryBoolean],
@@ -134,7 +134,7 @@ trait PersonListFields
     public function filter(bool $searchesProfile): PersonFilter
     {
         $search = $this->validated('search');
-        $standing = $this->validated('standing');
+        $status = $this->validated('status');
         $planId = $this->validated('planId');
         $savedMethod = $this->validated('savedMethod');
         $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
@@ -142,7 +142,7 @@ trait PersonListFields
         return new PersonFilter(
             words: $words === false ? [] : $words,
             searchesProfile: $searchesProfile,
-            standing: is_string($standing) ? Standing::from($standing) : null,
+            status: is_string($status) ? MembershipStatus::from($status) : null,
             planId: is_string($planId) ? $planId : null,
             suspended: $this->has('suspended') ? $this->boolean('suspended') : null,
             hasSignIn: $this->has('hasSignIn') ? $this->boolean('hasSignIn') : null,

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Models\Certifications\Certification;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
@@ -52,7 +52,7 @@ final class CertificationPermissionsNoticeTest extends NotificationsTestCase
         $certification = $this->certificationHeldBy($holder);
         $before = count($this->hooks->announced);
 
-        $set = new CertificationPermissionSet([Permission::EventsEventView], GivenWithin::Everywhere);
+        $set = new CertificationPermissionSet([Permission::EventsEventView], GrantedWithin::Everywhere);
         $this->assertInstanceOf(Certification::class, DB::transaction(fn (): Certification|Refusal => $this->app->make(CertificationPermissions::class)->set($certification, $set, ActedBy::person($changer))));
         $announced = array_slice($this->hooks->announced, $before);
         $this->assertCount(1, $announced);

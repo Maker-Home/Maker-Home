@@ -33,7 +33,7 @@ final class CourseFieldReadTest extends CourseFieldsTestCase
 
         $this->assertSame($student->date_of_birth, $read['dateOfBirth'] ?? null);
         $this->assertSame([['Listed value']], array_map(static fn (array $value): array => [$value['value'] ?? null], (array) ($read['profileFields'] ?? [])), 'The listed field, and none of the others beside it.');
-        foreach (['statedAge', 'under18', 'phone', 'email', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'standing', 'memberships', 'adminFields', 'legalName'] as $field) {
+        foreach (['statedAge', 'under18', 'phone', 'email', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'status', 'memberships', 'adminFields', 'legalName'] as $field) {
             $this->assertArrayNotHasKey($field, $read, "{$field} is not given.");
         }
     }

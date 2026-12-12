@@ -10,7 +10,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\GrantType;
 use App\Http\Resources\Roles\PermissionCertification;
 use App\Support\Api\Caller;
-use App\Support\Permissions\CertificationGiven;
+use App\Support\Permissions\CertificationGrantSource;
 
 /**
  * The certifications that give a permission, as the answers that name a source write them beside the roles
@@ -38,7 +38,7 @@ final readonly class CertificationSourceResources
      *
      * @template TKey of array-key
      *
-     * @param  array<TKey, list<CertificationGiven>>  $rows  Each row's certifications.
+     * @param  array<TKey, list<CertificationGrantSource>>  $rows  Each row's certifications.
      * @param  Caller  $caller  Who is answered.
      * @return array<TKey, list<PermissionCertification>> Each row's answers, in its order; a holding no longer there is left out.
      */

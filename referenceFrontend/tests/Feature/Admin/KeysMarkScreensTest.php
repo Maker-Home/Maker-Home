@@ -158,7 +158,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
         $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
-        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys/new', $input, 'makeIntegrationKey', []);
+        $response = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys/new', $input, 'makeIntegrationKey', []);
 
         self::assertAdminPage($response, 201);
         $response->assertSee('value="'.self::SECRET.'"', false);
@@ -170,7 +170,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     public function test_a_key_made_with_no_client_chosen_sends_no_client(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
 
         $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
 

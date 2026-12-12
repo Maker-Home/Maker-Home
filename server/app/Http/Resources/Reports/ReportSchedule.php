@@ -6,20 +6,20 @@ namespace App\Http\Resources\Reports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ReportScheduleFrequency;
-use App\Http\Resources\Messages\SharedPlace;
+use App\Http\Resources\Messages\TransportDestination;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\References;
-use App\Support\Notifications\SharedPlace as Place;
+use App\Support\Notifications\TransportDestination as DestinationValue;
 use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
  * A report sent on a schedule (docs/design.md REP-5, REP-7): what, how often, to a role or a shared
- * place, and whether it has outlived its maker, so it sends nothing.
+ * destination, and whether it has outlived its maker, so it sends nothing.
  */
 final readonly class ReportSchedule
 {
@@ -32,8 +32,8 @@ final readonly class ReportSchedule
      * @param  ?string  $sort  The order of its report's list it sends, copied from the view; null for the
      *                         list's own.
      * @param  ReportScheduleFrequency  $frequency  How often.
-     * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a place.
-     * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
+     * @param  ?PublicId  $roleId  The role whose holders it goes to; null for a destination.
+     * @param  ?TransportDestination  $destination  The destination it is posted to; null for a role.
      * @param  ?PublicId  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is
@@ -52,7 +52,7 @@ final readonly class ReportSchedule
         public ?string $sort,
         public ReportScheduleFrequency $frequency,
         public ?PublicId $roleId,
-        public ?SharedPlace $place,
+        public ?TransportDestination $destination,
         public ?PublicId $madeBy,
         public \DateTimeInterface $createdAt,
         #[Derived] public bool $outlivedMaker,
@@ -67,11 +67,11 @@ final readonly class ReportSchedule
      */
     public static function of(ReportScheduleRecord $schedule, array $names): self
     {
-        $place = null;
-        if ($schedule->place !== null && $schedule->place_plugin !== null) {
-            $pluginId = PublicId::fromText($schedule->place_plugin);
+        $destination = null;
+        if ($schedule->destination !== null && $schedule->destination_plugin !== null) {
+            $pluginId = PublicId::fromText($schedule->destination_plugin);
             if (! $pluginId instanceof Refusal) {
-                $place = SharedPlace::of(new Place($pluginId, $schedule->place));
+                $destination = TransportDestination::of(new DestinationValue($pluginId, $schedule->destination));
             }
         }
 
@@ -84,7 +84,7 @@ final readonly class ReportSchedule
             $schedule->sort,
             $schedule->frequency,
             $names['role']?->publicId(),
-            $place,
+            $destination,
             $names['maker']?->publicId(),
             $schedule->created_at,
             $names['outlivedMaker'],

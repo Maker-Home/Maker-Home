@@ -104,7 +104,7 @@ final readonly class CreditFirstCharges
      *
      * @param  ChargeOrder  $order  The charge, of the lines' present payer.
      * @return CreditFirstCharge|Refusal What was spent, and the charge of what is left, or none where the
-     *                                   credit paid every line; any refusal of {@see Charger::chargeSavedMethod()},
+     *                                   credit paid every line; any refusal of {@see Charger::chargeSavedPaymentMethod()},
      *                                   or of {@see Ledger::spendCredit()}, with what was spent left to the
      *                                   caller's transaction to undo.
      *
@@ -116,7 +116,7 @@ final readonly class CreditFirstCharges
             throw new \LogicException('A charge is ordered inside the transaction of what it is for.');
         }
         if ($this->answersAsItIs($order)) {
-            $charge = $this->charger->chargeSavedMethod($order);
+            $charge = $this->charger->chargeSavedPaymentMethod($order);
 
             return $charge instanceof Refusal ? $charge : new CreditFirstCharge($charge, 0);
         }
@@ -132,7 +132,7 @@ final readonly class CreditFirstCharges
             // The credit paid every line it would charge: nothing is charged.
             return new CreditFirstCharge(null, $spent);
         }
-        $charge = $this->charger->chargeSavedMethod($order);
+        $charge = $this->charger->chargeSavedPaymentMethod($order);
 
         return $charge instanceof Refusal ? $charge : new CreditFirstCharge($charge, $spent);
     }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Notifications\SuppressionList;
-use App\Enums\People\NotWorkingReason;
-use App\Models\Notifications\DoNotSendAddress;
+use App\Enums\People\SuppressionReason;
 use App\Models\Notifications\Message;
+use App\Models\Notifications\SuppressedAddress;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Expression;
 
@@ -30,16 +30,16 @@ final readonly class SuppressionListService implements SuppressionList
      * @param  string  $address  The address.
      */
     #[\Override]
-    public function getReason(string $address): ?NotWorkingReason
+    public function getReason(string $address): ?SuppressionReason
     {
-        return DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->first()?->reason;
+        return SuppressedAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->first()?->reason;
     }
 
     /**
      * Why each of some addresses is on the list, by the address in lower case.
      *
      * @param  list<string>  $addresses  The addresses.
-     * @return array<string, NotWorkingReason>
+     * @return array<string, SuppressionReason>
      */
     #[\Override]
     public function getReasons(array $addresses): array
@@ -49,7 +49,7 @@ final readonly class SuppressionListService implements SuppressionList
             return [];
         }
         $reasons = [];
-        foreach (DoNotSendAddress::query()->whereIn(new Expression('lower(address)'), $lower)->orderBy('id')->get() as $listed) {
+        foreach (SuppressedAddress::query()->whereIn(new Expression('lower(address)'), $lower)->orderBy('id')->get() as $listed) {
             $reasons[mb_strtolower($listed->address)] ??= $listed->reason;
         }
 
@@ -72,7 +72,7 @@ final readonly class SuppressionListService implements SuppressionList
 
         return array_values(array_unique(array_map(
             static fn (mixed $address): string => mb_strtolower((string) $address),
-            DoNotSendAddress::query()->whereIn(new Expression('lower(address)'), $lower)->pluck('address')->all(),
+            SuppressedAddress::query()->whereIn(new Expression('lower(address)'), $lower)->pluck('address')->all(),
         )));
     }
 
@@ -81,13 +81,13 @@ final readonly class SuppressionListService implements SuppressionList
      * somebody known to be acting.
      *
      * @param  string  $address  The address.
-     * @param  NotWorkingReason  $reason  Why.
+     * @param  SuppressionReason  $reason  Why.
      * @param  ?Message  $message  The message the report was about.
      * @return bool Whether it was added now.
      *
      * @throws \LogicException When no transaction is open.
      */
-    public function add(string $address, NotWorkingReason $reason, ?Message $message): bool
+    public function add(string $address, SuppressionReason $reason, ?Message $message): bool
     {
         if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('An address is put on the do-not-send list inside the transaction of the report that put it there.');
@@ -95,7 +95,7 @@ final readonly class SuppressionListService implements SuppressionList
         if ($this->getReason($address) !== null) {
             return false;
         }
-        (new DoNotSendAddress(['address' => $address, 'reason' => $reason, 'message_id' => $message?->id]))->save();
+        (new SuppressedAddress(['address' => $address, 'reason' => $reason, 'message_id' => $message?->id]))->save();
 
         return true;
     }
@@ -142,7 +142,7 @@ final readonly class SuppressionListService implements SuppressionList
      */
     private function lift(string $address): bool
     {
-        $listed = DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->lockForUpdate()->first();
+        $listed = SuppressedAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->lockForUpdate()->first();
         $listed?->delete();
 
         return $listed !== null;

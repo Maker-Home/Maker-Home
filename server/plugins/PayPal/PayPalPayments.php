@@ -18,14 +18,14 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ProviderIdFields;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettlementReports;
 use App\Contracts\Capabilities\SubscriptionPaymentReports;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -33,7 +33,7 @@ use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use PaypalServerSdkLib\Models\AmountWithBreakdown;
@@ -205,22 +205,22 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         $proven = $this->api->checkCredentials($settings);
         if ($proven instanceof Refusal) {
-            return new SelfTestOutcome(false, $proven->message);
+            return new SelfTestResult(false, $proven->message);
         }
         $detail = "PayPal took the app's credentials, in its {$settings->environment} environment.";
         $signed = $settings->signedRefusal();
         $legacy = $settings->legacyRefusal();
 
-        return new SelfTestOutcome(true, $detail.($signed === null ? '' : ' Signed notifications cannot be proven yet: '.$signed).($legacy === null ? '' : ' Legacy notifications cannot be confirmed yet: '.$legacy));
+        return new SelfTestResult(true, $detail.($signed === null ? '' : ' Signed notifications cannot be proven yet: '.$signed).($legacy === null ? '' : ' Legacy notifications cannot be confirmed yet: '.$legacy));
     }
 
     /**
@@ -371,7 +371,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         $amount = PayPalValues::amount($request->amount);
         if ($amount === null) {
-            return new PaymentCharge($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now(), true, 'PART_OF_A_WHOLE_UNIT');
+            return new PaymentCharge($request->referenceId, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now(), true, 'PART_OF_A_WHOLE_UNIT');
         }
         $charged = $this->charged($request->referenceId) ?? ['orders' => [], 'amount' => $request->amount->amount, 'currency' => $request->amount->currency, 'failed' => null];
         if ($charged['amount'] !== $request->amount->amount || $charged['currency'] !== $request->amount->currency) {
@@ -455,7 +455,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
         }
         $amount = PayPalValues::amount($request->amount);
         if ($amount === null) {
-            return new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
+            return new PaymentRefund($request->referenceId, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
         }
         $orders = $this->ordersUnder($request->chargeReferenceId);
         $shown = false;
@@ -1469,7 +1469,7 @@ final readonly class PayPalPayments implements PaymentInterface, PluginStatus, P
     /**
      * No details of itself beyond what its page shows of its settings.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array

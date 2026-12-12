@@ -10,7 +10,7 @@ use App\Http\Requests\SignInPages\NewPasswordRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -57,7 +57,7 @@ final readonly class NewPasswordPage extends SignInPageController
     {
         $details = $this->flows->getOpenedDetails($request, ...LinkType::SETS_PASSWORD);
         if (! $details instanceof LinkDetails) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
         if ($details->stepFirst !== null) {
             return $this->onTo($details->stepFirst);
@@ -83,7 +83,7 @@ final readonly class NewPasswordPage extends SignInPageController
         }
 
         return $outcome->code === RefusalCode::InvalidArgument
-            ? $this->backTo(SignInPagesAddresses::NEW_PASSWORD, ['password' => $outcome->message])
-            : $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            ? $this->backTo(SignInPagesUrls::NEW_PASSWORD, ['password' => $outcome->message])
+            : $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
     }
 }

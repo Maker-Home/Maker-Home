@@ -11,10 +11,10 @@ use App\Enums\PageReason;
 use App\Services\Admin\AdminResponses;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\RespondsWith;
 use App\Support\Kit\Combobox;
 use App\Support\Search\TypedWords;
@@ -79,7 +79,7 @@ final readonly class FindListPerson
         }
         $list = null;
         $filter = null;
-        foreach ($this->lists->allAt(FormInput::query($request, ListAddress::FIELD)) as $read) {
+        foreach ($this->lists->allAt(FormInput::query($request, ListUrl::FIELD)) as $read) {
             $found = in_array($field, $read->list->routeParameters, true) ? null : $read->list->filterOf($field);
             if ($found !== null && $found->type === ListFilterType::Person && $found->field === $field && $this->bars->shows($found)) {
                 [$list, $filter] = [$read, $found];

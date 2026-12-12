@@ -7,7 +7,7 @@ namespace App\Http\Resources\Payments;
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -44,7 +44,7 @@ final readonly class PaymentsCharge implements PersonRecordResource
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; null unless it failed.
      * @param  ?PublicId  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
      * @param  ?Reference  $orderedByIntegrationKey  The integration key that ordered it for the payer, where a key did; null otherwise.
-     * @param  ?PaymentOutcome  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  ?PaymentStatus  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      * @param  ?PublicId  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
@@ -62,7 +62,7 @@ final readonly class PaymentsCharge implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PaymentFailureReason $failureReason,
         #[Visibility(VisibilityClass::Admin)] public ?PublicId $orderedByPersonId,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $orderedByIntegrationKey,
-        #[Visibility(VisibilityClass::Admin)] public ?PaymentOutcome $reportedOutcome,
+        #[Visibility(VisibilityClass::Admin)] public ?PaymentStatus $reportedOutcome,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $purchaseId,
     ) {}
 

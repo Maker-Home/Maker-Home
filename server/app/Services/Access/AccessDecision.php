@@ -27,7 +27,7 @@ use App\Enums\Certifications\CertificationState;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\RegistrationState;
 use App\Enums\Hardware\HardwareLocationType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -245,8 +245,8 @@ final readonly class AccessDecision
             return AccessResult::refused($question->credentialRefusal);
         }
         $personStatus = $this->statuses->getStatusAt($question->person, $question->at);
-        $status = $personStatus->standing;
-        if ($status === Standing::Suspended) {
+        $status = $personStatus->status;
+        if ($status === MembershipStatus::Suspended) {
             return AccessResult::refused(AccessReason::Suspended);
         }
         if (! $question->inService && $question->credentialType === AccessCredentialType::ClassPass) {
@@ -261,10 +261,10 @@ final readonly class AccessDecision
         $closed = [...($question->inService ? [] : [AccessReason::OutOfService]), ...($question->inUse ? [AccessReason::InUse] : [])];
 
         $membership = match ($status) {
-            Standing::Good, Standing::Grace => $this->byPlan($personStatus, $question),
-            Standing::Pending => AccessResult::refused(AccessReason::MembershipPending),
-            Standing::Lapsed => AccessResult::refused(AccessReason::MembershipLapsed),
-            Standing::Ended, null => AccessResult::refused(AccessReason::NoMembership),
+            MembershipStatus::Good, MembershipStatus::Grace => $this->byPlan($personStatus, $question),
+            MembershipStatus::Pending => AccessResult::refused(AccessReason::MembershipPending),
+            MembershipStatus::Lapsed => AccessResult::refused(AccessReason::MembershipLapsed),
+            MembershipStatus::Ended, null => AccessResult::refused(AccessReason::NoMembership),
         };
         $entry = $membership->allowed ? $membership : $this->byRegistration($question->person, $question, $membership);
         $agreements = $this->agreements($question->person, $question, $status);
@@ -602,10 +602,10 @@ final readonly class AccessDecision
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
-     * @param  ?Standing  $status  Where the person stands at the moment.
+     * @param  ?MembershipStatus  $status  Where the person stands at the moment.
      * @return ?AccessResult The refusal, or an answer that allows saying the agreements were not asked; null where the person is current in all, or the place requires none.
      */
-    private function agreements(Person $person, AccessQuestion $question, ?Standing $status): ?AccessResult
+    private function agreements(Person $person, AccessQuestion $question, ?MembershipStatus $status): ?AccessResult
     {
         $place = $question->place;
         $chain = $question->chain ?? ($place === null ? new AreaChain([]) : self::chainOf($place));
@@ -624,13 +624,13 @@ final readonly class AccessDecision
      *
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @param  ?Standing  $status  Where the person stands at the moment.
+     * @param  ?MembershipStatus  $status  Where the person stands at the moment.
      */
-    private function notAskedYet(Person $person, \DateTimeImmutable $at, ?Standing $status): bool
+    private function notAskedYet(Person $person, \DateTimeImmutable $at, ?MembershipStatus $status): bool
     {
         $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM);
 
-        return $from !== '' && $status === Standing::Good && $this->days->dayOf($at) < $from && $this->imports->isImported($person);
+        return $from !== '' && $status === MembershipStatus::Good && $this->days->dayOf($at) < $from && $this->imports->isImported($person);
     }
 
     /**
@@ -795,7 +795,7 @@ final readonly class AccessDecision
         $grace = false;
         foreach ($covering as $grant) {
             if (HoursAtMoment::inside($question->at, [$grant->hours, ...$areaHours], $zone)) {
-                if ($grant->standing === Standing::Good) {
+                if ($grant->status === MembershipStatus::Good) {
                     return AccessResult::allowed();
                 }
                 $grace = true;
@@ -863,9 +863,9 @@ final readonly class AccessDecision
      *
      * @param  int  $classPassKey  The pass's row key.
      * @param  AccessQuestion  $question  The question.
-     * @param  ?Standing  $status  Where the person stands, which step 5 reads.
+     * @param  ?MembershipStatus  $status  Where the person stands, which step 5 reads.
      */
-    private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $status): AccessResult
+    private function byPass(int $classPassKey, AccessQuestion $question, ?MembershipStatus $status): AccessResult
     {
         $registration = $this->registrations->findByClassPass($classPassKey);
         if ($registration === null || $question->person === null) {

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Announcements;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
+use App\Http\Controllers\Admin\Announcements\AnnouncementDestination;
 use App\Http\Controllers\Admin\Announcements\AnnouncementWords;
 use App\Http\Controllers\Admin\Announcements\ShowAnnouncement;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -22,13 +22,13 @@ use Tests\Support\InPlace;
  * The announcement screens (docs/design.md MSG-12, ADM-1), with the client faked, so nothing is posted or sent
  * anywhere: the menu entry and who is offered it; the list with its columns and its status filter, its rows
  * leading to the pages with the list's address; New announcement, a page under the record head with Back
- * alone and Post, its Starts, Ends and Website, its ticks from the transports, their places and their
- * persistent places, a transport whose places cannot be read, and transports that cannot be read; the review,
+ * alone and Post, its Starts, Ends and Website, its ticks from the transports, their destinations and their
+ * pinned destinations, a transport whose destinations cannot be read, and transports that cannot be read; the review,
  * a page of its own, which says when and names each tick and calls nothing, a fault in Starts or Ends drawn on
  * the New page, and a review posted by a person who may not post; the post, sent with the form's one key, the
  * same on every press, again after the dialog that confirms it is you drawn over the New page, the dialog
  * cancelled, and refused on the New page; the announcement's page, which is its form, with where it went and
- * each persistent place's state, stepping through the list; its Save with its moments, its version tag, a form
+ * each pinned destination's state, stepping through the list; its Save with its moments, its version tag, a form
  * sent unchanged, the dialog, an ended one and a stale save; Delete in More; and each control drawn disabled for
  * a person who may not post or change announcements, or left out because it has ended.
  */
@@ -105,7 +105,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['<th scope="col">Title</th>', '<th scope="col">Starts</th>', '<th scope="col">Ends</th>', '<th scope="col">Status</th>'], false);
         $page->assertSeeInOrder(['Open house', '20 Jan 2030, 18:00', '27 Jan 2030, 18:00', 'Scheduled', 'Shop closed Saturday', '15 Jan 2030, 09:30', '22 Jan 2030, 09:30', 'Current', 'Old news', 'Ended']);
         $page->assertDontSee('Sample Poster')->assertDontSee('<th scope="col">Posted</th>', false)->assertDontSee('<th scope="col">Where</th>', false);
-        $page->assertSee('href="http://localhost/admin/announcements/'.A::id('sent').'?'.ListAddress::FIELD.'=%2Fadmin%2Fannouncements"', false);
+        $page->assertSee('href="http://localhost/admin/announcements/'.A::id('sent').'?'.ListUrl::FIELD.'=%2Fadmin%2Fannouncements"', false);
         $page->assertSee('cursor=nextAnnouncements', false);
         $page->assertSee('href="http://localhost/admin/announcements/new" data-testid="newAnnouncement">New announcement</a>', false);
         $filtered->assertSee('No announcements');
@@ -136,9 +136,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             self::transport('plain', 'Sample chat three', ['chatChannel']),
             self::transport('down', 'Sample chat two', ['chatChannel']),
         ]));
-        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
-        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('plain').'/sharedPlaces', 200, A::list([self::place('C0003', '#random')]));
-        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('down').'/sharedPlaces', 503, A::refusal('unavailable', 'The chat service did not answer. Try again in a minute.'));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations', 200, A::list([self::destination('C0001', '#general', 250), self::destination('C0002', '#shop-news')]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('plain').'/destinations', 200, A::list([self::destination('C0003', '#random')]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('down').'/destinations', 503, A::refusal('unavailable', 'The chat service did not answer. Try again in a minute.'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();
         $html = (string) $page->getContent();
@@ -152,19 +152,19 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('mh-modal-page', $html, 'It is a page, not a modal.');
         $page->assertSeeInOrder(['New announcement', 'Nothing is posted or sent until you confirm.', 'Title', 'Body', '*text*', 'Starts', 'Ends', 'Website', 'Everyone', 'Signed in only', 'Send to',
             'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts',
-            'Sample chat', '#general', '#shop-news', 'Persistent places', '#general description (added after what it holds, 250 characters in all)',
+            'Sample chat', '#general', '#shop-news', 'Pinned destinations', '#general description (added after what it holds, 250 characters in all)',
             'Sample chat three', '#random', 'Sample chat two', 'The chat service did not answer. Try again in a minute.'], false);
         $page->assertDontSee('Homepage')->assertDontSee('tickWebsite', false)->assertDontSee('file:id', false);
-        $this->assertSame(1, substr_count($html, 'Persistent places'), 'A transport that lists no persistent place draws no such heading.');
+        $this->assertSame(1, substr_count($html, 'Pinned destinations'), 'A transport that lists no pinned destination draws no such heading.');
         $this->assertMatchesRegularExpression('#type="datetime-local" class="form-control" id="announcement-startsAt" name="startsAt"\s+value="'.self::NOW_TYPED.'"#', $html);
         $this->assertStringContainsString('<input type="hidden" name="startsAtShown" value="'.self::NOW_TYPED.'">', $html);
         $this->assertMatchesRegularExpression('#id="announcement-endsAt" name="endsAt"\s+value=""[^>]*required#', $html);
         $this->assertMatchesRegularExpression('#name="websiteVisibility" value="signedIn" checked#', $html);
         $this->assertDoesNotMatchRegularExpression('#name="websiteVisibility" value="everyone" checked#', $html);
         $this->assertStringContainsString('name="channels[email]" value="1"', $html);
-        $this->assertStringContainsString('name="places[]" value="'.e((new AnnouncementPlace(A::id('chat'), 'C0002', '#shop-news', 'Sample chat'))->value()).'"', $html);
-        $this->assertStringContainsString('name="persistentPlaces[]" value="'.e((new AnnouncementPlace(A::id('chat'), 'C0001', '#general', 'Sample chat'))->value()).'"', $html);
-        $this->assertSame(1, substr_count($html, 'name="persistentPlaces[]"'));
+        $this->assertStringContainsString('name="destinations[]" value="'.e((new AnnouncementDestination(A::id('chat'), 'C0002', '#shop-news', 'Sample chat'))->value()).'"', $html);
+        $this->assertStringContainsString('name="pinnedDestinations[]" value="'.e((new AnnouncementDestination(A::id('chat'), 'C0001', '#general', 'Sample chat'))->value()).'"', $html);
+        $this->assertSame(1, substr_count($html, 'name="pinnedDestinations[]"'));
         $this->assertSame(1, preg_match_all('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html), 'The form carries one key.');
     }
 
@@ -176,7 +176,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/announcements/new')->assertOk();
 
         $page->assertSeeInOrder(['Starts', 'Ends', 'Website', 'You can&#039;t see the message transports.'], false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces'));
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations'));
     }
 
     public function test_the_confirm_says_when_and_who_sees_it_and_names_each_tick_carries_the_form_and_its_key_and_calls_nothing_of_announcements(): void
@@ -199,7 +199,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $page->assertSee('<input type="hidden" name="channels[text]" value="1">', false);
         $page->assertSee('<input type="hidden" name="endsAt" value="'.self::ENDS_TYPED.'">', false);
         $page->assertSee('<input type="hidden" name="websiteVisibility" value="everyone">', false);
-        $page->assertSee('name="persistentPlaces[]"', false);
+        $page->assertSee('name="pinnedDestinations[]"', false);
         $this->assertSame([], array_filter(array_slice($this->api->calls, $calls), static fn (array $call): bool => str_contains($call['path'], 'announcements') || str_contains($call['path'], 'messageTransports')), 'The review asks nothing of the API.');
     }
 
@@ -244,8 +244,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertSame([
             'title' => 'Shop closed Saturday', 'body' => "The shop is closed for a *clean-up*.\n- Bring gloves",
             'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'everyone', 'channels' => ['email', 'text'],
-            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001']],
-            'persistentPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001']],
+            'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001']],
+            'pinnedDestinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001']],
         ], $calls[0]['body']);
         $this->assertSame([self::KEY, self::KEY, self::KEY], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'Every press sends the same key, so the server posts once.');
         $this->assertSame($calls[0]['body'], $calls[1]['body']);
@@ -288,7 +288,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', '/api/v1/messageTransports', 200, A::list([self::transport('mail', 'Sample mail', ['email', 'text']), self::transport('chat', 'Sample chat', ['chatChannel'])]));
-        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250), self::place('C0002', '#shop-news')]));
+        $this->api->respond('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations', 200, A::list([self::destination('C0001', '#general', 250), self::destination('C0002', '#shop-news')]));
 
         $form = (string) $this->post('/admin/announcements/new', [...self::typed(), 'startsAt' => '2030-01-16T18:00', 'press' => 'back'])->assertOk()->getContent();
 
@@ -302,7 +302,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="websiteVisibility" value="everyone" checked', $form);
         $this->assertStringContainsString('name="channels[text]" value="1" checked', $form);
         $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPlace"#', $form);
-        $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPersistent"#', $form);
+        $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPin"#', $form);
         $this->assertDoesNotMatchRegularExpression('#C0002[^>]*" checked#', $form);
     }
 
@@ -331,9 +331,9 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', '/api/v1/messageTransports', 200, A::list([self::transport('mail', 'Sample mail', ['email', 'text']), self::transport('chat', 'Sample chat', ['chatChannel'])]));
-        $this->api->fallback('GET', '/api/v1/messageTransports/'.A::id('chat').'/sharedPlaces', 200, A::list([self::place('C0001', '#general', 250)]));
+        $this->api->fallback('GET', '/api/v1/messageTransports/'.A::id('chat').'/destinations', 200, A::list([self::destination('C0001', '#general', 250)]));
         $refusals = [
-            [422, A::refusal('unknownReference', 'Sample chat does not list that place now.', ['persistentPlaces.0.place' => 'Choose a place the chat service lists.'])],
+            [422, A::refusal('unknownReference', 'Sample chat does not list that destination now.', ['pinnedDestinations.0.destination' => 'Choose a destination the chat service lists.'])],
             [422, A::refusal('settingsNeeded', 'An email to every member needs settings that are not set yet. Set them first.')],
             [400, A::refusal('invalidArgument', 'The announcement cannot be posted as it is.', ['endsAt' => 'The end must come after the start.'])],
         ];
@@ -353,7 +353,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             $this->assertStringContainsString('name="idempotencyKey" value="'.self::KEY.'"', $drawn[$index]);
             $this->assertStringContainsString('name="websiteVisibility" value="everyone" checked', $drawn[$index]);
             $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPlace"#', $drawn[$index]);
-            $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPersistent"#', $drawn[$index]);
+            $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPin"#', $drawn[$index]);
         }
         $this->assertStringContainsString('The end must come after the start.', $drawn[2]);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="announcement-endsAt"#', $drawn[2]);
@@ -365,7 +365,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->respond('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast'),
             'body' => "# Clean-up\nThe shop is closed for a *clean-up*.",
-            'persistentPlaces' => [self::persistent('C0001', '#general', 'shown')]]));
+            'pinnedDestinations' => [self::persistent('C0001', '#general', 'shown')]]));
         $this->api->respond('GET', '/api/v1/broadcasts/'.A::id('broadcast'), 200, self::broadcast());
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
@@ -395,7 +395,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-mh-read-again', $page);
         $this->assertMatchesRegularExpression('#Where it went.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*\#general description.*badge bg-success-lt[^>]*>Shown<.*Sending#s', $where);
         $this->assertStringNotContainsString('Starts', $where, 'Starts, Ends and Website are fields, not facts drawn again.');
-        $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
+        $this->assertStringNotContainsString('C0001', $where, 'A destination with a name shows its name, not its id.');
         $this->assertStringContainsString('href="http://localhost/admin/broadcasts/'.A::id('broadcast').'"', $where);
         $this->assertSame(1, substr_count($page, '>Where it went</h2>'), 'The section is one card of its own name, drawn once.');
     }
@@ -403,7 +403,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_each_persistent_places_state_is_said_in_words(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', self::API, 200, self::announcement(['persistentPlaces' => [
+        $this->api->respond('GET', self::API, 200, self::announcement(['pinnedDestinations' => [
             self::persistent('P1', '#a', 'waiting', 'start'),
             self::persistent('P2', '#b', 'waiting', 'room'),
             self::persistent('P3', '#c', 'waiting', 'plugin'),
@@ -412,15 +412,15 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             self::persistent('P6', '#f', 'failed', null, 'The channel is archived.'),
             self::persistent('P7', '#g', 'shown', null, null, true),
         ]]));
-        $this->api->respond('GET', self::API, 200, self::announcement(['persistentPlaces' => [self::persistent('P4', '#d', 'waiting', 'nextRun', null, true)]]));
+        $this->api->respond('GET', self::API, 200, self::announcement(['pinnedDestinations' => [self::persistent('P4', '#d', 'waiting', 'nextRun', null, true)]]));
 
         $where = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementWhere');
         $changed = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'announcementWhere');
 
-        $this->assertMatchesRegularExpression('#\#a description.*>Waiting for the start<.*\#b description.*>No room in the place<.*\#c description.*>Waiting: the plugin is off<.*\#d description.*>Waiting<.*\#e description.*>Taken down<.*'
+        $this->assertMatchesRegularExpression('#\#a description.*>Waiting for the start<.*\#b description.*>No room in the destination<.*\#c description.*>Waiting: the plugin is off<.*\#d description.*>Waiting<.*\#e description.*>Taken down<.*'
             .'\#f description.*badge bg-danger-lt[^>]*>Failed: The channel is archived\.<.*\#g description.*badge bg-warning-lt[^>]*>Changed by someone; left as it is<#s', $where);
         $this->assertStringContainsString('>'.AnnouncementWords::CHANGED.'<', $changed);
-        $this->assertStringNotContainsString('>Waiting<', $changed, 'A place someone changed says so, not that it waits.');
+        $this->assertStringNotContainsString('>Waiting<', $changed, 'A destination someone changed says so, not that it waits.');
     }
 
     public function test_where_nothing_was_sent_the_page_reads_no_broadcast(): void
@@ -526,7 +526,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::API, 200, self::announcement());
         $this->scriptReauthentication('PATCH', self::API, 200, self::announcement());
         $page = url(self::PAGE).'?'.self::kept();
-        $typed = ['etag' => self::TAG, 'title' => 'Open late', 'body' => 'Open until ten.', 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT, ListAddress::FIELD => '/admin/closures/'.A::id('closure')];
+        $typed = ['etag' => self::TAG, 'title' => 'Open late', 'body' => 'Open until ten.', 'websiteVisibility' => 'signedIn', 'endsAt' => self::ENDS_TYPED, 'endsAtShown' => self::ENDS_AT, ListUrl::FIELD => '/admin/closures/'.A::id('closure')];
 
         $this->from($page)->patch(self::PAGE.'?'.self::kept(), $typed)->assertRedirect($page);
         $this->get(self::PAGE.'?'.self::kept())->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="announcementForm"', false);
@@ -597,7 +597,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Old news'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/announcements?status=current');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/announcements?status=current');
 
         $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
 
@@ -608,7 +608,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertSame(['status' => 'current'], $this->api->callsTo('GET', self::API.'/neighbors')[0]['query'], 'The read is asked with the list\'s status.');
         $this->assertStringContainsString('action="http://localhost'.self::PAGE.'?'.$kept.'"', InPlace::part($html, 'announcementDetails'), 'Save keeps the list.');
-        $this->assertStringContainsString('<input type="hidden" name="'.ListAddress::FIELD.'" value="/admin/announcements?status=current">', $html, 'and carries it across the dialog.');
+        $this->assertStringContainsString('<input type="hidden" name="'.ListUrl::FIELD.'" value="/admin/announcements?status=current">', $html, 'and carries it across the dialog.');
         $this->assertStringContainsString('href="http://localhost'.self::PAGE.'?'.$kept.'"', $head, 'Discard keeps the list.');
     }
 
@@ -645,11 +645,11 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The place the page was opened from, a closure's page, as an address's query carries it.
+     * The destination the page was opened from, a closure's page, as an address's query carries it.
      */
     private static function kept(): string
     {
-        return ListAddress::FIELD.'='.rawurlencode('/admin/closures/'.A::id('closure'));
+        return ListUrl::FIELD.'='.rawurlencode('/admin/closures/'.A::id('closure'));
     }
 
     /**
@@ -715,18 +715,18 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     /**
      * The form of a new announcement as it is sent: Starts as it was drawn, an end a week on, Everyone,
-     * both channels, one shared place and the same place as a persistent place ticked.
+     * both channels, one destination and the same destination as a pinned destination ticked.
      *
      * @return array<string, mixed>
      */
     private static function typed(): array
     {
-        $general = (new AnnouncementPlace(A::id('chat'), 'C0001', '#general', 'Sample chat'))->value();
+        $general = (new AnnouncementDestination(A::id('chat'), 'C0001', '#general', 'Sample chat'))->value();
 
         return [
             'title' => 'Shop closed Saturday', 'body' => "The shop is closed for a *clean-up*.\n- Bring gloves", 'idempotencyKey' => self::KEY,
             'startsAt' => self::NOW_TYPED, 'startsAtShown' => self::NOW_TYPED, 'endsAt' => self::ENDS_TYPED, 'websiteVisibility' => 'everyone',
-            'channels' => ['email' => '1', 'text' => '1'], 'places' => [$general], 'persistentPlaces' => [$general],
+            'channels' => ['email' => '1', 'text' => '1'], 'destinations' => [$general], 'pinnedDestinations' => [$general],
         ];
     }
 
@@ -742,7 +742,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         return [
             'id' => self::NOTICE, 'etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.', 'status' => 'current',
             'startsAt' => A::MOMENT, 'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'signedIn', 'postedAt' => A::MOMENT, 'postedBy' => A::personSummary('poster', 'Sample Poster'), 'postedByIntegrationKey' => null,
-            'broadcastId' => null, 'retiredAt' => null, 'persistentPlaces' => [],
+            'broadcastId' => null, 'retiredAt' => null, 'pinnedDestinations' => [],
             ...$fields,
         ];
     }
@@ -761,37 +761,37 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * A shared place as listSharedPlaces answers it.
+     * A destination as listDestinations answers it.
      *
-     * @param  string  $place  Its id.
+     * @param  string  $destination  Its id.
      * @param  string  $name  Its name.
-     * @param  ?int  $persistentMost  The most characters it holds as a persistent place; null where it is not one.
+     * @param  ?int  $pinMaxLength  The most characters it holds as a pinned destination; null where it is not one.
      * @return array<string, mixed>
      */
-    private static function place(string $place, string $name, ?int $persistentMost = null): array
+    private static function destination(string $destination, string $name, ?int $pinMaxLength = null): array
     {
-        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'place' => $place, 'name' => $name, 'persistentMost' => $persistentMost];
+        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => $destination, 'name' => $name, 'pinMaxLength' => $pinMaxLength];
     }
 
     /**
-     * A persistent place as readAnnouncement answers it.
+     * A pinned destination as readAnnouncement answers it.
      *
-     * @param  string  $place  Its id.
+     * @param  string  $destination  Its id.
      * @param  string  $name  Its name.
      * @param  string  $state  Where the announcement stands there.
      * @param  ?string  $waitingFor  What a waiting one waits for.
      * @param  ?string  $failureReason  Why a failed one failed.
-     * @param  bool  $changedInBetween  Whether someone changed the place.
+     * @param  bool  $changedInBetween  Whether someone changed the destination.
      * @return array<string, mixed>
      */
-    private static function persistent(string $place, string $name, string $state, ?string $waitingFor = null, ?string $failureReason = null, bool $changedInBetween = false): array
+    private static function persistent(string $destination, string $name, string $state, ?string $waitingFor = null, ?string $failureReason = null, bool $changedInBetween = false): array
     {
-        return ['pluginId' => A::id('chat'), 'place' => $place, 'name' => $name, 'state' => $state, 'waitingFor' => $waitingFor, 'failureReason' => $failureReason, 'changedInBetween' => $changedInBetween];
+        return ['pluginId' => A::id('chat'), 'destination' => $destination, 'name' => $name, 'state' => $state, 'waitingFor' => $waitingFor, 'failureReason' => $failureReason, 'changedInBetween' => $changedInBetween];
     }
 
     /**
      * The broadcast that sent an announcement, as readBroadcast answers it: sending by email, its two shared
-     * places one sent and one waiting.
+     * destinations one sent and one waiting.
      *
      * @return array<string, mixed>
      */
@@ -801,7 +801,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'status' => 'sending', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.'], 'shortVersion' => ['body' => "Shop closed Saturday\n\nThe shop is closed."],
             'lists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
-            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'place' => 'C0002', 'name' => null, 'state' => 'waiting']],
+            'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'destination' => 'C0002', 'name' => null, 'state' => 'waiting']],
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('poster', 'Sample Poster'), 'startedAt' => A::MOMENT, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [['channel' => 'email', 'recipients' => 412, 'waiting' => 109, 'sent' => 300, 'delivered' => 290, 'bounced' => 4, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2]],
             'createdAt' => A::MOMENT, 'recipientCounts' => null, 'announcementId' => null,

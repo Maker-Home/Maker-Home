@@ -132,7 +132,7 @@ final class InstructorPayReimbursementsTest extends AdminScreenTestCase
             'person' => ['id' => A::id('instructor'), 'etag' => '"ra77ab3bfea17814815f195d91e9af8d8"', 'name' => 'Sample Instructor'],
             'event' => ['id' => A::id('laser'), 'etag' => '"rd402aad571ef3e60a296fba34d4466ee"', 'name' => 'Laser engraver basics'],
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => '"r6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d6d"', 'name' => 'Plywood and glue'],
-            'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
+            'type' => 'reimbursement', 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
         ];
         $this->api->respond('GET', '/api/v1/personPaymentsDue', 200, ['items' => [['etag' => '"rb5b43a9a307499f19bb871f46b5e99dd"', 'person' => ['id' => A::id('instructor'), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"', 'name' => 'Sample Instructor'], 'amount' => ['amount' => 4250, 'currency' => 'USD'], 'payable' => true, 'earnings' => [$line]]]]);

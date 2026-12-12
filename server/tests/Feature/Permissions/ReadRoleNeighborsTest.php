@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\SignIn\SignInTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * readRoleNeighbors (docs/design.md ADM-1, PRM-3): a role's place in the list of roles, the oldest first, as
@@ -29,7 +29,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class ReadRoleNeighborsTest extends SignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_the_roles_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {

@@ -87,7 +87,7 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
     {
         return ['id' => A::id('pelican'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Pelican release', ...VersionPdfs::fields(),
             'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'version' => 3, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**
@@ -99,7 +99,7 @@ final class VersionPdfAdminPagesTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('pelican'), 'number' => $number, 'title' => 'Pelican release', 'body' => "Hold the pelican.\n", 'bodyFormat' => 'plain', 'linkAddress' => null, 'pdf' => null,
+        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('pelican'), 'number' => $number, 'title' => 'Pelican release', 'body' => "Hold the pelican.\n", 'bodyFormat' => 'plain', 'linkUrl' => null, 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 }

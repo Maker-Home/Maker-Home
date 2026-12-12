@@ -20,7 +20,7 @@ enum PluginSectionType: string
     case Settings = 'settings';
 
     /** Short lines of a label and a value: what the plugin says of itself, and what its part says of it. */
-    case Facts = 'facts';
+    case Details = 'details';
 
     /**
      * An import source's runs, each run's comparison, the records it could not place and the acts on

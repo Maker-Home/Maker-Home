@@ -7,7 +7,7 @@ namespace Plugins\FolderBackup;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\BackupType;
@@ -64,19 +64,19 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      * Whether the folder is set, fit and can be written, by writing a file there and removing it.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {
-            return new SelfTestOutcome(false, $folder->message);
+            return new SelfTestResult(false, $folder->message);
         }
         $probe = $folder.'/.probe-'.bin2hex(random_bytes(6));
         if (@file_put_contents($probe, 'probe') !== 5) {
-            return new SelfTestOutcome(false, "The folder {$folder} cannot be written by the server's account.");
+            return new SelfTestResult(false, "The folder {$folder} cannot be written by the server's account.");
         }
         unlink($probe);
 
-        return new SelfTestOutcome(true, "The folder {$folder} can be written.");
+        return new SelfTestResult(true, "The folder {$folder} can be written.");
     }
 
     /**

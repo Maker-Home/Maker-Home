@@ -126,7 +126,7 @@ final class ImportCardTextTest extends ImportsTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

@@ -17,7 +17,7 @@ import { stage } from '../helpers/stage.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { openAccountMenu } from '../portal/shell/portalPages.js';
 import {
-    frontendAddress, givePassword, PASSWORD, serverVisits, signInWithPassword, signOutOfThePortal, startsWith,
+    frontendUrl, givePassword, PASSWORD, serverVisits, signInWithPassword, signOutOfThePortal, startsWith,
 } from './frontendSignInPages.js';
 
 /** A password nobody has. */
@@ -32,15 +32,15 @@ test('a password signs the browser in on the frontend, back to the page asked fo
 
     await openPage(page, '/');
     await page.getByTestId('signInLink').click();
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await page.goto('/portal/security');
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await openPage(page, new URL(page.url()).pathname + new URL(page.url()).search);
     await expect(page.getByTestId('signInForm')).toBeVisible();
     await expect(page.getByRole('region', { name: 'With a link sent to your email' })).toBeVisible();
     await givePassword(page, made.address, PASSWORD);
 
-    await expect(page).toHaveURL(frontendAddress('/portal/security'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security'));
     await expect((await openAccountMenu(page)).getByRole('button', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
     await expectFrontendCookies(context, stage);
@@ -69,7 +69,7 @@ test('a wrong password and an address nobody signs in with are told the same, an
     expect(await page.content()).not.toContain(WRONG);
 
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
 });
 
 test('past the free wrong guesses the next one waits, and the right password goes through once the wait is over', async ({ page, request }) => {
@@ -92,10 +92,10 @@ test('past the free wrong guesses the next one waits, and the right password goe
 
     await expect(async () => {
         await page.goto('/portal');
-        if (page.url() !== frontendAddress('/portal')) {
+        if (page.url() !== frontendUrl('/portal')) {
             await givePassword(page, made.address, PASSWORD);
         }
-        await expect(page).toHaveURL(frontendAddress('/portal'), { timeout: 1_000 });
+        await expect(page).toHaveURL(frontendUrl('/portal'), { timeout: 1_000 });
     }).toPass({ intervals: [500], timeout: 8_000 });
     await expect(page.getByTestId('pageTitle')).toHaveText('Home');
 });
@@ -104,12 +104,12 @@ test('signing out signs the browser out on the frontend, and the next page asks 
     const visits = serverVisits(context);
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD);
-    await expect(page).toHaveURL(frontendAddress('/portal'));
+    await expect(page).toHaveURL(frontendUrl('/portal'));
 
     await signOutOfThePortal(page);
 
     await page.goto('/portal');
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await expect(page.getByRole('region', { name: 'With your password' })).toBeVisible();
     expect(visits, 'the browser never went to the server').toEqual([]);
 });
@@ -124,7 +124,7 @@ test('the registration panel\'s sign-in comes back to the page it was on: a refu
     await member.getByLabel('Password').fill(WRONG);
     await member.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(frontendAddress('/components/register#registerSample'));
+    await expect(page).toHaveURL(frontendUrl('/components/register#registerSample'));
     await expect(member.getByTestId('signInError')).toBeVisible();
     await expect(member.getByLabel('Email address')).toHaveValue('');
     await expect(member.getByLabel('Password')).toHaveValue('');
@@ -135,7 +135,7 @@ test('the registration panel\'s sign-in comes back to the page it was on: a refu
     await member.getByLabel('Password').fill(PASSWORD);
     await member.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(frontendAddress('/components/register#registerSample'));
+    await expect(page).toHaveURL(frontendUrl('/components/register#registerSample'));
     await expect(panel.getByTestId('registerSampleNonmember')).toHaveCount(0);
     await expect(member.getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     await expect(member.getByLabel('Password')).toHaveCount(0);

@@ -12,7 +12,7 @@ use App\Services\SignInPages\SignIns;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\OperationDeclarations;
 use App\Support\FirstParty\FirstPartyCall;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use App\Support\SignInPages\LinkPresses;
 use PHPUnit\Framework\TestCase;
 
@@ -28,7 +28,7 @@ final class FirstPartyNamesTest extends TestCase
     public function test_each_reader_of_the_steps_attributes_reads_the_name_the_step_writes(): void
     {
         $this->assertSame('mh.firstPartyOrigin', FirstPartyCall::ORIGIN_ATTRIBUTE);
-        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyAddress::FIRST_PARTY_ORIGIN, 'The passkey check reads the frontend\'s address.');
+        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyOrigin::FIRST_PARTY_ORIGIN, 'The passkey check reads the frontend\'s address.');
         $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, Reauthenticating::FIRST_PARTY_ORIGIN, 'The flows of confirming read the frontend\'s address.');
         $this->assertSame('mh.callerDevice', FirstPartyCall::DEVICE_ATTRIBUTE);
         $this->assertSame(FirstPartyCall::DEVICE_ATTRIBUTE, SignIns::CALLER_DEVICE, 'The sign-ins read the device.');

@@ -8,7 +8,7 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Payment;
@@ -47,20 +47,20 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
     {
         $term = $this->paidTerm();
         [, $as] = $this->admin();
-        $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']));
+        $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']));
 
         $ordered = $this->callOperationFromRead('POST', $this->orderPath($term['payment']), ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'reason' => 'Joined by mistake.', 'movesPaidThroughBack' => true], [...$as, ...$this->key()])
             ->assertStatus(201)->assertJsonPath('movesPaidThroughBack', true);
         $orderId = (string) $ordered->json('id');
-        $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']), 'Nothing moves at the order.');
+        $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']), 'Nothing moves at the order.');
         $this->callOperationFromRead('POST', '/api/v1/refundOrders/'.$orderId.'/confirm', null, [...$as, ...$this->key()])->assertStatus(202);
-        $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']), 'Nothing moves while the refund is under way.');
+        $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']), 'Nothing moves while the refund is under way.');
         $this->work();
 
         $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId, headers: $as)->assertStatus(200)->assertJsonPath('state', 'succeeded')->assertJsonPath('movesPaidThroughBack', true);
         [$paidThrough, $standing] = $this->getStatus($term['membership']);
         $this->assertNull($paidThrough, 'The term given back no longer counts toward the paid-through day.');
-        $this->assertNotSame(Standing::Good, $standing, 'Standing follows the paid-through day.');
+        $this->assertNotSame(MembershipStatus::Good, $standing, 'Standing follows the paid-through day.');
     }
 
     public function test_a_no_or_an_answer_left_out_moves_nothing(): void
@@ -74,7 +74,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
             $this->work();
 
             $this->assertSame(PaymentReportsRefundState::Succeeded, $this->stored(RefundOrder::class)->where('public_id', (string) $ordered->json('id'))->sole()->state);
-            $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']), "An answer {$how} moves nothing.");
+            $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']), "An answer {$how} moves nothing.");
         }
     }
 
@@ -88,12 +88,12 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
             $this->work();
 
             $this->assertSame($how, $this->fresh($order)->state->value);
-            $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']), "A refund that {$how} moves nothing.");
+            $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']), "A refund that {$how} moves nothing.");
         }
         $term = $this->paidTerm();
         $waiting = $this->orders()->order($term['payment'], new Money(2500, self::CURRENCY), null, 'Back.', ActedBy::person($this->admin()[0]), true);
         $this->assertNotInstanceOf(Refusal::class, $waiting);
-        $this->assertSame([$this->ledgerRows->day(25), Standing::Good], $this->getStatus($term['membership']), 'An order never confirmed moves nothing.');
+        $this->assertSame([$this->ledgerRows->day(25), MembershipStatus::Good], $this->getStatus($term['membership']), 'An order never confirmed moves nothing.');
     }
 
     public function test_a_yes_on_a_part_refund_or_on_a_payment_that_is_not_dues_is_refused_in_plain_words(): void
@@ -146,7 +146,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
      * A membership's paid-through day and its standing now, as derived.
      *
      * @param  Membership  $membership  The membership.
-     * @return array{0: ?string, 1: Standing}
+     * @return array{0: ?string, 1: MembershipStatus}
      *
      * @phpstan-impure
      */

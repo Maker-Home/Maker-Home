@@ -16,7 +16,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInLinks;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 
 /**
  * People who can sign in on the sign-in pages, and their links, for tests and for the browser stage
@@ -25,8 +25,8 @@ use App\Support\SignInPages\SignInPagesAddresses;
  * what a person's mailbox would hold; a new link leaves any older one working, as on the pages.
  *
  * A link can also be handed back as it lands on a first-party frontend (SEC-20): the same secret, in the
- * same query field, at the frontend's path for a link ({@see SignInPagesAddresses::FRONTEND_LINK}), or for
- * a reauthentication's link at {@see SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK}. Only the path and the query are
+ * same query field, at the frontend's path for a link ({@see SignInPagesUrls::FRONTEND_LINK}), or for
+ * a reauthentication's link at {@see SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK}. Only the path and the query are
  * answered, so a spec opens it on the frontend it drives. A reauthentication's link is made for the reauthentication the
  * person's browser asked last and that still waits: the frontend keeps a reauthentication's id on its own server and
  * no page shows it, so the fixture reads which reauthentication that is from the stored reauthentications, and makes the link through
@@ -140,7 +140,7 @@ final readonly class SignInPagesFixture
 
         $link = $this->links->issue($person, $linkType)->url;
 
-        return ($onFrontend ? SignInPagesAddresses::FRONTEND_LINK : (string) parse_url($link, PHP_URL_PATH)).'?'.(string) parse_url($link, PHP_URL_QUERY);
+        return ($onFrontend ? SignInPagesUrls::FRONTEND_LINK : (string) parse_url($link, PHP_URL_PATH)).'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
 
     /**
@@ -165,7 +165,7 @@ final readonly class SignInPagesFixture
 
         $link = $this->links->issue($person, LinkType::Reauthentication, $reauthentication)->url;
 
-        return SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
+        return SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK.'?'.(string) parse_url($link, PHP_URL_QUERY);
     }
 
     /**

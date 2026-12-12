@@ -32,7 +32,7 @@ final class DirectorySyncTagsTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $role = $this->role();
         $writes = ['removeDirectorySync' => [
-            'record' => fn (): string => '/api/v1/directorySyncs/'.$this->synced($chat, $this->place([]), $role)->public_id,
+            'record' => fn (): string => '/api/v1/directorySyncs/'.$this->synced($chat, $this->channelId([]), $role)->public_id,
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers),
             'meanwhile' => function (string $read): void {
                 $this->actors->actingAs(FakeActorContext::job('directorySyncs.run'), static fn (): mixed => DB::transaction(static fn (): bool => (new DirectorySync)->newQuery()->where('public_id', basename($read))->sole()->update(['channel_name' => 'renamed-'.bin2hex(random_bytes(3))])));
@@ -47,7 +47,7 @@ final class DirectorySyncTagsTest extends DirectorySyncsTestCase
     public function test_a_run_of_the_channel_leaves_its_tag(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView]);
-        $channel = $this->synced($this->keeper(), $this->place([]), $this->role());
+        $channel = $this->synced($this->keeper(), $this->channelId([]), $this->role());
         $read = '/api/v1/directorySyncs/'.$channel->public_id;
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 

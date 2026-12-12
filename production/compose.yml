@@ -197,7 +197,7 @@ services:
             MH_SOURCE_URL:
             MH_FRONT_ADDRESS_HEADER:
             MH_FRONT_SCHEME_HEADER:
-            MH_FRONTEND_ADDRESSES:
+            MH_FRONTEND_ORIGINS:
             MH_FRONTEND_CONCURRENCY:
         networks:
             - frontend

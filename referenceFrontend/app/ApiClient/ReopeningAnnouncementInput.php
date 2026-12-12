@@ -17,8 +17,8 @@ final readonly class ReopeningAnnouncementInput
      * @param  \DateTimeImmutable  $endsAt  When it is no longer shown: a moment after now, or it is refused with invalidArgument.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website while it is current. The homes of everyone signed in show it whatever this says.
      * @param  list<AnnouncementChannel>|Omitted  $channels  The channels it is sent by to the members in good standing, each once: email to every one of them, text to those who agreed to texts. None where it is left out.
-     * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces  The shared places it is posted to, each one its messaging plugin lists now (listSharedPlaces); none where it is left out. A place its plugin does not list, or at no plugin that is on and posts to one, is refused with unknownReference.
-     * @param  list<PersistentPlaceInput>|Omitted  $persistentPlaces  The persistent places it is kept in from its start to its end, each one its messaging plugin lists now with a persistentMost (listSharedPlaces). Its title and body are added after what the place holds and after any other current announcement there, oldest start first, within the place's persistentMost characters in all; one that does not fit waits for room.
+     * @param  list<TransportDestinationInput>|Omitted  $destinations  The destinations it is posted to, each one its messaging plugin lists now (listDestinations); none where it is left out. A destination its plugin does not list, or at no plugin that is on and posts to one, is refused with unknownReference.
+     * @param  list<PinnedDestinationInput>|Omitted  $pinnedDestinations  The pinned destinations it is kept in from its start to its end, each one its messaging plugin lists now with a pinMaxLength (listDestinations). Its title and body are added after what the destination holds and after any other current announcement there, oldest start first, within the destination's pinMaxLength characters in all; one that does not fit waits for room.
      */
     public function __construct(
         public string $title,
@@ -26,8 +26,8 @@ final readonly class ReopeningAnnouncementInput
         public \DateTimeImmutable $endsAt,
         public AnnouncementWebsiteVisibility $websiteVisibility,
         public array|Omitted $channels = Omitted::Field,
-        public array|Omitted $sharedPlaces = Omitted::Field,
-        public array|Omitted $persistentPlaces = Omitted::Field,
+        public array|Omitted $destinations = Omitted::Field,
+        public array|Omitted $pinnedDestinations = Omitted::Field,
     ) {}
 
     /**
@@ -45,8 +45,8 @@ final readonly class ReopeningAnnouncementInput
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             websiteVisibility: Decode::case(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
             channels: array_key_exists('channels', $data) ? (array_map(static fn (mixed $item): AnnouncementChannel => Decode::case(AnnouncementChannel::class, Decode::asString($item)), Decode::asList($data['channels']))) : Omitted::Field,
-            sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
-            persistentPlaces: array_key_exists('persistentPlaces', $data) ? (array_map(static fn (mixed $item): PersistentPlaceInput => PersistentPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['persistentPlaces']))) : Omitted::Field,
+            destinations: array_key_exists('destinations', $data) ? (array_map(static fn (mixed $item): TransportDestinationInput => TransportDestinationInput::fromArray(Decode::asObject($item)), Decode::asList($data['destinations']))) : Omitted::Field,
+            pinnedDestinations: array_key_exists('pinnedDestinations', $data) ? (array_map(static fn (mixed $item): PinnedDestinationInput => PinnedDestinationInput::fromArray(Decode::asObject($item)), Decode::asList($data['pinnedDestinations']))) : Omitted::Field,
         );
     }
 
@@ -65,11 +65,11 @@ final readonly class ReopeningAnnouncementInput
         if ($this->channels !== Omitted::Field) {
             $fields['channels'] = array_map(static fn (AnnouncementChannel $item): string => $item->value, $this->channels);
         }
-        if ($this->sharedPlaces !== Omitted::Field) {
-            $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);
+        if ($this->destinations !== Omitted::Field) {
+            $fields['destinations'] = array_map(static fn (TransportDestinationInput $item): array => $item->toArray(), $this->destinations);
         }
-        if ($this->persistentPlaces !== Omitted::Field) {
-            $fields['persistentPlaces'] = array_map(static fn (PersistentPlaceInput $item): array => $item->toArray(), $this->persistentPlaces);
+        if ($this->pinnedDestinations !== Omitted::Field) {
+            $fields['pinnedDestinations'] = array_map(static fn (PinnedDestinationInput $item): array => $item->toArray(), $this->pinnedDestinations);
         }
 
         return $fields;

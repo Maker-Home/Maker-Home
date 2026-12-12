@@ -13,7 +13,7 @@
     the page offers no form: it says no line is ticked ($ticked false), or that the lines ticked are no
     longer owed and leads to the Paid tab, with any refusal and faults the last sending left.
 --}}
-@use('App\ApiClient\LedgerOutsideMethod')
+@use('App\ApiClient\LedgerExternalMethod')
 @use('App\Http\Controllers\Admin\InstructorPay\EarningWords')
 @use('App\Http\Controllers\Admin\InstructorPay\ShowRecordPersonPayment')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -83,7 +83,7 @@
                 <div class="invalid-feedback d-block mb-3">{{ $linesFault }}</div>
             @endif
             <x-choices class="mb-3" name="method" :id="$form.'-method'" label="Method" required stacked :hide-label="false" :value="$chosen" testid="method" :form="$form" :faults="$faults" field="method"
-                       :choices="collect([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Cash])->mapWithKeys(static fn (LedgerOutsideMethod $method): array => [$method->value => MoneyWords::outsideMethod($method)])->all()" />
+                       :choices="collect([LedgerExternalMethod::Check, LedgerExternalMethod::Transfer, LedgerExternalMethod::Cash])->mapWithKeys(static fn (LedgerExternalMethod $method): array => [$method->value => MoneyWords::externalMethod($method)])->all()" />
             <x-field :form="$form" :faults="$faults" field="reference" label="Reference" width="medium" value="" hint="Check number or transfer reference" autocomplete="off" testid="reference" />
             <x-field :form="$form" :faults="$faults" field="paidOn" label="Date paid" type="date" width="short" :value="$today" required testid="paidOn" />
             <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" testid="note" />

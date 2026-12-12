@@ -10,7 +10,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Photos\ShowPhoto;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use Illuminate\Support\Facades\Route;
 
-Route::get(PictureAddress::PREFIX.'{path}', ShowPhoto::class)->where('path', PictureAddress::PATTERN)->name('photos.show');
+Route::get(PictureUrl::PREFIX.'{path}', ShowPhoto::class)->where('path', PictureUrl::PATTERN)->name('photos.show');

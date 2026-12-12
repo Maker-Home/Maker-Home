@@ -16,12 +16,12 @@ final readonly class ViolationTally
      *
      * @param  int  $counting  How many of their violations count now.
      * @param  int  $points  The sum of the points of those.
-     * @param  ViolationThreshold|string  $thresholdReached  The threshold the points reach under the settings as they stand now.
+     * @param  ViolationThreshold|string  $threshold  The threshold the points reach under the settings as they stand now.
      */
     public function __construct(
         public int $counting,
         public int $points,
-        public ViolationThreshold|string $thresholdReached,
+        public ViolationThreshold|string $threshold,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ViolationTally
         return new self(
             counting: Decode::asInt(Decode::field($data, 'counting')),
             points: Decode::asInt(Decode::field($data, 'points')),
-            thresholdReached: Decode::caseOrValue(ViolationThreshold::class, Decode::asString(Decode::field($data, 'thresholdReached'))),
+            threshold: Decode::caseOrValue(ViolationThreshold::class, Decode::asString(Decode::field($data, 'threshold'))),
         );
     }
 
@@ -50,7 +50,7 @@ final readonly class ViolationTally
         $fields = [];
         $fields['counting'] = $this->counting;
         $fields['points'] = $this->points;
-        $fields['thresholdReached'] = ($this->thresholdReached instanceof ViolationThreshold ? $this->thresholdReached->value : $this->thresholdReached);
+        $fields['threshold'] = ($this->threshold instanceof ViolationThreshold ? $this->threshold->value : $this->threshold);
 
         return $fields;
     }

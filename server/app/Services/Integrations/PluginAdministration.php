@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\HookName;
@@ -61,7 +61,7 @@ final readonly class PluginAdministration
      * @param  PluginRecords  $records  Their records.
      * @param  PluginSettingValues  $settings  Their settings.
      * @param  PluginDependents  $dependents  What still depends on each.
-     * @param  SettingAddressCheck  $addresses  Checks an address as it is saved.
+     * @param  SettingUrlCheck  $addresses  Checks an address as it is saved.
      * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
      * @param  PluginResumption  $resumption  What goes on once a plugin is handed out again.
      * @param  HookAnnouncer  $hooks  Announces each change.
@@ -73,7 +73,7 @@ final readonly class PluginAdministration
         private PluginRecords $records,
         private PluginSettingValues $settings,
         private PluginDependents $dependents,
-        private SettingAddressCheck $addresses,
+        private SettingUrlCheck $addresses,
         private ChoiceMapEntryLists $entryLists,
         private PluginResumption $resumption,
         private HookAnnouncer $hooks,
@@ -128,7 +128,7 @@ final readonly class PluginAdministration
             return StandardRefusals::invalidArgument($problems);
         }
         foreach ($values as $key => $value) {
-            if (is_string($value) && $plugin->manifest->setting($key)?->type === PluginSettingType::Address) {
+            if (is_string($value) && $plugin->manifest->setting($key)?->type === PluginSettingType::Url) {
                 $checked = $this->addresses->check($value, $key);
                 if ($checked instanceof Refusal) {
                     return $checked;
@@ -249,11 +249,11 @@ final readonly class PluginAdministration
      * throws, times out or answers nonsense, has not passed.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` when an address in its settings
-     *                                 may not be called, `unavailable` when another first change of it is
-     *                                 being made.
+     * @return SelfTestResult|Refusal A refusal with code `addressRefused` when an address in its settings
+     *                                may not be called, `unavailable` when another first change of it is
+     *                                being made.
      */
-    public function test(InstalledPlugin $plugin): SelfTestOutcome|Refusal
+    public function test(InstalledPlugin $plugin): SelfTestResult|Refusal
     {
         $record = $this->records->ensure($plugin);
         if ($record instanceof Refusal) {
@@ -267,7 +267,7 @@ final readonly class PluginAdministration
             return $outcome;
         }
 
-        return $outcome->code === RefusalCode::AddressRefused ? $outcome : new SelfTestOutcome(false, $outcome->message);
+        return $outcome->code === RefusalCode::AddressRefused ? $outcome : new SelfTestResult(false, $outcome->message);
     }
 
     /**

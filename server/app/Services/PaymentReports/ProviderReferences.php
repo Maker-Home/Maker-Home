@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ExternalCharge;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Payment;
@@ -71,10 +71,10 @@ final readonly class ProviderReferences
     public function of(Payment $payment): ?string
     {
         if ($payment->brought_by_import) {
-            return $this->imported->of($payment)?->company_reference;
+            return $this->imported->of($payment)?->provider_reference;
         }
 
-        return $this->refunds->chargeOf($payment)?->company_reference;
+        return $this->refunds->chargeOf($payment)?->provider_reference;
     }
 
     /**
@@ -107,8 +107,8 @@ final readonly class ProviderReferences
         if (! $this->locks->acquireForTransaction('paymentReports.providerReference.'.hash('sha256', $providerReference), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'Another check of this charge is being made. Try again shortly.', 'Another write of the same id held its lock past the wait.');
         }
-        $carried = ImportedPaymentDetail::query()->where('company_reference', $providerReference)->where('payment_id', '!=', $payment->id)->exists()
-            || Charge::query()->where('company_reference', $providerReference)->exists();
+        $carried = ImportedPaymentDetail::query()->where('provider_reference', $providerReference)->where('payment_id', '!=', $payment->id)->exists()
+            || Charge::query()->where('provider_reference', $providerReference)->exists();
         if ($carried) {
             return self::notMatched('Another payment carries this charge ID already.', 'The id is kept for another imported payment, or a charge here carries it.');
         }
@@ -153,7 +153,7 @@ final readonly class ProviderReferences
 
         return match (true) {
             $charge->voided => 'That charge was voided, so nothing of it was kept.',
-            $charge->outcome !== PaymentOutcome::Succeeded => 'That charge did not go through.',
+            $charge->outcome !== PaymentStatus::Succeeded => 'That charge did not go through.',
             $charge->madeHere => 'That charge was created by this system, not before it.',
             $charge->amount->amount !== $paid->amount || $charge->amount->currency !== $paid->currency => 'That charge is for '.LedgerAmounts::words($charge->amount).', and this payment is '.LedgerAmounts::words($paid).'.',
             $apart > self::MOST_DAYS_APART => 'That charge was made on '.$chargeDay.', more than a day from this payment, received on '.$payment->received_on.'.',

@@ -107,7 +107,7 @@ final class PersonHooksTest extends PeopleTestCase
     {
         $found = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === $name && ($hook[1]['personId'] ?? null) === $person->public_id));
         $this->assertCount(1, $found);
-        ['facts' => $facts] = HookAnnouncement::split($found[0][1]);
+        ['details' => $facts] = HookAnnouncement::split($found[0][1]);
         $this->assertSame([], $facts, 'A hook about a person carries ids and no fact.');
 
         return [$found[0][1], $found[0][2]];

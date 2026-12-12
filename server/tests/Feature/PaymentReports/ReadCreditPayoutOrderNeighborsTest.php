@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PaymentReports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -154,7 +154,7 @@ final class ReadCreditPayoutOrderNeighborsTest extends PayerListNeighborsTestCas
         $by = $this->people->person();
         $made = [];
         foreach ($amounts as $amount) {
-            $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerOutsideMethod::Transfer, null, ActedBy::person($by));
+            $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerExternalMethod::Transfer, null, ActedBy::person($by));
             $this->assertInstanceOf(CreditPayoutOrder::class, $order);
             $made[] = $order;
         }

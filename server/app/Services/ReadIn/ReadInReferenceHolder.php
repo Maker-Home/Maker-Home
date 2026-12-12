@@ -6,7 +6,7 @@ namespace App\Services\ReadIn;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Concerns\KeptAsWritten;
-use App\Models\ReadIn\OutsideSale;
+use App\Models\ReadIn\ExternalSale;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
@@ -17,16 +17,16 @@ use App\Support\Refusal;
  * one change a sale is ever given, and no amount, day or place moves with it. Nothing here stops a merge.
  *
  * The merge locks both people's rows before it asks the holders, and a sale's first write locks the row
- * of the person it names ({@see OutsideSales}), so a sale written while a merge is under way waits for it
+ * of the person it names ({@see ExternalSales}), so a sale written while a merge is under way waits for it
  * and then names the person kept. Before the migration that adds the sales has run, there is nothing to
  * move.
  */
 final readonly class ReadInReferenceHolder implements PersonReferenceHolder
 {
     /**
-     * @param  OutsideSalesTable  $table  Whether the sales' table is there yet.
+     * @param  ExternalSalesTable  $table  Whether the sales' table is there yet.
      */
-    public function __construct(private OutsideSalesTable $table) {}
+    public function __construct(private ExternalSalesTable $table) {}
 
     /**
      * Nothing here stops a merge.
@@ -50,7 +50,7 @@ final readonly class ReadInReferenceHolder implements PersonReferenceHolder
         if (! $this->table->isThere()) {
             return;
         }
-        foreach (OutsideSale::query()->where('person_id', $merge->from->id)->orderBy('id')->get() as $sale) {
+        foreach (ExternalSale::query()->where('person_id', $merge->from->id)->orderBy('id')->get() as $sale) {
             $sale->movePersonReference('person_id', $merge);
         }
     }

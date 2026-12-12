@@ -49,7 +49,7 @@ final class AccountingPostingsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting2').'/retry', 200, self::posting('posting2', 'personPayment', 'posted'));
-        $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('stillThere', 'It is still in the books. Delete it there first.'));
+        $this->api->respond('POST', '/api/v1/accountingPostings/'.A::id('posting3').'/repost', 409, A::refusal('alreadyExists', 'It is still in the books. Delete it there first.'));
         $from = 'http://localhost/admin/accountingPostings?state=failed';
 
         $this->from($from)->post('/admin/accountingPostings/'.A::id('posting2').'/retry')->assertRedirect($from);

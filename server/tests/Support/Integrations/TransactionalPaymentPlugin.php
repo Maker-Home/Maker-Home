@@ -13,7 +13,7 @@ use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionInterface;
 
@@ -37,10 +37,10 @@ final readonly class TransactionalPaymentPlugin implements PaymentInterface
      * Its own test, in a transaction.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        /** @var SelfTestOutcome|Refusal */
-        return $this->connection->transaction(fn (): SelfTestOutcome|Refusal => $this->inner->selfTest());
+        /** @var SelfTestResult|Refusal */
+        return $this->connection->transaction(fn (): SelfTestResult|Refusal => $this->inner->selfTest());
     }
 
     /**

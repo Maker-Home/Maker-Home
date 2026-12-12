@@ -24,7 +24,7 @@
         <x-record-tag :etag="RecordTags::forForm(request(), $form, $payment->etag)" />
         <x-field :form="$form" :faults="$faults" field="providerReference" label="Charge ID" width="long" value="" required />
         @if ($refusal !== null)
-            <p data-testid="providerReferenceExternal">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.outsideRefund', ['paymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">record it here</a>.</p>
+            <p data-testid="providerReferenceExternal">You can also refund it on the payment company's dashboard and <a href="{{ route('admin.payments.externalRefund', ['paymentId' => $payment->id, ...$kept]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">record it here</a>.</p>
         @endif
     </x-modal-page>
 </x-layouts.admin>

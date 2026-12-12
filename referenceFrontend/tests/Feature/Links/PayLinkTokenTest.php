@@ -42,7 +42,7 @@ final class PayLinkTokenTest extends TestCase
             return match (true) {
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
                 str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'etag' => '"rf0ffe8cc283559f390a94ba96e74e4fd"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
-                    'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'standing' => 'waitingOnMember', 'openedAt' => A::MOMENT,
+                    'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'status' => 'waitingOnMember', 'openedAt' => A::MOMENT,
                     'dueOn' => M::DAY, 'owed' => $money,
                     'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
                     'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null]),

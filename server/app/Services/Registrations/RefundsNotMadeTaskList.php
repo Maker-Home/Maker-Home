@@ -59,7 +59,7 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
     /**
      * The items of some payments.
      *
-     * @param  list<array{payment: Payment, facts: RefundNotMadeDetails, since: \DateTimeImmutable}>  $owed  The payments, with what is owed back of each.
+     * @param  list<array{payment: Payment, details: RefundNotMadeDetails, since: \DateTimeImmutable}>  $owed  The payments, with what is owed back of each.
      * @return list<TaskDetails>
      */
     private function getDetails(array $owed): array
@@ -67,7 +67,7 @@ final readonly class RefundsNotMadeTaskList implements TaskListReader
         $payers = Person::query()->whereIn('id', array_map(static fn (array $each): int => $each['payment']->payer_person_id, $owed))->get()->keyBy('id');
         $items = [];
         foreach ($owed as $each) {
-            $items[] = new TaskDetails(TaskRecordType::Payment, $each['payment']->publicId(), $payers->get($each['payment']->payer_person_id), $each['since'], refundNotMade: $each['facts']);
+            $items[] = new TaskDetails(TaskRecordType::Payment, $each['payment']->publicId(), $payers->get($each['payment']->payer_person_id), $each['since'], refundNotMade: $each['details']);
         }
 
         return $items;

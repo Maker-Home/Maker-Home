@@ -44,8 +44,8 @@ final class BadgeEnrollmentNoticeTest extends NotificationsTestCase
         $replacement = $this->enrollAndListen($person, $headers);
         $this->assertSame(['security.badgeEnrollmentCreated'], $this->keysOf($person), 'A replacement is not told of.');
         $this->assertCount(1, $this->outbox->to($this->emailOf($person)));
-        $this->assertTrue($entry->isFor($first->facts, $first->ids));
-        $this->assertFalse($entry->isFor($replacement->facts, $replacement->ids));
+        $this->assertTrue($entry->isFor($first->details, $first->ids));
+        $this->assertFalse($entry->isFor($replacement->details, $replacement->ids));
     }
 
     /**

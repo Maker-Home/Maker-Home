@@ -46,7 +46,7 @@ use Tests\Support\FakeActorContext;
  * The import engine against an import source of the test's own (docs/design.md MIG-2, MIG-3, MIG-6,
  * MIG-14, MIG-22, MIG-25): it makes, changes and leaves records as the links and the matching rules say,
  * a second identical run changes nothing, nothing is announced, a dry run writes nothing, what it cannot
- * place is listed and nothing is guessed, a membership this system bills is left alone, and one run of a
+ * destination is listed and nothing is guessed, a membership this system bills is left alone, and one run of a
  * source at a time.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -304,7 +304,7 @@ final class ImportEngineTest extends ImportsTestCase
 
         $this->assertTrue($dry->dryRun);
         $this->assertSame(ImportRunState::Finished, $dry->state);
-        $this->assertSame([2, 1], [$dry->madeCount, $dry->unplacedCount], 'It counts what it would make, and what it could not place.');
+        $this->assertSame([2, 1], [$dry->madeCount, $dry->unplacedCount], 'It counts what it would make, and what it could not destination.');
         $this->assertSame($records, $this->recordCounts(), 'Nothing is written.');
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'membership', 'membershipPeriod', 'importLink'], $entries));
         $this->assertContains(['memberships', 1, 1], $this->comparison($dry), 'The comparison is of what a real run would leave.');

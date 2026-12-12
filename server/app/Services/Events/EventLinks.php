@@ -123,11 +123,11 @@ final readonly class EventLinks
             foreach ($links as $position => $link) {
                 $row = $rows[$position] ?? new EventLink(['event_id' => $locked->id, 'position' => $position]);
                 unset($rows[$position]);
-                if ($row->exists && $row->title === $link->title && $row->address === $link->url) {
+                if ($row->exists && $row->title === $link->title && $row->url === $link->url) {
                     continue;
                 }
                 $row->title = $link->title;
-                $row->address = $link->url;
+                $row->url = $link->url;
                 $row->save();
             }
             foreach ($rows as $row) {
@@ -155,7 +155,7 @@ final readonly class EventLinks
         $links = EventLink::query()->where('event_id', $source->id)->orderBy('position')->get()->all();
         foreach ($made as $event) {
             foreach ($links as $link) {
-                (new EventLink(['event_id' => $event->id, 'position' => $link->position, 'title' => $link->title, 'address' => $link->address]))->save();
+                (new EventLink(['event_id' => $event->id, 'position' => $link->position, 'title' => $link->title, 'url' => $link->url]))->save();
             }
         }
     }
@@ -173,7 +173,7 @@ final readonly class EventLinks
         }
         $links = [];
         foreach (EventLink::query()->whereIn('event_id', $eventKeys)->orderBy('event_id')->orderBy('position')->get()->all() as $row) {
-            $links[$row->event_id][] = new EventLinkResource($row->title, $row->address);
+            $links[$row->event_id][] = new EventLinkResource($row->title, $row->url);
         }
 
         return $links;

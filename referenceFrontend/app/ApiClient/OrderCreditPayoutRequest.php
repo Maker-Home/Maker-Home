@@ -17,7 +17,7 @@ final readonly class OrderCreditPayoutRequest
      */
     public function __construct(
         public OrderCreditPayoutRequestAmount $amount,
-        public LedgerOutsideMethod $method,
+        public LedgerExternalMethod $method,
         public string|null|Omitted $note = Omitted::Field,
     ) {}
 
@@ -32,7 +32,7 @@ final readonly class OrderCreditPayoutRequest
     {
         return new self(
             amount: OrderCreditPayoutRequestAmount::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
-            method: Decode::case(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
+            method: Decode::case(LedgerExternalMethod::class, Decode::asString(Decode::field($data, 'method'))),
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,
         );
     }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\PaymentAllocation;
 use App\Services\Ledger\LedgerReader;
@@ -66,7 +66,7 @@ final class LedgerRacesTest extends LedgerTestCase
         $payer = $this->people->person();
         $admin = $this->people->person();
         $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.');
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(600), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(600), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         $responses = $this->runTogether([

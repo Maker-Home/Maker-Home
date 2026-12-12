@@ -18,7 +18,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventRepository;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 
 /**
  * The answers of class reviews (docs/design.md EVT-47): each with its person, its class and course, its
@@ -31,13 +31,13 @@ final readonly class ClassReviewResources
      * @param  ClassReviewStatus  $status  Where a review stands and when it closes.
      * @param  EventRepository  $events  Each class's title and first meeting.
      * @param  ClassReviewPictures  $pictures  Each review's pictures.
-     * @param  PictureAddresses  $addresses  The URL of each picture.
+     * @param  PictureUrls  $addresses  The URL of each picture.
      */
     public function __construct(
         private ClassReviewStatus $status,
         private EventRepository $events,
         private ClassReviewPictures $pictures,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

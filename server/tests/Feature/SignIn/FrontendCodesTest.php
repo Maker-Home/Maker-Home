@@ -43,7 +43,7 @@ final class FrontendCodesTest extends SignInTestCase
         $client = $this->callers->client();
         [$verifier, $challenge] = $this->pkce();
 
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertInstanceOf(IssuedSignInCode::class, $issued);
         $this->assertFalse($issued->secondFactorSetUpDue, 'A person who holds no role is led to no set-up.');
@@ -51,7 +51,7 @@ final class FrontendCodesTest extends SignInTestCase
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $issued->code,
             'code_verifier' => $verifier,
         ]);
@@ -71,14 +71,14 @@ final class FrontendCodesTest extends SignInTestCase
         [$verifier, $challenge] = $this->pkce();
         $granted = array_values(array_map(static fn (TokenScope $scope): string => $scope->value, array_filter(TokenScope::cases(), static fn (TokenScope $scope): bool => $scope->grantedAtAuthorizationUrl())));
 
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertInstanceOf(IssuedSignInCode::class, $issued);
         $exchanged = $this->tokenAddress([
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $issued->code,
             'code_verifier' => $verifier,
         ]);
@@ -95,14 +95,14 @@ final class FrontendCodesTest extends SignInTestCase
         [, $challenge] = $this->pkce();
         [$otherVerifier] = $this->pkce();
 
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertInstanceOf(IssuedSignInCode::class, $issued);
         $this->tokenAddress([
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $issued->code,
             'code_verifier' => $otherVerifier,
         ])->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
@@ -114,7 +114,7 @@ final class FrontendCodesTest extends SignInTestCase
         [, $challenge] = $this->pkce();
         $codesBefore = DB::table('oauth_auth_codes')->count();
 
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertRefused(RefusalCode::SignInNeeded, $issued);
         $this->assertSame($codesBefore, DB::table('oauth_auth_codes')->count(), 'No code is written.');
@@ -129,7 +129,7 @@ final class FrontendCodesTest extends SignInTestCase
         // The browser's next request finds the sign-in it keeps afresh.
         $this->app->make(AuthManager::class)->forgetGuards();
 
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertRefused(RefusalCode::SignInNeeded, $issued);
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count());
@@ -144,7 +144,7 @@ final class FrontendCodesTest extends SignInTestCase
         $this->assertInstanceOf(SignInSession::class, $this->app->make(SignIns::class)->current(), 'The guard holds the session it found for this request.');
 
         $this->app->make(SuspensionRepository::class)->suspend($person, 'For the test.', ActedBy::person($this->people->person()));
-        $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertRefused(RefusalCode::SignInNeeded, $issued);
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count());
@@ -157,14 +157,14 @@ final class FrontendCodesTest extends SignInTestCase
         $other = $this->callers->client();
         [, $challenge] = $this->pkce();
 
-        $elsewhere = $this->codes()->issue($client['client'], $other['returnAddress'], $challenge);
-        $longer = $this->codes()->issue($client['client'], $client['returnAddress'].'/elsewhere', $challenge);
+        $elsewhere = $this->codes()->issue($client['client'], $other['redirectUri'], $challenge);
+        $longer = $this->codes()->issue($client['client'], $client['redirectUri'].'/elsewhere', $challenge);
         $this->app->make(ClientService::class)->remove($client['client']);
-        $removed = $this->codes()->issue($this->fresh($client['client']), $client['returnAddress'], $challenge);
+        $removed = $this->codes()->issue($this->fresh($client['client']), $client['redirectUri'], $challenge);
 
-        $this->assertRefused(RefusalCode::ReturnAddressRefused, $elsewhere, 'redirectUri');
-        $this->assertRefused(RefusalCode::ReturnAddressRefused, $longer, 'redirectUri');
-        $this->assertRefused(RefusalCode::ReturnAddressRefused, $removed, 'redirectUri');
+        $this->assertRefused(RefusalCode::RedirectUriRefused, $elsewhere, 'redirectUri');
+        $this->assertRefused(RefusalCode::RedirectUriRefused, $longer, 'redirectUri');
+        $this->assertRefused(RefusalCode::RedirectUriRefused, $removed, 'redirectUri');
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count());
     }
 
@@ -175,10 +175,10 @@ final class FrontendCodesTest extends SignInTestCase
         [$verifier, $challenge] = $this->pkce();
         // A last character of B sets bits past the digest's 256: a lax decoder reads 32 bytes from it all the same.
         foreach (['plain' => $verifier, 'padded' => $challenge.'=', 'standard alphabet' => strtr($challenge, '-_', '+/').'+', 'too short' => substr($challenge, 0, 42), 'off spelling' => substr($challenge, 0, -1).'B'] as $what => $sent) {
-            $this->assertRefused(RefusalCode::InvalidArgument, $this->codes()->issue($client['client'], $client['returnAddress'], $sent), 'codeChallenge', 'A '.$what.' challenge is refused.');
+            $this->assertRefused(RefusalCode::InvalidArgument, $this->codes()->issue($client['client'], $client['redirectUri'], $sent), 'codeChallenge', 'A '.$what.' challenge is refused.');
         }
         $this->assertSame(0, DB::table('oauth_auth_codes')->where('user_id', $session->public_id)->count());
-        $this->assertInstanceOf(IssuedSignInCode::class, $this->codes()->issue($client['client'], $client['returnAddress'], $challenge), 'The S256 challenge itself is taken.');
+        $this->assertInstanceOf(IssuedSignInCode::class, $this->codes()->issue($client['client'], $client['redirectUri'], $challenge), 'The S256 challenge itself is taken.');
     }
 
     public function test_a_role_holder_with_no_second_factor_is_told_a_set_up_is_due_and_one_with_a_factor_is_not(): void
@@ -189,7 +189,7 @@ final class FrontendCodesTest extends SignInTestCase
         $this->app->make(SystemAdmins::class)->grant($withNone);
         $this->browserSignedIn($withNone);
 
-        $due = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $due = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertInstanceOf(IssuedSignInCode::class, $due);
         $this->assertTrue($due->secondFactorSetUpDue);
@@ -199,7 +199,7 @@ final class FrontendCodesTest extends SignInTestCase
         $signedIn = $this->callers->admin($withFactor);
         $this->browserSignedIn($withFactor, $signedIn['session']);
 
-        $notDue = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
+        $notDue = $this->codes()->issue($client['client'], $client['redirectUri'], $challenge);
 
         $this->assertInstanceOf(IssuedSignInCode::class, $notDue);
         $this->assertFalse($notDue->secondFactorSetUpDue);

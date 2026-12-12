@@ -11,8 +11,8 @@ use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
 use App\Models\People\Person;
-use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Api\ResponseAuthorizationsColumn;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\PublicIdGenerator;
@@ -117,8 +117,8 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->app->when(RemoveUnreadableValueCommand::class)->needs(LoggerInterface::class)->give(static fn (): LoggerInterface => $log);
         $this->useKeyring($made);
 
-        [$refusedExit, $refused] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
-        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => $row, '--key-lost' => (string) $lostVersion, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$refusedExit, $refused] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'storedResponse', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
+        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'storedResponse', 'valueId' => $row, '--key-lost' => (string) $lostVersion, '--dry-run' => 'no', '--for' => $admin->public_id]);
         [$unknownExit, $unknown] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'settings', 'valueId' => $row, '--dry-run' => 'no', '--for' => $admin->public_id]);
 
         $this->assertSame(1, $refusedExit, $refused);
@@ -127,16 +127,16 @@ final class RemoveUnreadableValueCommandTest extends TestCase
         $this->assertStringContainsString('sampleOperation', $output, 'The confirm names the operation the answer answered.');
         $this->assertSame(0, DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $claim->key)->count());
         $this->assertTrue($log->has('info', 'A kept answer no key decrypts was removed'));
-        $this->assertSame(['keptAnswer' => $row, 'operationId' => 'sampleOperation', 'forPersonId' => $admin->public_id], ApiTestCase::withoutTags($log->entries()[0]['context']));
+        $this->assertSame(['storedResponse' => $row, 'operationId' => 'sampleOperation', 'forPersonId' => $admin->public_id], ApiTestCase::withoutTags($log->entries()[0]['context']));
         $this->assertSame(1, $unknownExit);
-        $this->assertStringContainsString('The store is keptApartValue or keptAnswer', $unknown);
+        $this->assertStringContainsString('The store is keptApartValue or storedResponse', $unknown);
     }
 
     public function test_a_removal_is_refused_for_a_person_who_is_no_system_admin(): void
     {
         $member = $this->acting(fn (): Person => $this->app->make(PersonFixture::class)->person());
 
-        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'keptAnswer', 'valueId' => '1', '--key-lost' => '9', '--dry-run' => 'no', '--for' => $member->public_id]);
+        [$exit, $output] = $this->runCommand('mh:oneoff:remove-unreadable-value', ['store' => 'storedResponse', 'valueId' => '1', '--key-lost' => '9', '--dry-run' => 'no', '--for' => $member->public_id]);
 
         $this->assertSame(1, $exit);
         $this->assertStringContainsString('--for: the person named holds no role with the global admin permission', $output);
@@ -162,7 +162,7 @@ final class RemoveUnreadableValueCommandTest extends TestCase
      */
     private function keeper(Keyring $keyring): IdempotencyKeyStore
     {
-        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(AnsweredReachesColumn::class));
+        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(ResponseAuthorizationsColumn::class));
     }
 
     /**

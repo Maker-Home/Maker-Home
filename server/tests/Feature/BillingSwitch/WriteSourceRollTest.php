@@ -276,7 +276,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         $this->app->make(HeldRecords::class)->hold(
             $this->source->name(),
             new ImportedRecord(ImportType::People, $taken, [ImportFields::NAME => $person->legal_name, ImportFields::EMAIL => $this->emailOf($person)]),
-            new ImportedRecord(ImportType::Memberships, 'member-taken-'.$person->public_id, [ImportFields::PERSON_REFERENCE => $taken, ImportFields::PLAN_REFERENCE => self::LEVEL, ImportFields::PAID_THROUGH => MembershipTermDays::after($today, 10), ImportFields::IN_FORCE => false, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STANDING => 'lapsed']),
+            new ImportedRecord(ImportType::Memberships, 'member-taken-'.$person->public_id, [ImportFields::PERSON_REFERENCE => $taken, ImportFields::PLAN_REFERENCE => self::LEVEL, ImportFields::PAID_THROUGH => MembershipTermDays::after($today, 10), ImportFields::IN_FORCE => false, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STATUS => 'lapsed']),
         );
         $this->assertSame([], $this->app->make(ImportLinks::class)->personReferences($this->sourceKey(), [$person->id]));
         $this->assertContains($person->public_id, $this->itemIds());

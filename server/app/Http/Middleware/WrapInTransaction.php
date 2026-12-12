@@ -20,9 +20,9 @@ use App\Support\Api\FailedResponse;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\IfMatchCheck;
 use App\Support\Api\OperationDeclarations;
-use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\ResolvedPath;
+use App\Support\Api\ResponsePeople;
 use App\Support\Api\ResponseWithheld;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
@@ -219,7 +219,7 @@ final readonly class WrapInTransaction
         try {
             $claim = IdempotencyClaim::on($request);
             if ($claim !== null) {
-                $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request), PeopleAnswered::reachedOf($request));
+                $this->idempotency->keep($claim, $response, ResponsePeople::classesOf($request), ResponsePeople::reachedOf($request));
             }
             $this->connections->connection()->commit();
         } catch (\Throwable $thrown) {

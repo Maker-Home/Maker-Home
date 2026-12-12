@@ -28,8 +28,8 @@ use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\PersonProfileReferenceHolder;
 use App\Services\People\ProfileFieldPathResolver;
 use App\Services\People\ProfileFields;
-use App\Services\People\StandingPeople;
 use App\Services\People\TakenColumns;
+use App\Services\People\UnmergedPeople;
 use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -37,7 +37,7 @@ use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
@@ -54,7 +54,7 @@ use Psr\Clock\ClockInterface;
  * profile (docs/design.md MEM-13, DIR-1 to DIR-4): the fields and people's values of them, the photo a
  * person gives and the one taken at orientation, each kept through the stored files, a person's choices
  * for the website directory, and the one answer to what the website directory shows of whom. The other parts reach
- * the two photos through {@see PersonPhotoFiles}, and an answer gives each picture as its read's address ({@see PictureAddresses}).
+ * the two photos through {@see PersonPhotoFiles}, and an answer gives each picture as its read's address ({@see PictureUrls}).
  *
  * Where a person gave no photo, their Gravatar is their picture in its place ({@see PersonGravatars}): the
  * part declares its file purpose and its setting, binds its lookup, and schedules the job that looks
@@ -88,14 +88,14 @@ final class PersonProfileServiceProvider extends ServiceProvider
             $app->make(ClockInterface::class),
             $app->make(KeyColumns::class),
             $app->make(IntegrationKeyService::class),
-            $app->make(StandingPeople::class),
+            $app->make(UnmergedPeople::class),
         ));
         $this->app->singleton(PersonPhotoFiles::class, static fn (Application $app): PersonPhotoFileReader => new PersonPhotoFileReader(
             static fn (): PersonPhotos => $app->make(PersonPhotos::class),
             static fn (): PersonPrivatePhotos => $app->make(PersonPrivatePhotos::class),
         ));
         $this->app->singleton(WebsiteDirectoryListings::class);
-        $this->app->singleton(PictureAddresses::class, static fn (): PictureAddresses => new PictureAddresses((string) config('app.url')));
+        $this->app->singleton(PictureUrls::class, static fn (): PictureUrls => new PictureUrls((string) config('app.url')));
     }
 
     /**

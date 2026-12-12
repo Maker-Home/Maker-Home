@@ -14,7 +14,7 @@ use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -83,9 +83,9 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertCount(1, $covering, 'The new household has its one membership.');
         $this->assertSame($covering->sole()->id, $this->membershipOf($source, 'p2:fam')->id, 'The mover\'s record is linked to it now.');
         $this->assertSame($covering->sole()->id, $this->membershipOf($source, 'p3:fam')->id);
-        $this->assertSame(Standing::Good, $this->getStatusTomorrow($source, 'p2'));
-        $this->assertSame(Standing::Good, $this->getStatusTomorrow($source, 'p3'));
-        $this->assertSame(Standing::Good, $this->getStatusTomorrow($source, 'p1'));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p2'));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p3'));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p1'));
         $this->assertSame($first->id, $this->membershipOf($source, 'p1:fam')->id, 'The first household keeps its own.');
         $this->assertSame([], $this->notPlacedOf($run));
     }
@@ -102,7 +102,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertNull($this->households->findForPerson($this->person($source, 'p1')));
         $this->assertTrue($this->statuses->getStatusOnDate($this->person($source, 'p1'), $this->day(1))->isNone(), 'The one who left has no standing through it.');
-        $this->assertSame(Standing::Good, $this->getStatusTomorrow($source, 'p2'));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p2'));
         $this->assertSame($shared->id, $this->statuses->getStatusOnDate($this->person($source, 'p2'), $this->day(1))->membership?->id, 'The membership stays with the household and its new payer.');
         $stored = $this->stored(Membership::class)->whereKey($shared->id)->sole();
         $this->assertSame($this->person($source, 'p1')->id, $stored->person_id, 'Nothing is re-homed: the row is as it was written.');
@@ -124,22 +124,22 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $payer = $this->person($source, 'p2');
         $tomorrow = MembershipDetails::addDays($today, 1);
 
-        $this->assertSame(Standing::Good, $this->statuses->getStatusOnDate($leaver, $today)->standing, 'Their last day is a day of the household.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusOnDate($leaver, $today)->status, 'Their last day is a day of the household.');
         $this->assertTrue($this->statuses->getStatusOnDate($leaver, $tomorrow)->isNone(), 'The day after it, nothing covers them.');
-        $this->assertSame(Standing::Good, $this->statuses->getStatusOnDate($leaver, MembershipDetails::addDays($today, -10))->standing, 'A past day is read as it was.');
-        $this->assertSame([$leaver->id => Standing::Good, $payer->id => Standing::Good], $this->statuses->getStatusesNow([$leaver, $payer]), 'A list half an hour before midnight reads their last day.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusOnDate($leaver, MembershipDetails::addDays($today, -10))->status, 'A past day is read as it was.');
+        $this->assertSame([$leaver->id => MembershipStatus::Good, $payer->id => MembershipStatus::Good], $this->statuses->getStatusesNow([$leaver, $payer]), 'A list half an hour before midnight reads their last day.');
 
         $this->app->forgetInstance(Authorizer::class);
         $asLeaver = $this->as($leaver);
         $asPayer = $this->as($payer);
         $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asPayer)->assertStatus(200)
-            ->assertJsonPath('id', $shared->public_id)->assertJsonPath('person.id', $payer->public_id)->assertJsonPath('standing', Standing::Good->value);
+            ->assertJsonPath('id', $shared->public_id)->assertJsonPath('person.id', $payer->public_id)->assertJsonPath('status', MembershipStatus::Good->value);
         $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asLeaver)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asPayer)->assertStatus(200)->assertJsonPath('items.0.id', $shared->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$leaver->public_id.'/memberships', headers: $asLeaver)->assertStatus(200)->assertJsonCount(0, 'items');
 
         $this->travelTo(new \DateTimeImmutable("{$tomorrow} 00:30", $zone));
-        $this->assertSame([$leaver->id => null, $payer->id => Standing::Good], $this->statuses->getStatusesNow([$leaver, $payer]), 'Half an hour after midnight they stand as no member in every list.');
+        $this->assertSame([$leaver->id => null, $payer->id => MembershipStatus::Good], $this->statuses->getStatusesNow([$leaver, $payer]), 'Half an hour after midnight they stand as no member in every list.');
         $this->assertTrue($this->statuses->getStatusNow($leaver)->isNone());
     }
 
@@ -169,7 +169,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertCount(1, $this->stored(Membership::class)->where('household_id', $shared->household_id)->get(), 'No second membership is made for the household.');
         $this->assertSame($shared->id, $this->membershipOf($source, 'p3:fam')->id);
-        $this->assertSame(Standing::Good, $this->getStatusOn($source, 'p2', $this->day(45)), 'The new coordinator\'s record writes its days.');
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($source, 'p2', $this->day(45)), 'The new coordinator\'s record writes its days.');
     }
 
     public function test_a_household_this_system_bills_is_left_as_it_is_and_listed_refused(): void
@@ -241,7 +241,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame($this->day(-100), $this->placeOf($source, 'p1')->first_day);
         $this->assertSame($this->day(-100), $this->placeOf($source, 'p2')->first_day, 'A spouse or child stands from the household membership\'s first day.');
         $this->assertSame($this->day(-50), $this->placeOf($source, 'p3')->first_day, 'Unless the source gives a day for that person.');
-        $this->assertSame(Standing::Good, $this->getStatusOn($source, 'p2', $this->day(-80)));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($source, 'p2', $this->day(-80)));
         $this->assertTrue($this->statuses->getStatusOnDate($this->person($source, 'p3'), $this->day(-80))->isNone());
     }
 
@@ -263,7 +263,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $new = $this->membershipOf($source, 'p1:two');
         $this->assertSame($other->id, $new->plan_id, 'The mirror follows the change of plan.');
         $this->assertSame([$this->day(-6)], $this->endsOf($old), 'The old one ends the day before the new one begins.');
-        $this->assertSame(Standing::Good, $this->getStatusOn($source, 'p1', $this->day(10)));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->statuses->getStatusOnDate($this->person($source, 'p1'), $this->day(10))->membership?->id);
         $this->assertContains([ImportType::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
         $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended.');
@@ -320,7 +320,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($household?->id, $this->households->findForPerson($this->person($source, 'p2'))?->id, 'Nothing is guessed: they stay where they are.');
-        $this->assertSame(Standing::Good, $this->getStatusTomorrow($source, 'p2'));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p2'));
         $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b2', 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
     }
 
@@ -499,7 +499,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
      * @param  InstalledPlugin  $source  The source.
      * @param  string  $externalId  The source's id for the person.
      */
-    private function getStatusTomorrow(InstalledPlugin $source, string $externalId): ?Standing
+    private function getStatusTomorrow(InstalledPlugin $source, string $externalId): ?MembershipStatus
     {
         return $this->getStatusOn($source, $externalId, $this->day(1));
     }
@@ -511,9 +511,9 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
      * @param  string  $externalId  The source's id for the person.
      * @param  string  $day  The day.
      */
-    private function getStatusOn(InstalledPlugin $source, string $externalId, string $day): ?Standing
+    private function getStatusOn(InstalledPlugin $source, string $externalId, string $day): ?MembershipStatus
     {
-        return $this->statuses->getStatusOnDate($this->person($source, $externalId), $day)->standing;
+        return $this->statuses->getStatusOnDate($this->person($source, $externalId), $day)->status;
     }
 
     /**

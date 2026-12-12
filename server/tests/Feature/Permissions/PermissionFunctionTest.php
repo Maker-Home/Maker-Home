@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Tests\Support\Permissions\FixedKeyPermissions;
-use Tests\Support\Permissions\GivenToRoles;
+use Tests\Support\Permissions\GrantedToRoles;
 use Tests\Support\Permissions\SharedOwnRecord;
 use Tests\Support\Permissions\SwitchedRolePowers;
 
@@ -375,9 +375,9 @@ final class PermissionFunctionTest extends PermissionsTestCase
 
         $this->assertTrue($this->authorizer->checkOperation($caller, Permission::SystemTaskMineView));
         $this->assertRefused('permissionMissing', $this->authorizer->checkOperation($this->callerOf($this->person()), Permission::SystemTaskMineView));
-        $this->assertTrue($this->authorizer->checkRecord($caller, Permission::SystemTaskMineView, new GivenToRoles([$role->id])));
-        $this->assertNotTrue($this->authorizer->checkRecord($caller, Permission::SystemTaskMineView, new GivenToRoles([$this->role()->id])));
-        $this->assertTrue($this->authorizer->checkRecord($this->personalTokenCallerOf($person), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A personal token of a person with a factor set up holds the role as they do.');
+        $this->assertTrue($this->authorizer->checkRecord($caller, Permission::SystemTaskMineView, new GrantedToRoles([$role->id])));
+        $this->assertNotTrue($this->authorizer->checkRecord($caller, Permission::SystemTaskMineView, new GrantedToRoles([$this->role()->id])));
+        $this->assertTrue($this->authorizer->checkRecord($this->personalTokenCallerOf($person), Permission::SystemTaskMineView, new GrantedToRoles([$role->id])), 'A personal token of a person with a factor set up holds the role as they do.');
     }
 
     public function test_a_shared_record_is_refused_as_missing_a_permission_only_to_one_who_holds_what_it_is_shared_with_for_every_record(): void

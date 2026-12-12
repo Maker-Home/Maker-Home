@@ -10,7 +10,7 @@ use App\Enums\CallerType;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
+use App\Support\Api\VisibleClasses;
 use App\Support\PublicId;
 
 /**
@@ -25,12 +25,12 @@ final readonly class PersonMentions
 {
     /**
      * @param  Authorizer  $permissions  Says which classes a caller not signed in sees of a person.
-     * @param  SeenClasses  $seen  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
+     * @param  VisibleClasses  $seen  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
      * @param  ?BatchVisibility  $many  Says it for many people at once; null to ask once a person.
      */
     public function __construct(
         private Authorizer $permissions,
-        private SeenClasses $seen,
+        private VisibleClasses $seen,
         private ?BatchVisibility $many = null,
     ) {}
 

@@ -162,7 +162,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * given that no instructor holds, it holds for every record, as a key tied to hardware of any other type
      * holds all it holds.
      */
-    public function pointsAtAnEvent(): bool
+    public function isPointedAtEvent(): bool
     {
         return $this->definition()->isPointedAtEvent();
     }
@@ -248,7 +248,7 @@ enum HardwareType: string implements CatalogueEntryInPath
      * Whether a piece of this type holds a latch, which the unlock by hand opens (HW-16) and a setting that
      * names a door asks (HW-17). A type states it; nothing works it out from the type's permissions.
      */
-    public function holdsLatch(): bool
+    public function hasLatch(): bool
     {
         return $this->definition()->hasLatch();
     }

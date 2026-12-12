@@ -24,7 +24,7 @@ use App\Enums\CredentialType;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\EventState;
 use App\Enums\Items\UnitState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
@@ -634,7 +634,7 @@ final class SampleSetTest extends SampleSetTestCase
             }
             $rules = $book->rulesOf($event);
             if ($rules->whoCanCome->audience->value === 'members') {
-                $this->assertContains($statuses->getStatusNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
+                $this->assertContains($statuses->getStatusNow($person)->status, [MembershipStatus::Good, MembershipStatus::Grace], $rules->title);
             }
             $age = $ages->getAgeOnDate($person, $start);
             $lines = $rules->whoCanCome->ageLines;
@@ -696,15 +696,15 @@ final class SampleSetTest extends SampleSetTestCase
 
         foreach ($roster as $sample) {
             $expected = match (true) {
-                $sample->suspended => Standing::Suspended,
-                $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null => Standing::Good,
-                $sample->standing === SamplePerson::GRACE => Standing::Grace,
-                $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
-                $sample->standing === SamplePerson::PENDING => Standing::Pending,
+                $sample->suspended => MembershipStatus::Suspended,
+                $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null => MembershipStatus::Good,
+                $sample->standing === SamplePerson::GRACE => MembershipStatus::Grace,
+                $sample->standing === SamplePerson::LAPSED => MembershipStatus::Lapsed,
+                $sample->standing === SamplePerson::PENDING => MembershipStatus::Pending,
                 default => null,
             };
 
-            $this->assertSame($expected, $statuses->getStatusNow($this->person($sample->firstName))->standing, $sample->name());
+            $this->assertSame($expected, $statuses->getStatusNow($this->person($sample->firstName))->status, $sample->name());
         }
     }
 

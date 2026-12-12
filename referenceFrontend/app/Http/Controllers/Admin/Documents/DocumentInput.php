@@ -78,7 +78,7 @@ final readonly class DocumentInput
     public const string LINK = 'link';
 
     /** The field of a link's web address, as the operations name it. */
-    public const string LINK_ADDRESS = 'linkAddress';
+    public const string LINK_ADDRESS = 'linkUrl';
 
     /** The field of the PDF, as the operation names it in a refusal. */
     public const string PDF_BASE64 = 'pdfBase64';
@@ -145,8 +145,8 @@ final readonly class DocumentInput
             $choice === PeopleSetKey::OnPlan->value ? $recordId : '',
             $choice === PeopleSetKey::RoleHolders->value ? $recordId : '',
             $choice === PeopleSetKey::CertificationHolders->value ? $recordId : '',
-            $document->inMenu, $document->linkAddress !== null ? self::LINK : ($document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT),
-            $document->linkAddress ?? '');
+            $document->inMenu, $document->linkUrl !== null ? self::LINK : ($document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT),
+            $document->linkUrl ?? '');
     }
 
     /**
@@ -208,7 +208,7 @@ final readonly class DocumentInput
 
         return new CreateDocumentRequest(title: $this->title,
             audience: $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
-            body: $link ? Omitted::Field : $this->body, linkAddress: $link ? $this->linkUrl : Omitted::Field, inMenu: $this->inMenu);
+            body: $link ? Omitted::Field : $this->body, linkUrl: $link ? $this->linkUrl : Omitted::Field, inMenu: $this->inMenu);
     }
 
     /**
@@ -242,9 +242,9 @@ final readonly class DocumentInput
      */
     public function toVersion(Document $document, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
-        if ($document->linkAddress !== null) {
-            return $this->title === $document->title && $this->linkUrl === $document->linkAddress ? null
-                : new PublishDocumentVersionRequest(title: $this->title, linkAddress: $this->linkUrl);
+        if ($document->linkUrl !== null) {
+            return $this->title === $document->title && $this->linkUrl === $document->linkUrl ? null
+                : new PublishDocumentVersionRequest(title: $this->title, linkUrl: $this->linkUrl);
         }
         if ($document->bodyFormat !== DocumentBodyFormat::Pdf && $this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;

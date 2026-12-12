@@ -10,7 +10,7 @@ use App\Enums\Access\ToolSessionMode;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Access\ToolSession;
 use App\Models\AccessCards\AccessCard;
 use App\Models\Hardware\Hardware;
@@ -59,12 +59,12 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
 
     /** The standing each sample person is in, by their key; null for none. */
     private const array STANDINGS = [
-        AccessBenchFixture::GOOD_STANDING => Standing::Good,
-        AccessBenchFixture::IN_GRACE => Standing::Grace,
-        AccessBenchFixture::SUSPENDED => Standing::Suspended,
+        AccessBenchFixture::GOOD_STANDING => MembershipStatus::Good,
+        AccessBenchFixture::IN_GRACE => MembershipStatus::Grace,
+        AccessBenchFixture::SUSPENDED => MembershipStatus::Suspended,
         AccessBenchFixture::NO_MEMBERSHIP => null,
-        AccessBenchFixture::NOT_JOINED_YET => Standing::Pending,
-        AccessBenchFixture::LAPSED => Standing::Lapsed,
+        AccessBenchFixture::NOT_JOINED_YET => MembershipStatus::Pending,
+        AccessBenchFixture::LAPSED => MembershipStatus::Lapsed,
     ];
 
     public function test_loading_the_samples_twice_makes_the_set_once_and_says_what_there_is_each_time(): void
@@ -130,7 +130,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
                 $this->assertNotNull($holder, "The card of {$key} resolves.");
                 $person = $this->stored(Person::class)->where('public_id', $holder)->sole();
                 $this->assertSame([AccessBenchFixture::PEOPLE[$key][0], $bench->personOf($key)?->id], [$person->display_name, $person->id]);
-                $this->assertSame($status, $statuses->getStatusAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
+                $this->assertSame($status, $statuses->getStatusAt($person, now()->toDateTimeImmutable())->status, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
             }
             $this->travelBack();
         }

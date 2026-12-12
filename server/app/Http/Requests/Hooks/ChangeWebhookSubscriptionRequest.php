@@ -28,20 +28,20 @@ final class ChangeWebhookSubscriptionRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'address' => ['sometimes', 'string', 'url', 'max:2000'],
+            'url' => ['sometimes', 'string', 'url', 'max:2000'],
             'hooks' => ['sometimes', 'list', 'min:1', 'max:200'],
             'hooks.*' => [Rule::enum(HookName::class)],
         ];
     }
 
     /**
-     * The new address; null when not sent.
+     * The new URL; null when not sent.
      */
-    public function address(): ?string
+    public function webhookUrl(): ?string
     {
-        $address = $this->validated('address');
+        $url = $this->validated('url');
 
-        return is_string($address) ? $address : null;
+        return is_string($url) ? $url : null;
     }
 
     /**

@@ -93,7 +93,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertSame([$this->moment($this->now()->modify('-390 days')), $this->moment($this->now())], [$item['readFrom'], $item['readUntil']]);
         $this->assertSame([
             ['subscriptions', null, null, 1, 1],
-            ['noCompanyId', null, null, 0, 0],
+            ['noProviderId', null, null, 0, 0],
             ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 1, 1],
             ['byInterval', null, 1, 1, 1],
             ['paymentsWithoutShadowRow', null, null, 0, 0],
@@ -121,7 +121,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertNull($item['readRefused']);
         $this->assertSame([
             ['subscriptions', null, null, 1, 1],
-            ['noCompanyId', null, null, 0, 0],
+            ['noProviderId', null, null, 0, 0],
             ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 1, 1],
             ['byInterval', null, 1, 1, 1],
             ['paymentsWithoutShadowRow', null, null, 0, 0],
@@ -161,7 +161,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
 
         $rows = $item['differences'];
-        $this->assertSame(['notLiveAtCompany', 'notLiveAtCompany', 'noCompanyId', 'amountDiffers', 'intervalDiffers', 'noRecordHere', 'liveAfterEnded'], array_column($rows, 'type'));
+        $this->assertSame(['notActiveAtProvider', 'notActiveAtProvider', 'noProviderId', 'amountDiffers', 'intervalDiffers', 'noRecordHere', 'liveAfterEnded'], array_column($rows, 'type'));
         $notLive = [$rows[0], $rows[1]];
         usort($notLive, static fn (array $one, array $other): int => [$one['person']['name'], $one['providerReference']] <=> [$other['person']['name'], $other['providerReference']]);
         $this->assertSame([$rows[0]['providerReference'], $rows[1]['providerReference']], array_column($notLive, 'providerReference'), 'Rows of one type are ordered by the person\'s name.');
@@ -178,7 +178,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $this->assertSame([$records['ended']->public_id, $this->dayAgo(1)], [$byKey['I-ENDED0000001']['legacySubscriptionId'], $byKey['I-ENDED0000001']['lastPaidOnAtProvider']]);
         $this->assertSame([
             ['subscriptions', null, null, 4, 5],
-            ['noCompanyId', null, null, 0, 1],
+            ['noProviderId', null, null, 0, 1],
             ['byAmount', ['amount' => 2500, 'currency' => self::CURRENCY], null, 3, 5],
             ['byAmount', ['amount' => 3000, 'currency' => self::CURRENCY], null, 1, 0],
             ['byInterval', null, 1, 3, 4],
@@ -230,7 +230,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
 
         $this->assertSame([
-            ['notLiveAtCompany', 'I-FALLBACK0001', null],
+            ['notActiveAtProvider', 'I-FALLBACK0001', null],
             ['noRecordHere', 'I-QUARTER00001', 3],
             ['noRecordHere', 'I-YEARLY000001', null],
         ], array_map(static fn (array $row): array => [$row['type'], $row['providerReference'], $row['intervalMonthsAtProvider']], $item['differences']),
@@ -401,11 +401,11 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $lines = ['subscriptions', null, null, 1, 1];
         $this->assertSame([
-            'admin' => [['notLiveAtCompany', 'noRecordHere'], 0, $lines],
-            'noHeld' => [['notLiveAtCompany'], 1, $lines],
+            'admin' => [['notActiveAtProvider', 'noRecordHere'], 0, $lines],
+            'noHeld' => [['notActiveAtProvider'], 1, $lines],
             'blind' => [[], 2, $lines],
-            'token' => [['notLiveAtCompany', 'noRecordHere'], 0, $lines],
-            'key' => [['notLiveAtCompany', 'noRecordHere'], 0, $lines],
+            'token' => [['notActiveAtProvider', 'noRecordHere'], 0, $lines],
+            'key' => [['notActiveAtProvider', 'noRecordHere'], 0, $lines],
         ], $seen, 'A personal token and a key are answered as any caller; the lines are given whole.');
     }
 
@@ -426,7 +426,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
 
         $item = $this->itemOf($this->callOperation('GET', self::PATH, headers: $admin)->assertStatus(200), $this->plugin);
 
-        $this->assertSame(['notLiveAtCompany', 'amountDiffers', 'noRecordHere'], array_column($item['differences'], 'type'));
+        $this->assertSame(['notActiveAtProvider', 'amountDiffers', 'noRecordHere'], array_column($item['differences'], 'type'));
         $this->assertSame($before, $this->counts($tables), 'Nothing is written: no payment, invoice, subscription, report, held payment, case, message, audit entry or job.');
         $this->assertSame([$paidThrough, $changed], [$this->paidThrough($membership), DB::table('legacy_subscriptions')->max('updated_at')], 'No standing changes.');
         $logged = (string) json_encode(array_slice($this->log->entries(), $logFrom));
@@ -489,7 +489,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
         return $this->actors->actingAs(FakeActorContext::person(), fn (): LegacySubscription => DB::transaction(function () use ($holder, $key, $amount, $months, $endedAt): LegacySubscription {
             $made = new LegacySubscription([
                 'plugin_id' => $this->plugin->recordId,
-                'company_reference' => $key,
+                'provider_reference' => $key,
                 'payer_email' => null,
                 'person_id' => $holder['person']->id,
                 'membership_id' => $holder['membership']->id,

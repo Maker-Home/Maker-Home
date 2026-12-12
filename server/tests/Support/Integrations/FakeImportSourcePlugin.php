@@ -9,12 +9,12 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportType;
@@ -230,7 +230,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
         foreach ($held as $index) {
             $fields = $records[$index]->fields;
             $wantedFields = $inForce
-                ? [...$fields, ImportFields::IN_FORCE => true, ImportFields::PAID_THROUGH => $write->paidThrough, ImportFields::STANDING => 'good']
+                ? [...$fields, ImportFields::IN_FORCE => true, ImportFields::PAID_THROUGH => $write->paidThrough, ImportFields::STATUS => 'good']
                 : [...$fields, ImportFields::IN_FORCE => false];
             if ($wantedFields !== $fields) {
                 $records[$index] = new ImportedRecord(ImportType::Memberships, $records[$index]->externalId, $wantedFields, $records[$index]->changedAt);
@@ -249,9 +249,9 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake source is ready.');
+        return new SelfTestResult(true, 'The fake source is ready.');
     }
 
     /**
@@ -307,12 +307,12 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake source in memory')];
+        return [new PluginDetail('Type', 'A fake source in memory')];
     }
 
     /**
@@ -381,7 +381,7 @@ final class FakeImportSourcePlugin implements ImportSourceInterface, MembershipR
     {
         $id = self::ADDED.(count($this->writes)).'-'.substr(hash('sha256', (string) $write->email), 0, 8);
         $this->records[] = new ImportedRecord(ImportType::People, $id, [ImportFields::NAME => trim($write->firstName.' '.$write->lastName), ImportFields::EMAIL => $write->email]);
-        $this->records[] = new ImportedRecord(ImportType::Memberships, $id.':'.$write->sourcePlanId, [ImportFields::PERSON_REFERENCE => $id, ImportFields::PLAN_REFERENCE => $write->sourcePlanId, ImportFields::IN_FORCE => true, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STANDING => 'good']);
+        $this->records[] = new ImportedRecord(ImportType::Memberships, $id.':'.$write->sourcePlanId, [ImportFields::PERSON_REFERENCE => $id, ImportFields::PLAN_REFERENCE => $write->sourcePlanId, ImportFields::IN_FORCE => true, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STATUS => 'good']);
         $this->changes++;
 
         return new RollWritten($id, true);

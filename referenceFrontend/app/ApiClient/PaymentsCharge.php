@@ -29,7 +29,7 @@ final readonly class PaymentsCharge
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      * @param  string|null  $orderedByPersonId  The admin who ordered it for the payer; null where the payer or the system did.
      * @param  Reference|null  $orderedByIntegrationKey  The integration key that ordered it for the payer, where a key did; null otherwise.
-     * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  PaymentStatus|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      * @param  string|null  $purchaseId  The purchase whose checkout's charge it is; null for a charge of no purchase.
      */
     public function __construct(
@@ -48,7 +48,7 @@ final readonly class PaymentsCharge
         public PaymentFailureReason|string|null $failureReason,
         public ?string $orderedByPersonId,
         public ?Reference $orderedByIntegrationKey,
-        public PaymentOutcome|string|null $reportedOutcome,
+        public PaymentStatus|string|null $reportedOutcome,
         public ?string $purchaseId,
     ) {}
 
@@ -77,7 +77,7 @@ final readonly class PaymentsCharge
             failureReason: (Decode::field($data, 'failureReason')) === null ? null : Decode::caseOrValue(PaymentFailureReason::class, Decode::asString(Decode::field($data, 'failureReason'))),
             orderedByPersonId: ($data['orderedByPersonId'] ?? null) === null ? null : Decode::asString($data['orderedByPersonId'] ?? null),
             orderedByIntegrationKey: ($data['orderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['orderedByIntegrationKey'] ?? null)),
-            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
+            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentStatus::class, Decode::asString($data['reportedOutcome'] ?? null)),
             purchaseId: (Decode::field($data, 'purchaseId')) === null ? null : Decode::asString(Decode::field($data, 'purchaseId')),
         );
     }
@@ -105,7 +105,7 @@ final readonly class PaymentsCharge
         $fields['failureReason'] = $this->failureReason === null ? null : ($this->failureReason instanceof PaymentFailureReason ? $this->failureReason->value : $this->failureReason);
         $fields['orderedByPersonId'] = $this->orderedByPersonId;
         $fields['orderedByIntegrationKey'] = $this->orderedByIntegrationKey === null ? null : $this->orderedByIntegrationKey->toArray();
-        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
+        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentStatus ? $this->reportedOutcome->value : $this->reportedOutcome);
         $fields['purchaseId'] = $this->purchaseId;
 
         return $fields;

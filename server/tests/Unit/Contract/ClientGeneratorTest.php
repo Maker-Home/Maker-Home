@@ -61,13 +61,13 @@ final class ClientGeneratorTest extends TestCase
     {
         $files = $this->app->make(ContractFiles::class);
         $contract = ContractFiles::read($files->contractPath());
-        $contract['x-catalogues']['permissions'] = ['sample.one.read' => ['heldInGoodStanding' => true], 'sample.two.read' => [], 'sample.three.read' => ['heldInGoodStanding' => false]];
+        $contract['x-catalogues']['permissions'] = ['sample.one.read' => ['grantedInGoodStanding' => true], 'sample.two.read' => [], 'sample.three.read' => ['grantedInGoodStanding' => false]];
         // The paths name catalogue values this test replaces, and the table of each operation's permissions is written from them.
         $contract['paths'] = [];
 
         $enum = $this->app->make(ClientGenerator::class)->files($contract)['PermissionKey.php'];
 
-        $this->assertStringContainsString("    public function heldInGoodStanding(): bool\n    {\n        return match (\$this) {\n            self::SampleOneRead => true,\n            default => false,\n        };\n    }\n}\n", $enum, 'Only a row that carries the mark answers true; a row without it reads as not having it.');
+        $this->assertStringContainsString("    public function grantedInGoodStanding(): bool\n    {\n        return match (\$this) {\n            self::SampleOneRead => true,\n            default => false,\n        };\n    }\n}\n", $enum, 'Only a row that carries the mark answers true; a row without it reads as not having it.');
         $this->assertNotFalse(token_get_all($enum, TOKEN_PARSE));
     }
 

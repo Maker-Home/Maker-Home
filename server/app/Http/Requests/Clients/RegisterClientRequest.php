@@ -6,27 +6,27 @@ namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Example;
-use App\Support\SignIn\ReturnAddress;
+use App\Support\SignIn\RedirectUri;
 
 /**
  * The input of registering a client (docs/design.md API-14): its name and the exact addresses it may
- * send people back to, each one {@see ReturnAddress} allows (R62).
+ * send people back to, each one {@see RedirectUri} allows (R62).
  */
-#[Example(['name' => 'Reference frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']])]
+#[Example(['name' => 'Reference frontend', 'redirectUris' => ['https://frontend.example.org/signedIn']])]
 final class RegisterClientRequest extends ApiRequest
 {
     /**
      * The fields.
      *
-     * @return array<string, list<string|ReturnAddress>>
+     * @return array<string, list<string|RedirectUri>>
      */
     #[\Override]
     public function rules(): array
     {
         return [
             'name' => ['required', 'string', 'min:1', 'max:100'],
-            'returnAddresses' => ['required', 'list', 'min:1', 'max:20'],
-            'returnAddresses.*' => ['string', 'url', 'max:2000', new ReturnAddress],
+            'redirectUris' => ['required', 'list', 'min:1', 'max:20'],
+            'redirectUris.*' => ['string', 'url', 'max:2000', new RedirectUri],
         ];
     }
 
@@ -43,9 +43,9 @@ final class RegisterClientRequest extends ApiRequest
      *
      * @return list<string>
      */
-    public function returnAddresses(): array
+    public function redirectUris(): array
     {
-        $given = $this->validated('returnAddresses');
+        $given = $this->validated('redirectUris');
 
         return array_values(array_map(static fn (mixed $address): string => is_string($address) ? $address : '', is_array($given) ? $given : []));
     }

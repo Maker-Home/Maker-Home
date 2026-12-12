@@ -7,7 +7,7 @@ namespace Tests\Unit\Integrations;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\Capability;
@@ -53,7 +53,7 @@ final class ContractValuesTest extends TestCase
         $this->assertTrue(MessageRecipient::destination('announcements')->isDestination());
         $this->expectException(PluginNonsense::class);
 
-        new SelfTestOutcome(true, '');
+        new SelfTestResult(true, '');
     }
 
     public function test_settings_answer_each_value_by_its_type_and_a_dump_shows_no_value(): void
@@ -70,7 +70,7 @@ final class ContractValuesTest extends TestCase
         $this->assertTrue(PluginSettingType::Number->accepts(2.5));
         $this->assertFalse(PluginSettingType::Integer->accepts(2.5));
         $this->assertFalse(PluginSettingType::Boolean->accepts('true'));
-        $this->assertTrue(PluginSettingType::Address->accepts('https://example.com'));
+        $this->assertTrue(PluginSettingType::Url->accepts('https://example.com'));
     }
 
     public function test_every_state_of_a_call_is_a_state_of_the_contract_and_every_listed_capability_is_a_capability(): void
@@ -80,7 +80,7 @@ final class ContractValuesTest extends TestCase
             $this->assertSame($listed->value, $listed->capability()->value);
         }
         $this->assertSame(ListedCapability::BackupDestinationInterface, Capability::BackupDestinationInterface->listed());
-        $this->assertSame('2', Capability::BackupDestinationInterface->contractVersion());
+        $this->assertSame('3', Capability::BackupDestinationInterface->contractVersion());
         $this->assertNull(Capability::LearningInterface->contract());
     }
 }

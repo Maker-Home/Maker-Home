@@ -34,6 +34,6 @@ final readonly class ReadWebhookSubscriptionNeighbors
     {
         $neighbors = $this->subscriptions->neighbors($webhookSubscriptionId);
 
-        return ListNeighbors::of($neighbors->map(static fn (WebhookSubscription $subscription): ListNeighbor => new ListNeighbor($subscription->publicId(), $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.'))));
+        return ListNeighbors::of($neighbors->map(static fn (WebhookSubscription $subscription): ListNeighbor => new ListNeighbor($subscription->publicId(), $subscription->url ?? throw new \LogicException('A subscription an admin made has an address.'))));
     }
 }

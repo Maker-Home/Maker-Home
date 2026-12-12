@@ -24,7 +24,7 @@
         'legalName' => $answered('legalName') ? 'Legal name' : null,
         'plan' => $answered('plan') ? 'Plan' : null,
         'paidThrough' => $answered('paidThrough') ? 'Paid through' : null,
-        'standing' => $answered('standing') ? 'Standing' : null,
+        'status' => $answered('status') ? 'Status' : null,
         'email' => $answered('email') ? 'Email' : null,
         'phone' => $answered('phone') ? 'Phone' : null,
         'createdAt' => $answered('createdAt') ? 'Created' : null,
@@ -79,8 +79,8 @@
                             @isset($columns['paidThrough'])
                                 <td>{{ $listed->paidThrough === null ? '' : MembershipWords::day($listed->paidThrough) }}</td>
                             @endisset
-                            @isset($columns['standing'])
-                                <td>@if ($listed->standing !== null)@include('admin.people.standing', ['standing' => $listed->standing])@endif</td>
+                            @isset($columns['status'])
+                                <td>@if ($listed->status !== null)@include('admin.people.standing', ['standing' => $listed->status])@endif</td>
                             @endisset
                             @isset($columns['email'])
                                 <td data-break>{{ $listed->email ?? '' }}</td>

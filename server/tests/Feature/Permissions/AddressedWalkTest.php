@@ -19,7 +19,7 @@ use Tests\Support\Api\BodyIdFields;
 use Tests\Support\Api\RouteWalk;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * A record a call addresses is judged before anything is done with it (docs/design.md PRM-15, SEC-10, API-1),
@@ -51,7 +51,7 @@ use Tests\Support\Roles\GivesPermissions;
 #[Group('slow')]
 final class AddressedWalkTest extends HolderWorldTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /**
      * What a body needs beside a person it names, for the operations whose world body names none and would be
@@ -83,7 +83,7 @@ final class AddressedWalkTest extends HolderWorldTestCase
      */
     private const array NOT_CALLED = [
         'applyToTeach' => 'A person\'s own act, on their own record or one they relate to: the admin is refused it on the world\'s record before its input; the walk of every caller asks it.',
-        'giveRole' => 'Giving a role asks the global admin permission, which the walk\'s admin, made of what a role can be given, does not hold.',
+        'grantRole' => 'Giving a role asks the global admin permission, which the walk\'s admin, made of what a role can be given, does not hold.',
         'joinItemWaitlist' => 'A person\'s own act, on their own record or one they relate to: the admin is refused it on the world\'s record before its input; the walk of every caller asks it.',
         'offerToTeach' => 'A person\'s own act, on their own record or one they relate to: the admin is refused it on the world\'s record before its input; the walk of every caller asks it.',
         'registerForEvent' => 'A person\'s own act, on their own record or one they relate to: the admin is refused it on the world\'s record before its input; the walk of every caller asks it.',

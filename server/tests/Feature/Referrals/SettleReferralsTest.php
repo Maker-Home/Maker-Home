@@ -66,7 +66,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $settled = $this->fresh($referral);
         $this->assertSame(ReferralSettlement::Rewarded, $settled->settlement);
         $grant = $this->stored(FreeMonthGrant::class)->where('source_record', 'referral:'.$referral->public_id)->sole();
-        $this->assertSame([$this->membershipOf($referrer)->id, 1, ReferralSettling::REASON, null, null], [$grant->membership_id, $grant->months, $grant->reason, $grant->given_by_person_id, $grant->given_by_integration_key_id]);
+        $this->assertSame([$this->membershipOf($referrer)->id, 1, ReferralSettling::REASON, null, null], [$grant->membership_id, $grant->months, $grant->reason, $grant->granted_by_person_id, $grant->granted_by_integration_key_id]);
         $this->assertSame(1, $this->stored(FreeMonthGrant::class)->where('membership_id', $grant->membership_id)->count(), 'Two runs give once.');
         $standing = $this->getStatus($referral);
         $this->assertSame([ReferralStatus::Rewarded, ReferralRewardType::FreeMonths, 1, $grant->public_id, null], [$standing->status, $standing->reward?->type, $standing->reward?->months, $standing->reward?->freeMonthGrantId?->value, $standing->reward?->creditId]);
@@ -274,7 +274,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
 
     public function test_the_notice_is_sent_once_while_enabled_never_while_not_and_never_names_the_person_referred(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org');
         $this->settings->set(ReferralSettings::REWARD_NOTICES_ENABLED, true);
         $referrer = $this->referrer();
         $told = $this->referralOf($referrer);

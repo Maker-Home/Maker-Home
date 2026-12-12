@@ -6,7 +6,7 @@ namespace App\Http\Resources\Ledger;
 
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerPayoutOrderState;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
@@ -31,7 +31,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordResource
      * @param  PublicId  $id  The order's id.
      * @param  Reference  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
-     * @param  LedgerOutsideMethod  $method  How it is paid.
+     * @param  LedgerExternalMethod  $method  How it is paid.
      * @param  ?string  $note  The note; null for none.
      * @param  LedgerPayoutOrderState  $state  Where it stands now.
      * @param  \DateTimeInterface  $orderedAt  When it was ordered.
@@ -45,7 +45,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] #[References('person')] public Reference $payer,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerOutsideMethod $method,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerExternalMethod $method,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $note,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public LedgerPayoutOrderState $state,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $orderedAt,

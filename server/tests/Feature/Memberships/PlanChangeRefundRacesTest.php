@@ -240,7 +240,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         $admin = $this->people->person()->public_id;
 
         [$outside, $ordered] = $this->runTogether([
-            ['recordOutsideRefund', [$term['payment']->public_id, $admin, $term['line']->public_id, '2500']],
+            ['recordExternalRefund', [$term['payment']->public_id, $admin, $term['line']->public_id, '2500']],
             ['orderRefund', [$term['payment']->public_id, $admin, '2500', $term['line']->public_id]],
         ]);
 
@@ -256,7 +256,7 @@ final class PlanChangeRefundRacesTest extends BillingTestCase
         $this->assertSame(0, $this->heldOfLine($term['line']), 'An order not confirmed holds nothing yet.');
 
         [$outside, $confirmed] = $this->runTogether([
-            ['recordOutsideRefund', [$term['payment']->public_id, $admin->public_id, $term['line']->public_id, '2500']],
+            ['recordExternalRefund', [$term['payment']->public_id, $admin->public_id, $term['line']->public_id, '2500']],
             ['confirmRefund', [$order->public_id, $admin->public_id]],
         ]);
 

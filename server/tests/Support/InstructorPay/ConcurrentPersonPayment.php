@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Services\InstructorPay\PersonPaymentReader;
 use App\Services\InstructorPay\PersonPayments;
 use App\Services\Memberships\MembershipDays;
@@ -96,7 +96,7 @@ final class ConcurrentPersonPayment
         $payments = $app->make(PersonPayments::class);
         $today = $app->make(MembershipDays::class)->today();
         self::atTheGate($app, $gate);
-        $recorded = $payments->record($instructor, $earningIds, LedgerOutsideMethod::Check, '1042', $today, null, ActedBy::person($by));
+        $recorded = $payments->record($instructor, $earningIds, LedgerExternalMethod::Check, '1042', $today, null, ActedBy::person($by));
         fwrite(STDOUT, $recorded instanceof Refusal ? $recorded->code->value : 'recorded');
     }
 

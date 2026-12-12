@@ -25,7 +25,7 @@ use Illuminate\Container\Attributes\Scoped;
 /**
  * What the list of schedules names and the new schedule's form offers (docs/design.md REP-5): the
  * reports the caller may run (`listReports`), their own saved views, the roles (`listRoles`) and the
- * message transports in use that post to a shared place (`listPlugins`). Roles and transports are asked
+ * message transports in use that post to a destination (`listPlugins`). Roles and transports are asked
  * only of a person who may see them; where they may not, or the API refuses, a schedule is still shown
  * and the form says what it cannot offer. A page asks for the three first ({@see ask()}), so they are sent
  * together with its other reads.
@@ -36,8 +36,8 @@ final class ScheduleChoices implements PooledReader
     /** The largest page the API gives. */
     private const int MOST = 200;
 
-    /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
-    private const array POSTS_TO_A_PLACE = ['carriesChat', 'postsToDestinations'];
+    /** The abilities a message transport declares when it can post to a destination (SLK-6). */
+    private const array POSTS_TO_A_DESTINATION = ['carriesChat', 'postsToDestinations'];
 
     /** @var ?PendingCall<ReportList> The reports, asked; null until they are. */
     private ?PendingCall $askedReports = null;
@@ -157,7 +157,7 @@ final class ScheduleChoices implements PooledReader
     }
 
     /**
-     * The message transports in use that post to a shared place, by id.
+     * The message transports in use that post to a destination, by id.
      *
      * @return array<string, Plugin>|ShownRefusal|null Null where the person may not list plugins.
      */
@@ -173,7 +173,7 @@ final class ScheduleChoices implements PooledReader
         }
         $byId = [];
         foreach ($plugins->items as $plugin) {
-            if (array_diff(self::POSTS_TO_A_PLACE, PluginPage::settings($plugin)->abilities ?? []) === []) {
+            if (array_diff(self::POSTS_TO_A_DESTINATION, PluginPage::settings($plugin)->abilities ?? []) === []) {
                 $byId[$plugin->id] = $plugin;
             }
         }

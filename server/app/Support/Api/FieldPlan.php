@@ -28,7 +28,7 @@ final readonly class FieldPlan
      * @param  bool  $includeDependent  Whether only a read that sent `include` carries it ({@see IncludeDependent}).
      * @param  bool  $mayBeLeftOut  Whether it is left out where it is null ({@see MayBeLeftOut}).
      * @param  bool  $derived  Whether the record's tag leaves it out ({@see Derived}).
-     * @param  bool  $visibleOutsideClass  Whether a record read with its page may give it beyond its class ({@see SeenBeyondClass}).
+     * @param  bool  $visibleOutsideClass  Whether a record read with its page may give it beyond its class ({@see VisibleOutsideClass}).
      * @param  ?VisibilityClass  $visibility  The visibility class of a person's private field ({@see Visibility}); null for none.
      * @param  ?list<Permission>  $shownWith  The permissions that show it, any one enough ({@see ShownWith}); null where it carries no such mark.
      * @param  bool  $countsAsUse  Whether deciding it for every record stamps a role as used ({@see ShownWith::$countsAsUse}).
@@ -68,7 +68,7 @@ final readonly class FieldPlan
     /**
      * The plan as scalars and enum values, as a compiled catalogue holds it.
      *
-     * @return array{name: string, readAlone: bool, includeDependent: bool, mayBeLeftOut: bool, derived: bool, seenBeyondClass: bool, visibility: ?string, shownWith: ?list<string>, countsAsUse: bool, references: ?string, declaresMap: bool, allowsNull: bool, withholdsOfPerson: bool, withholdsOfOther: bool}
+     * @return array{name: string, readAlone: bool, includeDependent: bool, mayBeLeftOut: bool, derived: bool, visibleOutsideClass: bool, visibility: ?string, shownWith: ?list<string>, countsAsUse: bool, references: ?string, declaresMap: bool, allowsNull: bool, withholdsOfPerson: bool, withholdsOfOther: bool}
      */
     public function toArray(): array
     {
@@ -78,7 +78,7 @@ final readonly class FieldPlan
             'includeDependent' => $this->includeDependent,
             'mayBeLeftOut' => $this->mayBeLeftOut,
             'derived' => $this->derived,
-            'seenBeyondClass' => $this->visibleOutsideClass,
+            'visibleOutsideClass' => $this->visibleOutsideClass,
             'visibility' => $this->visibility?->value,
             'shownWith' => $this->shownWith === null ? null : array_map(static fn (Permission $permission): string => $permission->value, $this->shownWith),
             'countsAsUse' => $this->countsAsUse,
@@ -110,7 +110,7 @@ final readonly class FieldPlan
             self::flag($values, 'includeDependent'),
             self::flag($values, 'mayBeLeftOut'),
             self::flag($values, 'derived'),
-            self::flag($values, 'seenBeyondClass'),
+            self::flag($values, 'visibleOutsideClass'),
             ($values['visibility'] ?? null) === null ? null : VisibilityClass::from(self::text($values, 'visibility')),
             $shownWith === null ? null : array_values(array_map(static fn (mixed $permission): Permission => Permission::from(is_string($permission) ? $permission : ''), $shownWith)),
             self::flag($values, 'countsAsUse'),
@@ -141,7 +141,7 @@ final readonly class FieldPlan
             $property->getAttributes(IncludeDependent::class) !== [],
             $property->getAttributes(MayBeLeftOut::class) !== [],
             $property->getAttributes(Derived::class) !== [],
-            $property->getAttributes(SeenBeyondClass::class) !== [],
+            $property->getAttributes(VisibleOutsideClass::class) !== [],
             $visibility === [] ? null : $visibility[0]->newInstance()->class,
             $shown?->permissions,
             $shown === null || $shown->countsAsUse,

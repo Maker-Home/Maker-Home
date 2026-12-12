@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Contracts\Notifications\ChatAccounts;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Http\Requests\Courses\ChangeCourseTextRequest;
 use App\Http\Requests\Courses\SetCoursePictureRequest;
 use App\Http\Requests\Events\ChangeEventTextRequest;
@@ -62,7 +62,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     {
         parent::setUp();
         $this->useLocalStorageRoot();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
         $this->outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $this->outbox);
         $email = $this->folders->place([...RecordingTransport::placedWith(['carriesEmail']), 'abilities' => ['carriesEmail'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
@@ -164,7 +164,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      * Press Save on an event's links.
      *
      * @param  Event  $event  The event.
-     * @param  list<array{title: string, address: string}>  $links  The links, whole.
+     * @param  list<array{title: string, url: string}>  $links  The links, whole.
      * @param  array<string, string>  $as  The caller's headers.
      * @param  ?string  $range  Which events of its run; null to send none.
      * @return TestResponse<Response>
@@ -286,7 +286,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     protected function tieChat(Person $person): string
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $tied = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->chat, $account, TiedBy::Hand)));
+        $tied = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->chat, $account, LinkedBy::Hand)));
         $this->assertNotInstanceOf(Refusal::class, $tied);
 
         return $account;

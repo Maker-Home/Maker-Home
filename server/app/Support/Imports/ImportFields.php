@@ -8,7 +8,6 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\Memberships\Standing;
 use App\Support\AccessCards\AccessCardNumber;
 
 /**
@@ -127,7 +126,7 @@ final readonly class ImportFields
 
     public const string PAID_THROUGH = 'paidThrough';
 
-    public const string STANDING = 'standing';
+    public const string STATUS = 'status';
 
     /** Whether the source counts a membership as held now: a yes or no; a record that does not carry it is in force. */
     public const string IN_FORCE = 'inForce';
@@ -314,7 +313,7 @@ final readonly class ImportFields
     public const array ACCESS_CARDS = [self::ACCESS_CARD, self::SECOND_ACCESS_CARD];
 
     /** Every name a record of memberships may carry. */
-    public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];
+    public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STATUS, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];
 
     /**
      * A field as text with something in it, or null: a number is taken as its digits.

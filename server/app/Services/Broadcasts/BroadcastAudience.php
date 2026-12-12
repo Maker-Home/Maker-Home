@@ -19,12 +19,12 @@ use App\Support\MailingLists\ListRecipient;
  * address unsubscribed from a list or from every list, and none on the do-not-send list. By text, each of
  * the lists' people who may be texted now, at the one number they may be texted at ({@see TextConsents}):
  * a confirmed number of a person who agreed to texts under the wording in force, each number once. To a
- * chat channel, one post to each shared place chosen.
+ * chat channel, one post to each destination chosen.
  */
 final readonly class BroadcastAudience
 {
     /**
-     * @param  BroadcastRepository  $broadcasts  The broadcast's lists and places.
+     * @param  BroadcastRepository  $broadcasts  The broadcast's lists and destinations.
      * @param  MailingListRecipients  $lists  Who the lists give.
      * @param  TextConsents  $texts  Who may be texted, and at which number.
      */
@@ -77,7 +77,7 @@ final readonly class BroadcastAudience
     private function on(Broadcast $broadcast, BroadcastChannel $channel): array
     {
         if ($channel === BroadcastChannel::ChatChannel) {
-            return array_map(static fn (array $place): BroadcastRecipient => BroadcastRecipient::place($place['pluginRecordId'], $place['place']->place), $this->broadcasts->placesOf($broadcast));
+            return array_map(static fn (array $destination): BroadcastRecipient => BroadcastRecipient::destination($destination['pluginRecordId'], $destination['destination']->destination), $this->broadcasts->placesOf($broadcast));
         }
         $lists = $this->broadcasts->listsOf($broadcast);
         if ($channel === BroadcastChannel::Email) {

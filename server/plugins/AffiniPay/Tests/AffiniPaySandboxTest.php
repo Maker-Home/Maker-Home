@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -112,7 +112,7 @@ final class AffiniPaySandboxTest extends TestCase
         $read = $plugin->getCharge($reference);
 
         $this->assertInstanceOf(PaymentCharge::class, $charge);
-        $this->assertSame(PaymentOutcome::Succeeded, $charge->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $charge->outcome);
         $this->assertInstanceOf(PaymentCharge::class, $again);
         $this->assertSame($charge->providerReference, $again->providerReference);
         $this->assertInstanceOf(PaymentCharge::class, $read);
@@ -120,7 +120,7 @@ final class AffiniPaySandboxTest extends TestCase
         $this->assertNotNull($charge->providerReference);
         $refund = $plugin->refund(new PaymentRefundRequest('refund-'.$reference, 'key-refund-'.$reference, $reference, $charge->providerReference, $charge->amount, $charge->amount));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $this->assertNotSame(PaymentOutcome::Failed, $refund->outcome);
+        $this->assertNotSame(PaymentStatus::Failed, $refund->outcome);
     }
 
     /**

@@ -8,7 +8,7 @@ namespace App\Enums\Notifications;
  * The group a notification to people is listed under where a person chooses how they are told (docs/design.md
  * NTF-1, NTF-3, POR-9): a fact of the notification, declared by the part that owns it, so a screen groups by
  * what the server says and never by a key's first word. A notice to a role is in the group of a role's
- * notices whatever its part says; a post to a shared place is in none, since nobody chooses for it.
+ * notices whatever its part says; a post to a destination is in none, since nobody chooses for it.
  */
 enum NotificationGroup: string
 {

@@ -12,7 +12,7 @@ use App\ApiClient\Refusal;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\AnswersTogetherInTurn;
+use Tests\Support\RespondsTogetherInTurn;
 use Tests\Support\ScriptedApi;
 
 /**
@@ -40,7 +40,7 @@ final class ApiPoolTest extends TestCase
     {
         $transport = new class implements ApiTransport
         {
-            use AnswersTogetherInTurn;
+            use RespondsTogetherInTurn;
 
             /** @var list<array{method: string, path: string, query: array<string, string>, headers: array<string, string>}> The calls sent. */
             public array $sent = [];

@@ -62,14 +62,14 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
         $this->revoke($completers[0], $certification);
         $chat = $this->keeper();
         $account = $this->tieChat($completers[0], $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
-        $channel = $this->channelOf($course, $chat->id->value, $place);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
+        $channel = $this->channelOf($course, $chat->id->value, $channelId);
 
         $this->assertTrue($this->syncOnce($channel));
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $account];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'The completer stays.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'The completer stays.');
         $this->assertSame(0, $this->kept->removals);
         $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->assertStatus(200)->assertJsonPath('removesPeople', false);
     }
@@ -88,15 +88,15 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
         $this->assertTrue($this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(CourseInstructors::class)->add(null, $course, $instructor)));
         $chat = $this->keeper();
         $accounts = array_map(fn (Person $person): string => $this->tieChat($person, $chat), [$expired, $revoked, $due, $again, $neverHeld, $instructor, $this->people->person()]);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
-        $channel = $this->channelOf($course, $chat->id->value, $place);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
+        $channel = $this->channelOf($course, $chat->id->value, $channelId);
         $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->assertStatus(200)->assertJsonPath('removesPeople', true);
 
         $this->assertTrue($this->syncOnce($channel));
 
         $staying = [FakeMessageTransportPlugin::OWN_ACCOUNT, $accounts[2], $accounts[4], $accounts[5], $accounts[6]];
         sort($staying);
-        $this->assertSame($staying, $this->membersOf($place), 'The holder due for renewal, the completer who never held it, the instructor and the person who never completed stay.');
+        $this->assertSame($staying, $this->membersOf($channelId), 'The holder due for renewal, the completer who never held it, the instructor and the person who never completed stay.');
         $told = array_map(static fn (SendDirectorySyncNotice $job): array => [$job->key, $job->personId], array_values(array_filter(Bus::dispatched(SendDirectorySyncNotice::class)->all(), static fn (mixed $job): bool => $job instanceof SendDirectorySyncNotice)));
         $wanted = [[DirectorySyncNotices::REMOVED, $expired->public_id], [DirectorySyncNotices::REMOVED, $revoked->public_id], [DirectorySyncNotices::REMOVED, $again->public_id]];
         sort($told);
@@ -108,7 +108,7 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
 
         $expected = [...$staying, $accounts[3]];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'Whoever holds it again is added back.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'Whoever holds it again is added back.');
     }
 
     public function test_a_deleted_certification_removes_nobody(): void
@@ -120,9 +120,9 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
         $this->assertInstanceOf(Certification::class, $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(Certifications::class)->delete($certification))));
         $chat = $this->keeper();
         $account = $this->tieChat($revoked, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
 
-        $this->assertTrue($this->syncOnce($this->channelOf($course, $chat->id->value, $place)));
+        $this->assertTrue($this->syncOnce($this->channelOf($course, $chat->id->value, $channelId)));
 
         $this->assertSame(0, $this->kept->removals, 'The completer stays.');
     }
@@ -139,13 +139,13 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
         $this->grantAt($one, $second, $this->now->subDays(33));
         $chat = $this->keeper();
         $accounts = array_map(fn (Person $person): string => $this->tieChat($person, $chat), [$both, $one]);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
 
-        $this->assertTrue($this->syncOnce($this->channelOf($course, $chat->id->value, $place)));
+        $this->assertTrue($this->syncOnce($this->channelOf($course, $chat->id->value, $channelId)));
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $accounts[0]];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'Whoever holds both stays, and whoever holds one expired leaves.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'Whoever holds both stays, and whoever holds one expired leaves.');
     }
 
     /**
@@ -231,16 +231,16 @@ final class CourseChannelRemovalTest extends DirectorySyncsTestCase
     }
 
     /**
-     * Make a place a directory sync for the people who completed the course.
+     * Make a channel a directory sync for the people who completed the course.
      *
      * @param  Course  $course  The course.
      * @param  string  $pluginId  The chat transport's id.
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The channel's id.
      */
-    private function channelOf(Course $course, string $pluginId, string $place): DirectorySync
+    private function channelOf(Course $course, string $pluginId, string $channelId): DirectorySync
     {
         $channel = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(DirectorySyncs::class)->create(
-            new DirectorySyncWriting($pluginId, new PeopleSetChoice(PeopleSetKey::CompletedCourse, $course->public_id), $place, null, false),
+            new DirectorySyncWriting($pluginId, new PeopleSetChoice(PeopleSetKey::CompletedCourse, $course->public_id), $channelId, null, false),
         )));
         $this->assertInstanceOf(DirectorySync::class, $channel);
 

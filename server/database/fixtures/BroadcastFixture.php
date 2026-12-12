@@ -12,7 +12,7 @@ use App\Services\Broadcasts\BroadcastRepository;
 use App\Support\ActedBy;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 
@@ -46,11 +46,11 @@ final readonly class BroadcastFixture
      *
      * @param  list<MailingList>  $lists  Its lists.
      * @param  list<BroadcastChannel>  $channels  Its channels.
-     * @param  list<SharedPlace>  $places  Its shared places.
+     * @param  list<TransportDestination>  $destinations  Its destinations.
      *
      * @throws \LogicException When it is refused, as for a list retired.
      */
-    public function draft(array $lists, array $channels = [BroadcastChannel::Email], array $places = []): Broadcast
+    public function draft(array $lists, array $channels = [BroadcastChannel::Email], array $destinations = []): Broadcast
     {
         $broadcast = $this->broadcasts->create(new BroadcastWriting(
             'Sample broadcast '.bin2hex($this->random->bytes(4)),
@@ -58,7 +58,7 @@ final readonly class BroadcastFixture
             self::SHORT,
             $channels,
             array_map(static fn (MailingList $list): string => $list->public_id, $lists),
-            $places,
+            $destinations,
         ), ActedBy::system());
         if ($broadcast instanceof Refusal) {
             throw new \LogicException('A sample broadcast was refused: '.$broadcast->devMessage);

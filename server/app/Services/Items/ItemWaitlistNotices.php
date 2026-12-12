@@ -107,7 +107,7 @@ final readonly class ItemWaitlistNotices
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'service' => $item->name,
             'until' => $until,
-            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::ITEMS_PATH,
+            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::ITEMS_PATH,
         ];
         $this->notifier->send($key, new NotificationTarget(Recipient::person($person), $parameters), $key.'.'.$entry->public_id.'.'.$cause);
 

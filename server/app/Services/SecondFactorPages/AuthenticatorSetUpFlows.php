@@ -11,7 +11,7 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Support\Refusal;
 use App\Support\SecondFactor\NewAuthenticator;
 use App\Support\SecondFactorPages\AuthenticatorSetUpOutcome;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -104,12 +104,12 @@ final readonly class AuthenticatorSetUpFlows
         }
         $other = WaitingSetUp::otherThan($browser, $session, $setUpId, $now);
         if ($other !== null) {
-            return AuthenticatorSetUpOutcome::notWaiting(self::notWaiting($other === SecondFactorPagesAddresses::FACTORS ? self::NOT_WAITING : WaitingSetUp::REPLACED), $other, $other === SecondFactorPagesAddresses::FACTORS ? null : WaitingSetUp::REPLACED);
+            return AuthenticatorSetUpOutcome::notWaiting(self::notWaiting($other === SecondFactorPagesUrls::FACTORS ? self::NOT_WAITING : WaitingSetUp::REPLACED), $other, $other === SecondFactorPagesUrls::FACTORS ? null : WaitingSetUp::REPLACED);
         }
         $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($browser, $session, $now);
         $waiting = WaitingSetUp::authenticatorOf($browser, $session, $now);
         if ($waiting === null) {
-            return AuthenticatorSetUpOutcome::notWaiting(self::notWaiting(self::NOT_WAITING), SecondFactorPagesAddresses::FACTORS, null);
+            return AuthenticatorSetUpOutcome::notWaiting(self::notWaiting(self::NOT_WAITING), SecondFactorPagesUrls::FACTORS, null);
         }
         $setUp = $this->factors->setUpAuthenticator($session->signedInPerson(), $name, $waiting->secret, $code, $session, $hadSecondFactor);
         if ($setUp instanceof Refusal && $setUp->code === RefusalCode::ReauthenticationNeeded) {

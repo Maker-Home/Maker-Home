@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
@@ -34,9 +34,9 @@ final readonly class GuardedChallengePlugin implements ChallengeInterface
      * The plugin's own test, guarded.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'challengeInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->guard->call($this->plugin, 'challengeInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
     /**

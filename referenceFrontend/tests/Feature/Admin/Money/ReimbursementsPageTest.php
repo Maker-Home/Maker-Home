@@ -62,7 +62,7 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
             'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'event' => null,
             'reimbursementRequest' => ['id' => A::id('asked'), 'etag' => self::TAG, 'name' => 'Filament for the printers'],
-            'type' => 'reimbursement', 'amount' => ['amount' => 2899, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'facts' => null,
+            'type' => 'reimbursement', 'amount' => ['amount' => 2899, 'currency' => 'USD'], 'corrects' => null, 'reason' => null, 'madeByIntegrationKey' => null, 'details' => null,
             'status' => 'approved', 'approvedByIntegrationKey' => null, 'payment' => null,
             ...$fields,
         ];

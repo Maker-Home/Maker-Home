@@ -10,7 +10,7 @@ use App\Enums\Access\AccessReason;
 use App\Enums\ClassRequests\Weekday;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\RegistrationState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -81,7 +81,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     {
         parent::setUp();
         $this->statuses = new ScriptedStatuses;
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->steps = new ScriptedStepsFiveAndSix;
@@ -98,7 +98,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_a_granted_area_covers_itself_what_is_inside_it_and_the_areas_above_it_and_not_one_beside_it_nor_hardware_located_nowhere(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [2], [1])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [2], [1])];
         $expected = [
             'the wood shop' => [$this->woodShop, true],
             'an area inside it' => [$this->finishing, true],
@@ -128,7 +128,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_a_place_no_plan_covers_is_refused_not_on_your_plan_and_told_to_ask_about_plans(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1])];
 
         $result = $this->ask($this->saw);
 
@@ -140,7 +140,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     public function test_a_plan_whose_areas_are_all_retired_covers_nothing_hardware_located_nowhere_included(): void
     {
         // A retired area granted is still granted, and nothing is above it: nothing is reached through it.
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [9], [])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [9], [])];
 
         foreach ([$this->building, $this->woodShop, $this->saw, $this->loose, null] as $place) {
             $this->assertSame([AccessReason::PlanNotValidHere], $this->ask($place)->reasons);
@@ -149,19 +149,19 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_hardware_located_nowhere_is_covered_by_a_plan_of_every_area_held_to_its_hours_and_by_no_plan_that_names_areas(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60]))];
         $this->assertTrue($this->ask(null)->allowed);
         $this->assertSame([AccessReason::OutsideHours], $this->ask(null, $this->noon->setTime(18, 0))->reasons);
 
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [2], [1])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [2], [1])];
         $this->assertSame([AccessReason::PlanNotValidHere], $this->ask(null)->reasons);
     }
 
     public function test_outside_hours_wins_where_one_membership_covers_the_place_outside_its_hours_and_another_the_hour_but_not_the_place_since_one_must_cover_both(): void
     {
         $this->steps->plans->grants = [
-            ScriptedAccessPlans::grant(Standing::Good, [2], [1], self::hours([Weekday::Tuesday, 9 * 60, 17 * 60])),
-            ScriptedAccessPlans::grant(Standing::Good, [4], [1]),
+            ScriptedAccessPlans::grant(MembershipStatus::Good, [2], [1], self::hours([Weekday::Tuesday, 9 * 60, 17 * 60])),
+            ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1]),
         ];
 
         $result = $this->ask($this->saw);
@@ -171,7 +171,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_outside_the_plans_hours_is_refused_with_when_it_next_opens(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60], [Weekday::Tuesday, 9 * 60, 17 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60], [Weekday::Tuesday, 9 * 60, 17 * 60]))];
 
         $this->assertTrue($this->ask($this->saw, $this->noon->setTime(9, 0))->allowed, 'From the minute it opens.');
         $this->assertTrue($this->ask($this->saw, $this->noon->setTime(16, 59, 59))->allowed);
@@ -203,7 +203,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_where_nothing_opens_within_seven_days_the_answer_says_none_and_to_ask_an_admin(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 12 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 12 * 60]))];
         $this->steps->hours->give($this->woodShop, self::hours([Weekday::Monday, 13 * 60, 17 * 60]));
 
         $result = $this->ask($this->saw);
@@ -214,7 +214,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_a_period_to_24_00_and_a_night_written_as_two_periods_hold_across_midnight(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 22 * 60, WeeklyPeriod::MINUTES_A_DAY], [Weekday::Tuesday, 0, 6 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Monday, 22 * 60, WeeklyPeriod::MINUTES_A_DAY], [Weekday::Tuesday, 0, 6 * 60]))];
 
         $this->assertTrue($this->ask($this->saw, $this->noon->setTime(23, 59, 59))->allowed);
         $this->assertTrue($this->ask($this->saw, $this->noon->modify('+1 day')->setTime(0, 0))->allowed);
@@ -224,7 +224,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_the_moment_asked_about_past_or_to_come_is_the_one_the_plans_and_the_hours_are_read_at(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Monday, 9 * 60, 17 * 60]))];
         $past = $this->noon->modify('-14 days');
         $toCome = $this->noon->modify('+14 days')->setTime(18, 0);
 
@@ -235,8 +235,8 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_one_of_two_memberships_that_covers_the_place_lets_the_person_in_in_either_order(): void
     {
-        $wood = ScriptedAccessPlans::grant(Standing::Good, [2], [1]);
-        $metal = ScriptedAccessPlans::grant(Standing::Good, [4], [1]);
+        $wood = ScriptedAccessPlans::grant(MembershipStatus::Good, [2], [1]);
+        $metal = ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1]);
 
         foreach ([[$wood, $metal], [$metal, $wood]] as $grants) {
             $this->steps->plans->grants = $grants;
@@ -251,10 +251,10 @@ final class PlanAndHoursDecisionTest extends TestCase
     {
         $daytime = self::hours([Weekday::Monday, 9 * 60, 17 * 60]);
         $cases = [
-            'good and grace both allow' => [[ScriptedAccessPlans::grant(Standing::Grace), ScriptedAccessPlans::grant()], null],
-            'grace alone covers the place' => [[ScriptedAccessPlans::grant(Standing::Good, [4], [1]), ScriptedAccessPlans::grant(Standing::Grace, [2], [1])], AccessNotice::PaymentOverdue],
-            'good covers it, outside its hours' => [[ScriptedAccessPlans::grant(Standing::Good, [], [], $daytime), ScriptedAccessPlans::grant(Standing::Grace)], AccessNotice::PaymentOverdue],
-            'grace covers it, outside its hours' => [[ScriptedAccessPlans::grant(Standing::Grace, [], [], $daytime), ScriptedAccessPlans::grant()], null],
+            'good and grace both allow' => [[ScriptedAccessPlans::grant(MembershipStatus::Grace), ScriptedAccessPlans::grant()], null],
+            'grace alone covers the place' => [[ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1]), ScriptedAccessPlans::grant(MembershipStatus::Grace, [2], [1])], AccessNotice::PaymentOverdue],
+            'good covers it, outside its hours' => [[ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], $daytime), ScriptedAccessPlans::grant(MembershipStatus::Grace)], AccessNotice::PaymentOverdue],
+            'grace covers it, outside its hours' => [[ScriptedAccessPlans::grant(MembershipStatus::Grace, [], [], $daytime), ScriptedAccessPlans::grant()], null],
         ];
 
         foreach ($cases as $case => [$grants, $notice]) {
@@ -264,7 +264,7 @@ final class PlanAndHoursDecisionTest extends TestCase
 
             $this->assertSame([true, $notice], [$result->allowed, $result->notice], $case);
         }
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Grace, [], [], $daytime)];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Grace, [], [], $daytime)];
         $this->assertSame([AccessReason::OutsideHours], $this->ask($this->saw, $this->noon->setTime(20, 0))->reasons, 'Grace that does not allow tells nothing of the payment.');
     }
 
@@ -272,7 +272,7 @@ final class PlanAndHoursDecisionTest extends TestCase
     {
         $this->steps->plans->grants = [];
 
-        foreach ([Standing::Good, Standing::Grace] as $standing) {
+        foreach ([MembershipStatus::Good, MembershipStatus::Grace] as $standing) {
             $this->statuses->standing = $standing;
 
             $this->assertSame([AccessReason::NoMembership], $this->ask($this->saw)->reasons);
@@ -281,12 +281,12 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_the_plans_are_read_only_for_good_standing_or_grace_and_a_suspension_is_still_the_one_reason(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1])];
         $expected = [
-            [Standing::Suspended, [AccessReason::Suspended]],
-            [Standing::Pending, [AccessReason::MembershipPending]],
-            [Standing::Lapsed, [AccessReason::MembershipLapsed]],
-            [Standing::Ended, [AccessReason::NoMembership]],
+            [MembershipStatus::Suspended, [AccessReason::Suspended]],
+            [MembershipStatus::Pending, [AccessReason::MembershipPending]],
+            [MembershipStatus::Lapsed, [AccessReason::MembershipLapsed]],
+            [MembershipStatus::Ended, [AccessReason::NoMembership]],
             [null, [AccessReason::NoMembership]],
         ];
 
@@ -301,14 +301,14 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_a_registration_lets_in_a_member_the_plan_refused_and_is_never_held_to_the_hours(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1], self::hours([Weekday::Monday, 9 * 60, 10 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1], self::hours([Weekday::Monday, 9 * 60, 10 * 60]))];
         $this->steps->hours->give($this->woodShop, self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]));
         $this->certifications->asked = new PlaceCertifications([self::certification(5)], []);
 
         $this->assertSame([AccessReason::PlanNotValidHere, AccessReason::CertificationMissing], $this->ask($this->saw)->reasons, 'Without a registration.');
         $this->registrations->confirmed = [$this->registration()];
         $here = $this->ask($this->saw);
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [2], [1], self::hours([Weekday::Monday, 9 * 60, 10 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [2], [1], self::hours([Weekday::Monday, 9 * 60, 10 * 60]))];
         $outside = $this->ask($this->saw);
 
         $this->assertTrue($here->allowed, 'A registration lets in a member whose plan does not include the place, and passes step 7.');
@@ -319,11 +319,11 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_a_class_pass_reads_no_plan_and_no_areas_hours(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
         $this->steps->hours->give($this->woodShop, self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]));
         $this->registrations->passes[7] = $this->registration();
 
-        foreach ([Standing::Good, Standing::Grace, null] as $standing) {
+        foreach ([MembershipStatus::Good, MembershipStatus::Grace, null] as $standing) {
             $this->statuses->standing = $standing;
 
             $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::ClassPass, 7, $this->saw, $this->chainOf($this->saw)))->allowed);
@@ -333,14 +333,14 @@ final class PlanAndHoursDecisionTest extends TestCase
 
     public function test_step_4s_reasons_come_after_out_of_service_and_in_use_and_before_the_agreements_age_and_certifications(): void
     {
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1])];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [4], [1])];
         $this->steps->agreements->notCurrentInOne();
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->steps->ageLines->lines = [new AgeLineInForce(new AgeBand(0, 16), AgeLine::NotAtAll, AgeLine::NotAtAll, null), new AgeLineInForce(new AgeBand(16, null), AgeLine::Alone, AgeLine::Alone, null)];
         $this->certifications->asked = new PlaceCertifications([self::certification(5)], []);
 
         $result = $this->decision->decide(new AccessQuestion(new Person, $this->noon, false, null, AccessCredentialType::Badge, 3, $this->saw, $this->chainOf($this->saw), true));
-        $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [], [], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
+        $this->steps->plans->grants = [ScriptedAccessPlans::grant(MembershipStatus::Good, [], [], self::hours([Weekday::Tuesday, 9 * 60, 10 * 60]))];
         $hours = $this->ask($this->saw);
 
         $this->assertSame([AccessReason::OutOfService, AccessReason::InUse, AccessReason::PlanNotValidHere, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $result->reasons);

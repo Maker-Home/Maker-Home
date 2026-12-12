@@ -22,7 +22,7 @@ use App\Services\Permissions\RoleGrantReader;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SystemAdminsOnFile;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\SecondFactorPagesFixture;
 use Illuminate\Support\Facades\DB;
@@ -207,8 +207,8 @@ final class AdminCommandsTest extends SignInPagesTestCase
         $this->browse('GET', '/signIn/links?secret='.($printed[1] ?? ''));
         $chosen = 'a password to come back with';
         $setPassword = $this->browse('POST', '/signIn/newPassword', ['password' => $chosen, 'passwordAgain' => $chosen]);
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($setPassword), 'With no second factor left, the restored admin is signed in and led to set up a new one.');
-        $this->browse('GET', SecondFactorPagesAddresses::FACTORS)->assertStatus(200)->assertSee('Set up an authenticator app');
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($setPassword), 'With no second factor left, the restored admin is signed in and led to set up a new one.');
+        $this->browse('GET', SecondFactorPagesUrls::FACTORS)->assertStatus(200)->assertSee('Set up an authenticator app');
         $this->assertCount(1, $this->openSessionsOf($admin));
     }
 

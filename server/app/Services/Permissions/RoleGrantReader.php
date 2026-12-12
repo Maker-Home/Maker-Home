@@ -11,9 +11,9 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Permissions\RolePermission;
-use App\Support\Permissions\CertificationGiven;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\CertificationGrantSource;
 use App\Support\Permissions\Grant;
+use App\Support\Permissions\GrantedPermissions;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantRef;
 use App\Support\Permissions\LimitedGrant;
@@ -33,7 +33,7 @@ use Psr\Log\LoggerInterface;
  * PRM-5, PRM-6, PRM-8), read from the rows when asked. A holding of a role counts from when it was given
  * until its end, and a retired role gives nothing. A holding of a certification counts while the
  * certifications part says so ({@see CertificationGrantSources}): current or due for renewal, of a
- * certification in use, with what it gives worked out there. What a role gives is {@see GivenPermissions}'s
+ * certification in use, with what it gives worked out there. What a role gives is {@see GrantedPermissions}'s
  * answer for the permissions it holds, so nothing here decides what the global admin permission gives. It reads
  * and never writes.
  *
@@ -98,7 +98,7 @@ final readonly class RoleGrantReader implements RoleGrants
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $carried = GivenPermissions::listGrantedBy($held[$role->id] ?? []);
+            $carried = GrantedPermissions::listGrantedBy($held[$role->id] ?? []);
             $feed[] = new Grant($role, GrantRef::roleGrant($grant->id), PermissionGrant::within($carried, $limit === null ? null : [$limit]), $limit === null);
         }
         foreach ($certified === [] ? [] : $this->certifications->listSourcesForHoldings($personKey, $certified) as $source) {
@@ -250,7 +250,7 @@ final readonly class RoleGrantReader implements RoleGrants
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $permissionGrants = [...$permissionGrants, ...PermissionGrant::within(GivenPermissions::listGrantedBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
+            $permissionGrants = [...$permissionGrants, ...PermissionGrant::within(GrantedPermissions::listGrantedBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
         }
 
         return $permissionGrants;
@@ -264,7 +264,7 @@ final readonly class RoleGrantReader implements RoleGrants
      */
     public function listGrantedPermissions(Role $role): array
     {
-        return GivenPermissions::listGrantedBy($this->listPermissionsByRole([$role])[$role->id] ?? []);
+        return GrantedPermissions::listGrantedBy($this->listPermissionsByRole([$role])[$role->id] ?? []);
     }
 
     /**
@@ -309,7 +309,7 @@ final readonly class RoleGrantReader implements RoleGrants
         $held = $this->listPermissionsByRole($roles);
         $permissionGrant = [];
         foreach ($roles as $role) {
-            if (in_array($permission, GivenPermissions::listGrantedBy($held[$role->id] ?? []), true)) {
+            if (in_array($permission, GrantedPermissions::listGrantedBy($held[$role->id] ?? []), true)) {
                 $permissionGrant[$role->id] = $role;
             }
         }
@@ -355,7 +355,7 @@ final readonly class RoleGrantReader implements RoleGrants
         foreach ($personKeys as $personKey) {
             $person = $people->get($personKey);
             if ($person instanceof Person) {
-                $holdings[] = new PermissionHolderGrants($person, $byPerson[$personKey] ?? [], isset($everywhere[$personKey]) ? [] : self::distinct($limits[$personKey] ?? []), CertificationGiven::gathered($certifiedBy[$personKey] ?? []));
+                $holdings[] = new PermissionHolderGrants($person, $byPerson[$personKey] ?? [], isset($everywhere[$personKey]) ? [] : self::distinct($limits[$personKey] ?? []), CertificationGrantSource::gathered($certifiedBy[$personKey] ?? []));
             }
         }
 

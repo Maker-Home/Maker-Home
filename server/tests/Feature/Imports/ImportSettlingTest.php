@@ -163,7 +163,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $holder = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 's1:one')->sole()->localId())->sole()->person_id;
-        $this->assertSame([['memberships', 's1:one', 'Its standing here is not the one the source gives it.', $holder]], $this->differencesOf($run));
+        $this->assertSame([['memberships', 's1:one', 'Its status here is not the one the source gives it.', $holder]], $this->differencesOf($run));
     }
 
     public function test_the_source_plan_is_named_where_no_plan_here_is_mapped_and_a_map_entry_that_names_no_plan_is_refused(): void

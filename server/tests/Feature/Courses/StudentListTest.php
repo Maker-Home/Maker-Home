@@ -53,7 +53,7 @@ final class StudentListTest extends StudentsTestCase
         $this->assertSame(self::ids($one), $this->listedIds($as, $all, 'search='.rawurlencode($one->display_name)));
         $this->assertSame(self::ids($one), $this->listedIds($as, $all, 'registeredForCourseId='.$firstCourse->public_id));
         $this->assertEqualsCanonicalizing(self::ids($one, $two), $this->listedIds($as, $all, 'sort=-createdAt'));
-        $this->callOperation('GET', '/api/v1/people?standing=good', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people?status=good', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people', headers: $this->live($nobody))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 

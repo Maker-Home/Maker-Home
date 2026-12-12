@@ -42,7 +42,7 @@ final readonly class CreateBroadcast
      *
      * @param  CreateBroadcastRequest  $request  The broadcast.
      * @return Broadcast|Refusal A refusal with code `unknownReference` naming the field for a list that is not
-     *                           on record or was deleted, or a shared place at no transport that posts to one;
+     *                           on record or was deleted, or a destination at no transport that posts to one;
      *                           `unavailable` for a key while the update that keeps it has not run.
      */
     public function __invoke(CreateBroadcastRequest $request): Broadcast|Refusal

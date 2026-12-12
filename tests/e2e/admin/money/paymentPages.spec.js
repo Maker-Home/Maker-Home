@@ -32,7 +32,7 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('save')).toHaveCount(0);
         await expect(page.getByTestId('sectionLinks').getByRole('tab')).toHaveText(['Payment', 'Refunds']);
         await page.getByTestId('more').locator(':scope > summary').click();
-        await expect(page.getByTestId('more').getByTestId('recordOutsideRefund')).toBeVisible();
+        await expect(page.getByTestId('more').getByTestId('recordExternalRefund')).toBeVisible();
         await page.getByTestId('more').locator(':scope > summary').click();
         await checkAccessibility(page);
         await checkNoSidewaysScroll(page);

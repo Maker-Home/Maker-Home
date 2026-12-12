@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -20,7 +20,7 @@ final readonly class ExternalCharge
     /**
      * @param  string  $providerReference  The payment company's own id for it.
      * @param  Money  $amount  What it charged.
-     * @param  PaymentOutcome  $outcome  Where it stands: succeeded where the money was taken.
+     * @param  PaymentStatus  $outcome  Where it stands: succeeded where the money was taken.
      * @param  bool  $voided  Whether it was taken and since voided, so nothing of it is kept.
      * @param  \DateTimeImmutable  $at  When it was taken, or came to stand where it does, by the payment company's time.
      * @param  ?string  $cardLastFour  The card's last four digits; null where the company gives none.
@@ -31,7 +31,7 @@ final readonly class ExternalCharge
     public function __construct(
         public string $providerReference,
         public Money $amount,
-        public PaymentOutcome $outcome,
+        public PaymentStatus $outcome,
         public bool $voided,
         public \DateTimeImmutable $at,
         public ?string $cardLastFour,

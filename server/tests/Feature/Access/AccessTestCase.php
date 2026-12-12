@@ -40,7 +40,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
 use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\MemoryLogger;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -55,7 +55,7 @@ use Tests\Support\StaticSettings;
  */
 abstract class AccessTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** How many reads of the badge enrollments' table this test has made to resolve a text, the making of a code not counted. */
     protected int $codeReads = 0;

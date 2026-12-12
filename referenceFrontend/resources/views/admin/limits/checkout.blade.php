@@ -65,7 +65,7 @@
                         </td>
                         <td>{{ $alert->declines }}</td>
                         <td>{{ $alert->attempts }}</td>
-                        <td>{{ CheckoutGuardWords::reached($alert->reached) }}</td>
+                        <td>{{ CheckoutGuardWords::threshold($alert->threshold) }}</td>
                         <td><x-moment :at="$alert->firstAt" /></td>
                         <td><x-moment :at="$alert->lastAt" /></td>
                     </tr>

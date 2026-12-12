@@ -6,7 +6,7 @@ namespace Tests\Feature\EventListings;
 
 use App\Enums\Catalogue\HookName;
 use App\Models\EventListings\EventPublisherDefault;
-use App\Services\EventListings\EventListingPlaces;
+use App\Services\EventListings\EventListingDestinations;
 use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Services\Events\EventRepository;
 use App\Support\Events\EventInput;
@@ -16,8 +16,8 @@ use Tests\Support\Api\GuardedWrites;
 
 /**
  * The writes of event listings take the tag of the record they were drawn from (docs/design.md API-26, EVT-38):
- * marking a listing posted takes its event's, of which a listing is a part, and setting a place's defaults takes
- * the place's row in the list of places. Each is refused from a tag a change meanwhile moved past, with nothing
+ * marking a listing posted takes its event's, of which a listing is a part, and setting a destination's defaults takes
+ * the destination's row in the list of destinations. Each is refused from a tag a change meanwhile moved past, with nothing
  * written and no audit entry, and taken from the current one, answering its record with the tag a client now
  * finds.
  */
@@ -49,15 +49,15 @@ final class EventListingTagsTest extends EventListingsTestCase
             },
             'setEventPublisherDefaults' => function (): array {
                 $publisher = $this->publisher();
-                $place = $this->app->make(EventListingPlaces::class)->ofRecord((int) $publisher->recordId);
-                $this->assertNotNull($place);
+                $destination = $this->app->make(EventListingDestinations::class)->ofRecord((int) $publisher->recordId);
+                $this->assertNotNull($destination);
 
                 return [
                     'method' => 'PUT',
                     'uri' => '/api/v1/eventPublishers/'.$publisher->id->value.'/defaults',
                     'body' => ['class' => true, 'generalEvent' => false],
-                    'meanwhile' => function () use ($place): void {
-                        $this->app->make(EventPublisherDefaultRepository::class)->set($place, ['class' => false, 'generalEvent' => true]);
+                    'meanwhile' => function () use ($destination): void {
+                        $this->app->make(EventPublisherDefaultRepository::class)->set($destination, ['class' => false, 'generalEvent' => true]);
                     },
                     'stored' => fn (): array => $this->stored(EventPublisherDefault::class)->where('plugin_id', $publisher->recordId)->orderBy('id')->get()->map(static fn (EventPublisherDefault $row): array => $row->getAttributes())->all(),
                 ];

@@ -51,7 +51,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
     {
         $notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $notifier);
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
         [$membership, , $as] = $this->familyOfOne();
         $email = $this->address();
         $id = $this->invite($membership, $as, $email);

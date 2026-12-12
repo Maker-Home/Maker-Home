@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Memberships;
 
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
@@ -13,7 +13,7 @@ use App\Support\Memberships\MembershipDetails;
 use App\Support\Memberships\PersonStatus;
 
 /**
- * Standing, derived and never stored (docs/design.md MEM-6, MEM-17, P6): the one answer to where a
+ * MembershipStatus, derived and never stored (docs/design.md MEM-6, MEM-17, P6): the one answer to where a
  * membership, or a person, stands at a moment, from the membership's paid spans, its plan's
  * grace period and the people part's suspensions. The same function answers for now, for a moment past
  * and for one to come, and nothing records or caches what it answered. The day of a moment is the
@@ -28,7 +28,7 @@ interface MembershipStatuses
      * @param  Membership  $membership  The membership.
      * @param  \DateTimeImmutable  $at  The moment.
      */
-    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): Standing;
+    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): MembershipStatus;
 
     /**
      * Where each of some memberships stands at a moment as a membership, its holder's suspension left
@@ -37,7 +37,7 @@ interface MembershipStatuses
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, Standing> By the memberships' row keys.
+     * @return array<int, MembershipStatus> By the memberships' row keys.
      */
     public function getOwnStatusesAt(array $memberships, \DateTimeImmutable $at): array;
 
@@ -99,8 +99,8 @@ interface MembershipStatuses
      * stands suspended whatever covers them.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, ?Standing> By the people's row keys; null for one no membership covers and
-     *                               who is not suspended.
+     * @return array<int, ?MembershipStatus> By the people's row keys; null for one no membership covers and
+     *                                       who is not suspended.
      */
     public function getStatusesNow(array $people): array;
 
@@ -121,8 +121,8 @@ interface MembershipStatuses
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, ?Standing> By the people's row keys; null for one no membership covered and who
-     *                               was not suspended then.
+     * @return array<int, ?MembershipStatus> By the people's row keys; null for one no membership covered and who
+     *                                       was not suspended then.
      */
     public function getStatusesAt(array $people, \DateTimeImmutable $at): array;
 
@@ -143,7 +143,7 @@ interface MembershipStatuses
      * with the people asked about at it.
      *
      * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people asked about at each moment.
-     * @return list<array<int, ?Standing>> In the order asked: by the people's row keys; null for one no membership covered and who was not suspended then.
+     * @return list<array<int, ?MembershipStatus>> In the order asked: by the people's row keys; null for one no membership covered and who was not suspended then.
      */
     public function getStatusesAtMoments(array $asked): array;
 

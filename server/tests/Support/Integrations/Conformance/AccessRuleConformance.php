@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
-use App\Enums\Integrations\AccessRuleOutcome;
+use App\Enums\Integrations\AccessRuleDecision;
 use App\Enums\Integrations\PluginState;
 use App\Services\Integrations\GuardedAccessRule;
 use App\Services\Integrations\PluginAdministration;
@@ -86,7 +86,7 @@ abstract class AccessRuleConformance extends TestCase
 
         foreach ([HardwareLocationType::Tool, HardwareLocationType::Area, null] as $placeType) {
             $verdict = $this->ask($rule, $this->request($placeType));
-            if ($verdict->outcome !== AccessRuleOutcome::Deny) {
+            if ($verdict->outcome !== AccessRuleDecision::Deny) {
                 $this->assertNull($verdict->code, 'Only a denial carries a code.');
 
                 continue;

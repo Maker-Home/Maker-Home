@@ -102,7 +102,7 @@ final class RecurringItemDuesTest extends RecurringItemsTestCase
         try {
             $invoice = $this->ledger()->raise(new NewInvoice($member, LedgerInvoiceType::Renewal, [new PricedLine(new DueItem(InvoiceLineType::ItemTerm, $holding->public_id, 'A tote', new Money(6000, self::CURRENCY)))], $this->fixture->day(0)));
             $this->assertNotInstanceOf(Refusal::class, $invoice);
-            $refused = $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($member, $this->linesOf($invoice), PaymentsChargeOrigin::Renewal, 'A tote', false));
+            $refused = $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($member, $this->linesOf($invoice), PaymentsChargeOrigin::Renewal, 'A tote', false));
         } finally {
             DB::rollBack();
         }

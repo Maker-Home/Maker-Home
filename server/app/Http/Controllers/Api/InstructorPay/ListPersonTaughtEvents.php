@@ -15,7 +15,7 @@ use App\Support\Refusal;
  * List the classes one instructor taught (docs/design.md INS-1, INS-2, INS-7): each class whose attendance
  * was submitted in a calendar year, this year by default, and which kept them among its instructors, paid
  * or not, the latest first, with its meetings, their own times for a class paid by the hours taught and no
- * other instructor's, and what their lines for it come to. These are pay facts: a person reads their own,
+ * other instructor's, and what their lines for it come to. These are pay details: a person reads their own,
  * and a role that sees money reads anyone's. A person the caller may not be given is refused exactly as an
  * id that names nobody is refused them (SEC-10, R129).
  */

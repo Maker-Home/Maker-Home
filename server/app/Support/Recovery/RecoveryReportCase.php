@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Recovery;
 
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryFixStep;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Recovery\Reports\RecoveryReportCases;
@@ -21,7 +21,7 @@ final readonly class RecoveryReportCase
     /**
      * @param  RecoveryCase  $case  The case.
      * @param  RecoveryCaseDetails  $details  What where it stood was worked out from, at the moment.
-     * @param  RecoveryCaseStanding  $standing  Where it stood at the moment.
+     * @param  RecoveryCaseStatus  $status  Where it stood at the moment.
      * @param  int  $failed  What its lines owed when it opened, in minor units.
      * @param  ?CarbonImmutable  $recoveredAt  When its last line came to owe nothing, for a case recovered by the moment; null otherwise.
      * @param  int  $lost  What its lines still owed when it ended, for a case ended by the moment; 0 otherwise.
@@ -30,7 +30,7 @@ final readonly class RecoveryReportCase
     public function __construct(
         public RecoveryCase $case,
         public RecoveryCaseDetails $details,
-        public RecoveryCaseStanding $standing,
+        public RecoveryCaseStatus $status,
         public int $failed,
         public ?CarbonImmutable $recoveredAt,
         public int $lost,

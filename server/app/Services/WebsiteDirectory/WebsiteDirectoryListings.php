@@ -16,7 +16,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\SectionPager;
 use App\Support\Api\StandardRefusals;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 use App\Support\WebsiteDirectory\ListingChoices;
 use App\Support\WebsiteDirectory\ShownEntry;
@@ -54,7 +54,7 @@ final readonly class WebsiteDirectoryListings
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
      * @param  SectionPager  $sections  Pages the shown matches, held whole.
-     * @param  PictureAddresses  $addresses  The address of each photo that shows.
+     * @param  PictureUrls  $addresses  The address of each photo that shows.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -62,7 +62,7 @@ final readonly class WebsiteDirectoryListings
         private PersonAges $ages,
         private PersonPhotos $photos,
         private SectionPager $sections,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

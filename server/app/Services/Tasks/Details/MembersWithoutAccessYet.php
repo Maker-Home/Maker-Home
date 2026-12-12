@@ -7,8 +7,8 @@ namespace App\Services\Tasks\Details;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Enums\Tasks\TaskRecordType;
 use App\Http\Resources\Reference;
 use App\Models\Courses\Course;
@@ -135,7 +135,7 @@ final readonly class MembersWithoutAccessYet implements TaskListReader
             $person = $people->get($membership->person_id);
             $course = $plan instanceof Plan && $plan->first_term_course_id !== null ? $courses->get($plan->first_term_course_id) : null;
             if (! $plan instanceof Plan || ! $person instanceof Person || ! $course instanceof Course || isset($items[$person->id])
-                || ! in_array($statuses[$membership->id] ?? null, [Standing::Good, Standing::Grace], true)
+                || ! in_array($statuses[$membership->id] ?? null, [MembershipStatus::Good, MembershipStatus::Grace], true)
                 || ($completed[$course->id][$person->id] ?? false)) {
                 continue;
             }

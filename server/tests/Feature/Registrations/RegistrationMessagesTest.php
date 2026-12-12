@@ -50,7 +50,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
     }
 
     public function test_a_member_s_message_reaches_both_instructors_and_an_instructor_s_answer_reaches_the_person_and_a_guardian(): void
@@ -86,22 +86,22 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         [$registration, , $teacher, $asPerson] = $this->taughtClass();
         $written = $this->send($registration, $asPerson, 'Can I come late?')->assertStatus(201)->json('id');
         $this->noticesOf($written);
-        $notice = $this->stored(Message::class)->where('origin', $written)->where('person_id', $teacher->id)->whereNotNull('outside_message_ref')->firstOrFail();
+        $notice = $this->stored(Message::class)->where('origin', $written)->where('person_id', $teacher->id)->whereNotNull('external_message_ref')->firstOrFail();
         $replies = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $notice->plugin_id);
         $reply = static fn (?string $reference, string $from, bool $automatic = false): IncomingReply => new IncomingReply($reference, $from, "Yes, come when you can.\n", 2, $automatic, new \DateTimeImmutable);
 
         $taken = [
             $replies->receive($reply('no-such-message', (string) $notice->address)),
-            $replies->receive($reply((string) $notice->outside_message_ref, 'someone-else@example.org')),
-            $replies->receive($reply((string) $notice->outside_message_ref, (string) $notice->address, true)),
+            $replies->receive($reply((string) $notice->external_message_ref, 'someone-else@example.org')),
+            $replies->receive($reply((string) $notice->external_message_ref, (string) $notice->address, true)),
             $replies->receive($reply(null, (string) $notice->address)),
         ];
-        $taken[] = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $this->plugin->recordId)->receive($reply((string) $notice->outside_message_ref, (string) $notice->address));
+        $taken[] = $this->app->make(MessageReplyHandlers::class)->getForPlugin((int) $this->plugin->recordId)->receive($reply((string) $notice->external_message_ref, (string) $notice->address));
         $this->assertSame([false, false, false, false, false], array_map(static fn (object $one): bool => $one->placed, $taken), 'Another plugin\'s reply naming the same outside id finds nothing.');
         $this->assertSame([RegistrationReplies::NOT_PLACED, RegistrationReplies::NOT_PLACED, null, RegistrationReplies::NOT_IN_THREAD, RegistrationReplies::NOT_PLACED], array_map(static fn (object $one): ?string => $one->words, $taken));
         $this->assertSame(1, $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->count(), 'Nothing was placed.');
 
-        $placed = $replies->receive($reply((string) $notice->outside_message_ref, (string) $notice->address));
+        $placed = $replies->receive($reply((string) $notice->external_message_ref, (string) $notice->address));
 
         $this->assertTrue($placed->placed);
         $row = $this->stored(RegistrationMessage::class)->where('registration_id', $registration->id)->orderByDesc('id')->firstOrFail();

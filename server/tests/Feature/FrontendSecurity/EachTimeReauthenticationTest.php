@@ -9,7 +9,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Support\SecondFactor\FactorSetUp;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
@@ -67,7 +67,7 @@ final class EachTimeReauthenticationTest extends FrontendSecurityTestCase
     {
         $factors = $this->app->make(SecondFactorService::class);
         $this->swap('request', Request::create('/'));
-        $device = new SoftwareAuthenticator($this->app->make(PasskeyAddress::class)->serverOrigin());
+        $device = new SoftwareAuthenticator($this->app->make(PasskeyOrigin::class)->serverOrigin());
         $registration = $factors->beginPasskey($person);
         $setUp = $factors->registerPasskey($person, 'A key', $registration->kept, $device->register($registration->forBrowser));
         $this->assertInstanceOf(FactorSetUp::class, $setUp);

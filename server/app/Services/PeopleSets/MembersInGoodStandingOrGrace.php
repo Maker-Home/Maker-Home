@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSetOfStatus;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
 
 /**
  * The members whose standing is good or in grace (docs/design.md MEM-6): everyone who is a member that
- * day ({@see Standing::isMember()}). A person lapsed or suspended is not in it.
+ * day ({@see MembershipStatus::isMember()}). A person lapsed or suspended is not in it.
  */
 final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
 {
@@ -40,7 +40,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        return $this->status->at($person, $at)->standing?->isMember() ?? false;
+        return $this->status->at($person, $at)->status?->isMember() ?? false;
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     #[\Override]
     public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        return ($status->standing?->isMember() ?? false) ? [null] : [];
+        return ($status->status?->isMember() ?? false) ? [null] : [];
     }
 
     /**
@@ -107,9 +107,9 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
     /**
      * Whether a standing is in the set.
      *
-     * @param  ?Standing  $status  The standing; null for a person no membership covers.
+     * @param  ?MembershipStatus  $status  The standing; null for a person no membership covers.
      */
-    private static function isIn(?Standing $status): bool
+    private static function isIn(?MembershipStatus $status): bool
     {
         return $status?->isMember() ?? false;
     }

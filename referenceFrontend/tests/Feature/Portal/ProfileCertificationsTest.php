@@ -195,7 +195,7 @@ final class ProfileCertificationsTest extends PortalTestCase
      */
     private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
+        return ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**

@@ -146,7 +146,7 @@ final readonly class PersonCourseFilters
         return new PersonFilter(
             words: $filter->words,
             searchesProfile: $filter->searchesProfile,
-            standing: $filter->standing,
+            status: $filter->status,
             planId: $filter->planId,
             suspended: $filter->suspended,
             hasSignIn: $filter->hasSignIn,

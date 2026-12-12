@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Models\Badges\BadgeEnrollment;
-use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
+use App\Services\Api\ResponseAuthorizationsColumn;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Badges\NewPhoneNoticeColumn;
@@ -41,9 +41,9 @@ final class CheckInColumnsPendingTest extends AttendanceTestCase
 
         DB::beginTransaction();
         try {
-            $this->withoutColumns(['ALTER TABLE event_check_ins DROP COLUMN credential_type', 'ALTER TABLE idempotency_keys DROP COLUMN answered_reaches']);
+            $this->withoutColumns(['ALTER TABLE event_check_ins DROP COLUMN credential_type', 'ALTER TABLE idempotency_keys DROP COLUMN response_authorizations']);
             $this->swap(CheckInCredentialTypeColumn::class, new CheckInCredentialTypeColumn($this->app->make(ConnectionResolverInterface::class)));
-            $this->swap(AnsweredReachesColumn::class, new AnsweredReachesColumn($this->app->make(ConnectionResolverInterface::class)));
+            $this->swap(ResponseAuthorizationsColumn::class, new ResponseAuthorizationsColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(IdempotencyKeyStore::class);
 
             $first = $this->callOperation('POST', '/api/v1/events/'.$event->public_id.'/checkIns', $call, $headers)->assertStatus(201)

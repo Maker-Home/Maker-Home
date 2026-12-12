@@ -144,7 +144,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
     private function kept(int $pluginKey, SubscriptionReport $report): bool
     {
         $query = LegacySubscriptionReport::query()->where('plugin_id', $pluginKey)->where('subscription_reference', $report->subscriptionKey)->where('type', $report->type->value);
-        foreach (['payment_reference' => $report->paymentReference, 'company_status' => $report->providerStatus, 'refund_reference' => $report->refundReference] as $column => $value) {
+        foreach (['payment_reference' => $report->paymentReference, 'provider_status' => $report->providerStatus, 'refund_reference' => $report->refundReference] as $column => $value) {
             $value === null ? $query->whereNull($column) : $query->where($column, $value);
         }
 
@@ -164,7 +164,7 @@ final readonly class LegacySubscriptionReportTaker implements SubscriptionReport
             'subscription_reference' => $report->subscriptionKey,
             'type' => $report->type,
             'payment_reference' => $report->paymentReference,
-            'company_status' => $report->providerStatus,
+            'provider_status' => $report->providerStatus,
             'refund_reference' => $report->refundReference,
             'amount' => $report->amount?->amount,
             'currency' => $report->amount?->currency,

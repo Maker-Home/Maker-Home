@@ -16,7 +16,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRepository;
 use App\Services\Events\EventRules;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Services\Registrations\AttendanceReader;
 use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
@@ -43,7 +43,7 @@ final readonly class NoShowLadder implements NoShows
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a person is settled in. Its default connection is asked at each call.
-     * @param  StandingPeople  $people  Holds the person settled.
+     * @param  UnmergedPeople  $people  Holds the person settled.
      * @param  AttendanceReader  $attendance  Which registrations are no-shows.
      * @param  EventRepository  $events  Each event's meetings.
      * @param  EventRules  $rules  Each event's seat limit, as read now.
@@ -53,7 +53,7 @@ final readonly class NoShowLadder implements NoShows
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private AttendanceReader $attendance,
         private EventRepository $events,
         private EventRules $rules,

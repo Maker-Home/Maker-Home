@@ -181,7 +181,7 @@ final readonly class MethodCheckoutWorker
                 return;
             }
             $saved = $result instanceof PaymentCheckoutResult ? $result->savedMethod : null;
-            $reason = $result instanceof PaymentCheckoutResult ? ($result->failureReason ?? PaymentFailureReason::CompanyFault) : PaymentFailureReason::NeverWorks;
+            $reason = $result instanceof PaymentCheckoutResult ? ($result->failureReason ?? PaymentFailureReason::ProviderFault) : PaymentFailureReason::NeverWorks;
             $method = null;
             if ($saved !== null) {
                 $payer = Person::query()->whereKey($fresh->person_id)->firstOrFail();

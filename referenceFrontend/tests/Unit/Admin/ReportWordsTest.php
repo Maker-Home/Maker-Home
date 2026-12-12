@@ -47,7 +47,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function reportRun(string $from, string $to): ReportRun
     {
-        return new ReportRun('run', '"r1e4c22be1169d783be162d1b4f5c3bf6"', 'report', 'done', $from, $to, true, 'standing', ['standing' => 'lapsed'], null, new \DateTimeImmutable, null, null);
+        return new ReportRun('run', '"r1e4c22be1169d783be162d1b4f5c3bf6"', 'report', 'done', $from, $to, true, 'standing', ['status' => 'lapsed'], null, new \DateTimeImmutable, null, null);
     }
 
     public function test_a_cell_is_written_as_its_columns_type_writes_it(): void
@@ -90,7 +90,7 @@ final class ReportWordsTest extends TestCase
 
     public function test_the_run_form_sends_only_what_was_given(): void
     {
-        $sent = ReportChoices::ofForm(Request::create('/', 'POST', ['on' => '', 'from' => 'first', 'to' => 'last', 'groupBy' => '', 'parameters' => ['standing' => '', 'plan' => 'basic', 'nested' => ['no']]]))->toRun();
+        $sent = ReportChoices::ofForm(Request::create('/', 'POST', ['on' => '', 'from' => 'first', 'to' => 'last', 'groupBy' => '', 'parameters' => ['status' => '', 'plan' => 'basic', 'nested' => ['no']]]))->toRun();
 
         $this->assertSame(['from' => 'first', 'to' => 'last', 'parameters' => ['plan' => 'basic']], $sent->toArray());
         $this->assertSame(Omitted::Field, ReportChoices::ofForm(Request::create('/', 'POST', []))->toRun()->comparePrevious, 'An unticked box is not sent, so a report that compares nothing is never sent it.');
@@ -103,13 +103,13 @@ final class ReportWordsTest extends TestCase
         $this->assertSame(['day', '', ''], [$ofDay->on, $ofDay->from, $ofDay->to]);
         $ofPeriod = ReportChoices::ofRun(self::reportRun('first', 'last'), false);
         $this->assertSame(['', 'first', 'last', true, 'standing'], [$ofPeriod->on, $ofPeriod->from, $ofPeriod->to, $ofPeriod->comparePrevious, $ofPeriod->groupBy]);
-        $this->assertSame(['groupBy' => 'standing', 'parameters' => ['standing' => 'lapsed']], $ofPeriod->query());
+        $this->assertSame(['groupBy' => 'standing', 'parameters' => ['status' => 'lapsed']], $ofPeriod->query());
 
         $view = new SavedView('view', '"r7dba091d765de58a3bac1a3d55bc5e64"', 'report', 'Mine', null, ['plan' => 'basic'], null, true, null, new SavedViewYours(true, true), new \DateTimeImmutable, new \DateTimeImmutable);
         $this->assertSame(['parameters' => ['plan' => 'basic']], ReportChoices::ofView($view)->query());
 
-        $ofQuery = ReportChoices::ofQuery(Request::create('/', 'GET', ['groupBy' => 'plan', 'parameters' => ['standing' => 'lapsed', 'blank' => '']]));
-        $this->assertSame(['groupBy' => 'plan', 'parameters' => ['standing' => 'lapsed']], $ofQuery->query());
+        $ofQuery = ReportChoices::ofQuery(Request::create('/', 'GET', ['groupBy' => 'plan', 'parameters' => ['status' => 'lapsed', 'blank' => '']]));
+        $this->assertSame(['groupBy' => 'plan', 'parameters' => ['status' => 'lapsed']], $ofQuery->query());
         $this->assertSame([], (new ReportChoices)->query());
     }
 

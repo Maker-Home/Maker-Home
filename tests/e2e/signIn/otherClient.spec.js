@@ -12,7 +12,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { runFixture } from '../helpers/fixtures.js';
 import { siblingAddress } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
-import { checkSignInPage, expectOneCookie, serverAddress } from './signInPages.js';
+import { checkSignInPage, expectOneCookie, serverUrl } from './signInPages.js';
 
 /** A password long enough for any account. */
 const PASSWORD = 'a sample password long enough';
@@ -28,16 +28,16 @@ function base64Url(bytes) {
 }
 
 test('a client that is not first-party sends the browser to the server\'s pages and exchanges the code it is given with its own secret', async ({ page, context, request }) => {
-    const returnAddress = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
-    const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
+    const redirectUri = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
+    const client = await runFixture(request, 'frontend', 'otherClient', { redirectUri });
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     const verifier = base64Url(randomBytes(48));
     const state = base64Url(randomBytes(24));
-    const authorize = new URL(serverAddress('/oauth/authorize'));
+    const authorize = new URL(serverUrl('/oauth/authorize'));
     authorize.search = new URLSearchParams({
         response_type: 'code',
         client_id: client.client.publicId,
-        redirect_uri: returnAddress,
+        redirect_uri: redirectUri,
         code_challenge: base64Url(createHash('sha256').update(verifier).digest()),
         code_challenge_method: 'S256',
         state,
@@ -45,14 +45,14 @@ test('a client that is not first-party sends the browser to the server\'s pages 
     }).toString();
 
     await page.goto(authorize.href);
-    await expect(page).toHaveURL(new RegExp(`^${serverAddress('/signIn').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
+    await expect(page).toHaveURL(new RegExp(`^${serverUrl('/signIn').replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     await checkSignInPage(page, null);
     const form = page.getByRole('region', { name: 'With your password' });
     await form.getByLabel('Email address').fill(made.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
 
-    await expect(page).toHaveURL(new RegExp(`^${returnAddress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
+    await expect(page).toHaveURL(new RegExp(`^${redirectUri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
     await expect(page.getByText('Back at the client.')).toBeVisible();
     const arrived = new URL(page.url()).searchParams;
     expect(arrived.get('state'), 'the state comes back as it was sent').toBe(state);
@@ -60,30 +60,30 @@ test('a client that is not first-party sends the browser to the server\'s pages 
     expect(code).not.toBe('');
     await expectOneCookie(context);
 
-    const exchanged = await request.post(serverAddress('/oauth/token'), {
+    const exchanged = await request.post(serverUrl('/oauth/token'), {
         form: {
             grant_type: 'authorization_code',
             client_id: client.client.publicId,
             client_secret: client.secret,
-            redirect_uri: returnAddress,
+            redirect_uri: redirectUri,
             code,
             code_verifier: verifier,
         },
     });
     expect(exchanged.status(), 'the token address gives the client its token').toBe(200);
     const tokens = await exchanged.json();
-    const current = await request.get(serverAddress('/api/v1/tokens/current'), {
+    const current = await request.get(serverUrl('/api/v1/tokens/current'), {
         headers: { Authorization: `Bearer ${tokens.access_token}` },
     });
     expect(current.status()).toBe(200);
     expect(await current.json()).toMatchObject({ person: { id: made.person.publicId }, clientId: client.client.publicId });
 
-    const again = await request.post(serverAddress('/oauth/token'), {
+    const again = await request.post(serverUrl('/oauth/token'), {
         form: {
             grant_type: 'authorization_code',
             client_id: client.client.publicId,
             client_secret: client.secret,
-            redirect_uri: returnAddress,
+            redirect_uri: redirectUri,
             code,
             code_verifier: verifier,
         },

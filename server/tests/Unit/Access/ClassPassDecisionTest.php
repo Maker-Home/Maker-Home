@@ -8,7 +8,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Events\RegistrationState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -107,7 +107,7 @@ final class ClassPassDecisionTest extends TestCase
     {
         $this->registrations->passes[self::PASS] = $this->registration();
 
-        foreach ([null, Standing::Lapsed, Standing::Ended] as $standing) {
+        foreach ([null, MembershipStatus::Lapsed, MembershipStatus::Ended] as $standing) {
             $this->statuses->standing = $standing;
             $this->assertTrue($this->pass($this->inner, $this->start)->allowed);
             $this->assertTrue($this->pass($this->lathe, $this->start)->allowed, 'A tool on the pass alone.');
@@ -119,7 +119,7 @@ final class ClassPassDecisionTest extends TestCase
     {
         $this->registrations->passes[self::PASS] = $this->registration();
         $this->registrations->confirmed = [$this->registration(areas: [3])];
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
 
         $result = $this->pass($this->elsewhere, $this->start);
 
@@ -196,7 +196,7 @@ final class ClassPassDecisionTest extends TestCase
     public function test_a_suspension_and_a_place_out_of_service_come_before_the_pass(): void
     {
         $this->registrations->passes[self::PASS] = $this->registration(state: RegistrationState::Canceled);
-        $this->statuses->standing = Standing::Suspended;
+        $this->statuses->standing = MembershipStatus::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->pass($this->inner, $this->start)->reasons);
 
         $this->statuses->standing = null;
@@ -230,7 +230,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_a_members_badge_is_let_in_by_a_registration_where_the_membership_refuses(): void
     {
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $this->registrations->confirmed = [$this->registration(addressProven: false)];
 
         $this->assertSame([AccessReason::AddressNotConfirmed], $this->badge($this->inner, $this->start)->reasons, 'A door asks the address of a member\'s registration as of a pass.');
@@ -321,7 +321,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_one_presence_read_answers_every_registration_that_waits_at_the_place_each_by_its_own_window(): void
     {
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $other = new Person;
         $other->id = 42;
         $this->registrations->confirmed = [
@@ -340,7 +340,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_a_member_with_access_of_their_own_is_let_in_whatever_their_registration_waits_on(): void
     {
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->registrations->confirmed = [$this->registration(areas: [1], tools: [11 => true], addressProven: false, instructors: [$this->teacher])];
         $this->doors->outside = [1];
 
@@ -363,7 +363,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_a_members_registration_stopped_at_the_address_is_said_before_one_stopped_at_the_instructor(): void
     {
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $waits = $this->registration(areas: [1], instructors: [$this->teacher]);
         $unproven = $this->registration(areas: [1], outsideWaits: false, addressProven: false);
         $this->doors->outside = [1];
@@ -382,7 +382,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_a_registration_refunded_whole_lets_in_neither_its_pass_nor_its_members_badge(): void
     {
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $this->registrations->passes[self::PASS] = $this->registration(refunded: true);
         $this->registrations->confirmed = [$this->registration(refunded: true)];
 
@@ -400,10 +400,10 @@ final class ClassPassDecisionTest extends TestCase
     public function test_a_registration_lifts_no_suspension_no_mark_out_of_service_and_no_refusal_of_the_badge_itself(): void
     {
         $this->registrations->confirmed = [$this->registration()];
-        $this->statuses->standing = Standing::Suspended;
+        $this->statuses->standing = MembershipStatus::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->badge($this->inner, $this->start)->reasons);
 
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
             $refused = new AccessQuestion(new Person, $this->start, true, $reason, AccessCredentialType::Badge, 3, $this->inner, $this->chainOf($this->inner));
             $this->assertSame([$reason], $this->decision->decide($refused)->reasons, $reason->value);
@@ -420,7 +420,7 @@ final class ClassPassDecisionTest extends TestCase
         $this->doors->outside = [2];
         $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner)))->allowed);
         $this->assertTrue($this->pass($this->lathe, $this->start, false)->allowed);
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->assertTrue($this->badge($this->inner, $this->start)->allowed);
         $this->assertSame([], $this->doors->asked, 'Not for a class that opens its outside doors, a tool, or a member in good standing.');
 
@@ -432,7 +432,7 @@ final class ClassPassDecisionTest extends TestCase
 
     public function test_a_member_in_good_standing_is_let_in_with_no_registration_asked(): void
     {
-        $this->statuses->standing = Standing::Grace;
+        $this->statuses->standing = MembershipStatus::Grace;
 
         $result = $this->badge($this->elsewhere, $this->start);
 

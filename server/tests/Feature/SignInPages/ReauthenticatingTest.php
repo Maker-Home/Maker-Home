@@ -17,7 +17,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\Reauthenticating;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Refusal;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignIn\CurrentAccessToken;
 use App\Support\SignInPages\ReauthenticationOutcome;
 use App\Support\SignInPages\SampleAdmin;
@@ -45,7 +45,7 @@ final class ReauthenticatingTest extends FlowsTestCase
 
         $reauthentication = $this->askedWithNoUrl($signedIn['session']);
 
-        $this->assertNull($reauthentication->return_address);
+        $this->assertNull($reauthentication->redirect_uri);
         $this->assertNull($reauthentication->state);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/'.$reauthentication->public_id)));
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/reauthentication/'.$reauthentication->public_id.'/password', ['password' => self::PASSWORD])));
@@ -116,7 +116,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         $made = $this->withAuthenticator();
         $session = $this->signInWithCode($made);
         $reauthentication = $this->askedWithNoUrl($session);
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id)), 'The server\'s step does not give it.');
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', SecondFactorPagesUrls::REAUTHENTICATION_STEP.$reauthentication->public_id)), 'The server\'s step does not give it.');
         $code = $this->nextCode($made['secret']);
         $before = $this->cookie;
 
@@ -144,7 +144,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         foreach ([$byPassword, $link] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused->result);
             $this->assertSame(RefusalCode::SecondFactorNeeded, $refused->result->code);
-            $this->assertSame(SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id, $refused->next);
+            $this->assertSame(SecondFactorPagesUrls::REAUTHENTICATION_STEP.$reauthentication->public_id, $refused->next);
         }
         $this->assertSame([], $this->notifier->sent);
         $this->assertNull($this->reauthenticationNow($reauthentication)->given_at);

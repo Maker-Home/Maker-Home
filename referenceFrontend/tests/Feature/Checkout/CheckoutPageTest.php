@@ -46,7 +46,7 @@ final class CheckoutPageTest extends CheckoutTestCase
 
     public function test_an_open_checkout_of_fields_mounts_the_plugins_script_from_here_and_allows_only_the_hosts_it_names(): void
     {
-        $presentation = self::fields(['js.pay.example.com'], [['address' => 'https://js.pay.example.com/v3.js', 'integrity' => 'sha384-outsideValue']]);
+        $presentation = self::fields(['js.pay.example.com'], [['url' => 'https://js.pay.example.com/v3.js', 'integrity' => 'sha384-outsideValue']]);
         $this->keepCheckout($presentation);
         $this->api->respond('GET', $this->api(), 200, $this->checkout('open'));
         $this->api->respond('GET', '/api/v1/paymentPlugins/'.$this->pluginId.'/checkoutScript', 200, self::script(['script' => [], 'frame' => ['frames.pay.example.com'], 'connect' => [], 'image' => [], 'style' => [], 'font' => []]));
@@ -98,8 +98,8 @@ final class CheckoutPageTest extends CheckoutTestCase
         $this->app->instance(LoggerInterface::class, $log);
         $this->app->instance(RandomSource::class, new SystemRandomSource);
         $presentation = [...self::fieldsWithHosts(), 'nonceAttribute' => 'data-csp-nonce', 'scripts' => [
-            ['address' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null],
-            ['address' => 'https://js.pay.example.com/v1/fields.js', 'integrity' => 'sha384-outsideValue'],
+            ['url' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null],
+            ['url' => 'https://js.pay.example.com/v1/fields.js', 'integrity' => 'sha384-outsideValue'],
         ]];
         $this->keepCheckout($presentation);
         $this->api->respond('GET', $this->api(), 200, $this->checkout('open', null, $presentation));
@@ -242,7 +242,7 @@ final class CheckoutPageTest extends CheckoutTestCase
             'for now' => ['tryAgainLater', 'The card was declined for now'],
             'for good' => ['neverWorks', 'will not work for this payment'],
             'the bank asks' => ['payerMustAct', 'Call the number on the back of the card'],
-            'the company' => ['companyFault', 'could not process the payment just now'],
+            'the company' => ['providerFault', 'could not process the payment just now'],
         ];
     }
 

@@ -24,8 +24,8 @@ use App\Services\SignInPages\SignInAddressUndos;
 use App\Services\SignInPages\SignIns;
 use App\Support\FirstParty\FrontendOrigin;
 use App\Support\Refusal;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -107,10 +107,10 @@ final readonly class SecurityPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $client = $form->client();
-        $returnUrl = $form->returnAddress();
+        $returnUrl = $form->redirectUri();
         if ($client !== null || $returnUrl !== null) {
             $found = $client === null ? null : $this->clients->find($client);
             $back = $found !== null && $found->isRegistered() && in_array($returnUrl, $found->redirect_uris, true)
@@ -126,7 +126,7 @@ final readonly class SecurityPage extends SignInPageController
             'minPasswordLength' => $this->passwords->minPasswordLength($person),
             'suggestedPasswordLength' => $this->passwords->suggestedPasswordLength($person),
             'back' => $this->backOf($form->session()),
-            'secondFactorPage' => SecondFactorPagesAddresses::FACTORS,
+            'secondFactorPage' => SecondFactorPagesUrls::FACTORS,
             'offersLink' => ! $this->secondFactors->isSetUp($person),
             'passwordProven' => $this->reauthentications->linkWaits($form, $session, SecurityChange::Password),
             'addressProven' => $this->reauthentications->linkWaits($form, $session, SecurityChange::SignInAddress),
@@ -143,13 +143,13 @@ final readonly class SecurityPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $person = $session->signedInPerson();
         $password = $form->password();
         $refusal = $this->passwords->refusalOf($person, $password);
         if ($refusal !== null) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, ['password' => $refusal]);
+            return $this->backTo(SignInPagesUrls::SECURITY, ['password' => $refusal]);
         }
         $refused = $this->reauthenticationRefusal($form, $session, SecurityChange::Password, $form->currentPassword(), 'currentPassword')
             ?? $this->secondFactorRefusal($form, $session);
@@ -159,7 +159,7 @@ final readonly class SecurityPage extends SignInPageController
         $this->changes->change($person, $password, $session, $form);
         $form->session()->flash('status', 'Your password is changed. Every other device you were signed in on is signed out.');
 
-        return $this->onTo(SignInPagesAddresses::SECURITY);
+        return $this->onTo(SignInPagesUrls::SECURITY);
     }
 
     /**
@@ -171,12 +171,12 @@ final readonly class SecurityPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $person = $session->signedInPerson();
         $pending = $this->undos->ownChangeRefusal($person);
         if ($pending !== null) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $pending->message]);
+            return $this->backTo(SignInPagesUrls::SECURITY, ['address' => $pending->message]);
         }
         $refused = $this->reauthenticationRefusal($form, $session, SecurityChange::SignInAddress, $form->currentPassword(), 'addressPassword')
             ?? $this->secondFactorRefusal($form, $session);
@@ -186,11 +186,11 @@ final readonly class SecurityPage extends SignInPageController
         $back = $this->backOf($form->session());
         $asked = $this->addressRequests->askOwn($person, $form->address(), $session, statedOrigin: $back === null ? null : FrontendOrigin::ofUrl($back['address'])?->text());
         if ($asked !== true) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, ['address' => $asked instanceof Refusal ? $asked->message : $asked->refusal->message]);
+            return $this->backTo(SignInPagesUrls::SECURITY, ['address' => $asked instanceof Refusal ? $asked->message : $asked->refusal->message]);
         }
         $form->session()->flash('status', 'A link has been sent to the new address. Your sign-in address changes once it is opened there.');
 
-        return $this->onTo(SignInPagesAddresses::SECURITY);
+        return $this->onTo(SignInPagesUrls::SECURITY);
     }
 
     /**
@@ -202,10 +202,10 @@ final readonly class SecurityPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $change = $form->change();
-        $back = $change === SecurityChange::SecondFactor ? SecondFactorPagesAddresses::FACTORS : SignInPagesAddresses::SECURITY;
+        $back = $change === SecurityChange::SecondFactor ? SecondFactorPagesUrls::FACTORS : SignInPagesUrls::SECURITY;
         if ($this->secondFactors->isSetUp($session->signedInPerson())) {
             return $this->backTo($back, ['change' => 'You confirm it is you with your second factor.']);
         }
@@ -232,13 +232,13 @@ final readonly class SecurityPage extends SignInPageController
     {
         $checked = $this->reauthentications->check($request, $session, $change, $password);
         if ($checked === PasswordCheck::TooShort) {
-            return $this->tooShort(SignInPagesAddresses::SECURITY, $field);
+            return $this->tooShort(SignInPagesUrls::SECURITY, $field);
         }
         if ($checked === PasswordCheck::Held) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $this->reauthentications->heldWords($request, $session)]);
+            return $this->backTo(SignInPagesUrls::SECURITY, [$field => $this->reauthentications->heldWords($request, $session)]);
         }
         if ($checked === PasswordCheck::Wrong) {
-            return $this->backTo(SignInPagesAddresses::SECURITY, [$field => $password === '' ? self::NO_REAUTHENTICATION : self::WRONG]);
+            return $this->backTo(SignInPagesUrls::SECURITY, [$field => $password === '' ? self::NO_REAUTHENTICATION : self::WRONG]);
         }
 
         return null;

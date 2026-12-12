@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Http\Controllers\Admin\Roles\GivenRolesList;
+use App\Http\Controllers\Admin\Roles\RoleGrantsList;
 use App\Http\Controllers\Admin\Roles\RoleList;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
@@ -38,7 +38,7 @@ final class AdminRolesServiceProvider extends ServiceProvider
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(RoleList::declaration());
-            $lists->add(GivenRolesList::declaration());
+            $lists->add(RoleGrantsList::declaration());
         });
     }
 

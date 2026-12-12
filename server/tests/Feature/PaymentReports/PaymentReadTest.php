@@ -96,8 +96,8 @@ final class PaymentReadTest extends PaymentReportsTestCase
     private function disputed(array $paid, PaymentDisputeState $state = PaymentDisputeState::Opened): Dispute
     {
         $reference = 'fake-dp-'.bin2hex(random_bytes(6));
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $paid['charge']->company_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Dispute, $reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $paid['charge']->provider_reference, amount: new Money(1800, self::CURRENCY), disputeStatus: $state));
 
-        return $this->stored(Dispute::class)->where('company_reference', $reference)->sole();
+        return $this->stored(Dispute::class)->where('provider_reference', $reference)->sole();
     }
 }

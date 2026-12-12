@@ -11,7 +11,7 @@ use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Integrations\ImportSourceAbility;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Imports\ImportedMembershipRecord;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -223,7 +223,7 @@ final readonly class SourceRoll
      */
     private function entryOf(Membership $membership, Person $person, PersonStatus $status, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipDetails $details, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
     {
-        $inForce = $status->standing === Standing::Good || $status->standing === Standing::Grace;
+        $inForce = $status->status === MembershipStatus::Good || $status->status === MembershipStatus::Grace;
         $wanted = match (true) {
             ! $inForce => SourceRollWanted::NotInForce,
             $records === [] && ! $linked => SourceRollWanted::Added,
@@ -235,7 +235,7 @@ final readonly class SourceRoll
         $sourcePaidThrough = $days === [] || count($days) !== count($records) ? null : min($days);
         $paidThroughHere = $details->paidThrough();
         $behind = $sourcePaidThrough !== null && $paidThroughHere !== null
-            && ($sourcePaidThrough < $paidThroughHere || ($status->standing === Standing::Grace && $sourcePaidThrough === $paidThroughHere));
+            && ($sourcePaidThrough < $paidThroughHere || ($status->status === MembershipStatus::Grace && $sourcePaidThrough === $paidThroughHere));
         $outOfStep = match ($wanted) {
             SourceRollWanted::Added => true,
             SourceRollWanted::NotInForce => $shownInForce,

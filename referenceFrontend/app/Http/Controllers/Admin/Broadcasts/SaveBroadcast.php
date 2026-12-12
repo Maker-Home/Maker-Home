@@ -57,7 +57,7 @@ final readonly class SaveBroadcast
         $input = BroadcastInput::fromRequest($request);
         $saved = $this->api->createBroadcast($input->toCreate(), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($saved instanceof Refusal) {
-            return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->placeRows()), 'createBroadcast', self::FORM, $backTo);
+            return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->destinationRows()), 'createBroadcast', self::FORM, $backTo);
         }
 
         return $this->outcome->to($this->urls->route('admin.broadcasts.show', ['broadcastId' => $saved->id]));

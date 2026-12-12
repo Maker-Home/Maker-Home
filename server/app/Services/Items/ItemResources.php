@@ -17,7 +17,7 @@ use App\Models\Items\ItemUnit;
 use App\Models\Items\RecurringItem;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Api\Caller;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Items\ItemBuyer;
 use App\Support\Items\UnitStateView;
 
@@ -48,7 +48,7 @@ final readonly class ItemResources
      * @param  ItemPurchases  $purchases  Whether a purchase at a price saves the card entered.
      * @param  PaymentMethods  $methods  Whether the person signed in has a saved method.
      * @param  UnitStates  $states  Where each unit stands today.
-     * @param  PictureAddresses  $addresses  The URL of each picture.
+     * @param  PictureUrls  $addresses  The URL of each picture.
      */
     public function __construct(
         private Items $items,
@@ -60,7 +60,7 @@ final readonly class ItemResources
         private ItemPurchases $purchases,
         private PaymentMethods $methods,
         private UnitStates $states,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

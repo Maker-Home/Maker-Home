@@ -21,7 +21,7 @@ final readonly class RecoveryCaseDetail
      * @param  string  $forId  The thing: the membership, the holding, the donation.
      * @param  string  $words  What its first line says, which names what is affected.
      * @param  RecoveryCause|string  $cause  Why it opened, which picks what is done.
-     * @param  RecoveryCaseStanding|string  $standing  Where it stands now. Derived.
+     * @param  RecoveryCaseStatus|string  $status  Where it stands now. Derived.
      * @param  \DateTimeImmutable  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together. Derived.
@@ -48,7 +48,7 @@ final readonly class RecoveryCaseDetail
         public string $forId,
         public string $words,
         public RecoveryCause|string $cause,
-        public RecoveryCaseStanding|string $standing,
+        public RecoveryCaseStatus|string $status,
         public \DateTimeImmutable $openedAt,
         public string $dueOn,
         public Money $owed,
@@ -86,7 +86,7 @@ final readonly class RecoveryCaseDetail
             forId: Decode::asString(Decode::field($data, 'forId')),
             words: Decode::asString(Decode::field($data, 'words')),
             cause: Decode::caseOrValue(RecoveryCause::class, Decode::asString(Decode::field($data, 'cause'))),
-            standing: Decode::caseOrValue(RecoveryCaseStanding::class, Decode::asString(Decode::field($data, 'standing'))),
+            status: Decode::caseOrValue(RecoveryCaseStatus::class, Decode::asString(Decode::field($data, 'status'))),
             openedAt: Decode::asMoment(Decode::field($data, 'openedAt')),
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
             owed: Money::fromArray(Decode::asObject(Decode::field($data, 'owed'))),
@@ -123,7 +123,7 @@ final readonly class RecoveryCaseDetail
         $fields['forId'] = $this->forId;
         $fields['words'] = $this->words;
         $fields['cause'] = ($this->cause instanceof RecoveryCause ? $this->cause->value : $this->cause);
-        $fields['standing'] = ($this->standing instanceof RecoveryCaseStanding ? $this->standing->value : $this->standing);
+        $fields['status'] = ($this->status instanceof RecoveryCaseStatus ? $this->status->value : $this->status);
         $fields['openedAt'] = Decode::moment($this->openedAt);
         $fields['dueOn'] = $this->dueOn;
         $fields['owed'] = $this->owed->toArray();

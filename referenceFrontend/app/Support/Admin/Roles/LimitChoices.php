@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\GivenRoleLimit;
 use App\ApiClient\HoldingLimitType;
+use App\ApiClient\RoleGrantLimit;
 use App\Support\Admin\PlaceShown;
 
 /**
@@ -30,9 +30,9 @@ final readonly class LimitChoices
     /**
      * The name of the record a limit names, where it is among those read; null where it is not.
      *
-     * @param  GivenRoleLimit  $limit  The limit.
+     * @param  RoleGrantLimit  $limit  The limit.
      */
-    public function nameOf(GivenRoleLimit $limit): ?string
+    public function nameOf(RoleGrantLimit $limit): ?string
     {
         return match ($limit->type) {
             HoldingLimitType::Area => $this->areaName($limit->recordId),

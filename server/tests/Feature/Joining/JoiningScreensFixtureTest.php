@@ -40,9 +40,9 @@ final class JoiningScreensFixtureTest extends JoiningTestCase
 
         $person = $fixture->personWithSignIn(self::PASSWORD);
 
-        $this->assertSame(['standing' => null], ApiTestCase::withoutTags($fixture->standingOf($person['address'])));
-        $this->assertSame(['standing' => null], ApiTestCase::withoutTags($fixture->standingOf('nobody-'.bin2hex(random_bytes(4)).'@example.org')));
+        $this->assertSame(['status' => null], ApiTestCase::withoutTags($fixture->statusOf($person['address'])));
+        $this->assertSame(['status' => null], ApiTestCase::withoutTags($fixture->statusOf('nobody-'.bin2hex(random_bytes(4)).'@example.org')));
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $person['person']);
-        $this->assertSame(['standing' => 'good'], ApiTestCase::withoutTags($fixture->standingOf($person['address'])));
+        $this->assertSame(['status' => 'good'], ApiTestCase::withoutTags($fixture->statusOf($person['address'])));
     }
 }

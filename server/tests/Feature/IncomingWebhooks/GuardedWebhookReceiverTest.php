@@ -13,7 +13,7 @@ use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\PaymentPluginWords;
 use App\Services\Integrations\PluginFaults;
@@ -95,7 +95,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         ]), settings: [FakePaymentPlugin::SECRET_SETTING => self::SECRET]);
         $address = '2001:db8:4:'.bin2hex(random_bytes(2)).'::1';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
-        $body = FakePaymentPlugin::chargeCallBody('event-of-a-stranger', new PaymentCharge('charge-a-stranger-names', 'fake-ch-stranger', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000')));
+        $body = FakePaymentPlugin::chargeCallBody('event-of-a-stranger', new PaymentCharge('charge-a-stranger-names', 'fake-ch-stranger', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000')));
 
         $this->sendCall($plugin->id, $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
 

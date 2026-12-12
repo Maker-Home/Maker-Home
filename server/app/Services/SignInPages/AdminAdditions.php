@@ -19,7 +19,7 @@ use App\Support\PublicId;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SignInPages\IssuedLink;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -174,7 +174,7 @@ final readonly class AdminAdditions
     {
         $issued = $this->links->issue($person, LinkType::SetUp);
 
-        return new IssuedLink($issued->link, SignInPagesAddresses::landedAt($issued->url, $this->landings->landing(null)));
+        return new IssuedLink($issued->link, SignInPagesUrls::landedAt($issued->url, $this->landings->landing(null)));
     }
 
     /**

@@ -7,7 +7,7 @@
     part personChannels, drawn empty and hidden where there is no card, which the link's save and Unlink
     redraw in place (PersonMessagesReader::CHANNELS), a refusal in the card.
 --}}
-@use('App\ApiClient\TiedBy')
+@use('App\ApiClient\LinkedBy')
 @use('App\Support\Admin\Words')
 @php
     $channelWords = static fn (\BackedEnum|string $channel): string => match ($channel instanceof \BackedEnum ? (string) $channel->value : $channel) {
@@ -41,10 +41,10 @@
                         @if ($point->working)
                             <x-status tone="success">Working</x-status>
                         @else
-                            <x-status tone="danger">Not working{{ $point->notWorkingReason !== null ? ': '.$reasonWords($point->notWorkingReason) : '' }}</x-status>
+                            <x-status tone="danger">Not working{{ $point->suppressionReason !== null ? ': '.$reasonWords($point->suppressionReason) : '' }}</x-status>
                         @endif
-                        @if ($point->tiedBy instanceof TiedBy)
-                            <span class="text-secondary small" data-testid="tiedBy">{{ match ($point->tiedBy) { TiedBy::Hand => 'Linked by an admin', TiedBy::Match => 'Matched by email', TiedBy::Import => 'Imported' } }}</span>
+                        @if ($point->linkedBy instanceof LinkedBy)
+                            <span class="text-secondary small" data-testid="linkedBy">{{ match ($point->linkedBy) { LinkedBy::Hand => 'Linked by an admin', LinkedBy::Match => 'Matched by email', LinkedBy::Import => 'Imported' } }}</span>
                         @endif
                         @if ($point->plugin !== null)
                             <x-permitted-action operation="untieChatAccount" label="Unlink" testid="untieChat" small>

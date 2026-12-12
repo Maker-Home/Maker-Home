@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\ChallengeVerdict;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -107,23 +107,23 @@ final readonly class TurnstilePlugin implements ChallengeInterface
      * @throws PluginFailure When Cloudflare's answer is larger than the plugin takes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = TurnstileSettings::read($this->context->settings);
         $missing = $settings->showingRefusal() ?? $settings->checkingRefusal();
         if ($missing !== null) {
-            return new SelfTestOutcome(false, 'Cloudflare cannot be asked yet. '.$missing->message);
+            return new SelfTestResult(false, 'Cloudflare cannot be asked yet. '.$missing->message);
         }
         [$status, $answer] = $this->api->verify(['secret' => (string) $settings->secretKey, 'response' => self::SELF_TEST_TOKEN]);
         $codes = self::codesOf($answer);
         if (array_intersect($codes, self::SECRET_REFUSED) !== []) {
-            return new SelfTestOutcome(false, 'Cloudflare refused the secret key. Copy the secret key of the widget whose site key is set.');
+            return new SelfTestResult(false, 'Cloudflare refused the secret key. Copy the secret key of the widget whose site key is set.');
         }
         if ($answer === null || ! is_bool($answer['success'] ?? null)) {
-            return new SelfTestOutcome(false, "Cloudflare answered with status {$status}, which is not what its documentation gives.");
+            return new SelfTestResult(false, "Cloudflare answered with status {$status}, which is not what its documentation gives.");
         }
 
-        return new SelfTestOutcome(true, 'Cloudflare took the secret key.');
+        return new SelfTestResult(true, 'Cloudflare took the secret key.');
     }
 
     /**

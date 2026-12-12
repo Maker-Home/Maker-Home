@@ -46,7 +46,7 @@ use Illuminate\Support\Facades\Route;
 
 // The refusals of beginning a checkout at a plugin, which every start and retry can pass on: the checkout
 // guard's among them, overLimit for a source at its number, a signed-in payer's own included.
-$beginning = [RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
+$beginning = [RefusalCode::RedirectUriRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
 
 // The refusals of paying a purchase now, which completing and retrying a checkout of one answer.
 $purchase = [RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::AgreementNeeded, ...PurchaseTypes::REFUSALS];

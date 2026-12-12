@@ -7,7 +7,7 @@ namespace App\Services\People;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\SavedMethodFilter;
 use App\Models\Memberships\Membership;
@@ -214,8 +214,8 @@ final readonly class PersonListing
     {
         $query = $this->query($filter);
         $now = CarbonImmutable::instance($at ?? $this->clock->now());
-        $status = $filter->standing;
-        if ($status === Standing::Suspended) {
+        $status = $filter->status;
+        if ($status === MembershipStatus::Suspended) {
             $query->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
             $status = null;
         }
@@ -230,7 +230,7 @@ final readonly class PersonListing
         }
         if ($waits === true) {
             // A first term that waits is a span with no end, which the candidates of good standing take in (MEM-24).
-            $candidates->whereIn('id', $this->candidates->people(Standing::Good, $now)->select('id'));
+            $candidates->whereIn('id', $this->candidates->people(MembershipStatus::Good, $now)->select('id'));
         }
         $kept = [];
         $after = 0;
@@ -242,7 +242,7 @@ final readonly class PersonListing
             }
             $after = $batch[count($batch) - 1]->id;
             $statuses = $status === null && $waits === null ? [] : $this->statuses->getPersonStatusesAt($batch, $now);
-            $statusKept = array_values(array_filter($batch, static fn (Person $person): bool => ($status === null || ($statuses[$person->id] ?? null)?->standing === $status)
+            $statusKept = array_values(array_filter($batch, static fn (Person $person): bool => ($status === null || ($statuses[$person->id] ?? null)?->status === $status)
                 && ($waits === null || ($statuses[$person->id] ?? null)?->firstTermWaits === $waits)));
             foreach ($among === null ? $statusKept : $among->kept($statusKept) as $person) {
                 $kept[] = $person->id;

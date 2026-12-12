@@ -6,7 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
-use App\Enums\ReadIn\OutsideSaleChannel;
+use App\Enums\ReadIn\ExternalSaleChannel;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -18,11 +18,11 @@ use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
-use App\Models\ReadIn\OutsideSale;
-use App\Models\ReadIn\OutsideSaleRefund;
+use App\Models\ReadIn\ExternalSale;
+use App\Models\ReadIn\ExternalSaleRefund;
 use App\Services\Memberships\MembershipDays;
-use App\Services\ReadIn\OutsideSales;
-use App\Services\ReadIn\OutsideSalesTable;
+use App\Services\ReadIn\ExternalSales;
+use App\Services\ReadIn\ExternalSalesTable;
 use App\Support\Billing\Term;
 use App\Support\Ledger\FiguresQuery;
 use App\Support\Ledger\LedgerMovement;
@@ -75,13 +75,13 @@ final readonly class LedgerPeriods
      * @param  ConnectionResolverInterface  $connections  The database the rows are in. Its default connection is asked at each call.
      * @param  MembershipDays  $days  The organization's days.
      * @param  LedgerReader  $reader  What each line came to at a moment.
-     * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
+     * @param  ExternalSalesTable  $externalSalesTable  Whether the tables of the sales read in are there yet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipDays $days,
         private LedgerReader $reader,
-        private OutsideSalesTable $outsideSalesTable,
+        private ExternalSalesTable $externalSalesTable,
     ) {}
 
     /**
@@ -221,27 +221,27 @@ final readonly class LedgerPeriods
      * and what was given back of any sale on those days, each with the sale it is of (PAY-61, D310): a sale on
      * the day it was taken, a refund on the day it went back, each in the order of its day and then of its
      * row. A sale the ledger holds now is left out, with what was given back of it, since its money is
-     * counted there ({@see OutsideSales::ledgerHolds()}). Nothing while the tables are not there yet, since
+     * counted there ({@see ExternalSales::ledgerHolds()}). Nothing while the tables are not there yet, since
      * nothing was read in before.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`, not before the first.
-     * @return array{sales: list<OutsideSale>, refunds: list<array{refund: OutsideSaleRefund, sale: OutsideSale}>}
+     * @return array{sales: list<ExternalSale>, refunds: list<array{refund: ExternalSaleRefund, sale: ExternalSale}>}
      */
-    public function outsideSales(string $from, string $to): array
+    public function externalSales(string $from, string $to): array
     {
-        if (! $this->outsideSalesTable->isThere()) {
+        if (! $this->externalSalesTable->isThere()) {
             return ['sales' => [], 'refunds' => []];
         }
-        /** @var list<OutsideSale> $sales */
-        $sales = array_values(OutsideSale::query()->whereBetween('sold_on', [$from, $to])->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->orderBy('sold_on')->orderBy('id')->get()->all());
-        /** @var list<OutsideSaleRefund> $given */
-        $given = array_values(OutsideSaleRefund::query()->whereBetween('refunded_on', [$from, $to])->orderBy('refunded_on')->orderBy('id')->get()->all());
-        $ofRefunds = OutsideSale::query()->whereIn('id', array_values(array_unique(array_map(static fn (OutsideSaleRefund $refund): int => $refund->outside_sale_id, $given))))->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->get()->keyBy('id');
+        /** @var list<ExternalSale> $sales */
+        $sales = array_values(ExternalSale::query()->whereBetween('sold_on', [$from, $to])->whereNot(ExternalSales::ledgerHolds('external_sales.plugin_id', 'external_sales.provider_reference'))->orderBy('sold_on')->orderBy('id')->get()->all());
+        /** @var list<ExternalSaleRefund> $given */
+        $given = array_values(ExternalSaleRefund::query()->whereBetween('refunded_on', [$from, $to])->orderBy('refunded_on')->orderBy('id')->get()->all());
+        $ofRefunds = ExternalSale::query()->whereIn('id', array_values(array_unique(array_map(static fn (ExternalSaleRefund $refund): int => $refund->external_sale_id, $given))))->whereNot(ExternalSales::ledgerHolds('external_sales.plugin_id', 'external_sales.provider_reference'))->get()->keyBy('id');
         $refunds = [];
         foreach ($given as $refund) {
-            $sale = $ofRefunds->get($refund->outside_sale_id);
-            if ($sale instanceof OutsideSale) {
+            $sale = $ofRefunds->get($refund->external_sale_id);
+            if ($sale instanceof ExternalSale) {
                 $refunds[] = ['refund' => $refund, 'sale' => $sale];
             }
         }
@@ -502,7 +502,7 @@ final readonly class LedgerPeriods
     }
 
     /**
-     * What the sales read in took and gave back on the days of a period, as movements ({@see self::outsideSales()}):
+     * What the sales read in took and gave back on the days of a period, as movements ({@see self::externalSales()}):
      * for each sale on the day it was taken, its price, the amount less its tax and its donation, under no
      * type, its tax where it has one, and its donation where it has one, as a donation; for each refund on
      * the day it went back, the same three parts as given back. A part of nothing is left out. Each carries
@@ -514,17 +514,17 @@ final readonly class LedgerPeriods
      */
     private function outsideMovements(string $from, string $to): array
     {
-        ['sales' => $sales, 'refunds' => $refunds] = $this->outsideSales($from, $to);
+        ['sales' => $sales, 'refunds' => $refunds] = $this->externalSales($from, $to);
         $movements = [];
-        $parts = static function (string $day, OutsideSale $sale, int $amount, ?int $tax, ?int $donation, bool $received, ?int $refundKey) use (&$movements): void {
-            $source = $refundKey === null ? LedgerMovementSource::OutsideSale : LedgerMovementSource::OutsideSaleRefund;
-            $words = $sale->place ?? self::outsideWords($sale->channel, $refundKey === null);
+        $parts = static function (string $day, ExternalSale $sale, int $amount, ?int $tax, ?int $donation, bool $received, ?int $refundKey) use (&$movements): void {
+            $source = $refundKey === null ? LedgerMovementSource::ExternalSale : LedgerMovementSource::ExternalSaleRefund;
+            $words = $sale->location ?? self::outsideWords($sale->channel, $refundKey === null);
             $price = $amount - ($tax ?? 0) - ($donation ?? 0);
             $taxed = ($sale->tax ?? 0) > 0;
             foreach ([[null, $price, false], [null, (int) $tax, true], [InvoiceLineType::Donation, (int) $donation, false]] as [$type, $part, $isTax]) {
                 if ($part !== 0) {
                     $movements[] = new LedgerMovement($day, $sale->currency, $type, null, null, $received ? $part : 0, $received ? 0 : $part, $source, $sale->person_id, null, null, null, null, null, null, $taxed, $words,
-                        outsideSaleKey: $sale->id, outsideSaleRefundKey: $refundKey, outsideTax: $isTax, outsideChannel: $sale->channel);
+                        externalSaleKey: $sale->id, externalSaleRefundKey: $refundKey, externalTax: $isTax, externalChannel: $sale->channel);
                 }
             }
         };
@@ -541,14 +541,14 @@ final readonly class LedgerPeriods
     /**
      * What a sale read in, or what was given back of one, is, for a person, where the company named no place.
      *
-     * @param  OutsideSaleChannel  $channel  Where the sale was taken.
+     * @param  ExternalSaleChannel  $channel  Where the sale was taken.
      * @param  bool  $sale  Whether it is the sale; false for what was given back of it.
      */
-    public static function outsideWords(OutsideSaleChannel $channel, bool $sale): string
+    public static function outsideWords(ExternalSaleChannel $channel, bool $sale): string
     {
         return match ($channel) {
-            OutsideSaleChannel::Register => $sale ? 'Sale at a register' : 'Refund at a register',
-            OutsideSaleChannel::Invoice => $sale ? 'Invoice paid elsewhere' : 'Refund of an invoice paid elsewhere',
+            ExternalSaleChannel::Register => $sale ? 'Sale at a register' : 'Refund at a register',
+            ExternalSaleChannel::Invoice => $sale ? 'Invoice paid elsewhere' : 'Refund of an invoice paid elsewhere',
         };
     }
 

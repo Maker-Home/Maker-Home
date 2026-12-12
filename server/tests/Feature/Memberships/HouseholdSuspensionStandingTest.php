@@ -36,7 +36,7 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
         $this->assertSame('suspended', $this->getStatus($paying['membership'], $as), 'The payer it is answered as is suspended.');
         $listed = [];
         foreach ([$left, $paying] as $family) {
-            $page = $this->callOperation('GET', '/api/v1/memberships?standing=suspended&householdId='.$family['household']->public_id, headers: $as)->assertStatus(200);
+            $page = $this->callOperation('GET', '/api/v1/memberships?status=suspended&householdId='.$family['household']->public_id, headers: $as)->assertStatus(200);
             $listed[] = array_column((array) $page->json('items'), 'id');
         }
         $this->assertSame([[], [$paying['membership']->public_id]], $listed, 'The list filters by the same standing.');
@@ -50,6 +50,6 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
      */
     private function getStatus(Membership $membership, array $as): string
     {
-        return (string) $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->json('standing');
+        return (string) $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->json('status');
     }
 }

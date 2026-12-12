@@ -57,7 +57,7 @@
         @elseif ($rows === [])
             <x-empty testid="noMemberships">{{ $allMemberships ? 'No membership.' : 'No current membership.' }}</x-empty>
         @else
-            <x-table label="Memberships" :headings="['Plan', 'Standing', 'Started', 'Paid through', 'Ends']">
+            <x-table label="Memberships" :headings="['Plan', 'Status', 'Started', 'Paid through', 'Ends']">
                 @foreach ($rows as $membership)
                     <tr>
                         <td>
@@ -66,7 +66,7 @@
                                 <span class="d-block text-secondary small" data-testid="paidBy">Paid by {{ $membership->person->name }}</span>
                             @endif
                         </td>
-                        <td>@include('admin.people.standing', ['standing' => $membership->standing])</td>
+                        <td>@include('admin.people.standing', ['standing' => $membership->status])</td>
                         <td>{{ MembershipWords::day($membership->startedOn) }}</td>
                         <td @if (MembershipWords::firstTermLatest($membership) !== null) title="{{ MembershipWords::firstTermLatest($membership) }}" data-testid="firstTermAfter" @endif>{{ MembershipWords::paidThrough($membership) }}</td>
                         <td>{{ MembershipWords::day($membership->endsOn) }}</td>

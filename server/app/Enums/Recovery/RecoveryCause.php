@@ -25,7 +25,7 @@ enum RecoveryCause: string
     case PayerMustAct = 'payerMustAct';
 
     /** The charge failed on the payment company's own side, and nothing is known of the method. */
-    case CompanyFault = 'companyFault';
+    case ProviderFault = 'providerFault';
 
     /** Nothing was charged, because the payer has no saved method. */
     case NoSavedMethod = 'noSavedMethod';
@@ -47,7 +47,7 @@ enum RecoveryCause: string
             PaymentFailureReason::TryAgainLater => self::TryAgainLater,
             PaymentFailureReason::NeverWorks => self::NeverWorks,
             PaymentFailureReason::PayerMustAct => self::PayerMustAct,
-            PaymentFailureReason::CompanyFault => self::CompanyFault,
+            PaymentFailureReason::ProviderFault => self::ProviderFault,
         };
     }
 

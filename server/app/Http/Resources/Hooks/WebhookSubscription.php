@@ -20,7 +20,7 @@ final readonly class WebhookSubscription
 {
     /**
      * @param  PublicId  $id  The subscription's id.
-     * @param  string  $address  The outside address.
+     * @param  string  $url  The outside URL.
      * @param  list<HookName>  $hooks  The hooks it chose.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -28,7 +28,7 @@ final readonly class WebhookSubscription
      */
     public function __construct(
         public PublicId $id,
-        #[Format(StringFormat::Uri)] public string $address,
+        #[Format(StringFormat::Uri)] public string $url,
         public array $hooks,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -47,7 +47,7 @@ final readonly class WebhookSubscription
     {
         return new self(
             $subscription->publicId(),
-            $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.'),
+            $subscription->url ?? throw new \LogicException('A subscription an admin made has a URL.'),
             array_map(HookName::from(...), $subscription->hooks),
             $subscription->created_at,
             $subscription->updated_at,

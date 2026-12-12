@@ -11,8 +11,8 @@ use App\Contracts\People\SuspensionRepository;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipActivity;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanChangeState;
-use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPlanChange;
@@ -49,7 +49,7 @@ final readonly class MembershipActivitySource implements ActivitySource
     private const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
     /** The standings from which falling to lapsed is a lapse. */
-    private const array IN_FORCE = [Standing::Good, Standing::Grace];
+    private const array IN_FORCE = [MembershipStatus::Good, MembershipStatus::Grace];
 
     /**
      * @param  MembershipDays  $days  The organization's days and the time now.
@@ -270,7 +270,7 @@ final readonly class MembershipActivitySource implements ActivitySource
                 break;
             }
             $status = $facts->getStatusOn($day, false);
-            if ($status === Standing::Lapsed && in_array($before, self::IN_FORCE, true)) {
+            if ($status === MembershipStatus::Lapsed && in_array($before, self::IN_FORCE, true)) {
                 $lapsed[] = $day;
             }
             $before = $status;

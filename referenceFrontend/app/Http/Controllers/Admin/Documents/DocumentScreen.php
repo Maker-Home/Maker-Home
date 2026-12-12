@@ -168,7 +168,7 @@ final readonly class DocumentScreen
     {
         $open = $document->retiredAt === null;
         $agreement = $document->signing !== null;
-        $signable = $open && $document->linkAddress === null;
+        $signable = $open && $document->linkUrl === null;
 
         return [
             'publish' => $open && ! $agreement && $document->yours->mayPublish,
@@ -193,7 +193,7 @@ final readonly class DocumentScreen
     {
         $open = $document->retiredAt === null;
         $agreement = $document->signing !== null;
-        $signable = $open && $document->linkAddress === null;
+        $signable = $open && $document->linkUrl === null;
 
         return [
             'publish' => $open && ! $agreement && ! $document->yours->mayPublish,

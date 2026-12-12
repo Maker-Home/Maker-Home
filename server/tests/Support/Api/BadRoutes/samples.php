@@ -39,9 +39,9 @@ use Tests\Support\Api\DeclarationSamples\FrontendDeclared\ReadSampleSignIn;
 use Tests\Support\Api\DeclarationSamples\FrontendDeclared\SignInWithSample;
 use Tests\Support\Api\DeclarationSamples\TakeSampleSecret;
 use Tests\Support\Api\People\ForgetSamplePerson;
-use Tests\Support\Api\People\ListSampleFeedAddresses;
+use Tests\Support\Api\People\ListSampleFeedUrls;
 use Tests\Support\Api\People\ListSamples;
-use Tests\Support\Api\People\MakeSampleFeedAddress;
+use Tests\Support\Api\People\MakeSampleFeedUrl;
 use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Unit\Contract\Samples\People\ReadSketchPicture;
 
@@ -124,13 +124,13 @@ Route::get('/samples', ListSamples::class)->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::post('/sampleFeedAddresses', MakeSampleFeedAddress::class)->middleware([
+Route::post('/sampleFeedAddresses', MakeSampleFeedUrl::class)->middleware([
     CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::get('/sampleFeedAddressLists', ListSampleFeedAddresses::class)->middleware([
+Route::get('/sampleFeedAddressLists', ListSampleFeedUrls::class)->middleware([
     CheckPermission::byPath(resource: 'person'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),

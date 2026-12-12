@@ -11,11 +11,11 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\LedgerAdjustmentType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsMethodEnd;
@@ -118,11 +118,11 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
 
     public function test_a_seat_paid_by_check_or_by_a_transfer_recorded_by_hand_is_held_as_credit(): void
     {
-        foreach ([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer] as $method) {
+        foreach ([LedgerExternalMethod::Check, LedgerExternalMethod::Transfer] as $method) {
             $person = $this->member(null);
             $registration = $this->owingRegistration($this->membersClass(price: self::PRICE), $person);
             $invoice = $this->stored(Invoice::class)->whereKey($registration->invoice_id)->sole();
-            $paid = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordOutsidePayment($invoice, new Money(self::PRICE, self::CURRENCY), $method, $this->ledgerRows->day(0), 'At the desk.', ActedBy::person($this->people->person())));
+            $paid = DB::transaction(fn (): Payment|Refusal => $this->app->make(Ledger::class)->recordExternalPayment($invoice, new Money(self::PRICE, self::CURRENCY), $method, $this->ledgerRows->day(0), 'At the desk.', ActedBy::person($this->people->person())));
             $this->assertInstanceOf(Payment::class, $paid);
             [, $as] = $this->signedIn(person: $person);
 
@@ -278,7 +278,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
         $this->assertSame(self::PRICE, $this->inCredit($person));
         DB::transaction(function () use ($order): void {
             $fresh = $this->stored(RefundOrder::class)->whereKey($order->id)->lockForUpdate()->sole();
-            $fresh->forceFill(['reported_outcome' => PaymentOutcome::Succeeded, 'reported_at' => CarbonImmutable::now()]);
+            $fresh->forceFill(['reported_outcome' => PaymentStatus::Succeeded, 'reported_at' => CarbonImmutable::now()]);
             $fresh->save();
         });
 
@@ -573,7 +573,7 @@ final class OwnCancelCreditTest extends RegistrationsTestCase
      */
     private function dispute(Charge $charge): void
     {
-        $reference = (string) $charge->company_reference;
+        $reference = (string) $charge->provider_reference;
         DB::transaction(function () use ($reference): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(self::PRICE, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened));
         });

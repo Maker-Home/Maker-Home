@@ -11,8 +11,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function that lets any caller use any operation, and reaches either every record or none:
@@ -20,9 +20,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * seen; not reaching, every record is refused at the records, nothing is held for every record and nothing is seen. An
  * operation that asks of each record it answers then answers all it holds, or none.
  */
-final readonly class AllOrNoRecordsAuthorizer implements AnswersOneKey, Authorizer
+final readonly class AllOrNoRecordsAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  bool  $authorized  Whether every record is reached, or none.

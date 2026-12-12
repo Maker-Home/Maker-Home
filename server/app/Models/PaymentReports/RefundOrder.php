@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -44,7 +44,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $payment_id The payment it gives back of.
  * @property ?int $charge_id The charge that took that payment; null for a payment that the import brought.
- * @property ?string $charge_company_reference The payment company's own id for the charge of a payment that the import brought; null for one with a charge here.
+ * @property ?string $charge_provider_reference The payment company's own id for the charge of a payment that the import brought; null for one with a charge here.
  * @property int $plugin_id The plugin that took it, which gives it back.
  * @property int $person_id The payer it goes back to: its payment's, moved with it by a merge.
  * @property int $amount In minor units, above nothing.
@@ -61,11 +61,11 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?CarbonImmutable $confirmed_at
  * @property ?CarbonImmutable $sent_at When it was last sent to the plugin.
  * @property ?CarbonImmutable $first_sent_at When it was first sent to the plugin, never written again, which it is stuck counted from.
- * @property ?PaymentOutcome $reported_outcome What a later report of the payment company said that contradicts how it was settled here; null where none did.
+ * @property ?PaymentStatus $reported_outcome What a later report of the payment company said that contradicts how it was settled here; null where none did.
  * @property ?CarbonImmutable $reported_at When that report came; null with it.
  * @property ?CarbonImmutable $settled_at When it came to stand where it does for good.
  * @property ?string $given_back_on The day the money went back, `Y-m-d` in the organization's time zone; only of one that succeeded.
- * @property ?string $company_reference The payment company's own id for it.
+ * @property ?string $provider_reference The payment company's own id for it.
  * @property ?PaymentFailureReason $failure_reason Why it failed; only of a failed one.
  * @property ?string $detail The payment company's own code or words for its outcome, for an admin.
  * @property bool $moves_paid_through_back Whether the term it gives back the whole of no longer counts toward the paid-through day once it succeeded.
@@ -74,7 +74,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('refund_orders')]
-#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_by_integration_key_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'company_reference', 'failure_reason', 'detail', 'charge_company_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at', 'credit_id', 'credit_on_failure'])]
+#[Fillable(['payment_id', 'charge_id', 'plugin_id', 'person_id', 'amount', 'credit_amount', 'currency', 'reason', 'ordered_by_person_id', 'ordered_by_integration_key_id', 'ordered_at', 'state', 'confirmed_by_person_id', 'confirmed_by_integration_key_id', 'confirmed_at', 'sent_at', 'first_sent_at', 'settled_at', 'given_back_on', 'provider_reference', 'failure_reason', 'detail', 'charge_provider_reference', 'moves_paid_through_back', 'reported_outcome', 'reported_at', 'credit_id', 'credit_on_failure'])]
 final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -113,10 +113,10 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'reported_at' => AuditClass::Ordinary,
             'settled_at' => AuditClass::Ordinary,
             'given_back_on' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'failure_reason' => AuditClass::Ordinary,
             'detail' => AuditClass::Ordinary,
-            'charge_company_reference' => AuditClass::Ordinary,
+            'charge_provider_reference' => AuditClass::Ordinary,
             'moves_paid_through_back' => AuditClass::Ordinary,
             'credit_on_failure' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -179,7 +179,7 @@ final class RefundOrder extends Model implements AuditedRecord, RecordOfPerson
             'confirmed_at' => 'immutable_datetime',
             'sent_at' => 'immutable_datetime',
             'first_sent_at' => 'immutable_datetime',
-            'reported_outcome' => PaymentOutcome::class,
+            'reported_outcome' => PaymentStatus::class,
             'reported_at' => 'immutable_datetime',
             'settled_at' => 'immutable_datetime',
             'failure_reason' => PaymentFailureReason::class,

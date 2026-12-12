@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\FirstParty\FrontendSignIn;
 
 use App\Services\SignInPages\SignIns;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Http\Request;
 
 /**
@@ -16,11 +16,11 @@ use Illuminate\Http\Request;
 final readonly class ReadersSample
 {
     /**
-     * @param  PasskeyAddress  $passkeys  The address a passkey ceremony is made for.
+     * @param  PasskeyOrigin  $passkeys  The address a passkey ceremony is made for.
      * @param  SignIns  $signIns  The sign-ins, which name the device.
      */
     public function __construct(
-        private PasskeyAddress $passkeys,
+        private PasskeyOrigin $passkeys,
         private SignIns $signIns,
     ) {}
 

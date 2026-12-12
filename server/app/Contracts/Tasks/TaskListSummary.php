@@ -14,12 +14,12 @@ use App\Support\Tasks\TaskListDeclaration;
  * and the values of that day's post, and adds the link to the task list's page as `link`.
  *
  * The values are worked out when they are asked for and nothing is stored for them (P6). They name
- * nobody: a post goes to a shared place, where a person's payment state is never posted (SLK-9).
+ * nobody: a post goes to a destination, where a person's payment state is never posted (SLK-9).
  */
 interface TaskListSummary
 {
     /**
-     * The key of its notice in the catalogue of notifications: a post to a shared place, sent by the
+     * The key of its notice in the catalogue of notifications: a post to a destination, sent by the
      * daily summary and caused by no hook, whose wording may name `link`.
      */
     public function notificationKey(): string;

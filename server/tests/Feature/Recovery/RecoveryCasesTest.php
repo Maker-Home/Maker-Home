@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Payments\Charge;
 use App\Models\Recovery\RecoveryCase;
@@ -47,7 +47,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame(PaymentsChargeState::Failed, $charge->state);
         $case = $this->openCase($invoice, $charge);
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseOpened, $case->public_id));
-        $this->assertSame(RecoveryCaseStanding::Retrying, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Retrying, $this->standing($case));
 
         $this->runSteps();
         $this->runRetries();
@@ -79,7 +79,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
             $this->assertNull($retry->ordered_by_person_id);
         }
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseNeedsContact, $case->public_id), 'The day for a personal contact is announced once.');
-        $this->assertSame(RecoveryCaseStanding::WithAdmins, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::WithAdmins, $this->standing($case));
         $this->assertCount(1, $this->sentTo(RecoveryNotices::PAYMENT_FAILED, $payer));
         $this->assertSame(['sent', 'sent', 'sent'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::ITEM, $case->public_id));
     }
@@ -101,7 +101,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $secret = substr($link, strlen(self::FRONTEND.RecoveryNotices::LINK_PATH.'?'.RecoveryNotices::LINK_QUERY.'='));
         $this->assertNotSame('', $secret);
         $this->assertFalse(TableText::anyHolds(['jobs', 'audit_entries', 'messages', 'hook_outbox', 'single_purpose_links', 'recovery_cases', 'notification_step_sends'], $secret), 'The secret is in no job, audit entry, message record, hook or row.');
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $this->standing($case), 'A failure the payer must act on is not retried.');
+        $this->assertSame(RecoveryCaseStatus::WaitingOnMember, $this->standing($case), 'A failure the payer must act on is not retried.');
     }
 
     public function test_every_later_step_is_silent_once_the_lines_are_paid(): void
@@ -121,7 +121,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->runMoments();
         $this->runMoments();
 
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
         $this->assertSame([PaymentsChargeState::Failed], $this->chargeStates($case), 'Nothing paid is retried.');
         $this->assertSame([], $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer));
         $this->assertSame(['sent', 'stopped'], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::ITEM, $case->public_id));
@@ -137,7 +137,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $tote = $this->ledgerRows->invoice($payer, [800], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $reader = $this->app->make(LedgerReader::class);
         $lines = [...$reader->linesOf($dues), ...$reader->linesOf($tote)];
-        $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Sample renewal', false, 'sample:'.$this->unknownId()->value)));
+        $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Sample renewal', false, 'sample:'.$this->unknownId()->value)));
         $this->assertInstanceOf(Charge::class, $charge);
         $this->work();
         $charge->refresh();
@@ -147,7 +147,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->ledgerRows->pay($tote);
 
         $this->assertNotSame($duesCase->public_id, $toteCase->public_id);
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($toteCase));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($toteCase));
         $this->assertTrue($this->standing($duesCase)->isOpen(), 'The dues stay open while the tote is put right.');
         $this->assertSame(1, $this->stored(RecoveryCaseLine::class)->where('recovery_case_id', $duesCase->id)->count());
         $this->assertSame($duesCase->public_id, $this->app->make(RecoveryCaseRepository::class)->findOpenCase(InvoiceLineType::MembershipTerm, $duesCase->for_record));
@@ -166,9 +166,9 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->travel(4)->days();
         $this->runRetries();
 
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $onDayThree);
+        $this->assertSame(RecoveryCaseStatus::WaitingOnMember, $onDayThree);
         $this->assertSame([PaymentsChargeState::Failed], $this->chargeStates($case));
-        $this->assertSame(RecoveryCaseStanding::WithAdmins, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::WithAdmins, $this->standing($case));
     }
 
     public function test_a_later_term_that_fails_while_a_case_is_open_is_added_to_it(): void
@@ -208,9 +208,9 @@ final class RecoveryCasesTest extends RecoveryTestCase
         DB::transaction(static fn (): mixed => $holds->release($case, ActedBy::person($admin)));
         $this->runSteps();
 
-        $this->assertSame([RecoveryCaseStanding::WithAdmins, 1, 0], $whileHeld);
+        $this->assertSame([RecoveryCaseStatus::WithAdmins, 1, 0], $whileHeld);
         $this->assertCount(2, $this->sentTo(RecoveryNotices::PAYMENT_FAILED, $payer), 'The released case\'s sequence starts again.');
-        $this->assertNotSame(RecoveryCaseStanding::WithAdmins, $this->standing($case));
+        $this->assertNotSame(RecoveryCaseStatus::WithAdmins, $this->standing($case));
         $this->runRetries();
         $this->assertCount(2, $this->chargesOf($case), 'Released, it is retried on its due day.');
     }
@@ -247,7 +247,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame(RecoveryCause::NoSavedMethod, $case->cause);
         $this->assertNull($case->failed_charge_id);
         $this->assertSame([], $this->chargesOf($case));
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::WaitingOnMember, $this->standing($case));
     }
 
     public function test_an_opening_rolled_back_leaves_no_case_no_hook_and_no_step(): void
@@ -329,7 +329,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
 
         $this->runMoments();
 
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
         $this->assertSame([PaymentsChargeState::Failed, PaymentsChargeState::Succeeded], $this->chargeStates($case));
         $this->assertSame(1, $this->hooksOfCase(HookName::RecoveryCaseClosed, $case->public_id));
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());

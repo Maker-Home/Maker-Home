@@ -257,7 +257,7 @@ final class SessionEndsTest extends SignInTestCase
      */
     private function hook(HookName $name, array $about, ?\DateTimeImmutable $happenedAt = null): HookAnnouncement
     {
-        ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split($about);
+        ['ids' => $ids, 'details' => $facts] = HookAnnouncement::split($about);
 
         return new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), $name, HookAnnouncement::VERSION, $happenedAt ?? new \DateTimeImmutable, $ids, [], $facts, null, null, null);
     }

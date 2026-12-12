@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 
 /**
  * What the list of cases across people is kept to (docs/design.md PAY-35): each filter is left out, as
@@ -14,7 +14,7 @@ use App\Enums\Recovery\RecoveryCaseStanding;
 final readonly class RecoveryCaseFilter
 {
     /**
-     * @param  list<RecoveryCaseStanding>  $standings  Only cases that stand so now; every case where empty.
+     * @param  list<RecoveryCaseStatus>  $standings  Only cases that stand so now; every case where empty.
      * @param  list<InvoiceLineType>  $types  Only cases for things of these types; every type where empty.
      * @param  ?string  $from  Only cases due on this day or later, `Y-m-d`; null for no first day.
      * @param  ?string  $until  Only cases due on this day or earlier, `Y-m-d`; null for no last day.

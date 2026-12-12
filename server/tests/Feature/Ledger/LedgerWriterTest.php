@@ -8,10 +8,10 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -69,7 +69,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($invoice, $second, LedgerAdjustmentType::Waive, 100, 'Forgiven.', ActedBy::system()));
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Given back.', [new RefundPart($first, 107)])));
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($this->payerOf($invoice), $this->ledgerRows->money(300), 'Goodwill.'));
-        $order = $this->ledger()->orderPayout($this->payerOf($invoice), $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($this->people->person()));
+        $order = $this->ledger()->orderPayout($this->payerOf($invoice), $this->ledgerRows->money(200), LedgerExternalMethod::Check, null, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($this->people->person())));
 
@@ -109,7 +109,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $this->assertSame(820, $reader->view($invoice)->owed());
 
         $second = $this->ledgerRows->invoice($payer, [400], dueInDays: -1);
-        $outside = $this->ledger()->recordOutsidePayment($second, $this->ledgerRows->money(450), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), 'At the desk.', ActedBy::system());
+        $outside = $this->ledger()->recordExternalPayment($second, $this->ledgerRows->money(450), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), 'At the desk.', ActedBy::system());
         $this->assertInstanceOf(Payment::class, $outside);
         $sum = (int) DB::table('invoice_lines')->whereIn('invoice_id', [$invoice->id, $second->id])->where('amount', '>', 0)->sum('amount')
             + (int) DB::table('invoice_line_taxes')->whereIn('invoice_line_id', [$taxed->id])->sum('amount')
@@ -260,7 +260,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $invoice = $this->ledgerRows->invoice($merged, [1000]);
         $payment = $this->ledgerRows->pay($invoice, 1200);
         $this->ledgerRows->invoice($kept, [300]);
-        $order = $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerExternalMethod::Cash, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $amounts = fn (): array => [$this->stored(Invoice::class)->whereKey($invoice->id)->sole()->only(['due_on', 'currency']), $this->stored(Invoice::class)->whereKey($invoice->id)->sole()->raised_at->format('Y-m-d H:i:s.u'), $this->stored(Payment::class)->whereKey($payment->id)->sole()->only(['amount', 'received_on', 'reference'])];
         $before = $amounts();
@@ -324,7 +324,7 @@ final class LedgerWriterTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame(1800, $reader->view($invoice)->owed());
 
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(1800), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
+        $payment = $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money(1800), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertSame(0, $reader->view($invoice)->owed());
@@ -336,7 +336,7 @@ final class LedgerWriterTest extends LedgerTestCase
     {
         $invoice = $this->ledgerRows->invoice(amounts: [2000, 0]);
 
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2000), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
+        $payment = $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money(2000), LedgerExternalMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
@@ -524,7 +524,7 @@ final class LedgerWriterTest extends LedgerTestCase
             $this->ledger()->raise(new NewInvoice($merged, LedgerInvoiceType::ByHand, [$line], $this->ledgerRows->day(0))),
             $this->ledger()->recordPayment(new NewPayment($merged, $this->ledgerRows->money(1000), LedgerPaymentMethod::Plugin, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($invoice))),
             $this->ledger()->giveCredit($merged, $this->ledgerRows->money(100), 'Goodwill.'),
-            $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, ActedBy::person($kept)),
+            $this->ledger()->orderPayout($merged, $this->ledgerRows->money(100), LedgerExternalMethod::Cash, null, ActedBy::person($kept)),
         ];
 
         foreach ($answers as $result) {
@@ -664,9 +664,9 @@ final class LedgerWriterTest extends LedgerTestCase
         $payer = $this->people->person();
         $admin = $this->people->person();
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
-        $inTime = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $inTime = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->travel(1)->days();
-        $late = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $late = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(300), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $inTime);
         $this->assertInstanceOf(CreditPayoutOrder::class, $late);
 

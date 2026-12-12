@@ -18,7 +18,7 @@ final readonly class LedgerPayoutOrder
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $payer  The person whose credit is paid out, named whole.
      * @param  Money  $amount  How much.
-     * @param  LedgerOutsideMethod|string  $method  How it is paid.
+     * @param  LedgerExternalMethod|string  $method  How it is paid.
      * @param  string|null  $note  The note; null for none.
      * @param  LedgerPayoutOrderState|string  $state  Where it stands now.
      * @param  \DateTimeImmutable  $orderedAt  When it was ordered.
@@ -33,7 +33,7 @@ final readonly class LedgerPayoutOrder
         public string $etag,
         public PersonReference $payer,
         public Money $amount,
-        public LedgerOutsideMethod|string $method,
+        public LedgerExternalMethod|string $method,
         public ?string $note,
         public LedgerPayoutOrderState|string $state,
         public \DateTimeImmutable $orderedAt,
@@ -58,7 +58,7 @@ final readonly class LedgerPayoutOrder
             etag: Decode::asString(Decode::field($data, 'etag')),
             payer: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'payer'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
-            method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
+            method: Decode::caseOrValue(LedgerExternalMethod::class, Decode::asString(Decode::field($data, 'method'))),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
             state: Decode::caseOrValue(LedgerPayoutOrderState::class, Decode::asString(Decode::field($data, 'state'))),
             orderedAt: Decode::asMoment(Decode::field($data, 'orderedAt')),
@@ -82,7 +82,7 @@ final readonly class LedgerPayoutOrder
         $fields['etag'] = $this->etag;
         $fields['payer'] = $this->payer->toArray();
         $fields['amount'] = $this->amount->toArray();
-        $fields['method'] = ($this->method instanceof LedgerOutsideMethod ? $this->method->value : $this->method);
+        $fields['method'] = ($this->method instanceof LedgerExternalMethod ? $this->method->value : $this->method);
         $fields['note'] = $this->note;
         $fields['state'] = ($this->state instanceof LedgerPayoutOrderState ? $this->state->value : $this->state);
         $fields['orderedAt'] = Decode::moment($this->orderedAt);

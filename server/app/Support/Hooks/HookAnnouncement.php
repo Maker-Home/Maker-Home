@@ -18,7 +18,7 @@ use App\Support\Refusal;
  *
  * The payload is what the announcer was told ({@see HookAnnouncer}), split by one rule: a key ending in
  * `Id` is an id of a record the hook is about and holds a public id, or null for none, which is left out;
- * every other key is a plain fact. The names of the fields that changed are given by the part that
+ * every other key is a plain detail. The names of the fields that changed are given by the part that
  * announces, where it knows them, as the API names them; each is a lowerCamelCase name, given once.
  */
 final readonly class HookAnnouncement
@@ -33,7 +33,7 @@ final readonly class HookAnnouncement
      * @param  \DateTimeImmutable  $happenedAt  When, in UTC.
      * @param  array<string, string>  $ids  The public ids of the records it is about, by name.
      * @param  list<string>  $changedFields  The names of the fields that changed.
-     * @param  array<string, string|int|bool|null>  $facts  The plain facts at that moment, by name.
+     * @param  array<string, string|int|bool|null>  $details  The plain details at that moment, by name.
      * @param  ?string  $requestId  The request it came from (LOG-2); null for work no request led to.
      * @param  ?string  $causedByPersonId  The public id of the person who caused it, when one did.
      * @param  ?string  $causedByIntegrationKeyId  The public id of the integration key that caused it, when one did.
@@ -47,7 +47,7 @@ final readonly class HookAnnouncement
         public \DateTimeImmutable $happenedAt,
         public array $ids,
         public array $changedFields,
-        public array $facts,
+        public array $details,
         public ?string $requestId,
         public ?string $causedByPersonId,
         public ?string $causedByIntegrationKeyId,
@@ -79,10 +79,10 @@ final readonly class HookAnnouncement
     }
 
     /**
-     * The ids and the facts of what an announcer was told.
+     * The ids and the details of what an announcer was told.
      *
-     * @param  array<string, string|int|bool|null>  $about  The ids and plain facts, as announced.
-     * @return array{ids: array<string, string>, facts: array<string, string|int|bool|null>}
+     * @param  array<string, string|int|bool|null>  $about  The ids and plain details, as announced.
+     * @return array{ids: array<string, string>, details: array<string, string|int|bool|null>}
      *
      * @throws \LogicException When a key ending in `Id` holds anything but a public id or null: a bug in
      *                         the part that announced.
@@ -90,10 +90,10 @@ final readonly class HookAnnouncement
     public static function split(array $about): array
     {
         $ids = [];
-        $facts = [];
+        $details = [];
         foreach ($about as $key => $value) {
             if (! str_ends_with($key, 'Id')) {
-                $facts[$key] = $value;
+                $details[$key] = $value;
 
                 continue;
             }
@@ -106,6 +106,6 @@ final readonly class HookAnnouncement
             $ids[$key] = $value;
         }
 
-        return ['ids' => $ids, 'facts' => $facts];
+        return ['ids' => $ids, 'details' => $details];
     }
 }

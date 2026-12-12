@@ -104,7 +104,7 @@ final class SetUpInPlaceTest extends AdminScreenTestCase
         $appPage = 'http://localhost/admin/clients/'.A::id('app');
         $this->api->respond('PATCH', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
 
-        $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowClient::DETAILS, $appPage))
+        $this->call('PATCH', '/admin/clients/'.A::id('app'), ['name' => 'Renamed app', 'redirectUris' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG], [], [], InPlace::pressed(ShowClient::DETAILS, $appPage))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $appPage);
         $this->api->respond('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Renamed app', ['https://app.example.org/back']));
         $html = (string) $this->get($appPage, InPlace::read(ShowClient::DETAILS))->assertOk()->getContent();

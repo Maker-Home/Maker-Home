@@ -14,7 +14,7 @@
     channel, the rows of chat service and channel ($transports: the message transports by name, or null where
     they are typed by id), shown only while Chat channel is ticked (<x-fits>): the broadcast's channels, or
     one empty row where it has none, with Remove on each and "+ Add channel" under them (<x-repeater>,
-    admin.broadcasts.placeRow); not once its send has started ($started), since Results lists each chat channel
+    admin.broadcasts.destinationRow); not once its send has started ($started), since Results lists each chat channel
     with its state. After a refusal what was typed is put back and each field the API names is
     marked, a chat channel's on its row.
 --}}
@@ -37,16 +37,16 @@
     $notListed = array_values(array_filter($broadcast?->lists ?? [], static fn (\App\ApiClient\Reference $list): bool => ! in_array($list->id, $listedIds, true) && ($lists === null || in_array($list->id, $chosenLists, true))));
     $channelsFault = $faults->fieldFor($form, 'channels');
     $listsFault = $faults->fieldFor($form, 'lists');
-    $placesFault = $faults->fieldFor($form, 'sharedPlaces');
-    $placeRows = [];
-    foreach ($broadcast?->sharedPlaces ?? [] as $savedPlace) {
-        $placeRows[] = ['pluginId' => $savedPlace->pluginId, 'place' => $savedPlace->place];
+    $placesFault = $faults->fieldFor($form, 'destinations');
+    $destinationRows = [];
+    foreach ($broadcast?->destinations ?? [] as $savedPlace) {
+        $destinationRows[] = ['pluginId' => $savedPlace->pluginId, 'destination' => $savedPlace->destination];
     }
     if ($typed) {
-        $placeRows = [];
-        foreach ((array) old('places', []) as $at => $sentRow) {
+        $destinationRows = [];
+        foreach ((array) old('destinations', []) as $at => $sentRow) {
             $sentRow = is_array($sentRow) ? $sentRow : [];
-            $placeRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'place' => is_string($sentRow['place'] ?? null) ? $sentRow['place'] : ''];
+            $destinationRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'destination' => is_string($sentRow['destination'] ?? null) ? $sentRow['destination'] : ''];
         }
     }
 @endphp
@@ -117,7 +117,7 @@
             @if ($placesFault !== null)
                 <div class="invalid-feedback d-block">{{ $placesFault }}</div>
             @endif
-            <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.broadcasts.placeRow"
+            <x-repeater name="destinations" thing="channel" :rows="$destinationRows" :blank="['pluginId' => '', 'destination' => '']" row="admin.broadcasts.destinationRow"
                         :with="['form' => $form, 'faults' => $faults, 'transports' => $transports]" />
         </x-fits>
     @endunless

@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventListings\EventListingDue;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\QueuedJobTries;
-use App\Support\EventListings\EventListingPlace;
+use App\Support\EventListings\EventListingDestination;
 use App\Support\EventListings\EventListingView;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\EventListings\PreparedListing;
@@ -21,21 +21,21 @@ use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
 
 /**
- * Sends what one listing of an event needs to its place, once (docs/design.md EVT-13, EVT-38, SLK-5,
+ * Sends what one listing of an event needs to its destination, once (docs/design.md EVT-13, EVT-38, SLK-5,
  * INT-11, INT-15, P8): the work of a listing's job.
  *
  * Under the lock the listing is worked under, held for the session, what is due is worked out afresh
  * ({@see EventListingRepository}) and one call is made: a post, a change or a cancel. Its idempotency key is the
  * listing's id, its round, the call and the digest of what it says, so a call asked again posts nothing
- * twice, and a job run twice finds nothing due the second time. A publisher is called with the place's own
+ * twice, and a job run twice finds nothing due the second time. A publisher is called with the destination's own
  * id for the listing; one whose listing was posted by hand, so it has no id there, waits for a person
  * again. A message transport cannot change what it posted, so each call is a post of its own to the shared
- * places an admin set on that post at that transport, with the key as its origin.
+ * destinations an admin set on that post at that transport, with the key as its origin.
  *
- * A place that cannot take it now (`unavailable`, which a plugin's fault is answered as, or a transport
+ * A destination that cannot take it now (`unavailable`, which a plugin's fault is answered as, or a transport
  * that cannot take the message now) is recorded as failed with its words, and the job is tried again with
  * growing delays; on the job's last try it waits for a person instead, with the words, so nothing is left
- * where no admin looks. Any other refusal, of the plugin or of the registry, says the place will not take it
+ * where no admin looks. Any other refusal, of the plugin or of the registry, says the destination will not take it
  * by program, and the listing waits for a person. A message transport's digest is of its post's own values,
  * so a change its post would not show posts nothing. Nothing here holds the event back.
  */
@@ -60,7 +60,7 @@ final readonly class EventListingRun
      * @param  EventListingRepository  $repository  The listings.
      * @param  EventListingContent  $content  The values of a transport's post.
      * @param  PluginRegistry  $registry  Hands out the publisher.
-     * @param  EventListingPlaces  $places  The shared places a transport posts to.
+     * @param  EventListingDestinations  $destinations  The destinations a transport posts to.
      * @param  Notifier  $notifier  Sends a transport's posts.
      * @param  NamedLock  $locks  The lock a listing is worked under.
      * @param  QueuedJobTries  $tries  Whether the job has a try left.
@@ -69,7 +69,7 @@ final readonly class EventListingRun
         private EventListingRepository $repository,
         private EventListingContent $content,
         private PluginRegistry $registry,
-        private EventListingPlaces $places,
+        private EventListingDestinations $destinations,
         private Notifier $notifier,
         private NamedLock $locks,
         private QueuedJobTries $tries,
@@ -94,7 +94,7 @@ final readonly class EventListingRun
                 return;
             }
             $view = $this->repository->viewOf($listing);
-            if ($view->due === null || $view->place === null) {
+            if ($view->due === null || $view->destination === null) {
                 return;
             }
             if ($view->prepared === null || $view->digest === null) {
@@ -103,9 +103,9 @@ final readonly class EventListingRun
                 return;
             }
             $key = implode('.', [$listing->public_id, (string) $listing->round, $view->due->value, $view->digest]);
-            $view->place->isTransport()
-                ? $this->post($view, $view->place, $view->due, $view->prepared, $view->digest, $key)
-                : $this->publish($view, $view->place, $view->due, $view->prepared, $view->digest, $key);
+            $view->destination->isTransport()
+                ? $this->post($view, $view->destination, $view->due, $view->prepared, $view->digest, $key)
+                : $this->publish($view, $view->destination, $view->due, $view->prepared, $view->digest, $key);
         } finally {
             $this->locks->releaseForSession($lock);
         }
@@ -116,23 +116,23 @@ final readonly class EventListingRun
      * that is `unavailable`, and otherwise waits for a person with the registry's words.
      *
      * @param  EventListingView  $view  The listing.
-     * @param  EventListingPlace  $place  Its place, a publisher.
+     * @param  EventListingDestination  $destination  Its destination, a publisher.
      * @param  EventListingDue  $due  What is due.
      * @param  PreparedListing  $prepared  What it says now.
-     * @param  string  $digest  The digest of what the place is sent.
+     * @param  string  $digest  The digest of what the destination is sent.
      * @param  string  $key  The call's idempotency key.
      *
-     * @throws ListingNotPostedYet When the place could not take it now and the job has a try left.
+     * @throws ListingNotPostedYet When the destination could not take it now and the job has a try left.
      */
-    private function publish(EventListingView $view, EventListingPlace $place, EventListingDue $due, PreparedListing $prepared, string $digest, string $key): void
+    private function publish(EventListingView $view, EventListingDestination $destination, EventListingDue $due, PreparedListing $prepared, string $digest, string $key): void
     {
-        $publisher = $this->registry->eventPublisher($place->plugin);
+        $publisher = $this->registry->eventPublisher($destination->plugin);
         if ($publisher instanceof Refusal) {
             $this->refused($view, $publisher);
 
             return;
         }
-        $externalReference = $view->listing->outside_reference;
+        $externalReference = $view->listing->external_reference;
         $request = $prepared->request($key);
         if ($due === EventListingDue::Post) {
             $result = $publisher->publish($request);
@@ -152,10 +152,10 @@ final readonly class EventListingRun
     }
 
     /**
-     * Post a transport's notice of the call to each shared place an admin set on it at that transport.
+     * Post a transport's notice of the call to each destination an admin set on it at that transport.
      *
      * @param  EventListingView  $view  The listing.
-     * @param  EventListingPlace  $place  Its place, a transport.
+     * @param  EventListingDestination  $destination  Its destination, a transport.
      * @param  EventListingDue  $due  What is due.
      * @param  PreparedListing  $prepared  What it says now.
      * @param  string  $digest  The digest of the post's values.
@@ -163,7 +163,7 @@ final readonly class EventListingRun
      *
      * @throws ListingNotPostedYet When the transport could not take a post now and the job has a try left.
      */
-    private function post(EventListingView $view, EventListingPlace $place, EventListingDue $due, PreparedListing $prepared, string $digest, string $key): void
+    private function post(EventListingView $view, EventListingDestination $destination, EventListingDue $due, PreparedListing $prepared, string $digest, string $key): void
     {
         $notice = match ($due) {
             EventListingDue::Post => EventListingNotices::POSTED,
@@ -175,9 +175,9 @@ final readonly class EventListingRun
             unset($values[EventListingNotices::PLACE]);
         }
         $waiting = false;
-        foreach ($this->places->sharedPlacesAt($notice, $place) as $shared) {
+        foreach ($this->destinations->destinationsAt($notice, $destination) as $shared) {
             try {
-                $this->notifier->send($notice, new NotificationTarget(Recipient::place($shared), $values), $key);
+                $this->notifier->send($notice, new NotificationTarget(Recipient::destination($shared), $values), $key);
             } catch (MessageNotYetSent) {
                 $waiting = true;
             }
@@ -197,7 +197,7 @@ final readonly class EventListingRun
      * @param  EventListingView  $view  The listing.
      * @param  Refusal  $refusal  What was answered.
      *
-     * @throws ListingNotPostedYet When the place could not take it now and the job has a try left.
+     * @throws ListingNotPostedYet When the destination could not take it now and the job has a try left.
      */
     private function refused(EventListingView $view, Refusal $refusal): void
     {

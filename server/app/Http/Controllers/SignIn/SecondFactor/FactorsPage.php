@@ -22,9 +22,9 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\RemovedFactor;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SetUpReturn;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -95,7 +95,7 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $person = $session->signedInPerson();
         $setUp = $this->factors->isSetUp($person);
@@ -123,7 +123,7 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
@@ -133,7 +133,7 @@ final readonly class FactorsPage extends SignInPageController
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
-        return $this->onTo(SecondFactorPagesAddresses::AUTHENTICATOR);
+        return $this->onTo(SecondFactorPagesUrls::AUTHENTICATOR);
     }
 
     /**
@@ -145,7 +145,7 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
@@ -155,7 +155,7 @@ final readonly class FactorsPage extends SignInPageController
         AgainReturn::keepOn($form->session(), $session, $this->now());
         SetUpReturn::keepOn($form->session(), $session, $this->now());
 
-        return $this->onTo(SecondFactorPagesAddresses::PASSKEY);
+        return $this->onTo(SecondFactorPagesUrls::PASSKEY);
     }
 
     /**
@@ -167,11 +167,11 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $none = $this->factors->recoveryCodesRefusal($session->signedInPerson());
         if ($none !== null) {
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $none->message]);
+            return $this->backTo(SecondFactorPagesUrls::FACTORS, ['recoveryCodes' => $none->message]);
         }
         $refused = $this->reauthenticationRefusal($form, $session);
         if ($refused !== null) {
@@ -179,11 +179,11 @@ final readonly class FactorsPage extends SignInPageController
         }
         $codes = $this->factors->ownRecoveryCodes($session->signedInPerson());
         if ($codes instanceof Refusal) {
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['recoveryCodes' => $codes->message]);
+            return $this->backTo(SecondFactorPagesUrls::FACTORS, ['recoveryCodes' => $codes->message]);
         }
         KeptInBrowser::keepRecoveryCodes($form->session(), $session, $codes, false, $this->now());
 
-        return $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES);
+        return $this->onTo(SecondFactorPagesUrls::RECOVERY_CODES);
     }
 
     /**
@@ -205,12 +205,12 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $browser = $request->session();
         $shown = KeptInBrowser::recoveryCodesToShow($browser, $session, $this->now());
         if ($shown === null) {
-            return $this->page('signIn.secondFactor.recoveryCodes', ['codes' => [], 'done' => SecondFactorPagesAddresses::FACTORS]);
+            return $this->page('signIn.secondFactor.recoveryCodes', ['codes' => [], 'done' => SecondFactorPagesUrls::FACTORS]);
         }
         $done = $shown['done'];
         $status = $shown['status'];
@@ -223,7 +223,7 @@ final readonly class FactorsPage extends SignInPageController
             } elseif ($done === null && $shown['firstSetUp']) {
                 $done = $toSetUp ?? $this->frontendHome->url();
             }
-            $done ??= SecondFactorPagesAddresses::FACTORS;
+            $done ??= SecondFactorPagesUrls::FACTORS;
             KeptInBrowser::shownRecoveryCodes($browser, $done, $status, $this->now());
         }
         if ($status !== null) {
@@ -243,7 +243,7 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $authenticator = $this->factors->findAuthenticator($session->signedInPerson(), $authenticatorId);
         if ($authenticator === null) {
@@ -268,7 +268,7 @@ final readonly class FactorsPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $passkey = $this->factors->findPasskey($session->signedInPerson(), $passkeyId);
         if ($passkey === null) {
@@ -303,7 +303,7 @@ final readonly class FactorsPage extends SignInPageController
         RemovedFactor::note($form->session(), $session, $factorId, $status, $this->now());
         $form->session()->flash('status', $status);
 
-        return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+        return $this->onTo(SecondFactorPagesUrls::FACTORS);
     }
 
     /**
@@ -323,7 +323,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         $form->session()->flash('status', $status);
 
-        return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+        return $this->onTo(SecondFactorPagesUrls::FACTORS);
     }
 
     /**
@@ -346,13 +346,13 @@ final readonly class FactorsPage extends SignInPageController
         }
         $checked = $this->reauthentications->check($form, $session, SecurityChange::SecondFactor, $form->currentPassword());
         if ($checked === PasswordCheck::TooShort) {
-            return $this->tooShort(SecondFactorPagesAddresses::FACTORS, 'currentPassword');
+            return $this->tooShort(SecondFactorPagesUrls::FACTORS, 'currentPassword');
         }
         if ($checked === PasswordCheck::Held) {
-            return $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => $this->reauthentications->heldWords($form, $session)]);
+            return $this->backTo(SecondFactorPagesUrls::FACTORS, ['currentPassword' => $this->reauthentications->heldWords($form, $session)]);
         }
 
-        return $checked === PasswordCheck::Right ? null : $this->backTo(SecondFactorPagesAddresses::FACTORS, ['currentPassword' => self::WRONG]);
+        return $checked === PasswordCheck::Right ? null : $this->backTo(SecondFactorPagesUrls::FACTORS, ['currentPassword' => self::WRONG]);
     }
 
     /**

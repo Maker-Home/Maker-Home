@@ -8,14 +8,14 @@ use App\Enums\Broadcasts\BroadcastChannel;
 use App\Http\Requests\MailingLists\MailingListFields;
 use App\Support\Broadcasts\BroadcastLongVersion;
 use App\Support\Broadcasts\BroadcastWriting;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
  * What the broadcasts part's form requests share (docs/design.md MSG-4, D201): the shape of a broadcast's name, its
- * two versions, its channels, its lists and its shared places, each read from the request as typed values.
+ * two versions, its channels, its lists and its destinations, each read from the request as typed values.
  * A version sent as null is cleared; one left out is left as it is.
  */
 trait BroadcastFields
@@ -29,8 +29,8 @@ trait BroadcastFields
     /** The longest body of the long version. */
     private const int BODY_MAX = 20000;
 
-    /** The most shared places a broadcast is posted to. */
-    private const int MOST_PLACES = 10;
+    /** The most destinations a broadcast is posted to. */
+    private const int MOST_DESTINATIONS = 10;
 
     /**
      * The rules of every field but the name, each of which may be left out.
@@ -49,10 +49,10 @@ trait BroadcastFields
             'shortVersion.body' => ['required_with:shortVersion', 'string', 'min:1', 'max:'.BroadcastWriting::SHORT_MAX, MailingListFields::TEXT_PATTERN],
             'lists' => ['sometimes', 'list', 'max:'.MailingListFields::MOST_LISTS],
             'lists.*' => ['string', 'distinct', MailingListFields::ID_PATTERN],
-            'sharedPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],
-            'sharedPlaces.*' => ['array'],
-            'sharedPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
-            'sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
+            'destinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            'destinations.*' => ['array'],
+            'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
+            'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
 
@@ -125,26 +125,26 @@ trait BroadcastFields
     }
 
     /**
-     * The shared places sent; null where they were left out.
+     * The destinations sent; null where they were left out.
      *
-     * @return ?list<SharedPlace>
+     * @return ?list<TransportDestination>
      *
      * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
      */
-    private function placesSent(): ?array
+    private function destinationsSent(): ?array
     {
-        $places = $this->validated('sharedPlaces');
-        if (! is_array($places)) {
+        $destinations = $this->validated('destinations');
+        if (! is_array($destinations)) {
             return null;
         }
         $read = [];
-        foreach ($places as $place) {
-            $place = (array) $place;
-            $pluginId = PublicId::fromText((string) $place['pluginId']);
+        foreach ($destinations as $destination) {
+            $destination = (array) $destination;
+            $pluginId = PublicId::fromText((string) $destination['pluginId']);
             if ($pluginId instanceof Refusal) {
-                throw new \LogicException('A shared place\'s plugin id is checked by the rules.');
+                throw new \LogicException('A destination\'s plugin id is checked by the rules.');
             }
-            $read[] = new SharedPlace($pluginId, (string) $place['place']);
+            $read[] = new TransportDestination($pluginId, (string) $destination['destination']);
         }
 
         return $read;

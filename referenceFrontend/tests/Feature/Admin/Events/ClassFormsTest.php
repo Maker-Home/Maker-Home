@@ -24,7 +24,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit, PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptChoices();
         // A class that follows its course is answered its course's levels, seats and duration.
-        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
+        $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['seats' => ['limit' => null, 'left' => null, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]));
         $this->api->respond('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"r2a2bac08c210b6a15f3a5fac0183ce54"', ...self::course(self::COURSE, 'Sample course'), 'pricingLevels' => PricingLevelAnswers::one(['amount' => 2000, 'currency' => 'USD'], null, ['amount' => 1250, 'currency' => 'USD'])]);
 
         $page = $this->get('/admin/events/'.self::EVENT);

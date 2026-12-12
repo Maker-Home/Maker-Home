@@ -95,7 +95,7 @@ final readonly class Checkouts
      * @param  Charger  $charger  Orders the charge a completion makes, and whether a line is billed elsewhere.
      * @param  EndedTerms  $endedTerms  Whether what a line still owed on is for has ended, asked as one begins.
      * @param  CheckoutEntries  $entries  Keeps the payer's entry for the worker.
-     * @param  CheckoutReturnAddresses  $returns  The check of a redirect's addresses.
+     * @param  CheckoutReturnUrls  $returns  The check of a redirect's addresses.
      * @param  PaymentMethods  $methods  The plugin a record names.
      * @param  PublicIdGenerator  $ids  The id of the charge a checkout orders.
      * @param  RandomSource  $random  The secret.
@@ -120,7 +120,7 @@ final readonly class Checkouts
         private Charger $charger,
         private EndedTerms $endedTerms,
         private CheckoutEntries $entries,
-        private CheckoutReturnAddresses $returns,
+        private CheckoutReturnUrls $returns,
         private PaymentMethods $methods,
         private PublicIdGenerator $ids,
         private RandomSource $random,
@@ -173,7 +173,7 @@ final readonly class Checkouts
      * Begin a checkout at its plugin and write it.
      *
      * @param  CheckoutBeginning  $beginning  What to begin.
-     * @return StartedCheckout|Refusal A refusal with code `returnAddressRefused` for an address to come
+     * @return StartedCheckout|Refusal A refusal with code `redirectUriRefused` for an address to come
      *                                 back to, given for a plugin of either type, that no registered client
      *                                 holds exactly; `challengeNeeded` or
      *                                 `checkoutPaused` from the checkout guard; `currencyRefused` for an
@@ -229,10 +229,10 @@ final readonly class Checkouts
                 'description' => $beginning->description,
                 'method_saving' => $beginning->methodSaving,
                 'secret_fingerprint' => self::fingerprint($secret),
-                'company_reference' => $start->providerReference,
+                'provider_reference' => $start->providerReference,
                 'return_state' => $beginning->state,
-                'return_address' => $beginning->returnUrl,
-                'cancel_address' => $beginning->cancelUrl,
+                'return_url' => $beginning->returnUrl,
+                'cancel_url' => $beginning->cancelUrl,
                 'expires_at' => $start->expiresAt,
                 'attempt_address' => $beginning->attempt->address,
                 'attempt_link' => $beginning->attempt->linkId,
@@ -375,13 +375,13 @@ final readonly class Checkouts
                 return $allowed;
             }
             $reference = $this->ids->next()->value;
-            $start = $this->beginAt($payments, $reference, new Money($fresh->amount, $fresh->currency), $fresh->method_saving->saves(), $fresh->description, $fresh->return_address, $fresh->cancel_address, $fresh->return_state);
+            $start = $this->beginAt($payments, $reference, new Money($fresh->amount, $fresh->currency), $fresh->method_saving->saves(), $fresh->description, $fresh->return_url, $fresh->cancel_url, $fresh->return_state);
             if ($start instanceof Refusal) {
                 return $start;
             }
             $fresh->fill([
                 'charge_reference' => $reference,
-                'company_reference' => $start->providerReference,
+                'provider_reference' => $start->providerReference,
                 'encrypted_entry' => null,
                 'completed_at' => null,
                 'sent_at' => null,

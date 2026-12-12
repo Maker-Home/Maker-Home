@@ -10,10 +10,10 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResponse;
@@ -69,31 +69,31 @@ final readonly class ScriptedPlugin implements MessageDestinations, MessageTrans
      * Pass once the signing secret is set.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         if ($this->script->before($this->context->name, 'selfTest')) {
-            return new SelfTestOutcome(true, str_repeat('x', SelfTestOutcome::DETAIL_MAX_LENGTH + 1));
+            return new SelfTestResult(true, str_repeat('x', SelfTestResult::DETAIL_MAX_LENGTH + 1));
         }
 
         return $this->context->settings->text('signingSecret') === null
-            ? new SelfTestOutcome(false, 'No signing secret is set.')
-            : new SelfTestOutcome(true, 'The signing secret is set.');
+            ? new SelfTestResult(false, 'No signing secret is set.')
+            : new SelfTestResult(true, 'The signing secret is set.');
     }
 
     /**
      * Whether the signing secret is set; told to answer nonsense, the secret itself.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
         $secret = $this->context->settings->text('signingSecret');
-        if ($this->script->before($this->context->name, 'facts')) {
-            return [new PluginFact('Signing secret', 'It is '.($secret ?? 'not set'))];
+        if ($this->script->before($this->context->name, 'details')) {
+            return [new PluginDetail('Signing secret', 'It is '.($secret ?? 'not set'))];
         }
 
-        return [new PluginFact('Signing secret', $secret === null ? 'Not set' : 'Set')];
+        return [new PluginDetail('Signing secret', $secret === null ? 'Not set' : 'Set')];
     }
 
     /**

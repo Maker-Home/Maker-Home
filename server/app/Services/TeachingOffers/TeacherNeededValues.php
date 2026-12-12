@@ -102,7 +102,7 @@ final readonly class TeacherNeededValues
      */
     private function link(): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $url === '' ? '' : $url.self::BOARD_PATH;
     }

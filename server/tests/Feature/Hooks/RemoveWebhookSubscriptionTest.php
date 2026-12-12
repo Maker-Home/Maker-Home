@@ -29,7 +29,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
         $removal = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
         $this->assertNotNull($removal);
-        $this->assertSame(['added' => false, 'removed' => true], json_decode((string) $removal->facts, true), 'The removal is announced.');
+        $this->assertSame(['added' => false, 'removed' => true], json_decode((string) $removal->details, true), 'The removal is announced.');
         $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(403);
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();

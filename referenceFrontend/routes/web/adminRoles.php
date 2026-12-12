@@ -13,20 +13,20 @@
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Admin\Roles\ChangeGivenRole;
 use App\Http\Controllers\Admin\Roles\ChangeRole;
+use App\Http\Controllers\Admin\Roles\ChangeRoleGrant;
 use App\Http\Controllers\Admin\Roles\CreateRole;
-use App\Http\Controllers\Admin\Roles\EndGivenRole;
+use App\Http\Controllers\Admin\Roles\EndRoleGrant;
 use App\Http\Controllers\Admin\Roles\FindPerson;
-use App\Http\Controllers\Admin\Roles\GiveRole;
-use App\Http\Controllers\Admin\Roles\ListGivenRoles;
+use App\Http\Controllers\Admin\Roles\GrantRole;
 use App\Http\Controllers\Admin\Roles\ListPermissionHolders;
 use App\Http\Controllers\Admin\Roles\ListPermissions;
+use App\Http\Controllers\Admin\Roles\ListRoleGrants;
 use App\Http\Controllers\Admin\Roles\ListRoles;
 use App\Http\Controllers\Admin\Roles\RetireRole;
 use App\Http\Controllers\Admin\Roles\SaveShellAccess;
 use App\Http\Controllers\Admin\Roles\ShowAgeBands;
-use App\Http\Controllers\Admin\Roles\ShowChangeGivenRole;
+use App\Http\Controllers\Admin\Roles\ShowChangeRoleGrant;
 use App\Http\Controllers\Admin\Roles\ShowGiveRole;
 use App\Http\Controllers\Admin\Roles\ShowNewRole;
 use App\Http\Controllers\Admin\Roles\ShowPersonRoles;
@@ -43,15 +43,15 @@ Route::prefix('admin/roles')->middleware(RequireSignIn::ALIAS)->name('admin.role
     Route::get('/permissions', ListPermissions::class)->name('permissions');
     Route::get('/permissions/{permissionKey}', ListPermissionHolders::class)->where('permissionKey', '[a-z][A-Za-z]*(\.[a-z][A-Za-z]*)+')->name('holders');
     Route::get('/ageBands', ShowAgeBands::class)->name('ageBands');
-    Route::get('/holdings', ListGivenRoles::class)->name('holdings');
+    Route::get('/holdings', ListRoleGrants::class)->name('holdings');
     Route::put('/shellAccess', SaveShellAccess::class)->name('shellAccess');
     Route::match(['GET', 'POST'], '/people', FindPerson::class)->name('people');
     Route::get('/people/{personId}', ShowPersonRoles::class)->where('personId', $id)->name('person');
     Route::get('/people/{personId}/give', ShowGiveRole::class)->where('personId', $id)->name('giveForm');
-    Route::post('/people/{personId}', GiveRole::class)->where('personId', $id)->name('give');
-    Route::get('/people/{personId}/{givenRoleId}/change', ShowChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGivenForm');
-    Route::patch('/people/{personId}/{givenRoleId}', ChangeGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('changeGiven');
-    Route::delete('/people/{personId}/{givenRoleId}', EndGivenRole::class)->where(['personId' => $id, 'givenRoleId' => $id])->name('endGiven');
+    Route::post('/people/{personId}', GrantRole::class)->where('personId', $id)->name('give');
+    Route::get('/people/{personId}/{roleGrantId}/change', ShowChangeRoleGrant::class)->where(['personId' => $id, 'roleGrantId' => $id])->name('changeGivenForm');
+    Route::patch('/people/{personId}/{roleGrantId}', ChangeRoleGrant::class)->where(['personId' => $id, 'roleGrantId' => $id])->name('changeGiven');
+    Route::delete('/people/{personId}/{roleGrantId}', EndRoleGrant::class)->where(['personId' => $id, 'roleGrantId' => $id])->name('endGiven');
     Route::get('/{roleId}', ShowRole::class)->where('roleId', $id)->name('show');
     Route::patch('/{roleId}', ChangeRole::class)->where('roleId', $id)->name('change');
     Route::delete('/{roleId}', RetireRole::class)->where('roleId', $id)->name('retire');

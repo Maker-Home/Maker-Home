@@ -7,7 +7,7 @@ namespace Tests\Feature\Recovery;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Recovery\RecoveryCause;
@@ -60,7 +60,7 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
 
         $this->assertSame([], $onTheDueDay, 'Nothing opens on the due day.');
         $this->openedOnce($membership, $payer);
-        $this->assertSame([Standing::Grace, Standing::Lapsed], [$dayAfter, $monthAfter], 'In grace the day after, lapsed a month after, as for any renewal not paid.');
+        $this->assertSame([MembershipStatus::Grace, MembershipStatus::Lapsed], [$dayAfter, $monthAfter], 'In grace the day after, lapsed a month after, as for any renewal not paid.');
     }
 
     public function test_no_case_opens_while_the_refund_made_at_once_is_under_way(): void
@@ -156,7 +156,7 @@ final class RefundedRenewalCaseTest extends RecoveryTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function getStatus(Membership $membership): Standing
+    private function getStatus(Membership $membership): MembershipStatus
     {
         return $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }

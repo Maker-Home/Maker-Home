@@ -26,7 +26,7 @@ use Tests\TestCase;
  * The migration that keeps a notification's wording by version (docs/design.md NTF-1, D201, R277): the
  * table is put back as it was, with a wording for each channel, inside a transaction that is rolled back,
  * and the migration is run on it. Email's wording becomes the long version and a chat message's the short
- * one, and of a notification edited for a direct message and for a shared place the one edited last is
+ * one, and of a notification edited for a direct message and for a destination the one edited last is
  * kept. Each move and each removal goes through the audit path, as the migration's doing. While the
  * migration is pending, the wording answered is the default and a change waits for the upgrade.
  */

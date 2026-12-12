@@ -185,7 +185,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
         }
         $zone = $this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE);
         $starts = CarbonImmutable::instance($class->startsAt)->setTimezone(in_array($zone, \DateTimeZone::listIdentifiers(), true) ? $zone : 'UTC')->format(self::START_WORDS);
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return "{$course} Its next class starts {$starts}".($frontend === '' ? '.' : ': '.$frontend.self::CLASS_PAGE_PATH.$class->id->value);
     }

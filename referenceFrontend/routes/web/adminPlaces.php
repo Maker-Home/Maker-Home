@@ -42,7 +42,7 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
             Route::get('/{placeId}/delete', ShowRetireArea::class)->defaults('type', $type)->where('placeId', $id)->name('retire.confirm');
             Route::match(['GET', 'POST'], '/{placeId}/stewards/new', FindAreaSteward::class)->defaults('type', $type)->where('placeId', $id)->name('stewards.find');
             Route::post('/{placeId}/stewards', AddAreaSteward::class)->defaults('type', $type)->where('placeId', $id)->name('stewards.add');
-            Route::delete('/{placeId}/stewards/{personId}/{givenRoleId}', RemoveAreaSteward::class)->defaults('type', $type)->where(['placeId' => $id, 'personId' => $id, 'givenRoleId' => $id])->name('stewards.remove');
+            Route::delete('/{placeId}/stewards/{personId}/{roleGrantId}', RemoveAreaSteward::class)->defaults('type', $type)->where(['placeId' => $id, 'personId' => $id, 'roleGrantId' => $id])->name('stewards.remove');
         }
         Route::get('/{placeId}/outOfService', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
         Route::put('/{placeId}/outOfService', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');

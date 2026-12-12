@@ -17,7 +17,7 @@ use App\Support\PeopleSets\PeopleSets;
  * is for everyone. Nothing is stored: the set is read when asked, so a narrowed audience stops asking at once
  * and a widened one asks at once.
  *
- * Being asked and being current are two facts: currency is {@see AgreementSignatures}' alone, and what anything
+ * Being asked and being current are two details: currency is {@see AgreementSignatures}' alone, and what anything
  * owes is what is asked and not current.
  */
 final readonly class AskedAgreements

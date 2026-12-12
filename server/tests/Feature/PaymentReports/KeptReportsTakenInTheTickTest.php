@@ -33,6 +33,6 @@ final class KeptReportsTakenInTheTickTest extends PaymentReportsTestCase
         $this->assertTrue($outcome['ran'], 'The tick ran the job.');
         $this->assertNull($outcome['failure'], 'The job did not fail: '.$outcome['failure']?->getMessage());
         $this->assertFalse($outcome['leftActing'], 'The job leaves nobody acting.');
-        $this->assertSame(1, $this->stored(Dispute::class)->where('company_reference', $providerReference)->count(), 'The kept dispute is recorded.');
+        $this->assertSame(1, $this->stored(Dispute::class)->where('provider_reference', $providerReference)->count(), 'The kept dispute is recorded.');
     }
 }

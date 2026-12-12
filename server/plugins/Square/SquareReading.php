@@ -15,7 +15,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentSettlementItemType;
-use App\Enums\ReadIn\OutsideSaleChannel;
+use App\Enums\ReadIn\ExternalSaleChannel;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -503,7 +503,7 @@ final readonly class SquareReading
             $figure['donation'],
             $givenBackDonation,
             $changedAt !== null && $changedAt >= $at ? $changedAt : null,
-            $payment->getApplicationDetails()?->getSquareProduct() === self::INVOICES ? OutsideSaleChannel::Invoice : OutsideSaleChannel::Register,
+            $payment->getApplicationDetails()?->getSquareProduct() === self::INVOICES ? ExternalSaleChannel::Invoice : ExternalSaleChannel::Register,
         );
     }
 

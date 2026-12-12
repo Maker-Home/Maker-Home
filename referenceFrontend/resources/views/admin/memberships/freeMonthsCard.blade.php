@@ -20,7 +20,7 @@
                 <tr data-testid="freeMonthGrant">
                     <td>{{ $grant->months }}</td>
                     <td data-testid="freeMonthReason">{{ $grant->reason }}</td>
-                    <td><x-moment :at="$grant->givenAt" />@if ($grant->givenBy !== null) by <x-person-link :person="$grant->givenBy" plain data-testid="freeMonthGivenBy" />@endif</td>
+                    <td><x-moment :at="$grant->grantedAt" />@if ($grant->grantedBy !== null) by <x-person-link :person="$grant->grantedBy" plain data-testid="freeMonthGivenBy" />@endif</td>
                     <td data-testid="freeMonthStatus">
                         @if ($grant->takenBackAt !== null)
                             Taken back <x-moment :at="$grant->takenBackAt" />@if ($grant->takenBackBy !== null) by <x-person-link :person="$grant->takenBackBy" plain />@endif

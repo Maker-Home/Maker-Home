@@ -26,10 +26,10 @@
 @use('App\Support\Admin\ViolationWords')
 @use('App\Support\Api\ShownRefusal')
 @php
-    $violationList = \App\Support\Admin\Lists\ListAddress::keptFrom(request());
+    $violationList = \App\Support\Admin\Lists\ListUrl::keptFrom(request());
     $onPerson = [...$violationList, ViolationModals::ON => ViolationModals::PERSON];
     $tally = $person->violations;
-    $threshold = $tally === null ? null : ViolationWords::threshold($tally->thresholdReached);
+    $threshold = $tally === null ? null : ViolationWords::threshold($tally->threshold);
 @endphp
 <x-record-section :id="PersonSections::VIOLATIONS" title="Violations" testid="sectionViolations">
     <x-card title="Violations" id="personViolationsTitle" part="personViolations" flush testid="personViolations" :level="3">
@@ -60,7 +60,7 @@
                         <td>{{ ViolationWords::recordedBy($violation) ?? '—' }}</td>
                         <td>
                             <div class="btn-list">
-                                <x-button small :href="route('admin.violations.show', ['violationId' => $violation->id, \App\Support\Admin\Lists\ListAddress::FIELD => route(ShowPerson::ROUTE, ['personId' => $person->id], false)])" testid="openViolation" :of="$violation->violationType->name">Open</x-button>
+                                <x-button small :href="route('admin.violations.show', ['violationId' => $violation->id, \App\Support\Admin\Lists\ListUrl::FIELD => route(ShowPerson::ROUTE, ['personId' => $person->id], false)])" testid="openViolation" :of="$violation->violationType->name">Open</x-button>
                                 @unless (ViolationWords::withdrawn($violation))
                                     <x-button small :href="route('admin.violations.withdraw', ['violationId' => $violation->id, ...$onPerson])" modal :target="\App\Http\Controllers\Admin\People\PersonViolationsReader::PARTS" operation="withdrawViolation" testid="withdrawViolation" :of="$violation->violationType->name">Withdraw</x-button>
                                 @endunless

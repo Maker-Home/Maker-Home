@@ -999,7 +999,7 @@ final readonly class PracticeAnswerer
      */
     private function links(Person $instructor, array $input): object
     {
-        $links = array_values(array_map(static fn (array $link): array => ['title' => (string) $link['title'], 'address' => (string) $link['address']], is_array($input['links'] ?? null) ? $input['links'] : []));
+        $links = array_values(array_map(static fn (array $link): array => ['title' => (string) $link['title'], 'url' => (string) $link['url']], is_array($input['links'] ?? null) ? $input['links'] : []));
         $state = $this->pressed($instructor, static function (array $state) use ($links): array {
             $state['links'] = $links;
 

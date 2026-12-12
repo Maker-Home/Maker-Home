@@ -19,7 +19,7 @@ use App\Support\Database\TransactionTry;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Contracts\Auth\Factory as AuthFactory;
@@ -128,7 +128,7 @@ final readonly class SignIns
         if ($setUp === null) {
             return new SignInOutcome(FrontendSignInState::SignedIn, $next);
         }
-        if ($next !== SignInPagesAddresses::SECURITY) {
+        if ($next !== SignInPagesUrls::SECURITY) {
             $this->secondFactor->storeSetUpReturn($session, $next);
         }
 
@@ -271,14 +271,14 @@ final readonly class SignIns
         if (is_string($intended)) {
             $path = (string) parse_url($intended, PHP_URL_PATH);
             $host = parse_url($intended, PHP_URL_HOST);
-            if (($host === null || $host === $request->getHost()) && ($path === '/oauth/authorize' || str_starts_with($path, SignInPagesAddresses::SIGN_IN.'/'))) {
+            if (($host === null || $host === $request->getHost()) && ($path === '/oauth/authorize' || str_starts_with($path, SignInPagesUrls::SIGN_IN.'/'))) {
                 $query = parse_url($intended, PHP_URL_QUERY);
 
                 return $path.(is_string($query) ? '?'.$query : '');
             }
         }
 
-        return SignInPagesAddresses::SECURITY;
+        return SignInPagesUrls::SECURITY;
     }
 
     /**

@@ -44,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class RateLimit
 {
     /** The declaration's second word: the step also counts an answer marked as a failure. */
-    public const string COUNTS_MARKED_RESPONSES = 'countsMarkedAnswers';
+    public const string COUNTS_MARKED_RESPONSES = 'countsMarkedResponses';
 
     /**
      * @param  ThrottleRequests  $throttle  Laravel's throttle.

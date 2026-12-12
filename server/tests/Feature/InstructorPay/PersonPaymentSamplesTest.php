@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
@@ -41,10 +41,10 @@ final class PersonPaymentSamplesTest extends PersonPaymentsTestCase
         $byCheck = $this->personPaymentOf($theirs[0]);
         $this->assertNotNull($byTransfer);
         $this->assertNotNull($byCheck);
-        $this->assertSame([LedgerOutsideMethod::Transfer, LedgerOutsideMethod::Check], [$byTransfer->method, $byCheck->method]);
+        $this->assertSame([LedgerExternalMethod::Transfer, LedgerExternalMethod::Check], [$byTransfer->method, $byCheck->method]);
         $this->assertSame([$context->admin->id, $context->admin->id], [$byTransfer->recorded_by_person_id, $byCheck->recorded_by_person_id]);
         $later = [$this->personPaymentOf($theirs[2]), $this->personPaymentOf($theirs[3])];
-        $this->assertSame([LedgerOutsideMethod::Check, LedgerOutsideMethod::Transfer], array_map(static fn (?PersonPayment $payment): ?LedgerOutsideMethod => $payment?->method, $later), 'The third and fourth are paid by check and then by transfer, each on a payment of its own.');
+        $this->assertSame([LedgerExternalMethod::Check, LedgerExternalMethod::Transfer], array_map(static fn (?PersonPayment $payment): ?LedgerExternalMethod => $payment?->method, $later), 'The third and fourth are paid by check and then by transfer, each on a payment of its own.');
         $this->assertNotSame($byCheck->id, $later[0]?->id);
         $this->assertSame(['paid', 'approved', 'paid', 'paid', 'waiting'], array_map(fn (PersonEarning $line): string => (string) $this->readLine($line)['status'], $theirs));
     }

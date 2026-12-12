@@ -28,8 +28,8 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\NewAuthenticator;
-use App\Support\SecondFactor\PasskeyAddress;
 use App\Support\SecondFactor\PasskeyCeremony;
+use App\Support\SecondFactor\PasskeyOrigin;
 use App\Support\SecondFactor\SecondFactorKeys;
 use App\Support\Secrets\Keyring;
 use App\Support\Settings\StoredSecret;
@@ -57,7 +57,7 @@ use Webauthn\PublicKeyCredentialCreationOptions;
  *   checked by Fortify's `TwoFactorAuthenticationProvider` and is good once.
  * - A passkey or security key is registered through the passkeys library's actions: the options are made
  *   for the person, and the browser's answer is verified and stored as the part's own record. It belongs
- *   to the address of the request it was made in ({@see PasskeyAddress}), a first-party frontend's or the
+ *   to the address of the request it was made in ({@see PasskeyOrigin}), a first-party frontend's or the
  *   server's own, and works only there; a person who has one anywhere has a second factor (R274).
  * - Each factor set up comes with a new set of recovery codes, shown that once and kept as fingerprints;
  *   the set it replaces stops working. When the last factor is removed its recovery codes go with it.
@@ -113,7 +113,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  RandomSource  $random  Each secret and recovery code.
      * @param  TwoFactorAuthenticationProvider  $codes  Fortify's checker of an app's codes.
      * @param  SecondFactorRegistrationOptions  $registrationOptions  The options for a new passkey.
-     * @param  StorePasskeyAtAddress  $storePasskey  The library's check and store of a new passkey, for the request's address.
+     * @param  StorePasskeyForOrigin  $storePasskey  The library's check and store of a new passkey, for the request's address.
      * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
      * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
      * @param  HookAnnouncer  $hooks  Announces each change.
@@ -124,7 +124,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  LoggerInterface  $log  The log.
      * @param  Repository  $cache  The cache every server process shares, which keeps each code used.
      * @param  NamedLock  $locks  The person's lock for a change.
-     * @param  PasskeyAddress  $address  The address of the request in hand, where a passkey works.
+     * @param  PasskeyOrigin  $address  The address of the request in hand, where a passkey works.
      * @param  ResponsiblePerson  $responsible  Whether a reset is of the resetter's own, or a key's maker's.
      */
     public function __construct(
@@ -133,7 +133,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private RandomSource $random,
         private TwoFactorAuthenticationProvider $codes,
         private SecondFactorRegistrationOptions $registrationOptions,
-        private StorePasskeyAtAddress $storePasskey,
+        private StorePasskeyForOrigin $storePasskey,
         private DeletePasskey $deletePasskey,
         private PasskeyCeremonies $ceremonies,
         private HookAnnouncer $hooks,
@@ -144,7 +144,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private LoggerInterface $log,
         private Repository $cache,
         private NamedLock $locks,
-        private PasskeyAddress $address,
+        private PasskeyOrigin $address,
         private ResponsiblePerson $responsible,
     ) {}
 

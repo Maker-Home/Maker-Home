@@ -13,7 +13,7 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Pictures\ShowPublicPicture;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/{path}', ShowPublicPicture::class)->where('path', PictureAddress::PUBLIC_PATTERN)->withoutMiddleware('web')->name('pictures.public');
+Route::get('/{path}', ShowPublicPicture::class)->where('path', PictureUrl::PUBLIC_PATTERN)->withoutMiddleware('web')->name('pictures.public');

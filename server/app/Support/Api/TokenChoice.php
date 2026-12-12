@@ -216,7 +216,7 @@ final readonly class TokenChoice
     {
         $mine = $permission->isMine() ? $permission : $permission->mine();
 
-        return ! $permission->heldInGoodStanding() && ! ($mine?->builtInForHolder(BuiltInHolder::GoodStanding->value) ?? false)
+        return ! $permission->grantedInGoodStanding() && ! ($mine?->builtInForHolder(BuiltInHolder::GoodStanding->value) ?? false)
             && array_filter(self::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::TaskListRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
     }
 
@@ -231,7 +231,7 @@ final readonly class TokenChoice
      */
     public static function operationNeedsRolePowers(OperationDeclaration $declared): bool
     {
-        if ($declared->heldInGoodStanding) {
+        if ($declared->grantedInGoodStanding) {
             return false;
         }
         $byRole = [Relationship::TaskListRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value];

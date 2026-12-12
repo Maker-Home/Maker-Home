@@ -63,7 +63,7 @@ abstract class ItemPurchasesTestCase extends CheckoutsTestCase
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
             $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         }
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->items = $this->app->make(ItemFixture::class);
         $this->plugin = $this->fakePlugin();
         $this->jobsBefore = (int) DB::table('jobs')->max('id');

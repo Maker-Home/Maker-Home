@@ -93,8 +93,8 @@ final readonly class FirstTermNotices implements NotificationReceivers
         $membershipId = $hook->ids['membershipId'] ?? null;
         $membership = $membershipId === null ? null : Membership::query()->where('public_id', $membershipId)->first();
         $plan = $membership === null ? null : $this->plans->now($membership);
-        $startsOn = $hook->facts['startsOn'] ?? null;
-        $paidThrough = $hook->facts['paidThrough'] ?? null;
+        $startsOn = $hook->details['startsOn'] ?? null;
+        $paidThrough = $hook->details['paidThrough'] ?? null;
         if ($membership === null || $plan === null || ! is_string($startsOn) || ! is_string($paidThrough)) {
             return [];
         }

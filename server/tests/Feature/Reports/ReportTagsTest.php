@@ -45,7 +45,7 @@ final class ReportTagsTest extends ReportsTestCase
     public function test_each_write_of_a_view_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
     {
         [, $as] = $this->signedIn(self::OPENS_PEOPLE);
-        $record = fn (): string => '/api/v1/savedViews/'.$this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'View '.bin2hex(random_bytes(4)), 'parameters' => ['standing' => 'good'], 'shared' => false], [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
+        $record = fn (): string => '/api/v1/savedViews/'.$this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'View '.bin2hex(random_bytes(4)), 'parameters' => ['status' => 'good'], 'shared' => false], [...$as, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $renamed = function (string $read) use ($as): void {
             $this->callOperationFromRead('PATCH', $read, ['name' => 'Renamed '.bin2hex(random_bytes(4))], $as)->assertStatus(200);
         };

@@ -7,8 +7,8 @@ namespace App\Support\Contract;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\SignInPages\SecondFactor\AgainRequest;
 use App\Providers\SignInServiceProvider;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
+use App\Support\SignInPages\SignInPagesUrls;
 
 /**
  * The addresses a client sends a person to, which are not operations (docs/design.md API-13, API-14):
@@ -51,29 +51,29 @@ final class SignInPages
             ],
         ],
         'signInAndSecurity' => [
-            'address' => SignInPagesAddresses::SECURITY,
+            'address' => SignInPagesUrls::SECURITY,
             'purpose' => 'A client sends a signed-in person here to change what touches how they sign in. A person changes their own password, second factor and sign-in address here and nowhere else (POR-16, MEM-21, SEC-2).',
             'query' => [
                 'client' => 'The id of the registered client.',
-                'returnAddress' => 'The address to return to. It must be one the client registered, exactly.',
+                'redirectUri' => 'The address to return to. It must be one the client registered, exactly.',
             ],
-            'returnsTo' => 'returnAddress',
+            'returnsTo' => 'redirectUri',
         ],
         'reauthentication' => [
-            'address' => 'reauthenticationAddress',
+            'address' => 'reauthenticationUrl',
             'purpose' => 'A client sends the person here to give a reauthentication for one operation (SEC-59). The page says in the server\'s own words what is about to be done.',
-            'returnsTo' => 'returnAddress',
-            'note' => 'The address is the reauthenticationAddress that requestReauthentication answers, and the page returns to the returnAddress given to requestReauthentication, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no reauthentication is given: the client ends its own sign-in, signs the person in again and asks again.',
+            'returnsTo' => 'redirectUri',
+            'note' => 'The address is the reauthenticationUrl that requestReauthentication answers, and the page returns to the redirectUri given to requestReauthentication, with its state. A browser that was not signed in at the server to the sign-in session that asked comes back with the state and `error=signInNeeded`, and no reauthentication is given: the client ends its own sign-in, signs the person in again and asks again.',
         ],
         'secondFactorAgain' => [
-            'address' => SecondFactorPagesAddresses::AGAIN,
+            'address' => SecondFactorPagesUrls::AGAIN,
             'purpose' => 'A client sends a signed-in person here when a call was refused as `secondFactorNeeded` (SEC-21). The person gives their second factor, it is recorded on the sign-in session the browser holds, and the role\'s powers are live again. A person who holds a role and has no second factor sets one up first (SEC-2).',
             'query' => [
                 'client' => 'The id of the registered client.',
-                'returnAddress' => 'The address to return to. It must be one the client registered, exactly.',
+                'redirectUri' => 'The address to return to. It must be one the client registered, exactly.',
                 'state' => 'A random value of the client\'s, '.AgainRequest::LEAST_STATE.' to '.AgainRequest::GREATEST_STATE.' characters, sent back with the browser.',
             ],
-            'returnsTo' => 'returnAddress',
+            'returnsTo' => 'redirectUri',
             'note' => 'The page returns with the state. It returns with `error=signInNeeded` as well, and nothing proven, where the browser was not signed in at the sign-in pages.',
         ],
     ];

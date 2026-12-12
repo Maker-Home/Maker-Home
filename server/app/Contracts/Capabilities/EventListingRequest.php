@@ -24,7 +24,7 @@ final readonly class EventListingRequest
      * @param  string  $url  The url of the event's page here, where a person registers and pays.
      * @param  list<EventListingMeeting>  $meetings  Each meeting the listing names, in time order: one
      *                                               event's, or a run of repeats' dates to come (R421).
-     * @param  string  $place  Where it is, in words, as the event's page names it (EVT-29).
+     * @param  string  $location  Where it is, in words, as the event's page names it (EVT-29).
      * @param  EventRegistration  $registration  How a person comes, in the event's own terms (EVT-28).
      * @param  ?EventListingPicture  $picture  The event's picture, by a URL anyone can read; null where
      *                                         it has none, and for the short listing of an event for
@@ -39,7 +39,7 @@ final readonly class EventListingRequest
         public string $text,
         public string $url,
         public array $meetings,
-        public string $place,
+        public string $location,
         public EventRegistration $registration,
         public ?EventListingPicture $picture = null,
     ) {

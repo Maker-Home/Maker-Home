@@ -7,8 +7,8 @@ namespace Tests\Feature\PaymentReports;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -35,9 +35,9 @@ final class ContradictedReportTest extends PaymentReportsTestCase
         $this->work();
         $this->assertSame(PaymentsChargeState::Succeeded, $this->charge($charge)->state);
 
-        $this->report($plugin, $this->chargeReport($charge, PaymentOutcome::Failed));
+        $this->report($plugin, $this->chargeReport($charge, PaymentStatus::Failed));
 
-        $this->assertSame(PaymentOutcome::Failed, $this->charge($charge)->reported_outcome);
+        $this->assertSame(PaymentStatus::Failed, $this->charge($charge)->reported_outcome);
         $this->assertNotNull($this->charge($charge)->reported_at);
         $log = $this->recordedLog();
         $this->settle();
@@ -65,8 +65,8 @@ final class ContradictedReportTest extends PaymentReportsTestCase
         $this->work();
         $this->assertSame(PaymentsChargeState::Dropped, $this->charge($charge)->state);
 
-        $this->report($plugin, $this->chargeReport($charge, PaymentOutcome::Succeeded));
-        $this->assertSame(PaymentOutcome::Succeeded, $this->charge($charge)->reported_outcome);
+        $this->report($plugin, $this->chargeReport($charge, PaymentStatus::Succeeded));
+        $this->assertSame(PaymentStatus::Succeeded, $this->charge($charge)->reported_outcome);
 
         $this->settleByHand($charge, ['outcome' => 'taken', 'providerReference' => 'fake-ch-'.$charge->public_id, 'takenOn' => $this->ledgerRows->day(0)])
             ->assertStatus(200)->assertJsonPath('state', 'succeeded');
@@ -83,7 +83,7 @@ final class ContradictedReportTest extends PaymentReportsTestCase
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1800]));
         $this->work();
 
-        $this->report($plugin, $this->chargeReport($charge, PaymentOutcome::Succeeded));
+        $this->report($plugin, $this->chargeReport($charge, PaymentStatus::Succeeded));
 
         $this->assertNull($this->charge($charge)->reported_outcome);
     }
@@ -107,11 +107,11 @@ final class ContradictedReportTest extends PaymentReportsTestCase
      * A report of a charge, as the company sends it.
      *
      * @param  Charge  $charge  The charge.
-     * @param  PaymentOutcome  $outcome  What it says.
+     * @param  PaymentStatus  $outcome  What it says.
      */
-    private function chargeReport(Charge $charge, PaymentOutcome $outcome): PaymentReport
+    private function chargeReport(Charge $charge, PaymentStatus $outcome): PaymentReport
     {
-        return new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, $outcome, $outcome === PaymentOutcome::Failed ? PaymentFailureReason::CompanyFault : null);
+        return new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, $outcome, $outcome === PaymentStatus::Failed ? PaymentFailureReason::ProviderFault : null);
     }
 
     /**

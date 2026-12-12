@@ -53,7 +53,7 @@
                     <p data-testid="previewHolders">{{ $holders }}. The change applies to them right away.</p>
                     @if ($carried->dropped !== [])
                         <x-alert tone="warning" data-testid="certificationPermissionsDropped">
-                            <p class="mb-1">Not kept, since they can't be limited to {{ $carried->within === \App\ApiClient\GivenWithin::Course ? 'a course' : 'an area' }}:</p>
+                            <p class="mb-1">Not kept, since they can't be limited to {{ $carried->within === \App\ApiClient\GrantedWithin::Course ? 'a course' : 'an area' }}:</p>
                             <ul class="mb-0">
                                 @foreach ($carried->dropped as $key)
                                     @if ($grid->permission($key) !== null)

@@ -21,7 +21,7 @@ use App\Services\Events\EventRules;
 use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 
 /**
  * The answer for each of some reimbursement requests (docs/design.md PAY-74 to PAY-78): its person, its class by
@@ -39,7 +39,7 @@ final readonly class ReimbursementRequestResources
      * @param  ReimbursementReceipts  $receipts  The receipts.
      * @param  EventRules  $rules  What each class is called.
      * @param  IntegrationKeyService  $keys  The key that ended a request.
-     * @param  PictureAddresses  $addresses  The URL of each receipt.
+     * @param  PictureUrls  $addresses  The URL of each receipt.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
@@ -48,7 +48,7 @@ final readonly class ReimbursementRequestResources
         private ReimbursementReceipts $receipts,
         private EventRules $rules,
         private IntegrationKeyService $keys,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

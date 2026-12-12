@@ -34,7 +34,7 @@ final class StandingReauthenticationTest extends SignInTestCase
     public static function standingActions(): array
     {
         return [
-            'giving a role' => ['POST', '/api/v1/people/{person}/givenRoles', ['roleId' => '{role}']],
+            'giving a role' => ['POST', '/api/v1/people/{person}/roleGrants', ['roleId' => '{role}']],
             'changing a system setting' => ['PUT', '/api/v1/settings/reauthenticationSeconds', ['value' => 3600]],
             'suspending a person' => ['POST', '/api/v1/people/{person}/suspend', ['reason' => 'A sample reason.']],
         ];
@@ -76,7 +76,7 @@ final class StandingReauthenticationTest extends SignInTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'listLogEntries',
             'pathParameters' => new \stdClass,
-            'returnAddress' => $caller['client']->redirect_uris[0],
+            'redirectUri' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
@@ -93,7 +93,7 @@ final class StandingReauthenticationTest extends SignInTestCase
      */
     private function freshTokenOf(array $signedIn): array
     {
-        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'returnAddress' => $signedIn['client']->redirect_uris[0]];
+        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'redirectUri' => $signedIn['client']->redirect_uris[0]];
         $tokens = $this->callers->exchange($client, $this->callers->authorize($signedIn['session'], $client));
 
         return ['Authorization' => 'Bearer '.$tokens['access_token']];

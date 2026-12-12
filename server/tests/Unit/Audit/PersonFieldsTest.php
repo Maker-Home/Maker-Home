@@ -38,7 +38,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\Registrations\EventWaitlistEntry' => ['address' => 'the address of a place on a waitlist made without signing in, which is no person\'s on record and which only an admin who lists who is registered is given'],
         'App\Models\Memberships\GraceExtension' => ['reason' => 'an admin\'s words about a member\'s circumstances on a row that names the membership and the admin, never the member, which the membership\'s answer gives to admins'],
         'App\Models\Memberships\MembershipInvitation' => ['legal_name' => 'the legal name a payer typed to invite someone, which no person\'s record holds until they accept', 'email' => 'the address a payer typed to invite someone, which is no person\'s on record until they accept'],
-        'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
+        'App\Models\Imports\ImportLink' => ['linked_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
         'App\Models\LegacySubscriptions\LegacySubscription' => ['payer_email' => 'the payer\'s address at the payment company, which a notice is matched by, and which no answer gives yet'],
         'App\Models\Registrations\SignatureRequest' => ['sent_to_address' => 'the address a link to sign the agreement went to, which may be typed and so no person\'s on record, and which no answer gives whole'],
         'App\Models\NoShows\NoShowAppeal' => [

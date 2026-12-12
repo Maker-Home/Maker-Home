@@ -25,7 +25,7 @@ use Tests\Support\Imports\HeldImportSource;
 use Tests\Support\Imports\HeldRecords;
 use Tests\Support\Integrations\PluginScript;
 use Tests\Support\Integrations\TestPluginFolders;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The base of the tests of a place in the list of plugins and in the list of import runs: the real permission
@@ -35,7 +35,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 abstract class PluginListsTestCase extends SignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     protected TestPluginFolders $folders;
 
@@ -86,7 +86,7 @@ abstract class PluginListsTestCase extends SignInTestCase
     {
         return $this->placed([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople'],
             'settings' => [],

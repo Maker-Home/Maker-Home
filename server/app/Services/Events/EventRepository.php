@@ -351,7 +351,7 @@ final readonly class EventRepository
     }
 
     /**
-     * Change an event's facts: everything but its times and its place. A change that changes nothing writes
+     * Change an event's details: everything but its times and its place. A change that changes nothing writes
      * nothing.
      *
      * @param  Event  $event  The event; it is given the stored values after the change.
@@ -1324,7 +1324,7 @@ final readonly class EventRepository
             if ($sent !== []) {
                 $words = 'This is set on the course, and every class of it follows it. Change it on the course.';
 
-                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can attend are set on its course. Change them on the course.', 'A class is sent none of its course\'s facts: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
+                return new Refusal(RefusalCode::SetOnTheCourse, 'What a class is and who can attend are set on its course. Change them on the course.', 'A class is sent none of its course\'s details: '.implode(', ', $sent).'.', array_fill_keys($sent, $words));
             }
         }
         $general = $courseKey === null;

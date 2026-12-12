@@ -65,11 +65,11 @@ final class ViolationAnswers
      * @param  int  $counting  How many count.
      * @param  int  $points  Their points.
      * @param  string  $threshold  The threshold reached: none, suspend or end.
-     * @return array{counting: int, points: int, thresholdReached: string}
+     * @return array{counting: int, points: int, threshold: string}
      */
     public static function tally(int $counting, int $points, string $threshold = 'none'): array
     {
-        return ['counting' => $counting, 'points' => $points, 'thresholdReached' => $threshold];
+        return ['counting' => $counting, 'points' => $points, 'threshold' => $threshold];
     }
 
     /**

@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * API-10): its page's "Send now" and Schedule. The send is carried out afterwards, at the pace the
  * transports allow, and the answer is the broadcast, whose status and results follow it. Who it goes to is
  * worked out once, when it starts. The caller must hold the permission to send for every list of the
- * broadcast, so a holding limited to one list sends to that list alone and posts to no shared place, and must
+ * broadcast, so a holding limited to one list sends to that list alone and posts to no destination, and must
  * have confirmed it is them a little while ago. Sent again, it sets the same send; once the send started it is refused.
  *
  * An integration key given the permission orders a send as an admin does, and the broadcast records the key as

@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * A person's registration for an event (docs/design.md EVT-3, EVT-6, EVT-7, AGE-6; proposals N1 and N4 of
  * the plan): the event, the person, who registered them, the price they were given for the seat, the
  * invoice the seat is on, and, for one an admin made, why and whether it was given at no charge. Its
- * moments are facts: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel
+ * moments are details: made, confirmed, and canceled, with who canceled it, why, and the refund the cancel
  * ordered. Where it stands is worked out from them, never stored, and it takes a seat until it is
  * canceled. Written only through {@see Registrations}.
  *

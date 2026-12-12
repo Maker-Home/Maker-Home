@@ -27,7 +27,7 @@ use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActsTestCase;
 use Tests\Support\Permissions\SwitchedRolePowers;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The ground of the tests of permissions held through a certification (docs/design.md PRM-1, PRM-3,
@@ -38,7 +38,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 abstract class CertificationSourcesTestCase extends KeyActsTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** The days a period lasts, for a certification that expires. */
     protected const int VALIDITY_DAYS = 30;

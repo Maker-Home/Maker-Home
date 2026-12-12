@@ -6,11 +6,11 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PublishedEventListing;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -42,9 +42,9 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake listing site is ready.');
+        return new SelfTestResult(true, 'The fake listing site is ready.');
     }
 
     /**
@@ -146,12 +146,12 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginS
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake listing site in memory')];
+        return [new PluginDetail('Type', 'A fake listing site in memory')];
     }
 
     /**

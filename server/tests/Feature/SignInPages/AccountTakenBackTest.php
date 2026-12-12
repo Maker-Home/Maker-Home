@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Enums\Catalogue\RateLimitClass;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Services\Notifications\SuppressionListService;
 use App\Services\SignInPages\PasswordChanges;
 use App\Support\RateLimits\RateLimitSettings;
@@ -92,7 +92,7 @@ final class AccountTakenBackTest extends SignInPagesTestCase
         $this->signInWithPassword($address);
         $this->browse('POST', '/signIn/signOut');
         $own = $this->cookie;
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($address, NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($address, SuppressionReason::Complained, null));
         $responses = [];
         foreach (range(1, 3) as $source) {
             $this->cookie = null;

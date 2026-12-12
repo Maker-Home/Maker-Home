@@ -49,7 +49,7 @@ final class AlertHandlerTest extends TestCase
         $this->settings = new StaticSettings([
             SystemSettings::ORGANIZATION_NAME => 'Sample Organization',
             SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp',
-            SystemSettings::ALERT_PLACE => 'placeholderAlerts',
+            SystemSettings::ALERT_DESTINATION => 'placeholderAlerts',
             SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS,
             IntegrationSettings::CALL_SECONDS => IntegrationSettings::DEFAULT_CALL_SECONDS,
         ]);
@@ -210,7 +210,7 @@ final class AlertHandlerTest extends TestCase
 
     public function test_nothing_is_posted_or_said_while_no_place_is_set(): void
     {
-        $this->settings->set(SystemSettings::ALERT_PLACE, '');
+        $this->settings->set(SystemSettings::ALERT_DESTINATION, '');
         $handler = $this->handler();
 
         $handler->handle($this->record(Level::Error));
@@ -221,7 +221,7 @@ final class AlertHandlerTest extends TestCase
 
     public function test_production_says_once_a_window_at_error_that_no_place_is_set(): void
     {
-        $this->settings->set(SystemSettings::ALERT_PLACE, '');
+        $this->settings->set(SystemSettings::ALERT_DESTINATION, '');
 
         $this->handler(production: true)->handle($this->record(Level::Error, 'First'));
         $this->handler(production: true)->handle($this->record(Level::Error, 'Second'));

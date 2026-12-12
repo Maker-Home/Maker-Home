@@ -8,8 +8,8 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventChangeRequestList;
 use App\Http\Controllers\Admin\Events\ShowChangeRequest;
 use App\Http\Middleware\RespondToModal;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -244,7 +244,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSee('href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/events/'.self::EVENT).'">An instructor asked to cancel this class.</a>', false);
+        $page->assertSee('href="'.self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/events/'.self::EVENT).'">An instructor asked to cancel this class.</a>', false);
     }
 
     public function test_the_page_stands_under_the_record_head_with_approve_as_its_act_and_decline_in_more(): void
@@ -277,8 +277,8 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
             'next' => ['id' => 'RequestRequestRequest00', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Safety class one'],
             'place' => 1, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $eventPage = '/admin/events/'.self::EVENT.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/events?from=2025-01-01');
-        $kept = ListAddress::FIELD.'='.rawurlencode($eventPage);
+        $eventPage = '/admin/events/'.self::EVENT.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/events?from=2025-01-01');
+        $kept = ListUrl::FIELD.'='.rawurlencode($eventPage);
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
 
@@ -303,7 +303,7 @@ final class ChangeRequestScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView);
         $this->scriptPage(self::request());
 
-        $html = (string) $this->get(self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/taskLists/instructorRequests'))->assertOk()->getContent();
+        $html = (string) $this->get(self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/taskLists/instructorRequests'))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'requestHead');
         $this->assertStringContainsString('href="/admin/taskLists/instructorRequests" title="Back to Requests from instructors" data-testid="back"', $head);

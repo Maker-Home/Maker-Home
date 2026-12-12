@@ -8,7 +8,7 @@
 
 import { runFixture } from '../helpers/fixtures.js';
 import { expect, test } from '../helpers/watch.js';
-import { checkSignInPage, expectOneCookie, openSignInPage, serverAddress } from './signInPages.js';
+import { checkSignInPage, expectOneCookie, openSignInPage, serverUrl } from './signInPages.js';
 
 /** A password long enough for any account. */
 const PASSWORD = 'a sample password long enough';
@@ -33,7 +33,7 @@ test('a password signs the browser in, and the security page shows who it is', a
 
     await signInWithPassword(page, made.address, PASSWORD);
 
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
     await expect(page.getByTestId('signed-in-as')).toBeVisible();
     await checkSignInPage(page, null);
     await expectOneCookie(context);
@@ -49,8 +49,8 @@ test('a wrong password and an address nobody signs in with are told the same, an
     const unknown = await page.getByTestId('errors').innerText();
 
     expect(unknown).toBe(wrong);
-    await page.goto(serverAddress('/signIn/security'));
-    await expect(page).toHaveURL(serverAddress('/signIn'));
+    await page.goto(serverUrl('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn'));
 });
 
 test('asking for a link is answered the same for a known and an unknown address, and the link signs in once', async ({ page, request }) => {
@@ -60,7 +60,7 @@ test('asking for a link is answered the same for a known and an unknown address,
         const form = page.getByRole('region', { name: 'With a link sent to your email' });
         await form.getByLabel('Email address').fill(address);
         await form.getByRole('button', { name: 'Send me a sign-in link' }).click();
-        await expect(page).toHaveURL(serverAddress('/signIn/linkSent'));
+        await expect(page).toHaveURL(serverUrl('/signIn/linkSent'));
         return page.getByTestId('link-sent').innerText();
     };
 
@@ -70,14 +70,14 @@ test('asking for a link is answered the same for a known and an unknown address,
     await checkSignInPage(page, null);
 
     const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn' });
-    await page.goto(serverAddress(link));
-    await expect(page).toHaveURL(serverAddress('/signIn/emailedLink'));
+    await page.goto(serverUrl(link));
+    await expect(page).toHaveURL(serverUrl('/signIn/emailedLink'));
     await checkSignInPage(page, null);
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
 
-    await page.goto(serverAddress(link));
-    await expect(page).toHaveURL(serverAddress('/signIn/linkNotWorking'));
+    await page.goto(serverUrl(link));
+    await expect(page).toHaveURL(serverUrl('/signIn/linkNotWorking'));
     await expect(page.getByTestId('link-not-working')).toBeVisible();
 });
 
@@ -85,32 +85,32 @@ test('a set-up link lets a person choose a first password, which then signs them
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     const link = await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'setUp' });
 
-    await page.goto(serverAddress(link));
-    await expect(page).toHaveURL(serverAddress('/signIn/newPassword'));
+    await page.goto(serverUrl(link));
+    await expect(page).toHaveURL(serverUrl('/signIn/newPassword'));
     await expect(page.getByRole('heading', { name: 'Set your password' })).toBeVisible();
     await checkSignInPage(page, null);
     await page.getByLabel('New password').fill(PASSWORD);
     await page.getByLabel('Confirm password').fill(PASSWORD);
     await page.getByRole('button', { name: 'Save the password and sign in' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
 
     await page.getByRole('link', { name: 'Sign out' }).click();
     await page.getByRole('button', { name: 'Sign out' }).click();
     await signInWithPassword(page, made.address, PASSWORD);
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
 });
 
 test('signing out ends the browser\'s sign-in, and the security page asks to sign in again', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD);
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
 
     await page.getByRole('link', { name: 'Sign out' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/signOut'));
+    await expect(page).toHaveURL(serverUrl('/signIn/signOut'));
     await checkSignInPage(page, null);
     await page.getByRole('button', { name: 'Sign out' }).click();
 
     await expect(page.getByTestId('signed-out')).toBeVisible();
-    await page.goto(serverAddress('/signIn/security'));
-    await expect(page).toHaveURL(serverAddress('/signIn'));
+    await page.goto(serverUrl('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn'));
 });

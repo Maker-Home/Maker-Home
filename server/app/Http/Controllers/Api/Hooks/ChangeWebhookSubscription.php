@@ -41,7 +41,7 @@ final readonly class ChangeWebhookSubscription
      */
     public function __invoke(ChangeWebhookSubscriptionRequest $request, WebhookSubscriptionRecord $webhookSubscriptionId): ChangedWebhookSubscription|Refusal
     {
-        $url = $request->address();
+        $url = $request->webhookUrl();
         if ($url !== null) {
             $checked = $this->http->check($url);
             if ($checked instanceof Refusal) {

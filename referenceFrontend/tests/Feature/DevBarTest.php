@@ -39,7 +39,7 @@ use Tests\TestCase;
 final class DevBarTest extends TestCase
 {
     /** The organization the public home reads. */
-    private const array ORGANIZATION = ['etag' => '"r04a6e322c9783cce3bd4d2ed6af06105"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization'];
+    private const array ORGANIZATION = ['etag' => '"r04a6e322c9783cce3bd4d2ed6af06105"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization'];
 
     /** The scripted API. */
     private ScriptedApi $api;
@@ -268,7 +268,7 @@ final class DevBarTest extends TestCase
     private function onProduction(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => 'http://localhost']));
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_origins' => 'http://localhost']));
     }
 
     /**

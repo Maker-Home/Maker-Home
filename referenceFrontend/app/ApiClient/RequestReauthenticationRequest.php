@@ -14,13 +14,13 @@ final readonly class RequestReauthenticationRequest
      *
      * @param  string  $operationId  The operationId of the operation the reauthentication is for.
      * @param  array<string, string>  $pathParameters  The record the reauthentication is for, as the path parameters of that operation, by name. Empty where the operation has none.
-     * @param  string  $returnAddress  Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.
+     * @param  string  $redirectUri  Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.
      * @param  string  $state  A random value of the client's, sent back with the browser.
      */
     public function __construct(
         public string $operationId,
         public array $pathParameters,
-        public string $returnAddress,
+        public string $redirectUri,
         public string $state,
     ) {}
 
@@ -36,7 +36,7 @@ final readonly class RequestReauthenticationRequest
         return new self(
             operationId: Decode::asString(Decode::field($data, 'operationId')),
             pathParameters: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'pathParameters'))),
-            returnAddress: Decode::asString(Decode::field($data, 'returnAddress')),
+            redirectUri: Decode::asString(Decode::field($data, 'redirectUri')),
             state: Decode::asString(Decode::field($data, 'state')),
         );
     }
@@ -51,7 +51,7 @@ final readonly class RequestReauthenticationRequest
         $fields = [];
         $fields['operationId'] = $this->operationId;
         $fields['pathParameters'] = $this->pathParameters;
-        $fields['returnAddress'] = $this->returnAddress;
+        $fields['redirectUri'] = $this->redirectUri;
         $fields['state'] = $this->state;
 
         return $fields;

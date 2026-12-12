@@ -35,13 +35,13 @@ final class ReportVisibilityTest extends ReportsTestCase
         $with = $this->key([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::ReportsReportRunExportPersonalData]);
 
         foreach (['peopleList', 'membershipList'] as $report) {
-            $refused = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => ['standing' => 'lapsed']], $without)
+            $refused = $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => ['status' => 'lapsed']], $without)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');
             $this->assertStringNotContainsString($this->holderOf($lapsed)->public_id, (string) $refused->getContent());
         }
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $without)->assertStatus(202);
 
-        $given = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['standing' => 'lapsed']], $with)->assertStatus(202);
+        $given = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['status' => 'lapsed']], $with)->assertStatus(202);
         $this->assertContains($this->holderOf($lapsed)->public_id, array_column((array) $given->json('result.rows'), 'personId'));
         $this->assertSame([VisibilityClass::Account->value], [$this->callOperation('GET', '/api/v1/reports/peopleList', null, $with)->json('parameters.0.filters')]);
     }
@@ -58,7 +58,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $today = $days->today();
         $runs = $this->app->make(ReportRuns::class);
         // A run kept for the key as though it had been allowed then, as one asked before a permission was taken away is.
-        $run = $runs->begin('peopleList', null, $keyKey, new ReportQuery($today, $today, $days->now(), ['standing' => 'lapsed']), false, null);
+        $run = $runs->begin('peopleList', null, $keyKey, new ReportQuery($today, $today, $days->now(), ['status' => 'lapsed']), false, null);
         $this->assertNotNull($run);
         $done = $this->app->make(ReportEngine::class)->work($definition, $run);
 
@@ -101,7 +101,7 @@ final class ReportVisibilityTest extends ReportsTestCase
         $rows = array_values(array_filter((array) $given->json('result.rows'), static fn (array $row): bool => $row['personId'] === $holder->public_id));
         $this->assertCount(1, $rows);
         $cells = array_column($rows[0]['cells'], 'value', 'column');
-        $this->assertSame([$holder->display_name, 'good'], [$cells['holder'], $cells['standing']]);
+        $this->assertSame([$holder->display_name, 'good'], [$cells['holder'], $cells['status']]);
         $this->assertSame(VisibilityClass::Account->value, $this->callOperation('GET', '/api/v1/reports/membershipList', null, $with)->json('rowClass'));
     }
 
@@ -111,13 +111,13 @@ final class ReportVisibilityTest extends ReportsTestCase
         $lapsed = $this->fixture->lapsed();
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonView]);
 
-        $response = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', ['parameters' => ['standing' => 'lapsed']], $admin)->assertStatus(202);
+        $response = $this->callOperation('POST', '/api/v1/reports/membershipList/runs', ['parameters' => ['status' => 'lapsed']], $admin)->assertStatus(202);
         $this->assertRespondsAsDeclared($response);
         $holders = array_column((array) $response->json('result.rows'), 'personId');
         $this->assertContains($this->holderOf($lapsed)->public_id, $holders);
         $this->assertNotContains($this->holderOf($good)->public_id, $holders);
         foreach ((array) $response->json('result.rows') as $row) {
-            $this->assertSame('lapsed', array_column($row['cells'], 'value', 'column')['standing']);
+            $this->assertSame('lapsed', array_column($row['cells'], 'value', 'column')['status']);
         }
     }
 

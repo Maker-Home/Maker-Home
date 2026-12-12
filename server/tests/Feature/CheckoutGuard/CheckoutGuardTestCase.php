@@ -270,7 +270,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
             'version' => '1.0.0',
             'description' => 'A challenge for the checkout guard\'s tests.',
             'capability' => 'challengeInterface',
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => TestChallengePlugin::class,
             'abilities' => [],
             'settings' => [],

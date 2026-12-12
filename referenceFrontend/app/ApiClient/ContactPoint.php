@@ -18,16 +18,16 @@ final readonly class ContactPoint
      * @param  Reference|null  $plugin  For a chat account, the message transport it is at. Null for email.
      * @param  string  $address  The email address, or the transport's own id for the person's account.
      * @param  bool  $working  False once the transport reported that the address fails or that the person complained. Every later send obeys it.
-     * @param  NotWorkingReason|string|null  $notWorkingReason  Why it stopped working; null while it works.
-     * @param  TiedBy|string|null  $tiedBy  For a chat account, whether the system found it by matching the email address, an admin tied it by hand, or an import tied it from the account id the other system keeps for the person. Null for email.
+     * @param  SuppressionReason|string|null  $suppressionReason  Why it stopped working; null while it works.
+     * @param  LinkedBy|string|null  $linkedBy  For a chat account, whether the system found it by matching the email address, an admin tied it by hand, or an import tied it from the account id the other system keeps for the person. Null for email.
      */
     public function __construct(
         public Channel|string $channel,
         public ?Reference $plugin,
         public string $address,
         public bool $working,
-        public NotWorkingReason|string|null $notWorkingReason,
-        public TiedBy|string|null $tiedBy,
+        public SuppressionReason|string|null $suppressionReason,
+        public LinkedBy|string|null $linkedBy,
     ) {}
 
     /**
@@ -44,8 +44,8 @@ final readonly class ContactPoint
             plugin: (Decode::field($data, 'plugin')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
             address: Decode::asString(Decode::field($data, 'address')),
             working: Decode::asBool(Decode::field($data, 'working')),
-            notWorkingReason: (Decode::field($data, 'notWorkingReason')) === null ? null : Decode::caseOrValue(NotWorkingReason::class, Decode::asString(Decode::field($data, 'notWorkingReason'))),
-            tiedBy: (Decode::field($data, 'tiedBy')) === null ? null : Decode::caseOrValue(TiedBy::class, Decode::asString(Decode::field($data, 'tiedBy'))),
+            suppressionReason: (Decode::field($data, 'suppressionReason')) === null ? null : Decode::caseOrValue(SuppressionReason::class, Decode::asString(Decode::field($data, 'suppressionReason'))),
+            linkedBy: (Decode::field($data, 'linkedBy')) === null ? null : Decode::caseOrValue(LinkedBy::class, Decode::asString(Decode::field($data, 'linkedBy'))),
         );
     }
 
@@ -61,8 +61,8 @@ final readonly class ContactPoint
         $fields['plugin'] = $this->plugin === null ? null : $this->plugin->toArray();
         $fields['address'] = $this->address;
         $fields['working'] = $this->working;
-        $fields['notWorkingReason'] = $this->notWorkingReason === null ? null : ($this->notWorkingReason instanceof NotWorkingReason ? $this->notWorkingReason->value : $this->notWorkingReason);
-        $fields['tiedBy'] = $this->tiedBy === null ? null : ($this->tiedBy instanceof TiedBy ? $this->tiedBy->value : $this->tiedBy);
+        $fields['suppressionReason'] = $this->suppressionReason === null ? null : ($this->suppressionReason instanceof SuppressionReason ? $this->suppressionReason->value : $this->suppressionReason);
+        $fields['linkedBy'] = $this->linkedBy === null ? null : ($this->linkedBy instanceof LinkedBy ? $this->linkedBy->value : $this->linkedBy);
 
         return $fields;
     }

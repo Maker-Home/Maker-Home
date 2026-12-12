@@ -55,7 +55,7 @@ final readonly class SignAgainDueAsked
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so its notices have nobody to tell.");
         $documentId = $hook->ids['documentId'] ?? null;
-        $day = $hook->facts['signAgainBy'] ?? null;
+        $day = $hook->details['signAgainBy'] ?? null;
         if (! is_string($documentId) || ! is_string($day)) {
             throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
         }
@@ -89,7 +89,7 @@ final readonly class SignAgainDueAsked
      */
     public function link(string $path): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').$path;
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').$path;
     }
 
     /**

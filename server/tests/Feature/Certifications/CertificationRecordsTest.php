@@ -135,11 +135,11 @@ final class CertificationRecordsTest extends CertificationsTestCase
 
         $this->assertSame([CertificationActivity::Revoked, CertificationActivity::Renewed, CertificationActivity::Granted], array_map(static fn (ActivityLine $line): \BackedEnum => $line->what, $lines));
         $this->assertSame([$first->json('id'), $renewal->json('lastGrant.id'), $first->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $lines));
-        $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], ApiTestCase::withoutTags($lines[2]->facts));
+        $this->assertSame(['certificationId' => $id, 'certification' => (string) $first->json('certification.name'), 'method' => 'hand'], ApiTestCase::withoutTags($lines[2]->details));
         $after = $source->listLines($person, MergedBound::afterLine($lines[0]->at, $lines[0]->recordId->value), 1);
         $this->assertSame([$renewal->json('lastGrant.id')], array_map(static fn (ActivityLine $line): string => $line->recordId->value, $after));
         $this->assertSame([], $source->listLines($this->people->person(), MergedBound::newest(), 10));
-        $this->assertStringNotContainsString('Revoked for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->facts, $lines), JSON_THROW_ON_ERROR), 'A line never carries the reason.');
+        $this->assertStringNotContainsString('Revoked for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->details, $lines), JSON_THROW_ON_ERROR), 'A line never carries the reason.');
     }
 
     public function test_lines_at_one_moment_go_on_across_a_pages_edge_without_a_skip(): void

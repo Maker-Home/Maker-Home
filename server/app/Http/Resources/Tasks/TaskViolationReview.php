@@ -17,13 +17,13 @@ final readonly class TaskViolationReview
 {
     /**
      * @param  int  $points  The person's points now.
-     * @param  ViolationThreshold  $thresholdReached  The threshold they reach.
+     * @param  ViolationThreshold  $threshold  The threshold they reach.
      * @param  Reference  $violationType  The newest counting violation's type.
      * @param  \DateTimeInterface  $occurredAt  When that violation happened.
      */
     public function __construct(
         public int $points,
-        public ViolationThreshold $thresholdReached,
+        public ViolationThreshold $threshold,
         #[References('violationType')] public Reference $violationType,
         public \DateTimeInterface $occurredAt,
     ) {}

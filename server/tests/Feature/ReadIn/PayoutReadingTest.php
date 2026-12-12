@@ -107,7 +107,7 @@ final class PayoutReadingTest extends IntegrationsTestCase
         $payouts = $this->app->make(Payouts::class);
         $payout = $payouts->find($this->key($plugin), 'po-items');
         $this->assertNotNull($payout);
-        $this->assertSame([['payment', 'ch-items', 3_000, 90], ['refund', 're-items', -500, 0]], array_map(static fn (PayoutItem $item): array => [$item->type->value, $item->company_reference, $item->amount, $item->fee], $payouts->itemsOf($payout)));
+        $this->assertSame([['payment', 'ch-items', 3_000, 90], ['refund', 're-items', -500, 0]], array_map(static fn (PayoutItem $item): array => [$item->type->value, $item->provider_reference, $item->amount, $item->fee], $payouts->itemsOf($payout)));
         $this->assertSame(['ch-items'], $payouts->chargesOf($payout), 'A payment among the items is a charge the payout carried.');
     }
 

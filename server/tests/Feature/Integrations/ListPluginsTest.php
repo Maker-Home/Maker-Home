@@ -48,14 +48,14 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertSame([
             ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
             ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => true, 'value' => 'The front desk', 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
-            ['key' => 'endpoint', 'type' => 'address', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
+            ['key' => 'endpoint', 'type' => 'url', 'description' => 'Where it sends.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
             ['key' => 'retries', 'type' => 'integer', 'description' => 'How often it tries.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],
         ], ApiTestCase::withoutTags($section['settings']));
-        $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookAddress']);
+        $this->assertStringEndsWith('/api/v1/plugins/'.$mine['id'].'/incomingWebhooks', (string) $section['incomingWebhookUrl']);
         $tiny = $items->firstWhere('name', 'TinyEcho');
         $this->assertIsArray($tiny);
-        $this->assertArrayHasKey('incomingWebhookAddress', $tiny['sections'][0]['settings']);
-        $this->assertNull($tiny['sections'][0]['settings']['incomingWebhookAddress'], 'A plugin that receives no calls has no address.');
+        $this->assertArrayHasKey('incomingWebhookUrl', $tiny['sections'][0]['settings']);
+        $this->assertNull($tiny['sections'][0]['settings']['incomingWebhookUrl'], 'A plugin that receives no calls has no address.');
     }
 
     public function test_the_list_is_filtered_by_state_and_capability_and_paged_in_name_order(): void

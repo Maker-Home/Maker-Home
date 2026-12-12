@@ -9,7 +9,7 @@ use App\Enums\Notifications\WordingVersion;
 
 /**
  * A channel a broadcast goes by (docs/design.md MSG-4, D102, D206): by email to the lists' addresses, by text to
- * those of the lists' people who agreed to texts, or as one post to each shared place chosen.
+ * those of the lists' people who agreed to texts, or as one post to each destination chosen.
  */
 enum BroadcastChannel: string
 {
@@ -19,7 +19,7 @@ enum BroadcastChannel: string
     /** By text, the short version, to each number of the lists' people who agreed to texts, once. */
     case Text = 'text';
 
-    /** As a post, the short version, to each shared place chosen, once. */
+    /** As a post, the short version, to each destination chosen, once. */
     case ChatChannel = 'chatChannel';
 
     /**

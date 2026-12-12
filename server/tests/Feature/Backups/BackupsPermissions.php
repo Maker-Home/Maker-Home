@@ -11,16 +11,16 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the backups part's tests: the test says which permissions a person holds.
  * Anything not said is refused, no record is reached and no field of a person is shown.
  */
-final class BackupsPermissions implements AnswersOneKey, Authorizer
+final class BackupsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $granted = [];

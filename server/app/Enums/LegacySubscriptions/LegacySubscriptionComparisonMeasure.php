@@ -16,7 +16,7 @@ enum LegacySubscriptionComparisonMeasure: string
     case Subscriptions = 'subscriptions';
 
     /** The active subscriptions on record with no id of the payment company's; the company has none such. */
-    case NoCompanyId = 'noCompanyId';
+    case NoProviderId = 'noProviderId';
 
     /** The subscriptions of one amount: the company's last payment's, or the amount on record. */
     case ByAmount = 'byAmount';

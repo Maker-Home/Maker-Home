@@ -11,10 +11,10 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 
 /**
- * The posts of an event to a shared place (docs/design.md EVT-13, EVT-38, SLK-5): a message transport is
- * one more place an event is posted to, and since it cannot change what it posted, each call of its listing
- * is a post of its own, to the shared places an admin set on that post at that transport. Each names
- * nobody, since nothing personal goes to a shared place (SLK-9): the event's title, when it is, where it is
+ * The posts of an event to a destination (docs/design.md EVT-13, EVT-38, SLK-5): a message transport is
+ * one more destination an event is posted to, and since it cannot change what it posted, each call of its listing
+ * is a post of its own, to the destinations an admin set on that post at that transport. Each names
+ * nobody, since nothing personal goes to a destination (SLK-9): the event's title, when it is, where it is
  * and the link to its page. Sent by the listing's own job ({@see EventListingRun}), caused by no hook.
  */
 final readonly class EventListingNotices
@@ -35,7 +35,7 @@ final readonly class EventListingNotices
     public const string WHEN = 'when';
 
     /** The parameter of where it is, in words. */
-    public const string PLACE = 'place';
+    public const string PLACE = 'destination';
 
     /** The parameter of the link to its page. */
     public const string LINK = 'link';
@@ -56,14 +56,14 @@ final readonly class EventListingNotices
     public static function entries(): array
     {
         return [
-            self::entry(self::POSTED, '{title}, {when}, {place}. {link}', self::SAMPLES),
-            self::entry(self::CHANGED, 'Changed: {title}, {when}, {place}. {link}', self::SAMPLES),
+            self::entry(self::POSTED, '{title}, {when}, {destination}. {link}', self::SAMPLES),
+            self::entry(self::CHANGED, 'Changed: {title}, {when}, {destination}. {link}', self::SAMPLES),
             self::entry(self::CANCELED, 'Canceled: {title}, {when}. {link}', [self::TITLE => self::SAMPLES[self::TITLE], self::WHEN => self::SAMPLES[self::WHEN], self::LINK => self::SAMPLES[self::LINK]]),
         ];
     }
 
     /**
-     * One post to a shared place, at once, caused by no hook.
+     * One post to a destination, at once, caused by no hook.
      *
      * @param  string  $key  Its key.
      * @param  string  $body  Its default short wording.

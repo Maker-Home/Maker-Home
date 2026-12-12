@@ -11,7 +11,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -91,13 +91,13 @@ final readonly class LegacySubscriptionChanges
             if (! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($plugin->recordId, $new->providerReference), self::LOCK_WAIT_SECONDS)) {
                 return self::busy();
             }
-            if (LegacySubscription::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $new->providerReference)->exists()) {
+            if (LegacySubscription::query()->where('plugin_id', $plugin->recordId)->where('provider_reference', $new->providerReference)->exists()) {
                 return new Refusal(RefusalCode::AlreadyAssigned, 'A subscription with this id at the payment company is on record already. Link that one to the membership instead.', 'A subscription of the plugin has the company reference.', ['providerReference' => 'On record already.']);
             }
         }
         $made = new LegacySubscription([
             'plugin_id' => $plugin->recordId,
-            'company_reference' => $new->providerReference,
+            'provider_reference' => $new->providerReference,
             'payer_email' => $new->payerEmail,
             'person_id' => $membership->person_id,
             'membership_id' => $membership->id,
@@ -174,7 +174,7 @@ final readonly class LegacySubscriptionChanges
      */
     public function locked(LegacySubscription $subscription): LegacySubscription|Refusal
     {
-        if ($subscription->company_reference !== null && ! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($subscription->plugin_id, $subscription->company_reference), self::LOCK_WAIT_SECONDS)) {
+        if ($subscription->provider_reference !== null && ! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($subscription->plugin_id, $subscription->provider_reference), self::LOCK_WAIT_SECONDS)) {
             return self::busy();
         }
 
@@ -195,7 +195,7 @@ final readonly class LegacySubscriptionChanges
         if ($membership === null || $person === null || ! $this->reads->isAuthorized($caller, $person)) {
             return new Refusal(RefusalCode::UnknownReference, 'That names no membership on record.', 'membershipId names no membership the caller may be given.', ['membershipId' => 'No membership has this id.']);
         }
-        if ($this->statuses->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended) {
+        if ($this->statuses->getMembershipStatusAt($membership, $this->days->now()) === MembershipStatus::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, 'This membership has ended, so no subscription pays for it now.', 'The membership has ended.', ['membershipId' => 'Ended.']);
         }
 

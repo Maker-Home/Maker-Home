@@ -27,7 +27,7 @@ final class ListTotalMemoTest extends PeopleOperationsTestCase
             $memberships->inGoodStanding();
         });
         // A list by standing reads the standing of its candidates before it counts, and of its rows after.
-        $path = '/api/v1/people?limit=5&standing=good';
+        $path = '/api/v1/people?limit=5&status=good';
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
 
         $without = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $path, headers: $as)->assertStatus(200));

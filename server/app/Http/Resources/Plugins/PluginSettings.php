@@ -33,7 +33,7 @@ final readonly class PluginSettings
      * @param  list<string>  $abilities  The optional abilities it declares (INT-4).
      * @param  list<PluginSetting>  $settings  The settings its manifest declares, whether each is set, and no secret.
      * @param  ?string  $leastAuthority  The least authority its key needs at the outside system (INT-6).
-     * @param  ?string  $incomingWebhookAddress  The one address its outside system calls, while it has one (INT-9).
+     * @param  ?string  $incomingWebhookUrl  The one address its outside system calls, while it has one (INT-9).
      * @param  list<HookName>  $listensTo  The hooks it listens to.
      * @param  int  $recentFaultCount  Its faults in the last day. Derived.
      * @param  ?bool  $connected  For a plugin connected by OAuth (INT-17), whether it holds its tokens, so a screen offers Connect or Disconnect; null for any other.
@@ -50,7 +50,7 @@ final readonly class PluginSettings
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
-        #[Format(StringFormat::Uri)] public ?string $incomingWebhookAddress,
+        #[Format(StringFormat::Uri)] public ?string $incomingWebhookUrl,
         public array $listensTo,
         #[Derived] public int $recentFaultCount,
         public ?bool $connected = null,
@@ -61,12 +61,12 @@ final readonly class PluginSettings
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      * @param  list<PluginSettingView>  $settings  Its settings as an admin may see them.
-     * @param  ?string  $incomingWebhookAddress  Its address for incoming calls, if it has one.
+     * @param  ?string  $incomingWebhookUrl  Its address for incoming calls, if it has one.
      * @param  int  $recentFaultCount  Its recent faults.
      * @param  array<string, array<string, string>>  $entryNames  For each map of picks, by its key, the names of the entries of the core's list it is keyed by.
      * @param  ?bool  $connected  For a plugin connected by OAuth, whether it holds its tokens; null for any other.
      */
-    public static function of(InstalledPlugin $plugin, array $settings, ?string $incomingWebhookAddress, int $recentFaultCount, array $entryNames = [], ?bool $connected = null): self
+    public static function of(InstalledPlugin $plugin, array $settings, ?string $incomingWebhookUrl, int $recentFaultCount, array $entryNames = [], ?bool $connected = null): self
     {
         return new self(
             $plugin->manifest->contractVersion,
@@ -80,7 +80,7 @@ final readonly class PluginSettings
             array_map(static fn (PluginAbility $ability): string => (string) $ability->value, $plugin->manifest->abilities),
             array_map(static fn (PluginSettingView $view): PluginSetting => PluginSetting::of($view, $plugin->manifest->setting($view->key), $entryNames[$view->key] ?? []), $settings),
             $plugin->manifest->leastAuthority,
-            $incomingWebhookAddress,
+            $incomingWebhookUrl,
             $plugin->manifest->listensTo,
             $recentFaultCount,
             $connected,

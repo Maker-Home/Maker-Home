@@ -258,7 +258,7 @@ final class GrantLimitsTest extends PermissionsTestCase
         $as = $this->signedIn($this->admin());
         $person = $this->person();
         $role = $this->sender();
-        $path = '/api/v1/people/'.$person->public_id.'/givenRoles';
+        $path = '/api/v1/people/'.$person->public_id.'/roleGrants';
         $limit = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
         $given = $this->callOperation('POST', $path, ['roleId' => $role->public_id, 'limit' => $limit], $as)->assertStatus(201)->assertJsonPath('limit', $limit);
@@ -281,7 +281,7 @@ final class GrantLimitsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->admin());
         $person = $this->person();
-        $path = '/api/v1/people/'.$person->public_id.'/givenRoles';
+        $path = '/api/v1/people/'.$person->public_id.'/roleGrants';
         $sender = $this->sender();
 
         $this->callOperation('POST', $path, ['roleId' => $this->role(self::everyPermissionOf([Area::Events]))->public_id, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[0]]], $as)
@@ -305,7 +305,7 @@ final class GrantLimitsTest extends PermissionsTestCase
         $person = $this->person();
         $role = $this->sender();
         $grant = $this->grantRoleTo($person, $role);
-        $path = '/api/v1/people/'.$person->public_id.'/givenRoles/'.$grant->public_id;
+        $path = '/api/v1/people/'.$person->public_id.'/roleGrants/'.$grant->public_id;
         $first = ['type' => 'mailingList', 'recordId' => $this->lists[0]];
 
         $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => $first], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('limit', $first);
@@ -317,7 +317,7 @@ final class GrantLimitsTest extends PermissionsTestCase
 
         $limited = $this->grantLimited($person, $role, $this->lists[1]);
         $this->callOperation('PATCH', $path, ['endsAt' => null, 'limit' => ['type' => 'mailingList', 'recordId' => $this->lists[1]]], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
-        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/givenRoles/'.$limited->public_id, ['endsAt' => null, 'limit' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
+        $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id.'/roleGrants/'.$limited->public_id, ['endsAt' => null, 'limit' => null], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(409)->assertJsonPath('error.code', 'roleAlreadyHeld');
         $this->assertSame($this->lists[1], $limited->fresh()?->limit_record);
         $this->assertNull($grant->fresh()?->limit_record);
     }

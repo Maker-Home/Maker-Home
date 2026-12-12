@@ -9,7 +9,7 @@ use App\Enums\FrontendSignIn\SecondFactorStepType;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Http\Requests\SignInPages\PageRequest;
 use App\Services\SecondFactorPages\StepFlows;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -59,7 +59,7 @@ final readonly class LinkStepPage extends StepPageController
             return $this->goOn($request, $begun);
         }
 
-        return $this->offeredPage($begun, 'Your second factor', 'Verify with your second factor before you choose a new password.', SecondFactorPagesAddresses::LINK_STEP);
+        return $this->offeredPage($begun, 'Your second factor', 'Verify with your second factor before you choose a new password.', SecondFactorPagesUrls::LINK_STEP);
     }
 
     /**

@@ -20,9 +20,9 @@ use App\Enums\Integrations\PluginOwnAbility;
 interface PluginStatus
 {
     /**
-     * The details it gives of itself, at most {@see PluginFact::MOST_OWN} lines.
+     * The details it gives of itself, at most {@see PluginDetail::MOST_OWN} lines.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     public function details(): array;
 

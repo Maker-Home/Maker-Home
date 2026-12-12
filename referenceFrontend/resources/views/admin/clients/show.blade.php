@@ -22,7 +22,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Clients\ChangeClient')
 @use('App\Http\Controllers\Admin\Clients\ShowClient')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @php
     $form = ChangeClient::FORM;
@@ -39,7 +39,7 @@
                 <x-confirm-action item id="removeClient" testid="removeClient" label="Delete" :title="'Delete '.$client->name.'?'" confirm="Delete" method="delete" page
                                   :action="route('admin.clients.remove', ['clientId' => $client->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), null, $client->etag)">
-                    <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                    <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                     @if ($ownClient)
                         <p class="text-danger" data-testid="ownClientWarning">This is the site you are using now. Removing it revokes this site's key, so every page here stops, for you and everyone else. It also signs everyone out, and only a system admin can put it back, on the server.</p>
                     @endif
@@ -66,11 +66,11 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @if (isset($kept[ListAddress::FIELD]))
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @if (isset($kept[ListUrl::FIELD]))
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endif
                 <input type="hidden" name="{{ ChangeClient::DRAWN_NAME }}" value="{{ $client->name }}">
-                <input type="hidden" name="{{ ChangeClient::DRAWN_ADDRESSES }}" value="{{ implode("\n", $client->returnAddresses) }}">
+                <input type="hidden" name="{{ ChangeClient::DRAWN_ADDRESSES }}" value="{{ implode("\n", $client->redirectUris) }}">
                 @if ($refused !== null)
                     <div class="mh-record__refusal" data-testid="clientRefused"><x-refusal :refusal="$refused" /></div>
                 @endif

@@ -90,7 +90,7 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
             $values[self::WAY] = $request->approvedMethod() === ReimbursementMethod::Credit
                 ? 'It is credit on your account, taken off your next purchase or dues.'
                 : 'It will be paid to you by check, cash or transfer.';
-            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::BILLING_PATH;
+            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::BILLING_PATH;
         } else {
             $values[self::REASON] = (string) ($lineVoid->reason ?? $creditVoid->reason ?? $request->end_reason);
         }

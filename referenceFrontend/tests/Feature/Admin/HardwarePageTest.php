@@ -10,9 +10,9 @@ use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\HardwareWords;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
@@ -298,7 +298,7 @@ final class HardwarePageTest extends AdminScreenTestCase
 
         $list = app(ListRegistry::class)->named(HardwareList::ROUTE, HardwareList::OPERATION);
         $this->assertSame(['listHardware', HardwareList::class, [ListFilter::RETIRED], null], [$list->operation, $list->neighbors, $list->filterFields(), $list->search]);
-        $page->assertSee('<a href="'.self::page().'?'.ListAddress::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
+        $page->assertSee('<a href="'.self::page().'?'.ListUrl::FIELD.'='.rawurlencode('/admin/hardware').'" data-testid="hardwareName">Front door</a>', false);
         foreach (['editHardware', 'setUpHardware', 'retireHardware', 'moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
             $page->assertDontSee('data-testid="'.$gone.'"', false);
         }
@@ -321,7 +321,7 @@ final class HardwarePageTest extends AdminScreenTestCase
             'next' => ['id' => A::id('mill'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Mill'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/hardware');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/hardware');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
 

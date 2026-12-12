@@ -22,10 +22,10 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PluginPage;
@@ -189,7 +189,7 @@ final readonly class ShowPlugin
             'previousFaults' => $faults instanceof PluginFaultList && $faults->previousCursor !== null ? $faultsAt($faults->previousCursor) : null,
             'nextFaults' => $faults instanceof PluginFaultList && $faults->nextCursor !== null ? $faultsAt($faults->nextCursor) : null,
             'connects' => $settings?->connected !== null,
-            'returnAddress' => ConnectPlugin::returnUrl($this->urls, $pluginId),
+            'returnUrl' => ConnectPlugin::returnUrl($this->urls, $pluginId),
             'accounting' => $accounting,
             'balances' => $balances instanceof AccountingBalanceLineList ? $balances->items : null,
             'balancesRefusal' => $balances instanceof Refusal ? $this->refusals->forPerson($balances, 'listAccountingBalances') : null,
@@ -219,11 +219,11 @@ final readonly class ShowPlugin
     {
         $list = $this->lists->named(PluginImportRunList::ROUTE, PluginImportRunList::OPERATION);
         $from = $this->bars->from($list, ListReader::read($list, array_filter([PluginImportRunList::STATE => $runState?->value, PluginImportRunList::TYPE => $runType?->value]), [PluginImportRunList::PARAMETER => $pluginId]));
-        if (! isset($from[ListAddress::FIELD]) || $kept === []) {
+        if (! isset($from[ListUrl::FIELD]) || $kept === []) {
             return $from;
         }
-        $url = $from[ListAddress::FIELD].(str_contains($from[ListAddress::FIELD], '?') ? '&' : '?').http_build_query($kept);
+        $url = $from[ListUrl::FIELD].(str_contains($from[ListUrl::FIELD], '?') ? '&' : '?').http_build_query($kept);
 
-        return strlen($url) <= ListAddress::LENGTH ? [ListAddress::FIELD => $url] : $from;
+        return strlen($url) <= ListUrl::LENGTH ? [ListUrl::FIELD => $url] : $from;
     }
 }

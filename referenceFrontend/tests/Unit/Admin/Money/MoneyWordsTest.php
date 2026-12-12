@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace Tests\Unit\Admin\Money;
 
 use App\ApiClient\InvoiceLineType;
+use App\ApiClient\LedgerExternalMethod;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\LedgerInvoiceType;
 use App\ApiClient\LedgerLineState;
-use App\ApiClient\LedgerOutsideMethod;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\LedgerPayoutOrderState;
 use App\ApiClient\Money;
 use App\ApiClient\PaymentDisputeState;
 use App\ApiClient\PaymentFailureReason;
-use App\ApiClient\PaymentOutcome;
 use App\ApiClient\PaymentReportsRefundState;
 use App\ApiClient\PaymentsChargeState;
+use App\ApiClient\PaymentStatus;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\PurchaseType;
 use App\Enums\Tone;
@@ -43,7 +43,7 @@ final class MoneyWordsTest extends TestCase
     {
         $lists = [
             [LedgerPaymentMethod::cases(), MoneyWords::method(...)],
-            [LedgerOutsideMethod::cases(), MoneyWords::outsideMethod(...)],
+            [LedgerExternalMethod::cases(), MoneyWords::externalMethod(...)],
             [LedgerInvoiceState::cases(), MoneyWords::invoiceState(...)],
             [LedgerInvoiceType::cases(), MoneyWords::invoiceType(...)],
             [LedgerLineState::cases(), MoneyWords::lineState(...)],
@@ -92,8 +92,8 @@ final class MoneyWordsTest extends TestCase
 
     public function test_a_contradicting_report_names_what_it_is_about_and_what_it_said(): void
     {
-        $this->assertSame('A later report from the payment company says this refund failed, which is not how it was settled here.', MoneyWords::reported(PaymentOutcome::Failed, true));
-        $this->assertSame('A later report from the payment company says this charge went through, which is not how it was settled here.', MoneyWords::reported(PaymentOutcome::Succeeded, false));
+        $this->assertSame('A later report from the payment company says this refund failed, which is not how it was settled here.', MoneyWords::reported(PaymentStatus::Failed, true));
+        $this->assertSame('A later report from the payment company says this charge went through, which is not how it was settled here.', MoneyWords::reported(PaymentStatus::Succeeded, false));
     }
 
     public function test_an_overdue_invoice_draws_a_warning_badge_whatever_it_stands_at(): void

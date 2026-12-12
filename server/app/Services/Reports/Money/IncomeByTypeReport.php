@@ -146,7 +146,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyOutsideSaleView];
+        return [Permission::MoneyExternalSaleView];
     }
 
     /**

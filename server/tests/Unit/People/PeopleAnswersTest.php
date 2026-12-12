@@ -7,9 +7,9 @@ namespace Tests\Unit\People;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
-use App\Enums\Notifications\TiedBy;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\Notifications\LinkedBy;
 use App\Enums\People\PersonSort;
+use App\Enums\People\SuppressionReason;
 use App\Enums\RefusalType;
 use App\Http\Resources\People\ContactPoint;
 use App\Http\Resources\People\EmergencyContact;
@@ -44,12 +44,12 @@ final class PeopleAnswersTest extends TestCase
         $this->assertInstanceOf(PublicId::class, $pluginId);
 
         $email = ContactPoint::of(new ReachablePoint(Channel::Email, null, null, 'person@example.org', null, null));
-        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $pluginId, 'Chat', 'U012345', NotWorkingReason::Bounced, TiedBy::Hand));
+        $bounced = ContactPoint::of(new ReachablePoint(Channel::ChatDirectMessage, $pluginId, 'Chat', 'U012345', SuppressionReason::Bounced, LinkedBy::Hand));
 
         $this->assertTrue($email->working);
-        $this->assertNull($email->notWorkingReason);
+        $this->assertNull($email->suppressionReason);
         $this->assertFalse($bounced->working);
-        $this->assertSame(TiedBy::Hand, $bounced->tiedBy);
+        $this->assertSame(LinkedBy::Hand, $bounced->linkedBy);
     }
 
     public function test_an_address_a_contact_and_a_suspension_are_answered_as_none_when_there_is_none(): void

@@ -81,7 +81,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             $this->api->respond('GET', '/api/v1/webhookDeliveries/'.self::DELIVERY_ID, 200, self::delivery());
         });
         $this->assertControlsDisabledNotLeftOut('/admin/incomingWebhooks/'.self::INCOMING_ID, [PermissionKey::SystemIncomingWebhookView], function (): void {
-            $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
+            $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayRefuse' => true]));
         });
     }
 
@@ -384,7 +384,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_failed_call_can_be_given_up_behind_a_confirm_that_says_what_it_throws_away(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}', 'proven' => true, 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'lastError' => 'The member it names is not on record.', 'body' => '{}', 'proven' => true, 'mayRefuse' => true]));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -425,7 +425,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_a_call_waiting_for_a_sender_that_could_not_be_asked_can_be_given_up_behind_a_confirm_that_says_it_cannot_be_processed_again(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView, PermissionKey::SystemIncomingWebhookReplay, PermissionKey::SystemIncomingWebhookReplay);
-        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r54f40a1dbf1a6bd2c18c74e5edf7c4d6"', 'state' => 'waiting', 'attempts' => 5, 'lastError' => 'Not yet proven: the sender could not be reached.', 'body' => '{}', 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['etag' => '"r54f40a1dbf1a6bd2c18c74e5edf7c4d6"', 'state' => 'waiting', 'attempts' => 5, 'lastError' => 'Not yet proven: the sender could not be reached.', 'body' => '{}', 'mayRefuse' => true]));
 
         $response = $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk();
 
@@ -441,7 +441,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
         foreach ([
             'Nothing of this message is kept, because it was rejected. It cannot be retried.' => self::incoming(),
             'once it was resolved, so it cannot be retried.' => self::incoming(['state' => 'processed', 'proven' => true, 'bodyClearedAt' => $cleared]),
-            'The kept message cannot be read with the keys the server holds now.' => self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayBeGivenUp' => true]),
+            'The kept message cannot be read with the keys the server holds now.' => self::incoming(['etag' => '"r30391d62d272eaeed88f5f0cce080bfd"', 'state' => 'failed', 'proven' => true, 'keptUnreadable' => true, 'mayRefuse' => true]),
         ] as $words => $call) {
             $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, $call);
 
@@ -469,7 +469,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
     public function test_retrying_and_giving_up_are_drawn_disabled_for_a_person_who_may_not_replay(): void
     {
         $this->holding(PermissionKey::SystemIncomingWebhookView);
-        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayBeGivenUp' => true]));
+        $this->api->respond('GET', '/api/v1/incomingWebhooks/'.self::INCOMING_ID, 200, self::incoming(['state' => 'failed', 'body' => '{}', 'mayRefuse' => true]));
 
         $html = (string) $this->get('/admin/incomingWebhooks/'.self::INCOMING_ID)->assertOk()->getContent();
 
@@ -523,7 +523,7 @@ final class HooksScreenTest extends IntegrationScreenTestCase
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => $receives ? 'https://server.mh.test/api/v1/plugins/'.$id.'/incomingWebhooks' : null,
+            'incomingWebhookUrl' => $receives ? 'https://server.mh.test/api/v1/plugins/'.$id.'/incomingWebhooks' : null,
             'listensTo' => [],
             'recentFaultCount' => 0,
         ]);

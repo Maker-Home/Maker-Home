@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Support\Admin\Lists;
 
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use Illuminate\Http\Request;
@@ -39,7 +39,7 @@ final class OpenedFromTest extends TestCase
             'a backslash' => '/\\elsewhere.example/admin/x',
             'a script' => 'javascript:alert(1)',
             'a line break' => "/admin/x\r\nLocation: https://elsewhere.example/",
-            'too long' => '/admin/'.str_repeat('x', ListAddress::LENGTH),
+            'too long' => '/admin/'.str_repeat('x', ListUrl::LENGTH),
         ];
 
         foreach ($untrusted as $case => $from) {
@@ -51,12 +51,12 @@ final class OpenedFromTest extends TestCase
     public function test_the_place_and_a_searchs_place_are_kept_from_the_query_or_else_from_the_form_sent_again_after_the_dialog(): void
     {
         $search = '/admin/search/people?words=ada';
-        $query = Request::create('/admin/events/x?'.http_build_query([ListAddress::FIELD => $search, Stepping::AT => '3']), 'PATCH', [ListAddress::FIELD => '/admin/other', Stepping::AT => '9']);
-        $sentAgain = Request::create('/admin/events/x', 'PATCH', [ListAddress::FIELD => $search, Stepping::AT => '3']);
+        $query = Request::create('/admin/events/x?'.http_build_query([ListUrl::FIELD => $search, Stepping::AT => '3']), 'PATCH', [ListUrl::FIELD => '/admin/other', Stepping::AT => '9']);
+        $sentAgain = Request::create('/admin/events/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '3']);
 
-        $this->assertSame([ListAddress::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($query), 'The query comes first.');
-        $this->assertSame([ListAddress::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($sentAgain), 'The form sent again to the bare address keeps both.');
-        $this->assertSame([ListAddress::FIELD => $search], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [ListAddress::FIELD => $search, Stepping::AT => '0x3'])), 'A place that is no whole number is dropped.');
+        $this->assertSame([ListUrl::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($query), 'The query comes first.');
+        $this->assertSame([ListUrl::FIELD => $search, Stepping::AT => '3'], OpenedFrom::keptOrSent($sentAgain), 'The form sent again to the bare address keeps both.');
+        $this->assertSame([ListUrl::FIELD => $search], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [ListUrl::FIELD => $search, Stepping::AT => '0x3'])), 'A place that is no whole number is dropped.');
         $this->assertSame([], OpenedFrom::keptOrSent(Request::create('/admin/events/x', 'PATCH', [Stepping::AT => '3'])), 'A search\'s place alone, with no way back, is nothing.');
     }
 
@@ -67,6 +67,6 @@ final class OpenedFromTest extends TestCase
      */
     private static function press(string $from): Request
     {
-        return Request::create('/admin/broadcasts/x?'.http_build_query([ListAddress::FIELD => $from]), 'DELETE');
+        return Request::create('/admin/broadcasts/x?'.http_build_query([ListUrl::FIELD => $from]), 'DELETE');
     }
 }

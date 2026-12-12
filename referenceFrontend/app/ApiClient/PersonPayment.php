@@ -17,7 +17,7 @@ final readonly class PersonPayment
      * @param  string  $id  The payment's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  PersonReference  $person  Whom it was paid to.
-     * @param  LedgerOutsideMethod|string  $method  How it was paid.
+     * @param  LedgerExternalMethod|string  $method  How it was paid.
      * @param  string|null  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
      * @param  string|null  $note  A note; null for none.
@@ -32,7 +32,7 @@ final readonly class PersonPayment
         public string $id,
         public string $etag,
         public PersonReference $person,
-        public LedgerOutsideMethod|string $method,
+        public LedgerExternalMethod|string $method,
         public ?string $reference,
         public string $paidOn,
         public ?string $note,
@@ -57,7 +57,7 @@ final readonly class PersonPayment
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
-            method: Decode::caseOrValue(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
+            method: Decode::caseOrValue(LedgerExternalMethod::class, Decode::asString(Decode::field($data, 'method'))),
             reference: (Decode::field($data, 'reference')) === null ? null : Decode::asString(Decode::field($data, 'reference')),
             paidOn: Decode::asString(Decode::field($data, 'paidOn')),
             note: (Decode::field($data, 'note')) === null ? null : Decode::asString(Decode::field($data, 'note')),
@@ -81,7 +81,7 @@ final readonly class PersonPayment
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
-        $fields['method'] = ($this->method instanceof LedgerOutsideMethod ? $this->method->value : $this->method);
+        $fields['method'] = ($this->method instanceof LedgerExternalMethod ? $this->method->value : $this->method);
         $fields['reference'] = $this->reference;
         $fields['paidOn'] = $this->paidOn;
         $fields['note'] = $this->note;

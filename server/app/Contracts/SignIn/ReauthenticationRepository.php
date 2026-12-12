@@ -36,7 +36,7 @@ interface ReauthenticationRepository
      * @param  ?string  $returnUrl  Where the sign-in pages send the browser back; null for none.
      * @param  ?string  $state  The client's value, sent back with the browser; null exactly when the address is.
      * @return Reauthentication|Refusal A refusal with code `noReauthenticationAsked` when the operation asks none,
-     *                                  `returnAddressRefused` when the token's client did not register the
+     *                                  `redirectUriRefused` when the token's client did not register the
      *                                  address exactly, or `invalidArgument` naming `pathParameters` when they are
      *                                  not exactly that operation's.
      *

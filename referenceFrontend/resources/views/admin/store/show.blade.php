@@ -152,8 +152,8 @@
             @else
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @isset($fromList[\App\Support\Admin\Lists\ListAddress::FIELD])
-                    <input type="hidden" name="{{ \App\Support\Admin\Lists\ListAddress::FIELD }}" value="{{ $fromList[\App\Support\Admin\Lists\ListAddress::FIELD] }}">
+                @isset($fromList[\App\Support\Admin\Lists\ListUrl::FIELD])
+                    <input type="hidden" name="{{ \App\Support\Admin\Lists\ListUrl::FIELD }}" value="{{ $fromList[\App\Support\Admin\Lists\ListUrl::FIELD] }}">
                 @endisset
             @endif
             @if ($refused !== null)

@@ -9,7 +9,7 @@ use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkActOutcome;
 use App\Support\SignInPages\LinkDetails;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +48,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     {
         $details = $this->flows->getOpenedDetails($request, LinkType::MessageAddress);
         if (! $details instanceof LinkDetails) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.confirmMessageAddress', ['address' => (string) $details->url]);
@@ -63,7 +63,7 @@ final readonly class ConfirmMessageAddressPage extends SignInPageController
     {
         $outcome = $this->flows->confirmMessageAddress($form, null);
 
-        return $this->onTo($outcome instanceof LinkActOutcome ? $outcome->next : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($outcome instanceof LinkActOutcome ? $outcome->next : SignInPagesUrls::LINK_NOT_WORKING);
     }
 
     /**

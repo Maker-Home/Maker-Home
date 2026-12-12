@@ -6,9 +6,9 @@ namespace App\Support\Admin;
 
 use App\ApiClient\CheckoutAlert;
 use App\ApiClient\CheckoutGuardPauseCause;
-use App\ApiClient\CheckoutGuardReach;
 use App\ApiClient\CheckoutGuardSource;
 use App\ApiClient\CheckoutGuardState;
+use App\ApiClient\CheckoutGuardThreshold;
 use App\ApiClient\CheckoutState;
 use App\Enums\Tone;
 
@@ -97,15 +97,15 @@ final readonly class CheckoutGuardWords
     /**
      * Which of the guard's numbers an alert reached, as the alerts' column "Limit" shows it.
      *
-     * @param  CheckoutGuardReach|string  $reached  The number, or a value the client does not know.
+     * @param  CheckoutGuardThreshold|string  $threshold  The number, or a value the client does not know.
      */
-    public static function reached(CheckoutGuardReach|string $reached): string
+    public static function threshold(CheckoutGuardThreshold|string $threshold): string
     {
-        return match ($reached) {
-            CheckoutGuardReach::OwnNumber => 'Its own limit',
-            CheckoutGuardReach::ChallengeNumber => 'Challenge limit',
-            CheckoutGuardReach::PauseNumber => 'Pause limit',
-            default => Words::of($reached),
+        return match ($threshold) {
+            CheckoutGuardThreshold::OwnNumber => 'Its own limit',
+            CheckoutGuardThreshold::ChallengeNumber => 'Challenge limit',
+            CheckoutGuardThreshold::PauseNumber => 'Pause limit',
+            default => Words::of($threshold),
         };
     }
 

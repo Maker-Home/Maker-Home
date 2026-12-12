@@ -29,7 +29,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::FOLLOWS);
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/account', 200, M::account());
-        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['standing' => 'withAdmins'])], 'nextCases'));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('payer').'/recoveryCases', 200, A::list([B::recoveryCase('case', ['status' => 'withAdmins'])], 'nextCases'));
 
         $page = $this->get('/admin/people/'.A::id('payer').'/account');
 
@@ -75,7 +75,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     public function test_a_recovered_case_offers_no_close(): void
     {
         $this->signInHolding(self::FOLLOWS);
-        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['standing' => 'recovered', 'nextRetryOn' => null]));
+        $this->api->respond('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case', ['status' => 'recovered', 'nextRetryOn' => null]));
         $this->get('/admin/recoveryCases/'.A::id('case'))->assertSee('Recovered')->assertSee('None to come')->assertDontSee('data-testid="closeCase"', false);
     }
 
@@ -101,7 +101,7 @@ final class RecoveryScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::FOLLOWS);
         $path = '/api/v1/recoveryCases/'.A::id('case').'/close';
-        $this->api->respond('POST', $path, 200, B::recoveryCase('case', ['standing' => 'ended', 'closedAt' => A::MOMENT]));
+        $this->api->respond('POST', $path, 200, B::recoveryCase('case', ['status' => 'ended', 'closedAt' => A::MOMENT]));
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, B::recoveryCase('case'));
 
         $form = $this->get('/admin/recoveryCases/'.A::id('case').'/close');

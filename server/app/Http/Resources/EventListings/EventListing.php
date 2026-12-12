@@ -13,7 +13,7 @@ use App\Support\Contract\References;
 /**
  * A listing of an event at a place it is posted to, as the API gives it (docs/design.md EVT-13, EVT-38):
  * the place, whether the event is posted there, where it stands and what is due, both worked out now, its
- * address there, when it was last posted and who marked it posted by hand, the words of the last failure,
+ * URL there, when it was last posted and who marked it posted by hand, the words of the last failure,
  * and what to post by hand while it waits for a person.
  */
 final readonly class EventListing
@@ -23,7 +23,7 @@ final readonly class EventListing
      * @param  bool  $posted  Whether the event is posted there: what whoever manages it chose, else the place's default for its type, else true. Fixed for each place when the event is published.
      * @param  EventListingStatus  $status  Where it stands, worked out now.
      * @param  ?EventListingDue  $due  What is due there now; null for nothing.
-     * @param  ?string  $address  Its address at the place; null where none is known.
+     * @param  ?string  $url  Its URL at the place; null where none is known.
      * @param  ?\DateTimeInterface  $postedAt  When it was last posted, changed or canceled there; null until it is.
      * @param  ?Reference  $postedBy  Who marked it posted by hand; left out where the system posted it, where a key marked it, and to a caller not signed in.
      * @param  ?Reference  $postedByIntegrationKey  The integration key that marked it posted, where a key did; null otherwise.
@@ -35,7 +35,7 @@ final readonly class EventListing
         public bool $posted,
         public EventListingStatus $status,
         public ?EventListingDue $due,
-        public ?string $address,
+        public ?string $url,
         public ?\DateTimeInterface $postedAt,
         #[MayBeLeftOut] #[References('person')] public ?Reference $postedBy,
         #[References('integrationKey')] public ?Reference $postedByIntegrationKey,

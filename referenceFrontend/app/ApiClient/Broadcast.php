@@ -22,7 +22,7 @@ final readonly class Broadcast
      * @param  BroadcastLongVersion|null  $longVersion  The subject and body an email carries; null until written.
      * @param  BroadcastShortVersion|null  $shortVersion  The body a text and a post carry; null until written.
      * @param  list<Reference>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
-     * @param  list<BroadcastSharedPlace>|null  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
+     * @param  list<BroadcastDestination>|null  $destinations  The destinations a post goes to, each with where its post stands. Given by the read alone.
      * @param  \DateTimeImmutable|null  $sendAt  When its send is to start, or started; null while no send is ordered.
      * @param  PersonReference|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
      * @param  Reference|null  $sendOrderedByIntegrationKey  The integration key that ordered the send, where a key did; null while none is, or where a person did.
@@ -43,7 +43,7 @@ final readonly class Broadcast
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,
         public ?array $lists,
-        public ?array $sharedPlaces,
+        public ?array $destinations,
         public ?\DateTimeImmutable $sendAt,
         public ?PersonReference $sendOrderedBy,
         public ?Reference $sendOrderedByIntegrationKey,
@@ -74,7 +74,7 @@ final readonly class Broadcast
             longVersion: (Decode::field($data, 'longVersion')) === null ? null : BroadcastLongVersion::fromArray(Decode::asObject(Decode::field($data, 'longVersion'))),
             shortVersion: (Decode::field($data, 'shortVersion')) === null ? null : BroadcastShortVersion::fromArray(Decode::asObject(Decode::field($data, 'shortVersion'))),
             lists: ($data['lists'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['lists'] ?? null)),
-            sharedPlaces: ($data['sharedPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastSharedPlace => BroadcastSharedPlace::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces'] ?? null)),
+            destinations: ($data['destinations'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastDestination => BroadcastDestination::fromArray(Decode::asObject($item)), Decode::asList($data['destinations'] ?? null)),
             sendAt: (Decode::field($data, 'sendAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sendAt')),
             sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
             sendOrderedByIntegrationKey: ($data['sendOrderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['sendOrderedByIntegrationKey'] ?? null)),
@@ -104,7 +104,7 @@ final readonly class Broadcast
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();
         $fields['lists'] = $this->lists === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->lists);
-        $fields['sharedPlaces'] = $this->sharedPlaces === null ? null : array_map(static fn (BroadcastSharedPlace $item): array => $item->toArray(), $this->sharedPlaces);
+        $fields['destinations'] = $this->destinations === null ? null : array_map(static fn (BroadcastDestination $item): array => $item->toArray(), $this->destinations);
         $fields['sendAt'] = $this->sendAt === null ? null : Decode::moment($this->sendAt);
         $fields['sendOrderedBy'] = $this->sendOrderedBy === null ? null : $this->sendOrderedBy->toArray();
         $fields['sendOrderedByIntegrationKey'] = $this->sendOrderedByIntegrationKey === null ? null : $this->sendOrderedByIntegrationKey->toArray();

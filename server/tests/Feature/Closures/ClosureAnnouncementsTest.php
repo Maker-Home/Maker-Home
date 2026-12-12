@@ -20,7 +20,7 @@ use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\NewClosure;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -85,7 +85,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $event = $this->aClass(3);
         [$admin] = $this->signedIn([Permission::EventsClosureCreate, Permission::EventsClosureLift, Permission::MessagesBroadcastSend, Permission::MessagesAnnouncementCreate, Permission::MessagesAnnouncementDelete, Permission::MessagesAnnouncementEdit, Permission::MessagesBroadcastCancelSend]);
         $book = $this->app->make(ClosureRepository::class);
-        $writing = static fn (CarbonImmutable $endsAt): AnnouncementWriting => new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $endsAt, AnnouncementWebsiteVisibility::SignedIn, [], [new SharedPlace($transport->id, 'storm-channel')]);
+        $writing = static fn (CarbonImmutable $endsAt): AnnouncementWriting => new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $endsAt, AnnouncementWebsiteVisibility::SignedIn, [], [new TransportDestination($transport->id, 'storm-channel')]);
         $now = CarbonImmutable::now()->utc();
         $new = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $writing($now->addDays(20)), []);
 
@@ -100,7 +100,7 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->assertSame([0, 0], [$this->outbox->destinationsLevels[0], $this->outbox->destinationsLevels[$liftAsked]], 'A declaration and a lift each check the announcement with no transaction open.');
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
         $this->outbox->destinationsThrow = true;
-        $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'storm-channel']]]), $this->boardAdmin())
+        $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'storm-channel']]]), $this->boardAdmin())
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertSame($before, [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()], 'No closure and no announcement.');
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'No event is canceled.');
@@ -138,10 +138,10 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
 
         $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['channels' => ['email']]), $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
-        $unlisted = $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'other-channel']]]), $as)
+        $unlisted = $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['destinations' => [['pluginId' => $transport->id->value, 'destination' => 'other-channel']]]), $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
-        $this->assertSame(['announcement.sharedPlaces.0.place'], array_keys((array) $unlisted->json('error.fields')));
+        $this->assertSame(['announcement.destinations.0.destination'], array_keys((array) $unlisted->json('error.fields')));
         $this->assertSame($before, $this->stored(Closure::class)->count(), 'No closure.');
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'The class marked to cancel is not canceled.');
         $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count());

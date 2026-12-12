@@ -9,7 +9,7 @@
     looks after it, from $stewards (admin.places.stewards): the steward of an area above, or a system admin.
     Add steward in its head opens the page that finds a person and gives the role chosen limited to this
     area (admin.areas.stewards.find) in the modal. Add is drawn disabled with the kit's sentence where the
-    person may not give roles (giveRole), and Remove where they may not end one (endGivenRole). A deleted
+    person may not give roles (grantRole), and Remove where they may not end one (endRoleGrant). A deleted
     area offers neither. A refused Remove is drawn inside the card, in the server's words. Every address that
     comes back to the page keeps the list it was opened from ($kept).
 --}}
@@ -24,7 +24,7 @@
 <x-card title="Stewards" id="placeStewardsTitle" part="placeStewards" flush testid="placeStewardsCard" :level="2">
     @unless ($place->retired)
         <x-slot:actions>
-            <x-button small :href="route('admin.areas.stewards.find', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::STEWARDS" testid="addSteward" operation="giveRole" also="listPeople">Add steward</x-button>
+            <x-button small :href="route('admin.areas.stewards.find', ['placeId' => $place->id])" modal :target="\App\Http\Controllers\Admin\Places\ShowPlace::STEWARDS" testid="addSteward" operation="grantRole" also="listPeople">Add steward</x-button>
         </x-slot:actions>
     @endunless
     @if ($faults->refusalFor(RemoveAreaSteward::FORM) !== null)
@@ -40,9 +40,9 @@
                     <td>{{ $holding->role->name }}</td>
                     <td>
                         @unless ($place->retired)
-                            <x-permitted-action operation="endGivenRole" label="Remove" testid="removeSteward" small>
+                            <x-permitted-action operation="endRoleGrant" label="Remove" testid="removeSteward" small>
                                 <x-confirm-action :id="'removeSteward'.$loop->index" testid="removeSteward" label="Remove" small :title="'Remove '.$holding->person->name.' as a steward?'" confirm="Remove" method="delete"
-                                                  :action="route('admin.areas.stewards.remove', ['placeId' => $place->id, 'personId' => $holding->person->id, 'givenRoleId' => $holding->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::STEWARDS">
+                                                  :action="route('admin.areas.stewards.remove', ['placeId' => $place->id, 'personId' => $holding->person->id, 'roleGrantId' => $holding->id, ...$kept])" :target="\App\Http\Controllers\Admin\Places\ShowPlace::STEWARDS">
                                     <p class="mb-0">Their {{ $holding->role->name }} role limited to {{ $place->name }} ends now. Any other role of theirs stays.</p>
                                 </x-confirm-action>
                             </x-permitted-action>

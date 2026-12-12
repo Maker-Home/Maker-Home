@@ -53,7 +53,7 @@ final class PaymentProblemBannerTest extends PortalTestCase
 
         $calls = $this->api->callsTo('GET', $this->cases);
         $this->assertCount(1, $calls, 'The banner costs a page one call.');
-        $this->assertSame(['limit' => (string) PaymentProblems::SHOWN, 'standing' => 'retrying,waitingOnMember,withAdmins'], $calls[0]['query']);
+        $this->assertSame(['limit' => (string) PaymentProblems::SHOWN, 'status' => 'retrying,waitingOnMember,withAdmins'], $calls[0]['query']);
     }
 
     public function test_two_open_cases_are_each_told_with_their_own_pay_now(): void

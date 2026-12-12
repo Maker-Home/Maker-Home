@@ -56,7 +56,7 @@ final readonly class NotificationEntry
     /** The most characters a key has. */
     public const int KEY_MAX_LENGTH = 80;
 
-    /** The group a person finds it under; null for a post to a shared place, which nobody chooses for. */
+    /** The group a person finds it under; null for a post to a destination, which nobody chooses for. */
     public ?NotificationGroup $group;
 
     /**
@@ -107,14 +107,14 @@ final readonly class NotificationEntry
      *                              words twice in a day included (NTF-7, ADM-2, EVT-46).
      * @param  ?NotificationGroup  $group  For a notice to the person concerned or the payer, the group a
      *                                     person finds it under (NTF-3, POR-9); a notice to a role is in the
-     *                                     group of a role's notices, and one to a shared place in none.
+     *                                     group of a role's notices, and one to a destination in none.
      *
      * @throws \InvalidArgumentException When the entry contradicts itself: a key of the wrong shape, no
      *                                   channel, a version its channels carry with no default or a
      *                                   default of a version none of them carries, a version worded
      *                                   twice, wording naming a parameter it has no value for or with a
      *                                   subject its version does not take, a
-     *                                   personal notice on a shared place, a hook with no receivers, a
+     *                                   personal notice on a destination, a hook with no receivers, a
      *                                   timing nothing carries out, which is a decent hour, or a notice to
      *                                   the person concerned or the payer with no group or in the group of
      *                                   a role's notices.
@@ -153,7 +153,7 @@ final readonly class NotificationEntry
         }
         foreach ($channels as $channel) {
             if ($channel->isShared() === $audience->isPersonal()) {
-                throw new \InvalidArgumentException("The notification {$key}: a notice to people is never posted to a shared place, and one to a shared place goes nowhere else (SLK-9).");
+                throw new \InvalidArgumentException("The notification {$key}: a notice to people is never posted to a destination, and one to a destination goes nowhere else (SLK-9).");
             }
         }
         $worded = array_map(static fn (Wording $wording): string => $wording->version->value, $defaults);

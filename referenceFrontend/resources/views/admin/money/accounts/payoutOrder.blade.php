@@ -58,7 +58,7 @@
             @if ($waits)
                 <x-alert tone="info" data-testid="confirmation">
                     <h2 class="h3">Nothing has been spent yet</h2>
-                    <p class="mb-0">Hand {{ $amount }} to {{ $order->payer->name }} by {{ lcfirst(MoneyWords::outsideMethod($order->method)) }}, then confirm it in More. Their credit is spent by that amount. You may be asked to confirm it is you.</p>
+                    <p class="mb-0">Hand {{ $amount }} to {{ $order->payer->name }} by {{ lcfirst(MoneyWords::externalMethod($order->method)) }}, then confirm it in More. Their credit is spent by that amount. You may be asked to confirm it is you.</p>
                 </x-alert>
             @elseif ($order->state === LedgerPayoutOrderState::Lapsed)
                 <x-alert tone="warning" data-testid="lapsed">This payout was never confirmed and is now too old to confirm. Nothing was spent. Order it again from <a href="{{ route('admin.accounts.show', ['personId' => $order->payer->id]) }}">their account</a>.</x-alert>
@@ -69,7 +69,7 @@
                 <dl class="mb-0">
                     <dt>Amount</dt><dd data-testid="amount">{{ $amount }}</dd>
                     <dt>Paid to</dt><dd><x-person-link :person="$order->payer" data-testid="payer" /></dd>
-                    <dt>Method</dt><dd data-testid="method">{{ MoneyWords::outsideMethod($order->method) }}</dd>
+                    <dt>Method</dt><dd data-testid="method">{{ MoneyWords::externalMethod($order->method) }}</dd>
                     <dt>Ordered</dt><dd><x-moment :at="$order->orderedAt" /></dd>
                     <dt>Confirmed</dt><dd @class(['mb-0' => $order->note === null])>@if ($order->confirmedAt !== null)<x-moment :at="$order->confirmedAt" />@else Not yet @endif</dd>
                     @if ($order->note !== null)

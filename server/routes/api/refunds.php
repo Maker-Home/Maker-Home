@@ -20,7 +20,7 @@ use App\Http\Controllers\Api\Refunds\ListRefundOrders;
 use App\Http\Controllers\Api\Refunds\OrderRefund;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrderNeighbors;
-use App\Http\Controllers\Api\Refunds\RecordOutsideRefund;
+use App\Http\Controllers\Api\Refunds\RecordExternalRefund;
 use App\Http\Controllers\Api\Refunds\SettleRefundByHand;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -89,7 +89,7 @@ Route::post('/refundOrders/{refundOrderId}/settle', [SettleRefundByHand::class, 
     RequireIdempotencyKey::class,
     RequireIfMatch::of('refundOrderId'),
 ]);
-Route::post('/payments/{paymentId}/refunds', [RecordOutsideRefund::class, '__invoke'])->middleware([
+Route::post('/payments/{paymentId}/refunds', [RecordExternalRefund::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, but for some permissions held for every record, which it answers as
  * missing for every caller: for a test of a caller who holds one permission for everyone and not another,
  * where the catalogue's levels give both together. Every other question is the real function's answer.
  */
-final readonly class WithheldForEveryRecord implements AnswersOneKey, Authorizer
+final readonly class WithheldForEveryRecord implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  Authorizer  $inner  The real function.

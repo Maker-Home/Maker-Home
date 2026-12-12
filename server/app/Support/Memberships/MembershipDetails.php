@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Memberships;
 
 use App\Contracts\Memberships\GraceExtensions;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 
 /**
  * Everything a membership's standing follows from, and the one function that derives it (docs/design.md
@@ -61,11 +61,11 @@ final readonly class MembershipDetails
      * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
      * @param  bool  $heldPending  Whether a standing condition holds the person it is asked for at pending.
      */
-    public function getStatusOn(string $day, bool $suspended, bool $heldPending = false): Standing
+    public function getStatusOn(string $day, bool $suspended, bool $heldPending = false): MembershipStatus
     {
         $standing = $this->getUnheldStatusOn($day, $suspended);
 
-        return $heldPending && in_array($standing, [Standing::Good, Standing::Grace], true) ? Standing::Pending : $standing;
+        return $heldPending && in_array($standing, [MembershipStatus::Good, MembershipStatus::Grace], true) ? MembershipStatus::Pending : $standing;
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class MembershipDetails
      */
     public function firstTermWaitsOn(string $day, bool $suspended, bool $heldPending = false): bool
     {
-        if ($heldPending || $this->getUnheldStatusOn($day, $suspended) !== Standing::Pending) {
+        if ($heldPending || $this->getUnheldStatusOn($day, $suspended) !== MembershipStatus::Pending) {
             return false;
         }
         foreach ($this->spans as $span) {
@@ -97,29 +97,29 @@ final readonly class MembershipDetails
      * @param  string  $day  The day, `Y-m-d`.
      * @param  bool  $suspended  Whether the holder is suspended at the moment asked about.
      */
-    private function getUnheldStatusOn(string $day, bool $suspended): Standing
+    private function getUnheldStatusOn(string $day, bool $suspended): MembershipStatus
     {
         if ($suspended) {
-            return Standing::Suspended;
+            return MembershipStatus::Suspended;
         }
         if ($this->endsOn !== null && $day > $this->endsOn) {
-            return Standing::Ended;
+            return MembershipStatus::Ended;
         }
         $canceledLastDay = $this->canceledLastDay();
         if ($canceledLastDay !== null && $day > $canceledLastDay) {
-            return Standing::Ended;
+            return MembershipStatus::Ended;
         }
         foreach ($this->spans as $span) {
             if ($span->covers($day)) {
-                return Standing::Good;
+                return MembershipStatus::Good;
             }
         }
         $lastPaid = $this->lastPaidBy($day);
         if ($lastPaid === null) {
-            return Standing::Pending;
+            return MembershipStatus::Pending;
         }
 
-        return $day <= $this->graceLastDay($lastPaid, $day) ? Standing::Grace : Standing::Lapsed;
+        return $day <= $this->graceLastDay($lastPaid, $day) ? MembershipStatus::Grace : MembershipStatus::Lapsed;
     }
 
     /**

@@ -134,8 +134,8 @@ final class FreeMonthsTest extends AdminTestCase
         return [
             'own' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin']], $own],
             'own household' => [['householdId' => 'HouseHouseHouseHouse01', 'people' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin'], 'ageBand' => null, 'state' => 'signedIn']], 'invitations' => []], $own],
-            'lapsed' => [['standing' => 'lapsed'], $ended],
-            'ended' => [['standing' => 'ended', 'endsOn' => self::on('-1 day')], $ended],
+            'lapsed' => [['status' => 'lapsed'], $ended],
+            'ended' => [['status' => 'ended', 'endsOn' => self::on('-1 day')], $ended],
             'sponsored' => [['assignedWithoutCharge' => true], $notRenewing],
             'canceled' => [['canceledAt' => self::at('-1 day'), 'endsOn' => self::on('+20 days')], $notRenewing],
         ];
@@ -162,7 +162,7 @@ final class FreeMonthsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->always('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['freeMonthsLeft' => 3]));
         $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP.'/freeMonthGrants', 200, self::page([
-            self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'givenBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'givenByIntegrationKey' => null, 'takenBackBy' => null, 'takenBackByIntegrationKey' => null]),
+            self::grant(['reason' => 'Ran the open night.', 'months' => 2, 'grantedBy' => ['id' => self::OTHER, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Giver'], 'grantedByIntegrationKey' => null, 'takenBackBy' => null, 'takenBackByIntegrationKey' => null]),
             self::grant(['id' => 'GrantGrantGrantGrant02', 'reason' => 'Referred a friend.', 'months' => 2, 'monthsUsed' => 1]),
         ]));
 
@@ -217,7 +217,7 @@ final class FreeMonthsTest extends AdminTestCase
             'months' => 1,
             'reason' => 'A thank you.',
             'monthsUsed' => 0,
-            'givenAt' => self::at('-2 days'),
+            'grantedAt' => self::at('-2 days'),
             'takenBackAt' => null,
             ...$fields,
         ];

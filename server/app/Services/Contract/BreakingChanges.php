@@ -128,8 +128,8 @@ final readonly class BreakingChanges
             if ($is['x-rateLimitClass'] !== $was['x-rateLimitClass']) {
                 $changes[] = $this->change(BreakingType::Looser, $label, 'x-rateLimitClass', $was['x-rateLimitClass'], $is['x-rateLimitClass']);
             }
-            if ($is['x-countsMarkedAnswers'] !== $was['x-countsMarkedAnswers']) {
-                $changes[] = $this->change(BreakingType::Looser, $label, 'x-countsMarkedAnswers', $was['x-countsMarkedAnswers'], $is['x-countsMarkedAnswers']);
+            if ($is['x-countsMarkedResponses'] !== $was['x-countsMarkedResponses']) {
+                $changes[] = $this->change(BreakingType::Looser, $label, 'x-countsMarkedResponses', $was['x-countsMarkedResponses'], $is['x-countsMarkedResponses']);
             }
             // A holder the operation is built in for more, or a record of a path parameter no longer asked of whom it is built in for each, answers whom it refused.
             [$wasFor, $wasForEach] = self::builtInOf($was);
@@ -304,7 +304,7 @@ final readonly class BreakingChanges
             ...$changes,
             ...$this->turnedOn($where.'.builtIn', $was['builtIn'] ?? false, $is['builtIn'] ?? false),
             ...$this->lost($where.'.builtInFor', $holders($was['builtInFor'] ?? []), $holders($is['builtInFor'] ?? [])),
-            ...$this->turnedOff($where.'.heldInGoodStanding', $was['heldInGoodStanding'] ?? false, $is['heldInGoodStanding'] ?? false),
+            ...$this->turnedOff($where.'.grantedInGoodStanding', $was['grantedInGoodStanding'] ?? false, $is['grantedInGoodStanding'] ?? false),
             ...$this->lost($where.'.mayBeLimitedTo', $was['mayBeLimitedTo'] ?? [], $is['mayBeLimitedTo'] ?? [], true),
         ];
     }
@@ -368,7 +368,7 @@ final readonly class BreakingChanges
 
     /**
      * A sign-in page's address or what it returns to, where it is an address (`/signIn/security`) or a
-     * parameter's name (`returnAddress`); null for words, which a client does not depend on.
+     * parameter's name (`returnUrl`); null for words, which a client does not depend on.
      *
      * @param  array<mixed>|scalar|null  $value  The page's `address` or `returnsTo`.
      */
@@ -685,7 +685,7 @@ final readonly class BreakingChanges
 
                 continue;
             }
-            foreach (['type', 'continuedBy'] as $detail) {
+            foreach (['type', 'listOperationId'] as $detail) {
                 if (($before[$detail] ?? null) !== ($after[$detail] ?? null)) {
                     $changes[] = $this->change(BreakingType::TypeChanged, $label, $where.'.'.$detail, self::scalar($before[$detail] ?? null), self::scalar($after[$detail] ?? null));
                 }

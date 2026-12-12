@@ -13,10 +13,10 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\QrCodeSvg;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -75,11 +75,11 @@ final readonly class AuthenticatorPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $waiting = WaitingSetUp::authenticatorOf($request->session(), $session, $this->now());
         if ($waiting === null) {
-            return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo(SecondFactorPagesUrls::FACTORS);
         }
 
         $first = WaitingSetUp::drawSecretOnce($request->session());
@@ -100,7 +100,7 @@ final readonly class AuthenticatorPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $outcome = $this->flows->confirm($form, $session, $form->setUpId(), $form->name(), $form->code());
         if ($outcome->pressedAgain) {
@@ -109,7 +109,7 @@ final readonly class AuthenticatorPage extends SignInPageController
             return $this->onTo($outcome->next);
         }
         if ($outcome->factorFirst) {
-            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesUrls::FACTORS);
         }
         if ($outcome->result instanceof Refusal && $outcome->back) {
             return $this->backTo($outcome->next, $outcome->result->fields !== [] ? $outcome->result->fields : ['code' => $outcome->result->message], ['name' => $form->name()]);

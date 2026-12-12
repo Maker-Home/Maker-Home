@@ -13,7 +13,7 @@ use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Support\Ledger\PayerBalance;
 use App\Support\Memberships\MembershipView;
-use App\Support\Permissions\GivenRoleView;
+use App\Support\Permissions\RoleGrantView;
 use App\Support\Violations\ViolationTally;
 
 /**
@@ -33,7 +33,7 @@ final readonly class PersonWhole
      * @param  list<Person>  $householdPeople  Its people whose mention the caller is given.
      * @param  ?Plan  $householdPlan  The plan its account is on now; null where none covers it, or with no household.
      * @param  list<MembershipView>  $memberships  The memberships that cover them and have not ended, the newest first.
-     * @param  list<GivenRoleView>  $roles  The holdings of theirs that count now, oldest first.
+     * @param  list<RoleGrantView>  $roles  The holdings of theirs that count now, oldest first.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of a person, which decides whether who gave a role is named.
      * @param  ?PayerBalance  $balance  What they owe and have in credit; null where it was not worked out.
      * @param  ?NoShowWarningView  $noShowWarning  Their warning for a missed class not acknowledged; null for none, and where it was not worked out.

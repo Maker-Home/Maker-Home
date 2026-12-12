@@ -6,10 +6,10 @@ namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -34,9 +34,9 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake destination is ready.');
+        return new SelfTestResult(true, 'The fake destination is ready.');
     }
 
     /**
@@ -109,12 +109,12 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake backup destination in memory')];
+        return [new PluginDetail('Type', 'A fake backup destination in memory')];
     }
 
     /**

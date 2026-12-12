@@ -7,7 +7,7 @@ namespace Tests\Support\Integrations\Greedy;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Support\Refusal;
 
@@ -30,9 +30,9 @@ final readonly class GreedyTransport implements MessageTransportInterface
      * It never passes: it is never made.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(false, $this->context->name.' '.$this->helper::class);
+        return new SelfTestResult(false, $this->context->name.' '.$this->helper::class);
     }
 
     /**

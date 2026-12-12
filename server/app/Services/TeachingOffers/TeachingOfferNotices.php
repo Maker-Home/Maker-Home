@@ -142,7 +142,7 @@ final readonly class TeachingOfferNotices
         return new NotificationEntry(
             key: $key,
             hook: $hook,
-            receivers: TeacherNeededPlaces::class,
+            receivers: TeacherNeededDestinations::class,
             audience: Audience::Channel,
             channels: [Channel::ChatChannel],
             canBeTurnedOff: false,

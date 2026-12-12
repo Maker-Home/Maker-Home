@@ -75,7 +75,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-of-the-sample-client',
@@ -93,7 +93,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $returned = $this->follow($back);
         $returned->assertStatus(302);
         $location = (string) $returned->headers->get('Location');
-        $this->assertStringStartsWith($client['returnAddress'].'?', $location);
+        $this->assertStringStartsWith($client['redirectUri'].'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $this->assertIsString($query['code'] ?? null);
     }

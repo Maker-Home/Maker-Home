@@ -23,8 +23,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/taskLists/{taskListKey}/settings`: a task list's settings (docs/design.md QUE-3, QUE-4, SLK-6,
  * readTaskList), for a holder of the task list's manage permission: the roles that work it, chosen from the
- * roles (listRoles), and whether it posts a daily summary or each new task to shared places, each place
- * at a message transport in use that carries chat to a shared place (listPlugins), the only ones
+ * roles (listRoles), and whether it posts a daily summary or each new task to destinations, each place
+ * at a message transport in use that carries chat to a destination (listPlugins), the only ones
  * changeTaskList takes. Roles and transports are asked only of a person who may
  * see them; where they may not, or the API refuses, what the task list holds is still shown by its ids and
  * kept as it is. The form is changed with changeTaskList ({@see ChangeTaskList}).
@@ -34,8 +34,8 @@ final readonly class ShowTaskListSettings
     /** The most roles and transports offered: the largest page the API gives. */
     private const int MOST = 200;
 
-    /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
-    private const array POSTS_TO_A_PLACE = ['carriesChat', 'postsToDestinations'];
+    /** The abilities a message transport declares when it can post to a destination (SLK-6). */
+    private const array POSTS_TO_A_DESTINATION = ['carriesChat', 'postsToDestinations'];
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -90,7 +90,7 @@ final readonly class ShowTaskListSettings
     }
 
     /**
-     * The message transports in use a shared place can be at: those that declare both abilities of
+     * The message transports in use a destination can be at: those that declare both abilities of
      * posting to one.
      *
      * @return list<Plugin>|ShownRefusal|null Null where the person may not list plugins.
@@ -105,6 +105,6 @@ final readonly class ShowTaskListSettings
             return $this->refusals->forPerson($plugins, 'listPlugins');
         }
 
-        return array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => array_diff(self::POSTS_TO_A_PLACE, PluginPage::settings($plugin)->abilities ?? []) === []));
+        return array_values(array_filter($plugins->items, static fn (Plugin $plugin): bool => array_diff(self::POSTS_TO_A_DESTINATION, PluginPage::settings($plugin)->abilities ?? []) === []));
     }
 }

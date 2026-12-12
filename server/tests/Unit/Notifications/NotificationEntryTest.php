@@ -16,7 +16,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SecurityNotices;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\PublicIdGenerator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -43,7 +43,7 @@ final class NotificationEntryTest extends TestCase
             'a key with a digit' => [static fn (): NotificationEntry => self::entry(key: 'security.thing2')],
             'no channel' => [static fn (): NotificationEntry => self::entry(channels: [], defaults: [])],
             'a channel twice' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::Email])],
-            'a personal notice on a shared place' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::ChatChannel], defaults: [Wording::long('S', 'x'), Wording::short('x')])],
+            'a personal notice on a destination' => [static fn (): NotificationEntry => self::entry(channels: [Channel::Email, Channel::ChatChannel], defaults: [Wording::long('S', 'x'), Wording::short('x')])],
             'a post that also goes by email' => [static fn (): NotificationEntry => self::entry(audience: Audience::Channel)],
             'no short version where a chat message carries it' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::long('S', 'x')])],
             'no long version where email carries it' => [static fn (): NotificationEntry => self::entry(defaults: [Wording::short('x')])],
@@ -79,7 +79,7 @@ final class NotificationEntryTest extends TestCase
     public function test_the_record_keeps_every_plain_parameter_and_no_secret_one(): void
     {
         $entry = self::entry(samples: ['name' => 'N', 'link' => 'L'], secretParameters: ['link'], defaults: [Wording::long('S', '{name} {link}'), Wording::short('{name}')]);
-        $target = new NotificationTarget(Recipient::place(new SharedPlace(new PublicIdGenerator(new FixedRandomSource)->next(), 'placeholderChannel')), [], ['link' => 'secret']);
+        $target = new NotificationTarget(Recipient::destination(new TransportDestination(new PublicIdGenerator(new FixedRandomSource)->next(), 'placeholderChannel')), [], ['link' => 'secret']);
 
         $this->assertSame(['name'], $entry->plainParameters());
         $this->assertSame(['name' => ''], $entry->recordedParameters($target));

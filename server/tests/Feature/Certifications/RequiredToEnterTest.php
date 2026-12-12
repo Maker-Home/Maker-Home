@@ -90,10 +90,10 @@ final class RequiredToEnterTest extends CertificationsTestCase
             $lacking = array_map($id, ['expired', 'revoked', 'none', 'lapsedLacking']);
             $this->assertSame(
                 array_map($id, ['none', 'revoked', 'expired']),
-                array_values(array_filter($this->people($as, 'standing=good&holdsCertificationsToEnter=false&sort=-createdAt&limit=200'), static fn (string $person): bool => in_array($person, $lacking, true))),
+                array_values(array_filter($this->people($as, 'status=good&holdsCertificationsToEnter=false&sort=-createdAt&limit=200'), static fn (string $person): bool => in_array($person, $lacking, true))),
                 'The first page of the onboarding tool: in good standing, lacking, newest first.',
             );
-            $this->assertSame(array_map($id, ['none', 'revoked', 'expired']), $this->people($as, "search={$word}&standing=good&holdsCertificationsToEnter=false&sort=-createdAt"), 'A search kept to one standing keeps to the filter too.');
+            $this->assertSame(array_map($id, ['none', 'revoked', 'expired']), $this->people($as, "search={$word}&status=good&holdsCertificationsToEnter=false&sort=-createdAt"), 'A search kept to one standing keeps to the filter too.');
         });
     }
 

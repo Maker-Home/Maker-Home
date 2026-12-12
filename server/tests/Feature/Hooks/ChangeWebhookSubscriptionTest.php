@@ -29,11 +29,11 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
 
         $response->assertStatus(200)->assertJsonPath('webhookSubscription.hooks', ['role.ended', 'role.granted'])
-            ->assertJsonPath('webhookSubscription.address', $this->listener)->assertJsonMissingPath('webhookSubscription.carriesPersonalData');
+            ->assertJsonPath('webhookSubscription.url', $this->listener)->assertJsonMissingPath('webhookSubscription.carriesPersonalData');
         $this->assertArrayNotHasKey('signingSecret', (array) $response->json(), 'No new secret without a new address.');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->listener], $as)->assertStatus(200)->assertJsonMissingPath('signingSecret');
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => $this->listener], $as)->assertStatus(200)->assertJsonMissingPath('signingSecret');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'), 'The same address is no change of address.');
     }
 
@@ -44,9 +44,9 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView]);
         [$id, $oldSecret] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as);
+        $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => $this->otherListener], $as);
 
-        $response->assertStatus(200)->assertJsonPath('webhookSubscription.address', $this->otherListener);
+        $response->assertStatus(200)->assertJsonPath('webhookSubscription.url', $this->otherListener);
         $newSecret = $response->json('signingSecret');
         $this->assertIsString($newSecret);
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $newSecret);
@@ -70,8 +70,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $this->resolver->point('inside.example.org', ['192.0.2.1']);
 
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => 'https://inside.example.org/'], $as)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
-        $this->assertSame($this->listener, DB::table('webhook_subscriptions')->where('public_id', $id)->value('address'));
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => 'https://inside.example.org/'], $as)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
+        $this->assertSame($this->listener, DB::table('webhook_subscriptions')->where('public_id', $id)->value('url'));
     }
 
     public function test_an_empty_change_and_an_undeclared_field_are_refused(): void
@@ -90,10 +90,10 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(200);
-        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['url' => $this->otherListener], $as)->assertStatus(200);
 
         $announced = array_map(static fn (object $row): array => [
-            json_decode((string) $row->facts, true),
+            json_decode((string) $row->details, true),
             json_decode((string) $row->changed_fields, true),
             $row->caused_by_person,
         ], DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)
@@ -102,7 +102,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $this->assertSame([
             [$details(true), [], $adminId->value],
             [$details(false), ['hooks'], $adminId->value],
-            [$details(false), ['address'], $adminId->value],
+            [$details(false), ['url'], $adminId->value],
         ], $announced, 'A change that changes nothing is not announced.');
     }
 
@@ -125,7 +125,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
 
         $last = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
         $this->assertNotNull($last);
-        $this->assertSame(['address'], json_decode((string) $last->changed_fields, true));
+        $this->assertSame(['url'], json_decode((string) $last->changed_fields, true));
         $this->assertSame(['role.ended'], json_decode((string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('hooks'), true), 'The other change is kept.');
     }
 

@@ -14,7 +14,7 @@ enum ListedCapability: string
     /** Hosted card entry, charges, refunds and saved payment methods. */
     case PaymentInterface = 'paymentInterface';
 
-    /** Carries a message to a person or to a shared place, and reports bounces and complaints back. */
+    /** Carries a message to a person or to a destination, and reports bounces and complaints back. */
     case MessageTransportInterface = 'messageTransportInterface';
 
     /** Creates, updates and cancels an event listing somewhere else. */

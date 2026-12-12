@@ -71,7 +71,7 @@
     $address = static fn (string $fileId): string => $new ? '' : route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
     $open = $new || $document->retiredAt === null;
     $agreement = ! $new && $document->signing !== null;
-    $link = ! $new && $document->linkAddress !== null;
+    $link = ! $new && $document->linkUrl !== null;
 @endphp
 <x-layouts.admin :title="$document?->title ?? 'New document'">
     <x-slot:scripts>
@@ -216,7 +216,7 @@
                                 @endif
                             </fieldset>
                             @if ($link)
-                                <x-open-link :address="$document->linkAddress" />
+                                <x-open-link :address="$document->linkUrl" />
                             @endif
                         @endif
                         <div id="documentVersionLine" data-mh-part class="text-secondary small mt-3" data-testid="version">Version {{ $document->version }}, saved <x-moment :at="$document->changedAt" /></div>

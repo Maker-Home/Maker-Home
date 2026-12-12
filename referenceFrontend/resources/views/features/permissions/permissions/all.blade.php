@@ -18,7 +18,7 @@
         @endif
         <label class="mh-perms__all-words" for="{{ $boxId }}">{{ $permission->words }}</label>
     @else
-        <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === \App\Support\Admin\Permissions\PermissionsMode::Catalogue ? 'neutral' : ($shown->allUnusable() ? 'unusable' : ($shown->allGiven() ? 'all' : 'none')) }}" role="img" aria-label="{{ $shown->markWords($shown->allGiven() ? \App\Support\Admin\Permissions\Given::All : \App\Support\Admin\Permissions\Given::None, $shown->allUnusable()) }}"></span>
+        <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === \App\Support\Admin\Permissions\PermissionsMode::Catalogue ? 'neutral' : ($shown->allUnusable() ? 'unusable' : ($shown->allGiven() ? 'all' : 'none')) }}" role="img" aria-label="{{ $shown->markWords($shown->allGiven() ? \App\Support\Admin\Permissions\GrantCoverage::All : \App\Support\Admin\Permissions\GrantCoverage::None, $shown->allUnusable()) }}"></span>
         <span class="mh-perms__all-words">{{ $permission->words }}</span>
         @if ($shown->allUnusable() && $shown->aside($permission) !== null)
             <span class="mh-perms__aside" data-testid="{{ $shown->id }}AllAside">{{ $shown->aside($permission) }}</span>

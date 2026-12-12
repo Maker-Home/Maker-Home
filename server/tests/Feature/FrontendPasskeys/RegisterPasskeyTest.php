@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SecondFactor\Passkey;
 use App\Support\FirstParty\FirstPartyCall;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
@@ -173,8 +173,8 @@ final class RegisterPasskeyTest extends FrontendPasskeysTestCase
     private function atFrontend(): void
     {
         $request = Request::create('/');
-        $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $this->frontend->origin);
+        $request->attributes->set(PasskeyOrigin::FIRST_PARTY_ORIGIN, $this->frontend->origin);
         $this->swap('request', $request);
-        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyAddress::FIRST_PARTY_ORIGIN);
+        $this->assertSame(FirstPartyCall::ORIGIN_ATTRIBUTE, PasskeyOrigin::FIRST_PARTY_ORIGIN);
     }
 }

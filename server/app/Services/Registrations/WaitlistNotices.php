@@ -128,7 +128,7 @@ final readonly class WaitlistNotices
         $parameters = ['event' => $details['event'], 'when' => $details['when'], 'until' => $until, 'terms' => $entry->offer_shared ? 'It goes to the first person on the waitlist who takes it.' : "It is held for you until {$until}."];
         $secrets = [];
         if ($key === self::OPENED) {
-            $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+            $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
             if ($frontend === '') {
                 return false;
             }

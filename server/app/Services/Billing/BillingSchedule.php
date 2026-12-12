@@ -289,7 +289,7 @@ final readonly class BillingSchedule
 
             return $this->ran($onDay, $payer, BillingRunOutcome::NoSavedMethod, $invoice, null, 'Invoiced; the payer has no saved payment method that can be charged now.');
         }
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $owing, PaymentsChargeOrigin::Renewal, 'Renewal due '.$onDay, false, $key, $orderedBy));
+        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $owing, PaymentsChargeOrigin::Renewal, 'Renewal due '.$onDay, false, $key, $orderedBy));
         if ($charge instanceof Refusal) {
             throw new RenewalNotRaised($charge);
         }

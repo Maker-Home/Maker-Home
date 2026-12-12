@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 
 /**
@@ -47,7 +47,7 @@ final class GatewayRecords
     private const array TRY_AGAIN_LATER = ['card_declined_insufficient_funds', 'card_declined_limit_exceeded', 'merchant_trans_max_amount_exceeded', 'merchant_trans_daily_count_exceeded', 'merchant_trans_daily_amount_exceeded', 'merchant_trans_monthly_count_exceeded', 'merchant_trans_monthly_amount_exceeded'];
 
     /** The codes of a decline at the processor that says nothing of the method. */
-    private const array COMPANY_FAULT = ['card_declined_processing_error', 'card_processing_error', 'card_processor_not_available', 'settlement_failed'];
+    private const array PROVIDER_FAULT = ['card_declined_processing_error', 'card_processing_error', 'card_processor_not_available', 'settlement_failed'];
 
     /**
      * Whether a code is one of a decline: an answer that the charge was refused, as against one that the
@@ -57,7 +57,7 @@ final class GatewayRecords
      */
     public static function isDecline(string $code): bool
     {
-        return in_array($code, [...self::NEVER_WORKS, ...self::PAYER_MUST_ACT, ...self::TRY_AGAIN_LATER, ...self::COMPANY_FAULT], true);
+        return in_array($code, [...self::NEVER_WORKS, ...self::PAYER_MUST_ACT, ...self::TRY_AGAIN_LATER, ...self::PROVIDER_FAULT], true);
     }
 
     /**
@@ -71,7 +71,7 @@ final class GatewayRecords
             in_array($code, self::NEVER_WORKS, true) => PaymentFailureReason::NeverWorks,
             in_array($code, self::PAYER_MUST_ACT, true) => PaymentFailureReason::PayerMustAct,
             in_array($code, self::TRY_AGAIN_LATER, true) => PaymentFailureReason::TryAgainLater,
-            default => PaymentFailureReason::CompanyFault,
+            default => PaymentFailureReason::ProviderFault,
         };
     }
 
@@ -81,7 +81,7 @@ final class GatewayRecords
      * @param  array<string, mixed>  $transaction  The transaction, as the gateway answers it.
      * @param  string  $type  `CHARGE` or `REFUND`: what it must be.
      * @param  \DateTimeImmutable  $now  The time now, for a transaction that says no time.
-     * @return array{id: string, outcome: PaymentOutcome, reason: ?PaymentFailureReason, amount: Money, at: \DateTimeImmutable, captured: bool, released: bool, detail: string}
+     * @return array{id: string, outcome: PaymentStatus, reason: ?PaymentFailureReason, amount: Money, at: \DateTimeImmutable, captured: bool, released: bool, detail: string}
      *
      * @throws PluginNonsense When it is not a transaction of that type the reference describes.
      */
@@ -93,17 +93,17 @@ final class GatewayRecords
         $status = self::status($transaction);
         $held = $type === 'CHARGE' && ($transaction['auto_capture'] ?? true) === false;
         $outcome = match ($status) {
-            'AUTHORIZED', 'COMPLETED' => PaymentOutcome::Succeeded,
-            'PENDING' => PaymentOutcome::Pending,
-            'VOIDED' => $type === 'CHARGE' ? PaymentOutcome::Succeeded : PaymentOutcome::Failed,
-            default => PaymentOutcome::Failed,
+            'AUTHORIZED', 'COMPLETED' => PaymentStatus::Succeeded,
+            'PENDING' => PaymentStatus::Pending,
+            'VOIDED' => $type === 'CHARGE' ? PaymentStatus::Succeeded : PaymentStatus::Failed,
+            default => PaymentStatus::Failed,
         };
         $code = self::text($transaction, 'failure_code');
 
         return [
             'id' => self::id($transaction),
             'outcome' => $outcome,
-            'reason' => $outcome === PaymentOutcome::Failed ? ($status === 'VOIDED' ? PaymentFailureReason::CompanyFault : self::reasonOf($code)) : null,
+            'reason' => $outcome === PaymentStatus::Failed ? ($status === 'VOIDED' ? PaymentFailureReason::ProviderFault : self::reasonOf($code)) : null,
             'amount' => self::money($transaction),
             'at' => self::at($transaction, $now),
             'captured' => ! ($held && ($status === 'AUTHORIZED' || $status === 'VOIDED')),

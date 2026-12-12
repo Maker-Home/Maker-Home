@@ -458,7 +458,7 @@ final class CheckInTabletTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'permissionsHeld' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
+        return ['etag' => '"r32dc31876aa2cc1d908e7f671a98a481"', 'name' => 'Key of Door tablet', 'grantedPermissions' => ['events.checkInSignatureRequest.create', 'events.checkInTablet.create', 'events.checkInTablet.delete', 'events.checkInTablet.view', 'events.eventCheckIn.create', 'events.eventRegistrationSearch.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => HardwarePagesTest::hardware([
             'id' => A::id('doorTablet'), 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pointedAt' => $pointedAt, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass, 'webhookSubscription' => null,
         ])];
     }

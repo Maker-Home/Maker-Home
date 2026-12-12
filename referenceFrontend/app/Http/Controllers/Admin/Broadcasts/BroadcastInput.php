@@ -12,7 +12,7 @@ use App\ApiClient\ChangeBroadcastRequest;
 use App\ApiClient\CreateBroadcastRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Reference;
-use App\ApiClient\SharedPlaceInput;
+use App\ApiClient\TransportDestinationInput;
 use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
@@ -38,8 +38,8 @@ final readonly class BroadcastInput
      * @param  ?BroadcastLongVersionInput  $longVersion  The long version; null where it is empty.
      * @param  ?BroadcastShortVersionInput  $shortVersion  The short version; null where it is empty.
      * @param  ?list<string>  $lists  The ids of the lists ticked; null where the form drew no boxes.
-     * @param  array<int|string, array{pluginId: string, place: string}>  $places  The chat channels' rows
-     *                                                                             filled in, by their row.
+     * @param  array<int|string, array{pluginId: string, destination: string}>  $destinations  The chat channels' rows
+     *                                                                                         filled in, by their row.
      */
     public function __construct(
         public string $name,
@@ -47,7 +47,7 @@ final readonly class BroadcastInput
         public ?BroadcastLongVersionInput $longVersion,
         public ?BroadcastShortVersionInput $shortVersion,
         public ?array $lists,
-        public array $places,
+        public array $destinations,
     ) {}
 
     /**
@@ -74,7 +74,7 @@ final readonly class BroadcastInput
             trim($subject) === '' && trim($body) === '' ? null : new BroadcastLongVersionInput($subject, $body),
             trim($shortBody) === '' ? null : new BroadcastShortVersionInput($shortBody),
             $lists,
-            self::rowsSent(FormInput::group($request, 'places')),
+            self::rowsSent(FormInput::group($request, 'destinations')),
         );
     }
 
@@ -89,7 +89,7 @@ final readonly class BroadcastInput
             $this->longVersion ?? Omitted::Field,
             $this->shortVersion ?? Omitted::Field,
             $this->lists ?? Omitted::Field,
-            $this->sharedPlaces(),
+            $this->destinations(),
         );
     }
 
@@ -105,7 +105,7 @@ final readonly class BroadcastInput
             $this->longVersion,
             $this->shortVersion,
             $this->lists ?? Omitted::Field,
-            $this->sharedPlaces(),
+            $this->destinations(),
         );
     }
 
@@ -114,9 +114,9 @@ final readonly class BroadcastInput
      *
      * @return list<int|string>
      */
-    public function placeRows(): array
+    public function destinationRows(): array
     {
-        return array_keys($this->places);
+        return array_keys($this->destinations);
     }
 
     /**
@@ -128,7 +128,7 @@ final readonly class BroadcastInput
     {
         return self::write($this->name, array_map(static fn (BroadcastChannel $channel): string => $channel->value, $this->channels),
             $this->longVersion === null ? null : [$this->longVersion->subject, $this->longVersion->body], $this->shortVersion?->body, $this->lists,
-            array_values(array_map(static fn (array $place): array => [$place['pluginId'], $place['place']], $this->places)));
+            array_values(array_map(static fn (array $destination): array => [$destination['pluginId'], $destination['destination']], $this->destinations)));
     }
 
     /**
@@ -141,13 +141,13 @@ final readonly class BroadcastInput
     public static function drawn(Broadcast $broadcast, bool $listsShown): string
     {
         $channels = array_map(static fn (BroadcastChannel|string $channel): string => $channel instanceof BroadcastChannel ? $channel->value : $channel, $broadcast->channels);
-        $places = [];
-        foreach ($broadcast->sharedPlaces ?? [] as $place) {
-            $places[] = [trim($place->pluginId), trim($place->place)];
+        $destinations = [];
+        foreach ($broadcast->destinations ?? [] as $destination) {
+            $destinations[] = [trim($destination->pluginId), trim($destination->destination)];
         }
 
         return self::write($broadcast->name, $channels, $broadcast->longVersion === null ? null : [$broadcast->longVersion->subject, $broadcast->longVersion->body],
-            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (Reference $list): string => $list->id, $broadcast->lists ?? []) : null, $places);
+            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (Reference $list): string => $list->id, $broadcast->lists ?? []) : null, $destinations);
     }
 
     /**
@@ -158,9 +158,9 @@ final readonly class BroadcastInput
      * @param  ?array{0: string, 1: string}  $long  The long version's subject and body; null where it is not written.
      * @param  ?string  $short  The short version's body; null where it is not written.
      * @param  ?list<string>  $lists  The mailing lists' ids; null where the form does not send them.
-     * @param  list<array{0: string, 1: string}>  $places  Each chat channel's plugin and place.
+     * @param  list<array{0: string, 1: string}>  $destinations  Each chat channel's plugin and destination.
      */
-    private static function write(string $name, array $channels, ?array $long, ?string $short, ?array $lists, array $places): string
+    private static function write(string $name, array $channels, ?array $long, ?string $short, ?array $lists, array $destinations): string
     {
         $breaks = static fn (string $text): string => str_replace("\r\n", "\n", $text);
         sort($channels);
@@ -168,39 +168,39 @@ final readonly class BroadcastInput
             sort($lists);
         }
 
-        return json_encode([$name, $channels, $long === null ? null : array_map($breaks, $long), $short === null ? null : $breaks($short), $lists, $places], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+        return json_encode([$name, $channels, $long === null ? null : array_map($breaks, $long), $short === null ? null : $breaks($short), $lists, $destinations], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /**
      * The chat channels sent, in the order of the form's rows.
      *
-     * @return list<SharedPlaceInput>
+     * @return list<TransportDestinationInput>
      */
-    private function sharedPlaces(): array
+    private function destinations(): array
     {
-        return array_values(array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['pluginId'], $place['place']), $this->places));
+        return array_values(array_map(static fn (array $destination): TransportDestinationInput => new TransportDestinationInput($destination['pluginId'], $destination['destination']), $this->destinations));
     }
 
     /**
      * The chat channels' rows the form sent that are not left empty, each by its row of the form.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `pluginId` and `place` texts.
-     * @return array<int|string, array{pluginId: string, place: string}>
+     * @param  array<array-key, mixed>  $sent  The form's `destinations`: a list of `pluginId` and `destination` texts.
+     * @return array<int|string, array{pluginId: string, destination: string}>
      */
     private static function rowsSent(array $sent): array
     {
-        $places = [];
+        $destinations = [];
         foreach ($sent as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $pluginId = is_string($row['pluginId'] ?? null) ? trim($row['pluginId']) : '';
-            $place = is_string($row['place'] ?? null) ? trim($row['place']) : '';
-            if ($pluginId !== '' || $place !== '') {
-                $places[$index] = ['pluginId' => $pluginId, 'place' => $place];
+            $destination = is_string($row['destination'] ?? null) ? trim($row['destination']) : '';
+            if ($pluginId !== '' || $destination !== '') {
+                $destinations[$index] = ['pluginId' => $pluginId, 'destination' => $destination];
             }
         }
 
-        return $places;
+        return $destinations;
     }
 }

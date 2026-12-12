@@ -105,11 +105,11 @@ final readonly class LegacySubscriptionListing
      */
     public function reports(LegacySubscription $subscription, PageRequest $page): Page|Refusal
     {
-        if ($subscription->company_reference === null) {
+        if ($subscription->provider_reference === null) {
             return Page::empty($page);
         }
         /** @var Builder<Model> $query The pager takes any model's query. */
-        $query = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference)
+        $query = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->provider_reference)
             ->orderByDesc('reported_at')->orderByDesc('id');
         $read = $this->pager->page($query, $page);
         if ($read instanceof Refusal) {
@@ -125,7 +125,7 @@ final readonly class LegacySubscriptionListing
                 $report->publicId(),
                 $report->type,
                 $report->payment_reference,
-                $report->company_status,
+                $report->provider_status,
                 $report->refund_reference,
                 $report->amount === null || $report->currency === null ? null : MoneyResource::of(new Money($report->amount, $report->currency)),
                 $report->interval_months,

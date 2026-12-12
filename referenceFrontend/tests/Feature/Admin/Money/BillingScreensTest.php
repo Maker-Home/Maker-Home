@@ -166,7 +166,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/people/'.A::id('payer'));
 
         $page->assertSee('Renewal is on hold: the last term was voided.')->assertSee('Invoice, paid by hand');
-        self::assertControlDisabled($page, 'chargeSavedMethod');
+        self::assertControlDisabled($page, 'chargeSavedPaymentMethod');
         self::assertControlDisabled($page, 'resumeRenewal');
         $page->assertDontSee('/billing/memberships/'.A::id('membership').'/bySavedMethod', false)->assertDontSee('/billing/memberships/'.A::id('membership').'/resume', false);
         $this->assertControlsDisabledNotLeftOut('/admin/people/'.A::id('payer'), [PermissionKey::MoneyBillingRunView, PermissionKey::MoneyAccountView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView], function (): void {

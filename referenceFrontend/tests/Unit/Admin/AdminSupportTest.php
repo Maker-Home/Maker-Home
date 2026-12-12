@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Unit\Admin;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\Omitted;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\ApiClient\Standing;
 use App\Http\Controllers\Admin\Memberships\PlanInput;
 use App\Http\Controllers\Admin\People\PersonInput;
 use App\Services\Admin\AdminFeedback;
@@ -117,7 +117,7 @@ final class AdminSupportTest extends TestCase
     public function test_words_read_a_contract_value_and_money(): void
     {
         $this->assertSame('Chat direct message', Words::of('chatDirectMessage'));
-        $this->assertSame('Grace', Words::of(Standing::Grace));
+        $this->assertSame('Grace', Words::of(MembershipStatus::Grace));
         $this->assertSame('Paid through', Words::of('-paidThrough'));
     }
 
@@ -185,7 +185,7 @@ final class AdminSupportTest extends TestCase
             'etag' => '"rd3a780dfaab12c2c5deb32c9cb6ecb8b"',
             'person' => ['id' => self::ME, 'etag' => '"r14cbef4914d674cb79da93180264545f"', 'name' => 'Sample Person'],
             'signInAddress' => null,
-            'permissionsHeld' => $held,
+            'grantedPermissions' => $held,
             'clientId' => null,
             'personalTokenId' => null,
             'scopes' => ['everything'],

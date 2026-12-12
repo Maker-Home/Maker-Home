@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  * Where the app is the one this site signs people in through, the client the token in use was issued to
  * (`readCurrentToken`), the page and the remove box say so: removing it revokes this site's key, and taking
  * away one of this site's own return addresses stops signing in at that name, and only the command line puts
- * it back (D185). This site's return addresses are one for each of its own addresses, MH_FRONTEND_ADDRESSES,
+ * it back (D185). This site's return addresses are one for each of its own addresses, MH_FRONTEND_ORIGINS,
  * joined to the return's path, and never one built from the request's Host (API-17).
  */
 final readonly class ShowClient
@@ -95,7 +95,7 @@ final readonly class ShowClient
         return new Response($this->views->make('admin.clients.show', [
             'client' => $client,
             'ownClient' => $token instanceof CurrentToken && $token->clientId === $client->id,
-            'ownAddresses' => array_map(static fn (string $url): string => $url.$returnPath, $this->wiring->frontendUrls()),
+            'ownAddresses' => array_map(static fn (string $url): string => $url.$returnPath, $this->wiring->frontendOrigins()),
             'fieldsOpen' => $mayChange,
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
             'etag' => RecordTags::forForm($request, ChangeClient::FORM, $client->etag),

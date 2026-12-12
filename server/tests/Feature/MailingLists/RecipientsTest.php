@@ -6,7 +6,7 @@ namespace Tests\Feature\MailingLists;
 
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Services\MailingLists\ListSubscriptions;
@@ -96,7 +96,7 @@ final class RecipientsTest extends MailingListsTestCase
     public function test_nobody_on_the_do_not_send_list_with_no_known_address_or_on_a_retired_list_is_sent_anything(): void
     {
         [, $listed] = $this->knownMember();
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, SuppressionReason::Bounced, null));
         $unknown = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $good = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::GoodStanding));
         $newsletter = $this->lists->subscribed();

@@ -9,9 +9,9 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -523,7 +523,7 @@ final readonly class RecoveryReader
         foreach ($ofMemberships as $case) {
             $membership = $memberships[$case->for_record] ?? null;
             $standing = $membership instanceof Membership ? ($statuses[$membership->id] ?? null) : null;
-            $ended[$case->id] = $standing === Standing::Lapsed || $standing === Standing::Ended;
+            $ended[$case->id] = $standing === MembershipStatus::Lapsed || $standing === MembershipStatus::Ended;
         }
 
         return $ended;
@@ -534,7 +534,7 @@ final readonly class RecoveryReader
      *
      * @param  RecoveryCase  $case  The case.
      */
-    public function standing(RecoveryCase $case): RecoveryCaseStanding
+    public function standing(RecoveryCase $case): RecoveryCaseStatus
     {
         return $this->standingFrom($this->getDetails([$case])[$case->id]);
     }
@@ -543,7 +543,7 @@ final readonly class RecoveryReader
      * Where each of some cases stands now, read for them all at once.
      *
      * @param  list<RecoveryCase>  $cases  The cases.
-     * @return array<int, RecoveryCaseStanding> By each case's row key.
+     * @return array<int, RecoveryCaseStatus> By each case's row key.
      */
     public function standingsOf(array $cases): array
     {
@@ -614,7 +614,7 @@ final readonly class RecoveryReader
         $membership = $this->memberships->find($case->for_record);
         $holder = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
 
-        return $holder !== null && $this->statuses->getStatusNow($holder)->standing?->isMember() !== true;
+        return $holder !== null && $this->statuses->getStatusNow($holder)->status?->isMember() !== true;
     }
 
     /**
@@ -827,7 +827,7 @@ final readonly class RecoveryReader
         $latest = $this->latestFailure($charges);
         $cause = $latest === null ? $case->cause : RecoveryCause::ofFailure($latest);
 
-        return $cause === RecoveryCause::TryAgainLater || $cause === RecoveryCause::CompanyFault;
+        return $cause === RecoveryCause::TryAgainLater || $cause === RecoveryCause::ProviderFault;
     }
 
     /**
@@ -879,27 +879,27 @@ final readonly class RecoveryReader
      *
      * @param  RecoveryCaseDetails  $details  What was read of it.
      */
-    public function standingFrom(RecoveryCaseDetails $details): RecoveryCaseStanding
+    public function standingFrom(RecoveryCaseDetails $details): RecoveryCaseStatus
     {
         $case = $details->case;
         if ($details->closure !== null || $details->allVoid) {
-            return RecoveryCaseStanding::Ended;
+            return RecoveryCaseStatus::Ended;
         }
         if ($details->owedTogether() <= 0) {
-            return RecoveryCaseStanding::Recovered;
+            return RecoveryCaseStatus::Recovered;
         }
         if ($details->lineEnded || $details->membershipEnded) {
-            return RecoveryCaseStanding::Ended;
+            return RecoveryCaseStatus::Ended;
         }
         $day = $this->days->dayOf($details->at);
         if ($this->inForceOn($details->unreleasedHold, $day) !== null || $day >= $this->needsContactOn($case)) {
-            return RecoveryCaseStanding::WithAdmins;
+            return RecoveryCaseStatus::WithAdmins;
         }
         if ($this->hasChargeUnderWay($details->charges) || ($this->retriedBySchedule($case, $details->charges) && $this->nextRetryFrom($details) !== null)) {
-            return RecoveryCaseStanding::Retrying;
+            return RecoveryCaseStatus::Retrying;
         }
 
-        return RecoveryCaseStanding::WaitingOnMember;
+        return RecoveryCaseStatus::WaitingOnMember;
     }
 
     /**

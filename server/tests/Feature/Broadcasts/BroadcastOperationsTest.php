@@ -30,7 +30,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
-        $body = ['name' => 'Open house '.$this->unknownId()->value, 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come by', 'body' => "Line one\n<b>as written</b>"], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'sample-news']]];
+        $body = ['name' => 'Open house '.$this->unknownId()->value, 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come by', 'body' => "Line one\n<b>as written</b>"], 'lists' => [$list->public_id], 'destinations' => [['pluginId' => $this->transport->id->value, 'destination' => 'sample-news']]];
         $headers = [...$as, 'Idempotency-Key' => 'broadcast-'.$this->unknownId()->value];
 
         $this->callOperation('POST', '/api/v1/broadcasts', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -39,11 +39,11 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('broadcasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'sharedPlaces', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'etag', 'name', 'status', 'channels', 'longVersion', 'shortVersion', 'lists', 'destinations', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
-            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news', 'name' => null, 'state' => 'waiting']])
+            ->assertJsonPath('destinations', [['pluginId' => $this->transport->id->value, 'destination' => 'sample-news', 'name' => null, 'state' => 'waiting']])
             ->assertJsonPath('results.0.recipients', 0);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
     }
@@ -54,12 +54,12 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $list = $this->lists->subscribed();
         $this->outbox->destinations[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news', false)];
 
-        $made = $this->createBroadcast($as, ['name' => 'Named place '.$this->unknownId()->value, 'channels' => ['chatChannel'], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'C0NAMED']]])->assertStatus(201);
+        $made = $this->createBroadcast($as, ['name' => 'Named destination '.$this->unknownId()->value, 'channels' => ['chatChannel'], 'lists' => [$list->public_id], 'destinations' => [['pluginId' => $this->transport->id->value, 'destination' => 'C0NAMED']]])->assertStatus(201);
         $this->outbox->destinations[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news-renamed', false)];
         $read = $this->callOperation('GET', '/api/v1/broadcasts/'.$made->json('id'), headers: $as)->assertStatus(200);
 
-        $made->assertJsonPath('sharedPlaces.0.name', 'shop-news');
-        $read->assertJsonPath('sharedPlaces.0.place', 'C0NAMED')->assertJsonPath('sharedPlaces.0.name', 'shop-news');
+        $made->assertJsonPath('destinations.0.name', 'shop-news');
+        $read->assertJsonPath('destinations.0.destination', 'C0NAMED')->assertJsonPath('destinations.0.name', 'shop-news');
     }
 
     public function test_a_list_retired_or_not_on_record_and_a_place_at_no_transport_are_refused(): void
@@ -71,7 +71,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->createBroadcast($as, ['name' => 'A', 'lists' => [$retired->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lists.0']]]);
         $this->createBroadcast($as, ['name' => 'A', 'lists' => [$this->unknownId()->value]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->createBroadcast($as, ['name' => 'A', 'sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'x']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->createBroadcast($as, ['name' => 'A', 'destinations' => [['pluginId' => $this->unknownId()->value, 'destination' => 'x']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->createBroadcast($as, ['name' => 'A', 'size' => 3])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['size']]]);
         $this->createBroadcast($as, ['name' => ''])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->createBroadcast($as, ['name' => 'A', 'channels' => ['fax']])->assertStatus(400);
@@ -91,7 +91,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->assertLessThan(array_search($older->public_id, $ids, true), array_search($newer->public_id, $ids, true), 'The newest first.');
         foreach ($rows as $row) {
             $this->assertArrayNotHasKey('lists', $row, 'A row leaves out the lists.');
-            $this->assertArrayNotHasKey('sharedPlaces', $row, 'A row leaves out the shared places.');
+            $this->assertArrayNotHasKey('destinations', $row, 'A row leaves out the destinations.');
         }
         $scheduled = array_column((array) $this->callOperation('GET', '/api/v1/broadcasts?status=scheduled&limit=200', headers: $as)->json('items'), 'id');
         $this->assertContains($newer->public_id, $scheduled);
@@ -106,7 +106,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
         $this->lists->subscribedTo($list);
-        $draft = $this->broadcasts->draft([$list], [BroadcastChannel::Email, BroadcastChannel::ChatChannel], [$this->place()]);
+        $draft = $this->broadcasts->draft([$list], [BroadcastChannel::Email, BroadcastChannel::ChatChannel], [$this->destination()]);
         $scheduled = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->addDay()->toImmutable());
         $started = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->toImmutable());
         $this->tick();
@@ -165,7 +165,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $this->knownAddress($admin);
         $list = $this->lists->subscribed();
-        $removable = $this->broadcasts->draft([$list], [BroadcastChannel::Email], [$this->place()]);
+        $removable = $this->broadcasts->draft([$list], [BroadcastChannel::Email], [$this->destination()]);
         $tested = $this->broadcasts->draft([$list]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/broadcasts/'.$removable->public_id, headers: $as)->assertStatus(204);
@@ -181,7 +181,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
         $this->lists->subscribedTo($list);
-        $broadcast = $this->broadcasts->draft([$list], [BroadcastChannel::Email, BroadcastChannel::Text, BroadcastChannel::ChatChannel], [$this->place()]);
+        $broadcast = $this->broadcasts->draft([$list], [BroadcastChannel::Email, BroadcastChannel::Text, BroadcastChannel::ChatChannel], [$this->destination()]);
         $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/preview';
 
         $saved = $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200)->json('messages');
@@ -274,7 +274,7 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $send($this->broadcasts->draft([])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lists']]]);
         $send($this->broadcasts->draft([$list], [])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channels']]]);
-        $send($this->broadcasts->draft([$list], [BroadcastChannel::ChatChannel])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
+        $send($this->broadcasts->draft([$list], [BroadcastChannel::ChatChannel])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['destinations']]]);
         $send($this->broadcasts->draft([$list])->public_id, now()->subMinute()->toIso8601String())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sendAt']]]);
         $unwritten = $this->broadcasts->draft([$list]);
         $this->callOperationFromRead('PATCH', '/api/v1/broadcasts/'.$unwritten->public_id, ['longVersion' => null], $as)->assertStatus(200);
@@ -285,8 +285,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
         $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['organizationPostalAddress']]]);
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, '');
-        $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['frontendAddress']]]);
+        $this->settings->set(SystemSettings::FRONTEND_URL, '');
+        $send($this->broadcasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['frontendUrl']]]);
         $this->assertSame($ordered, DB::table('broadcasts')->whereNotNull('send_at')->count(), 'No send was set.');
     }
 
@@ -342,12 +342,12 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->lists->subscribedTo($mine);
         [, $limited] = $this->limitedSender($mine);
         [, $everyList] = $this->signedIn(self::ADMIN);
-        $posts = $this->broadcasts->draft([$mine], [BroadcastChannel::Email, BroadcastChannel::ChatChannel], [$this->place()]);
+        $posts = $this->broadcasts->draft([$mine], [BroadcastChannel::Email, BroadcastChannel::ChatChannel], [$this->destination()]);
         $path = '/api/v1/broadcasts/'.$posts->public_id.'/send';
 
         $this->callOperationFromRead('POST', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
         $this->callOperationFromRead('POST', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.broadcast.send');
-        $this->assertNull(DB::table('broadcasts')->where('id', $posts->id)->value('send_at'), 'A post reaches whoever is in the place, so no list\'s limit covers it.');
+        $this->assertNull(DB::table('broadcasts')->where('id', $posts->id)->value('send_at'), 'A post reaches whoever is in the destination, so no list\'s limit covers it.');
         $this->callOperationFromRead('POST', $path, ['sendAt' => null], $everyList)->assertStatus(202);
     }
 

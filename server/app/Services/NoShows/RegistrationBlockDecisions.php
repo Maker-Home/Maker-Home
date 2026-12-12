@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\RollbackProofWrites;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
@@ -51,7 +51,7 @@ final readonly class RegistrationBlockDecisions
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each decision. Its default connection is asked at each call.
-     * @param  StandingPeople  $people  Holds the person blocked.
+     * @param  UnmergedPeople  $people  Holds the person blocked.
      * @param  NoShowLadder  $ladder  Settles the person, and gives the step of the block's no-show.
      * @param  RegistrationBlockTerms  $terms  The days and the end an approval writes.
      * @param  HookAnnouncer  $hooks  Announces an approval and an end.
@@ -61,7 +61,7 @@ final readonly class RegistrationBlockDecisions
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private NoShowLadder $ladder,
         private RegistrationBlockTerms $terms,
         private HookAnnouncer $hooks,

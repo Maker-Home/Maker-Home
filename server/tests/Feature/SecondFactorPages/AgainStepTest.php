@@ -20,7 +20,7 @@ use App\Services\SignIn\SignInSessionService;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SecondFactorPages\AgainReturn;
-use App\Support\SignIn\FrontendReturnAddresses;
+use App\Support\SignIn\FrontendRedirectUris;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -73,11 +73,11 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     {
         $made = $this->withAuthenticator();
         $this->signInWithCode($made);
-        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendReturnAddresses::withReauthentications(['https://frontend.example.org/signIn/return']))->client;
-        $returnUrl = 'https://frontend.example.org'.FrontendReturnAddresses::REAUTHENTICATION_PATH;
+        $frontend = $this->app->make(ClientService::class)->register('Sample frontend', FrontendRedirectUris::withReauthentications(['https://frontend.example.org/signIn/return']))->client;
+        $returnUrl = 'https://frontend.example.org'.FrontendRedirectUris::REAUTHENTICATION_PATH;
         // As the reference frontend writes it: its client id, its one return address and a state of 24 random bytes, RFC 3986.
         $state = 'Ab-Cd_Ef0123456789GhIjKlMnOpQrSt';
-        $url = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'returnAddress' => $returnUrl, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
+        $url = '/signIn/secondFactor/again?'.http_build_query(['client' => $frontend->public_id, 'redirectUri' => $returnUrl, 'state' => $state], '', '&', PHP_QUERY_RFC3986);
 
         $this->browse('GET', $url)->assertStatus(200)->assertSee('Verify with your second factor to restore your admin access');
         $back = $this->browse('POST', '/signIn/secondFactor/again/code', ['code' => $this->nextCode($made['secret'])]);
@@ -125,9 +125,9 @@ final class AgainStepTest extends SecondFactorPagesTestCase
         [, $client] = $this->tokenFor($session);
 
         foreach ([
-            '/signIn/secondFactor/again?'.http_build_query(['client' => str_repeat('A', 22), 'returnAddress' => $client->redirect_uris[0], 'state' => self::STATE]),
-            '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0].'/elsewhere', 'state' => self::STATE]),
-            '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0], 'state' => 'short']),
+            '/signIn/secondFactor/again?'.http_build_query(['client' => str_repeat('A', 22), 'redirectUri' => $client->redirect_uris[0], 'state' => self::STATE]),
+            '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'redirectUri' => $client->redirect_uris[0].'/elsewhere', 'state' => self::STATE]),
+            '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'redirectUri' => $client->redirect_uris[0], 'state' => 'short']),
             $this->againUrl($client).'&more=1',
         ] as $url) {
             $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $url)), $url);
@@ -321,7 +321,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
      */
     private function againUrl(Client $client): string
     {
-        return '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'returnAddress' => $client->redirect_uris[0], 'state' => self::STATE]);
+        return '/signIn/secondFactor/again?'.http_build_query(['client' => $client->public_id, 'redirectUri' => $client->redirect_uris[0], 'state' => self::STATE]);
     }
 
     /**

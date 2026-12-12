@@ -17,7 +17,7 @@ use App\Support\Contract\NotARecord;
  */
 #[Describes('The operationId of the operation the reauthentication is for.', field: 'operationId')]
 #[Describes('The record the reauthentication is for, as the path parameters of that operation, by name. Empty where the operation has none.', field: 'pathParameters')]
-#[Describes('Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.', field: 'returnAddress')]
+#[Describes('Where the sign-in pages send the browser back. It must be one the client registered, exactly. The browser comes back with the `state`, and with `error=signInNeeded` and no reauthentication given when it was not signed in to the session that asked.', field: 'redirectUri')]
 #[Describes('A random value of the client\'s, sent back with the browser.', field: 'state')]
 #[CatalogueId('operationId')]
 #[NotARecord('pathParameters', 'The path of the operation the reauthentication is for, whose own step resolves and judges its ids when it is called.')]
@@ -41,7 +41,7 @@ final class RequestReauthenticationRequest extends ApiRequest
             'operationId' => ['required', 'string', 'max:80', 'regex:/^[a-z][A-Za-z0-9]*$/'],
             'pathParameters' => ['present', 'array'],
             'pathParameters.*' => ['string', 'max:128', self::PATH_PARAMETER_VALUE],
-            'returnAddress' => ['required', 'string', 'url', 'max:2000'],
+            'redirectUri' => ['required', 'string', 'url', 'max:2000'],
             'state' => ['required', 'string', 'min:16', 'max:256'],
         ];
     }
@@ -73,9 +73,9 @@ final class RequestReauthenticationRequest extends ApiRequest
     /**
      * Where to send the browser back.
      */
-    public function returnAddress(): string
+    public function redirectUri(): string
     {
-        return (string) $this->validated('returnAddress');
+        return (string) $this->validated('redirectUri');
     }
 
     /**

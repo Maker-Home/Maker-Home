@@ -155,13 +155,13 @@ final readonly class WaitingSetUp
     {
         $kept = self::kept($browser, $session, $now, null);
         if ($kept === null || ! is_string($kept['id'] ?? null)) {
-            return SecondFactorPagesAddresses::FACTORS;
+            return SecondFactorPagesUrls::FACTORS;
         }
         if (hash_equals($kept['id'], $setUpId)) {
             return null;
         }
 
-        return ($kept['type'] ?? null) === SecondFactorType::AuthenticatorCode->value ? SecondFactorPagesAddresses::AUTHENTICATOR : SecondFactorPagesAddresses::PASSKEY;
+        return ($kept['type'] ?? null) === SecondFactorType::AuthenticatorCode->value ? SecondFactorPagesUrls::AUTHENTICATOR : SecondFactorPagesUrls::PASSKEY;
     }
 
     /**

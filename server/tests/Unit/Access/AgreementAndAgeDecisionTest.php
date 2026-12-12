@@ -10,7 +10,7 @@ use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\RegistrationState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -72,7 +72,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
         parent::setUp();
         $this->at = new \DateTimeImmutable('@2000000000');
         $this->statuses = new ScriptedStatuses;
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->steps = new ScriptedStepsFiveAndSix;
@@ -223,11 +223,11 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([[AccessReason::AgreementMissing], false], [$this->ask($door)->reasons, $this->ask($door)->agreementsNotAsked], 'On the day itself, asked.');
 
         $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '2033-05-19');
-        foreach ([[Standing::Grace, [AccessReason::AgreementMissing]], [Standing::Lapsed, [AccessReason::MembershipLapsed, AccessReason::AgreementMissing]], [Standing::Pending, [AccessReason::MembershipPending, AccessReason::AgreementMissing]]] as [$standing, $reasons]) {
+        foreach ([[MembershipStatus::Grace, [AccessReason::AgreementMissing]], [MembershipStatus::Lapsed, [AccessReason::MembershipLapsed, AccessReason::AgreementMissing]], [MembershipStatus::Pending, [AccessReason::MembershipPending, AccessReason::AgreementMissing]]] as [$standing, $reasons]) {
             $this->statuses->standing = $standing;
             $this->assertSame($reasons, $this->ask($door)->reasons, $standing->value.': only good standing is passed over.');
         }
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->steps->imports->imported = [];
         $this->assertSame([AccessReason::AgreementMissing], $this->ask($door)->reasons, 'A person not from the import is always asked.');
         $this->steps->imports->imported = [1];
@@ -247,13 +247,13 @@ final class AgreementAndAgeDecisionTest extends TestCase
 
         $this->certifications->statuses = [];
         $this->steps->agreements->notCurrentInOne();
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $all = $this->ask($tool, null, false);
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipLapsed, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $all->reasons);
         $this->assertSame([false, 16], [$all->birthDateMissing, $all->oldEnoughFrom], 'What the words need is kept with the reasons.');
         $this->assertSame(['Out of service', 'Ask an admin'], self::lines($all), 'A reader shows the first.');
 
-        $this->statuses->standing = Standing::Grace;
+        $this->statuses->standing = MembershipStatus::Grace;
         $this->steps->agreements->notCurrent = [];
         $this->given(AgeLine::Alone, AgeLine::Alone, AgeLine::Alone);
         $this->certifications->statuses = [5 => CertificationState::Current];

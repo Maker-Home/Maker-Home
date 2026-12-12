@@ -9,7 +9,7 @@ use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Models\People\Person;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -143,7 +143,7 @@ final readonly class ChannelChoice
             return true;
         }
         $listed = $this->doNotSend->getReason($address);
-        if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $entry->security && $listed === NotWorkingReason::Complained)) {
+        if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $entry->security && $listed === SuppressionReason::Complained)) {
             return false;
         }
 

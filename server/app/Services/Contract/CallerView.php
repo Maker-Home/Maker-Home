@@ -138,7 +138,7 @@ final readonly class CallerView
             'tag' => is_array($operation['tags'] ?? null) ? ($operation['tags'][0] ?? null) : null,
             'x-permission' => $operation['x-permission'] ?? null,
             'x-rateLimitClass' => $operation['x-rateLimitClass'] ?? null,
-            'x-countsMarkedAnswers' => ($operation['x-countsMarkedAnswers'] ?? false) === true,
+            'x-countsMarkedResponses' => ($operation['x-countsMarkedResponses'] ?? false) === true,
             'x-reauthentication' => $operation['x-reauthentication'] ?? null,
             'x-scopes' => $scopes,
             'x-ownRecords' => ($operation['x-ownRecords'] ?? false) === true,
@@ -175,7 +175,7 @@ final readonly class CallerView
                 'reauthentication' => $include['reauthentication'] ?? null,
                 'scopes' => $scopes,
                 'size' => $include['size'] ?? null,
-                'continuedBy' => $include['continuedBy'] ?? null,
+                'listOperationId' => $include['listOperationId'] ?? null,
             ];
         }
         ksort($includes, SORT_STRING);

@@ -175,7 +175,7 @@ final class LevelTaxClasses
     {
         $rows = $request->input(PricingLevelForm::FIELD);
         $chosen = [];
-        foreach (PricingLevelForm::sentPlaces($request) as $place) {
+        foreach (PricingLevelForm::sentDestinations($request) as $place) {
             $sent = is_array($rows) && is_array($rows[$place] ?? null) ? ($rows[$place][self::IN_ROW] ?? null) : null;
             $lines = [];
             foreach (EventTaxClasses::LINES as $line) {

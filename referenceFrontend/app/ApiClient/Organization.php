@@ -27,7 +27,7 @@ final readonly class Organization
      * @param  list<OrganizationDetail|string>  $notSet  The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details.
      * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
      * @param  WaitlistMode|string  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
-     * @param  string  $calendarFeedAddress  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
+     * @param  string  $calendarFeedUrl  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. It says nothing of which hardware or where.
      * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
@@ -54,7 +54,7 @@ final readonly class Organization
         public array $notSet,
         public array $ageBands,
         public WaitlistMode|string $waitlistMode,
-        public string $calendarFeedAddress,
+        public string $calendarFeedUrl,
         public bool $readsAccessCards,
         public bool $checkoutChallengeRequired,
         public bool $referralsOn,
@@ -91,7 +91,7 @@ final readonly class Organization
             notSet: array_map(static fn (mixed $item): OrganizationDetail|string => Decode::caseOrValue(OrganizationDetail::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'notSet'))),
             ageBands: array_map(static fn (mixed $item): int => Decode::asInt($item), Decode::asList(Decode::field($data, 'ageBands'))),
             waitlistMode: Decode::caseOrValue(WaitlistMode::class, Decode::asString(Decode::field($data, 'waitlistMode'))),
-            calendarFeedAddress: Decode::asString(Decode::field($data, 'calendarFeedAddress')),
+            calendarFeedUrl: Decode::asString(Decode::field($data, 'calendarFeedUrl')),
             readsAccessCards: Decode::asBool(Decode::field($data, 'readsAccessCards')),
             checkoutChallengeRequired: Decode::asBool(Decode::field($data, 'checkoutChallengeRequired')),
             referralsOn: Decode::asBool(Decode::field($data, 'referralsOn')),
@@ -127,7 +127,7 @@ final readonly class Organization
         $fields['notSet'] = array_map(static fn (OrganizationDetail|string $item): string => ($item instanceof OrganizationDetail ? $item->value : $item), $this->notSet);
         $fields['ageBands'] = $this->ageBands;
         $fields['waitlistMode'] = ($this->waitlistMode instanceof WaitlistMode ? $this->waitlistMode->value : $this->waitlistMode);
-        $fields['calendarFeedAddress'] = $this->calendarFeedAddress;
+        $fields['calendarFeedUrl'] = $this->calendarFeedUrl;
         $fields['readsAccessCards'] = $this->readsAccessCards;
         $fields['checkoutChallengeRequired'] = $this->checkoutChallengeRequired;
         $fields['referralsOn'] = $this->referralsOn;

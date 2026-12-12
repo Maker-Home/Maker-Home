@@ -15,7 +15,7 @@ use PHPUnit\Framework\TestCase;
 
 /**
  * A broadcast's status worked out from its moments, its channels in their fixed order, the limits it is under,
- * and how a shared place is written as a recipient (docs/design.md MSG-4, MSG-7, PRM-5).
+ * and how a destination is written as a recipient (docs/design.md MSG-4, MSG-7, PRM-5).
  */
 final class BroadcastValuesTest extends TestCase
 {
@@ -63,10 +63,10 @@ final class BroadcastValuesTest extends TestCase
 
     public function test_a_shared_place_is_written_with_its_transport_and_read_back_as_its_name(): void
     {
-        $one = BroadcastRecipient::place(7, 'news:today');
-        $other = BroadcastRecipient::place(8, 'news:today');
+        $one = BroadcastRecipient::destination(7, 'news:today');
+        $other = BroadcastRecipient::destination(8, 'news:today');
 
-        $this->assertNotSame($one->destination, $other->destination, 'One name at two transports is two places.');
+        $this->assertNotSame($one->destination, $other->destination, 'One name at two transports is two destinations.');
         $this->assertSame('news:today', $one->where());
         $this->assertSame('someone@example.org', (new BroadcastRecipient(BroadcastChannel::Email, 'someone@example.org', null, null))->where());
     }

@@ -20,7 +20,7 @@ import { BROWSER_COOKIE } from '../helpers/smoke.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
-import { frontendAddress, serverVisits, startsWith } from './frontendSignInPages.js';
+import { frontendUrl, serverVisits, startsWith } from './frontendSignInPages.js';
 
 /** What the dialog says making a personal token is, in the server's words. */
 const MAKE_A_TOKEN = 'Make a personal token';
@@ -139,7 +139,7 @@ test('a page read while the role\'s powers are lapsed opens again once the secon
     await expect(page.getByTestId('confirmDialog')).toBeVisible();
     await giveSecondFactor(page, admin);
 
-    await expect(page).toHaveURL(frontendAddress('/admin/roles'));
+    await expect(page).toHaveURL(frontendUrl('/admin/roles'));
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     await expect(page.getByTestId('refusal')).toHaveCount(0);
     await expect(page.getByTestId('roles').getByRole('row', { name: /System admin/ })).toBeVisible();
@@ -164,10 +164,10 @@ test('a member with no second factor confirms with the password', async ({ page,
 test('a person with no password confirms by an emailed link, which works in the browser that asked and in no other', async ({ page, request, newContext }) => {
     const made = await runFixture(request, 'signInPages', 'withoutPassword');
     await page.goto('/portal/security');
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await page.goto(await runFixture(request, 'signInPages', 'link', { address: made.address, type: 'signIn', onFrontend: true }));
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(startsWith(frontendAddress('/')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/')));
     await openPage(page, '/portal/security');
     const name = `Linked script ${Date.now()}`;
 
@@ -189,7 +189,7 @@ test('a person with no password confirms by an emailed link, which works in the 
     await expect(elsewhere.getByRole('button', { name: 'Confirm' })).toHaveCount(0);
 
     await page.goto(link);
-    await expect(page).toHaveURL(frontendAddress('/confirm/linkOpened'));
+    await expect(page).toHaveURL(frontendUrl('/confirm/linkOpened'));
     expect(page.url(), 'no secret is left in the address').not.toContain('secret');
     await expect(page.getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await checkAccessibility(page);
@@ -224,7 +224,7 @@ test('Cancel drops the kept form, and the action pressed again is asked anew', a
     await page.getByTestId('confirmDialog').getByRole('link', { name: 'Cancel' }).click();
 
     await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
-    await expect(page).toHaveURL(startsWith(frontendAddress('/portal/security')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/portal/security')));
     await expect(page.getByTestId('personalTokens')).not.toContainText(name);
     await askForAToken(page, name);
     const region = await fillSecondFactor(page.getByTestId('confirmDialog'), admin);
@@ -240,17 +240,17 @@ test('a browser whose sign-in the server no longer knows signs in again, and the
 
     await askForAToken(page, name);
 
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     const form = page.getByRole('region', { name: 'With your password' });
     await form.getByLabel('Email address').fill(admin.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
     await giveSecondFactor(page, admin);
 
     // Signed in again, the browser comes back by /confirm/again to the page the form was sent from, with
     // the dialog asked anew over it; its one answer sends the form as it was typed.
-    await expect(page).toHaveURL(startsWith(frontendAddress('/portal/security')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/portal/security')));
     await expect(page.getByTestId('confirmDialog').getByTestId('reauthentication-action')).toContainText(MAKE_A_TOKEN);
     await answerReauthentication(page, admin);
     await expectTheToken(page, name, '/portal/security');

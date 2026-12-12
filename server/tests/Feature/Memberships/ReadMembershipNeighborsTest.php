@@ -52,7 +52,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $between = $this->fixture->inGoodStanding($plan);
         $last = $this->fixture->lapsed($plan);
         [, $as] = $this->signedIn(self::LISTS);
-        $query = 'planId='.$plan->public_id.'&standing=lapsed';
+        $query = 'planId='.$plan->public_id.'&status=lapsed';
 
         $placed = $this->callOperation('GET', "/api/v1/memberships/{$last->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
         $outside = $this->callOperation('GET', "/api/v1/memberships/{$between->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
@@ -100,7 +100,7 @@ final class ReadMembershipNeighborsTest extends MembershipsTestCase
         $this->assertSame($membership->person_id, $holder->id);
         $this->callOperation('GET', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('GET', $path, headers: $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', $path.'?standing=excellent', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
+        $this->callOperation('GET', $path.'?status=excellent', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
         $this->callOperation('GET', $path.'?sort=name', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', $path.'?limit=5', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['limit']]]);
     }

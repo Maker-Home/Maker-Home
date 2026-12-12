@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, but for one caller, who is answered as not seeing everyone's contact
  * details (docs/design.md API-5): an admin who may list people and sees their names, as no role of the
  * levels can give alone yet. Every other answer is the real one.
  */
-final readonly class ContactDetailsHidden implements AnswersOneKey, Authorizer
+final readonly class ContactDetailsHidden implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  Authorizer  $real  The real permission function.

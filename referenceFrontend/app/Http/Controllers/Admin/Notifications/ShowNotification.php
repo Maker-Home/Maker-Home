@@ -38,7 +38,7 @@ use Illuminate\Http\Response;
  * version, each where the notification has it, with the channels that carry it said in words, and its chat
  * channels where it is told to one or has some. A channel carries one version as a fact of the channel, so the
  * page never asks which. After the form stands what it is, as text: what triggers it, who is told, its channels
- * and timing, whether people can turn it off, and its key. A shared place's transport is chosen or named from
+ * and timing, whether people can turn it off, and its key. A destination's transport is chosen or named from
  * the message transports, by `listPlugins`, where the person may list plugins ({@see self::transports()}).
  *
  * More holds Preview of each version, which sends the version's text as it stands in the form, saved or not,
@@ -118,13 +118,13 @@ final readonly class ShowNotification
         if (! $notification instanceof Notification) {
             return $this->responses->unreadable($notification, 'readNotification', self::BACK_TO);
         }
-        $showPlaces = self::showsPlaces($notification);
+        $showDestinations = self::showsDestinations($notification);
         $mayChange = $this->permissions->mayCall('changeNotification');
 
         return new Response($this->views->make('admin.notifications.show', [
             'notification' => $notification,
-            'showPlaces' => $showPlaces,
-            'transports' => $showPlaces ? self::transports($this->api, $this->permissions) : null,
+            'showDestinations' => $showDestinations,
+            'transports' => $showDestinations ? self::transports($this->api, $this->permissions) : null,
             'textOpen' => $mayChange || $this->permissions->mayCall('previewNotification'),
             'saveWhyOff' => $mayChange ? null : NoPermission::WORDS,
             'faults' => FormFaults::fromSession($request->session()),
@@ -143,17 +143,17 @@ final readonly class ShowNotification
     }
 
     /**
-     * Whether the notification's shared places are shown: where it is told to a place, or has places.
+     * Whether the notification's destinations are shown: where it is told to a place, or has places.
      *
      * @param  Notification  $notification  The notification.
      */
-    public static function showsPlaces(Notification $notification): bool
+    public static function showsDestinations(Notification $notification): bool
     {
-        return $notification->audience === Audience::Channel || $notification->sharedPlaces !== [];
+        return $notification->audience === Audience::Channel || $notification->destinations !== [];
     }
 
     /**
-     * The message transports a shared place is named or chosen by, where the person may list plugins;
+     * The message transports a destination is named or chosen by, where the person may list plugins;
      * null where they may not or the list is refused, and a place's plugin is then typed by its id.
      *
      * @param  ApiClient  $api  The API.

@@ -11,7 +11,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\RegistrationState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Memberships\Membership;
@@ -158,7 +158,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
             $this->signAgreement($person);
         }
         $status = $this->app->make(MembershipStatuses::class)->getStatusNow($waiting);
-        $this->assertSame([Standing::Pending, true], [$status->standing, $status->firstTermWaits]);
+        $this->assertSame([MembershipStatus::Pending, true], [$status->status, $status->firstTermWaits]);
 
         $membersOnly = $this->registrations->registered($this->membersClass(price: 2500), $waiting);
         $public = $this->registrations->registered($this->twoPriceClass(member: 3000, nonmember: 4500, materials: 0), $waiting);

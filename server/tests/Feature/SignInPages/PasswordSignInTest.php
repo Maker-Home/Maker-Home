@@ -11,7 +11,7 @@ use App\Http\Controllers\SignIn\SignInPage;
 use App\Http\Middleware\SignInPages\PreventForgery;
 use App\Models\SignIn\SignInSession;
 use App\Support\RateLimits\RateLimitSettings;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Illuminate\Contracts\Encryption\Encrypter;
@@ -61,7 +61,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => $state,
@@ -83,7 +83,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
         $returned->assertStatus(302);
         $location = (string) $returned->headers->get('Location');
-        $this->assertStringStartsWith($client['returnAddress'].'?', $location);
+        $this->assertStringStartsWith($client['redirectUri'].'?', $location);
         parse_str((string) parse_url($location, PHP_URL_QUERY), $query);
         $this->assertSame($state, $query['state'] ?? null);
         $this->assertIsString($query['code'] ?? null);
@@ -91,7 +91,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $query['code'],
             'code_verifier' => $verifier,
         ]);
@@ -137,7 +137,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-'.Str::random(16),
@@ -147,7 +147,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
         $signedIn = $this->signInWithPassword($this->addressOf($person));
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($signedIn));
         $this->assertCount(1, $this->openSessionsOf($person), 'The browser is signed in.');
         $this->assertStringStartsWith('/oauth/authorize?', (string) data_get($this->sessionValues(), 'secondFactorPages.setUpReturn.address'), 'The client is kept for when the person has set one up.');
     }
@@ -160,8 +160,8 @@ final class PasswordSignInTest extends SignInPagesTestCase
 
         $signedIn = $this->signInWithPassword($this->addressOf($person));
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($signedIn));
-        $page = $this->browse('GET', SecondFactorPagesAddresses::FACTORS)->assertStatus(200);
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($signedIn));
+        $page = $this->browse('GET', SecondFactorPagesUrls::FACTORS)->assertStatus(200);
         $page->assertSee('data-testid="teaching-needs-second-factor"', false)->assertDontSee('data-testid="role-needs-second-factor"', false);
     }
 
@@ -170,7 +170,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
         $private = $this->people->withSignIn();
         $this->givePassword($private);
         $this->app->make(ClassTaught::class)->privateBy($private);
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($this->signInWithPassword($this->addressOf($private))), 'A private class counts as any other.');
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($this->signInWithPassword($this->addressOf($private))), 'A private class counts as any other.');
 
         $canceled = $this->people->withSignIn();
         $this->givePassword($canceled);

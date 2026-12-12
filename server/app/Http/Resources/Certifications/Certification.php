@@ -7,7 +7,7 @@ namespace App\Http\Resources\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Contract\StringFormat;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Reference;
 use App\Http\Resources\Requirements\Requirement;
@@ -41,7 +41,7 @@ final readonly class Certification
      * @param  ?Reference  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  list<Permission>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
-     * @param  ?GivenWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
+     * @param  ?GrantedWithin  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  ?\DateTimeInterface  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
@@ -66,7 +66,7 @@ final readonly class Certification
         public bool $removesFromCourseChannel,
         /** @var list<Permission> The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them. */
         public array $permissions,
-        public ?GivenWithin $permissionsWithin,
+        public ?GrantedWithin $permissionsWithin,
         public ?\DateTimeInterface $retiredAt,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
@@ -83,13 +83,13 @@ final readonly class Certification
      *
      * @param  CertificationRecord  $certification  The certification, saved.
      * @param  list<Permission>  $permissions  The permissions it holds.
-     * @param  ?GivenWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
+     * @param  ?GrantedWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
      * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<Reference>  $instructorCourses  The courses whose instructors hold it; null for a row, a write, and a caller who does not read every course.
      */
-    public static function of(CertificationRecord $certification, array $permissions, ?GivenWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
+    public static function of(CertificationRecord $certification, array $permissions, ?GrantedWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
     {
         return new self(
             $certification->publicId(),

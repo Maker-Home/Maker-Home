@@ -7,7 +7,7 @@ namespace Tests\Feature\Admin\Plugins;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
 use App\Http\Controllers\Admin\Plugins\ShowPlugin;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Illuminate\Contracts\Session\Session;
@@ -48,7 +48,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->api->respond('GET', '/api/v1/plugins', 200, ['items' => [self::plugin()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->scriptPage();
         $this->api->respond('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
 
         $list = (string) $this->get('/admin/plugins?state=inUse')->assertOk()->getContent();
         $response = $this->get(self::PAGE.'?'.$kept)->assertOk();
@@ -66,7 +66,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->assertSeeInOrderOf($head, ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#faultsList']);
         $form = InPlace::part($html, ShowPlugin::FORM_PART);
         $this->assertMatchesRegularExpression('#<form id="'.ShowPlugin::FORM_ID.'" class="mh-record__form" method="post" action="'.preg_quote(url(self::PAGE).'?'.$kept, '#').'"\s+data-mh-target="'.ShowPlugin::STATE.'"#', $form, 'Save is sent to the page\'s own address, keeping where it was opened from.');
-        $this->assertStringContainsString('<input type="hidden" name="'.ListAddress::FIELD.'" value="'.self::FROM.'">', $form, 'The form carries where it was opened from, for the dialog.');
+        $this->assertStringContainsString('<input type="hidden" name="'.ListUrl::FIELD.'" value="'.self::FROM.'">', $form, 'The form carries where it was opened from, for the dialog.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG).'"', $form);
         $this->assertSeeInOrderOf($form, ['data-testid="sectionSettings"', 'name="settings[senderAddress]"', 'name="settings[apiKey]" value=""', 'You will be asked to confirm it is you.']);
         $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'id="'.ShowPlugin::FORM_ID.'"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionFaults"']);
@@ -75,7 +75,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         foreach (['testForm', 'switchOffForm'] as $press) {
             $this->assertMatchesRegularExpression('#action="[^"]*\?'.preg_quote(e($kept), '#').'"#', $head, $press.' keeps where the page was opened from.');
         }
-        $this->assertSame(2, substr_count($head, '<input type="hidden" name="'.ListAddress::FIELD.'" value="'.self::FROM.'">'), 'Test and Disable carry it across the dialog.');
+        $this->assertSame(2, substr_count($head, '<input type="hidden" name="'.ListUrl::FIELD.'" value="'.self::FROM.'">'), 'Test and Disable carry it across the dialog.');
     }
 
     public function test_opened_with_an_address_off_the_admin_screens_back_alone_leads_to_the_plugins(): void
@@ -83,7 +83,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->scriptPage();
 
-        $head = InPlace::part((string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins'))->assertOk()->getContent(), 'pluginHead');
+        $head = InPlace::part((string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins'))->assertOk()->getContent(), 'pluginHead');
 
         $this->assertStringContainsString('href="'.url('/admin/plugins').'"', $head, 'Back leads to the list, not to a place the page does not believe.');
         $this->assertStringNotContainsString('href="https://elsewhere.example', $head);
@@ -95,7 +95,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->scriptPage();
         $this->api->always('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
-        $page = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url(self::PAGE).'?'.ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $html = (string) $this->get($page)->assertOk()->getContent();
         $drawn = self::sentAsDrawn($html);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -147,12 +147,12 @@ final class PluginPageTest extends IntegrationScreenTestCase
     {
         $key = 'Key'.bin2hex(random_bytes(12));
         $this->holding(...self::MANAGES);
-        $page = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url(self::PAGE).'?'.ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
         $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
-        $form = ['etag' => self::TAG, 'settings' => ['apiKey' => $key], ListAddress::FIELD => self::FROM];
+        $form = ['etag' => self::TAG, 'settings' => ['apiKey' => $key], ListUrl::FIELD => self::FROM];
 
         // A browser sends the page's own address, with the list's, as the Referer of its Save.
         $this->from($page)->patch(self::PAGE, $form)->assertRedirect($page);
@@ -193,7 +193,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off']));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', self::PLUGIN_PATH.'/neighbors', 200, self::neighbors());
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $off = InPlace::part((string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent(), 'pluginHead');
         $this->scriptPage();
         $onPage = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
@@ -201,10 +201,10 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->api->respond('POST', self::PLUGIN_PATH.'/enable', 200, self::plugin());
         $this->api->respond('POST', self::PLUGIN_PATH.'/disable', 200, self::plugin(['state' => 'off']));
         $page = url(self::PAGE).'?'.$kept;
-        $untrusted = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins');
+        $untrusted = url(self::PAGE).'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins');
 
-        $this->from($page)->post(self::PAGE.'/enable', ['etag' => self::TAG, ListAddress::FIELD => self::FROM])->assertRedirect($page);
-        $this->from(url(self::PAGE))->post(self::PAGE.'/disable', ['etag' => self::TAG, ListAddress::FIELD => 'https://elsewhere.example/admin/plugins'])->assertRedirect($untrusted);
+        $this->from($page)->post(self::PAGE.'/enable', ['etag' => self::TAG, ListUrl::FIELD => self::FROM])->assertRedirect($page);
+        $this->from(url(self::PAGE))->post(self::PAGE.'/disable', ['etag' => self::TAG, ListUrl::FIELD => 'https://elsewhere.example/admin/plugins'])->assertRedirect($untrusted);
 
         $this->assertMatchesRegularExpression('#<form method="post" action="[^"]*/enable\?[^"]*" data-mh-target="'.ShowPlugin::STATE.'" data-testid="switchOnForm">#', $off, 'Enable is a form of its own that acts at the first press.');
         $this->assertStringContainsString('class="dropdown-item"', $off);
@@ -223,9 +223,9 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...self::MANAGES);
         $this->api->always('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->respond('POST', self::PLUGIN_PATH.'/test', 200, ['passed' => true, 'detail' => 'The key can send.']);
-        $page = url(self::PAGE).'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $page = url(self::PAGE).'?'.ListUrl::FIELD.'='.rawurlencode(self::FROM);
 
-        $this->from($page)->post(self::PAGE.'/tests', ['idempotencyKey' => 'pageDrawnKey', ListAddress::FIELD => self::FROM])->assertRedirect($page);
+        $this->from($page)->post(self::PAGE.'/tests', ['idempotencyKey' => 'pageDrawnKey', ListUrl::FIELD => self::FROM])->assertRedirect($page);
 
         $this->assertCount(1, $this->api->callsTo('POST', self::PLUGIN_PATH.'/test'));
     }
@@ -250,7 +250,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $answer = self::plugin();
         $answer['sections'] = [
             PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
-            PluginAnswers::section('facts', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
+            PluginAnswers::section('details', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
             ...$answer['sections'],
         ];
         $this->api->respond('GET', self::PLUGIN_PATH, 200, $answer);
@@ -259,7 +259,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
 
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#pluginImportRuns', '#pluginFacts', '#faultsList']);
+        $this->assertSeeInOrderOf(InPlace::part($html, 'pluginHead'), ['data-testid="sectionLinks"', '#pluginManifest', '#pluginSettingsSection', '#pluginImportRuns', '#pluginDetails', '#faultsList']);
         $this->assertSeeInOrderOf($html, ['data-testid="sectionManifest"', 'data-testid="sectionSettings"', '</form>', 'data-testid="sectionImportRuns"', 'data-testid="sectionFacts"', 'data-testid="sectionFaults"']);
     }
 
@@ -399,7 +399,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
                 self::setting('sandbox', 'boolean', true),
             ],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => null,
+            'incomingWebhookUrl' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
         ], ...$overrides]);

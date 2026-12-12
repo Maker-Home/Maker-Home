@@ -62,7 +62,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
 
         $rows = $this->rowsOf($this->runReport('agreementStatus', ['parameters' => ['documentId' => $agreement->public_id]], $viewer), $people);
         $byPerson = array_column($rows, null, 'personId');
-        $this->assertSame([true, null, $this->day(10), 'none'], [$byPerson[$current->public_id]['current'], $byPerson[$current->public_id]['stillToSign'], $byPerson[$current->public_id]['signAgainBy'], $byPerson[$current->public_id]['standing']]);
+        $this->assertSame([true, null, $this->day(10), 'none'], [$byPerson[$current->public_id]['current'], $byPerson[$current->public_id]['stillToSign'], $byPerson[$current->public_id]['signAgainBy'], $byPerson[$current->public_id]['status']]);
         $this->assertSame([false, 'person', null], [$byPerson[$unsigned->public_id]['current'], $byPerson[$unsigned->public_id]['stillToSign'], $byPerson[$unsigned->public_id]['signAgainBy']]);
         $this->assertSame([false, 'person'], [$byPerson[$minor->public_id]['current'], $byPerson[$minor->public_id]['stillToSign']], 'A person under 18 with the guardian\'s part alone still signs their own.');
         $this->assertSame(['Current Example', 'Late Example', 'Unsigned Example'], array_values(array_filter(array_column($rows, 'person'), static fn (string $name): bool => str_ends_with($name, ' Example'))), 'By name.');
@@ -131,7 +131,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $people = [$runningOut, $fresh, $unsigned];
 
         $rows = $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $lasting->public_id]], $viewer), $people);
-        $this->assertSame([[$runningOut->public_id, $this->day(10), 'none']], array_map(static fn (array $row): array => [$row['personId'], $row['expiresOn'], $row['standing']], $rows), 'Its lifetime ends inside the window; one signed yesterday runs out after it, and one who never signed is not current now.');
+        $this->assertSame([[$runningOut->public_id, $this->day(10), 'none']], array_map(static fn (array $row): array => [$row['personId'], $row['expiresOn'], $row['status']], $rows), 'Its lifetime ends inside the window; one signed yesterday runs out after it, and one who never signed is not current now.');
         $this->assertSame([], $this->rowsOf($this->runReport('agreementSignaturesExpiring', ['parameters' => ['documentId' => $lasting->public_id, 'withinDays' => '7']], $viewer), $people), 'Nobody stops within seven days.');
 
         $again = $this->agreement();

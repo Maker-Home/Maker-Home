@@ -40,7 +40,7 @@
                                         <x-status tone="neutral" class="ms-1" data-testid="voided">Voided</x-status>
                                     @endif
                                 </td>
-                                <td>{{ MoneyWords::outsideMethod($payment->method) }}</td>
+                                <td>{{ MoneyWords::externalMethod($payment->method) }}</td>
                                 <td>{{ $payment->reference ?? '—' }}</td>
                                 <td data-testid="paidAmount">{{ PersonPaymentWords::amount($payment) }}</td>
                                 <td>

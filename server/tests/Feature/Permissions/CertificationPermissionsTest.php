@@ -23,7 +23,7 @@ use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantReader;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
-use App\Support\Permissions\CertificationGiven;
+use App\Support\Permissions\CertificationGrantSource;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\PermissionHolderGrants;
@@ -31,7 +31,7 @@ use Database\Fixtures\AreaFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\MemoryLogger;
-use Tests\Support\Permissions\GivenToRoles;
+use Tests\Support\Permissions\GrantedToRoles;
 
 /**
  * A permission held through a certification (docs/design.md PRM-1, PRM-3, PRM-5, CERT-2, CERT-6, CERT-9):
@@ -195,10 +195,10 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
             $holders[$holderGrants->person->id] = $holderGrants;
         }
 
-        $this->assertSame([$everywhere->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$whole->id]->certifications));
+        $this->assertSame([$everywhere->id], array_map(static fn (CertificationGrantSource $given): int => $given->certification->id, $holders[$whole->id]->certifications));
         $this->assertSame([], $holders[$whole->id]->limitedTo, 'Held everywhere.');
         $this->assertSame([], $holders[$whole->id]->roles);
-        $this->assertSame([$within->id], array_map(static fn (CertificationGiven $given): int => $given->certification->id, $holders[$limited->id]->certifications));
+        $this->assertSame([$within->id], array_map(static fn (CertificationGrantSource $given): int => $given->certification->id, $holders[$limited->id]->certifications));
         $this->assertEquals([new GrantLimit(HoldingLimitType::Area, $area->public_id)], $holders[$limited->id]->limitedTo);
         $this->assertCount(1, $holders[$byRole->id]->roles, 'A role\'s holder is listed beside them.');
         $this->assertSame([], $holders[$byRole->id]->certifications);
@@ -246,7 +246,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertNotContains($certified->id, array_map(static fn (Person $person): int => $person->id, $this->app->make(PeopleSets::class)->people(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id))), 'Not in the set of a role\'s holders.');
         $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkOperation($this->callerNow($certified), Permission::SystemTaskMineView), 'Not a worker of a task list given to a role.');
         $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
-        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GivenToRoles([$role->id])), 'A record given to a role is not reached.');
+        $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GrantedToRoles([$role->id])), 'A record given to a role is not reached.');
         $this->assertNotContains($certified->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
     }
 

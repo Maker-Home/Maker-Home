@@ -19,7 +19,7 @@ use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 use App\Support\Tasks\TaskDetails;
@@ -32,28 +32,28 @@ use Psr\Log\LoggerInterface;
 /**
  * Posts each task list's daily summary, or each of its new tasks, to the admin channels it is set to
  * (docs/design.md QUE-4, SLK-6, SLK-9), through the notifications part, which hands it to the message
- * transport the plugin registry gives for each place.
+ * transport the plugin registry gives for each destination.
  *
  * A summary says the task list's name and how many tasks it has, and nothing about any person. A task list with
  * no tasks posts nothing. A task list whose declaration names its own summary posts that in place of this
  * line, with the values the summary works out for the day, and nothing on a day it has nothing to say. Each post's origin is the task list and the organization's day, and the
- * notifications part sends one origin to one place once, so a second run on the same day posts nothing
- * more, and the next day posts again. The summaries run every hour for that reason: a place that could
- * not take today's summary has it handed over again by a later run of the same day, and a place that
+ * notifications part sends one origin to one destination once, so a second run on the same day posts nothing
+ * more, and the next day posts again. The summaries run every hour for that reason: a destination that could
+ * not take today's summary has it handed over again by a later run of the same day, and a destination that
  * cannot take a post never stops the posts to the others.
  *
  * A task list set to post each task posts the task list's name and that a task is waiting, and nothing about
- * the task or a person, once for each task that came since its place began to be posted each task: the
+ * the task or a person, once for each task that came since its destination began to be posted each task: the
  * origin is the task list, the task and the moment its fact began, so a run that comes again posts nothing
- * more, and a task that leaves and comes back is new again. One run hands one place at most the posts
+ * more, and a task that leaves and comes back is new again. One run hands one destination at most the posts
  * a setting gives, a post or a line that waits to be tried again among them; past that number it posts
  * one line saying how many more new tasks came, and the tasks it counted are never posted one by one.
- * Which tasks a line counted, and which were waiting when a place began to be posted each task, is
+ * Which tasks a line counted, and which were waiting when a destination began to be posted each task, is
  * recorded task by task ({@see CountedTasks}) and never inferred from a time, so a task whose fact
  * began before a line and that reached the task list after it is posted, and the next run posts nothing
  * twice. Which posts were made is read from the notifications part's own record of messages, in chunks.
- * Where a task list posts each task is {@see TaskListSettings::eachItemPlaces()}: the security events task list
- * starts posting each task to the alert place the system settings name (SEC-28, LOG-5), so a host
+ * Where a task list posts each task is {@see TaskListSettings::eachItemDestinations()}: the security events task list
+ * starts posting each task to the alert destination the system settings name (SEC-28, LOG-5), so a host
  * installed as written alerts on them before anyone sets the task list, and a task list set to post nothing
  * posts nothing. Two runs of either job never work at once; each holds a claim on the database
  * connection, which goes when the run ends or its process dies.
@@ -112,7 +112,7 @@ final readonly class TaskListSummaries
     ) {}
 
     /**
-     * The summary as the catalogue of notifications holds it: a post to a shared place, sent by this part
+     * The summary as the catalogue of notifications holds it: a post to a destination, sent by this part
      * and caused by no hook.
      */
     public static function notification(): NotificationEntry
@@ -133,7 +133,7 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * The post of one new task as the catalogue of notifications holds it: to a shared place, at once, by
+     * The post of one new task as the catalogue of notifications holds it: to a destination, at once, by
      * this part, caused by no hook.
      */
     public static function newItemNotification(): NotificationEntry
@@ -155,7 +155,7 @@ final readonly class TaskListSummaries
 
     /**
      * The line that says how many more new tasks came than one run posts, as the catalogue of
-     * notifications holds it: to a shared place, at once, by this part, caused by no hook.
+     * notifications holds it: to a destination, at once, by this part, caused by no hook.
      */
     public static function moreItemsNotification(): NotificationEntry
     {
@@ -175,12 +175,12 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * Post each task that came since its place began to be posted each task, once. Two runs never work at
+     * Post each task that came since its destination began to be posted each task, once. Two runs never work at
      * once: a run that finds another at work ends at once and posts nothing, and the claim goes when the
      * run ends or its process dies. A task list whose tasks or records cannot be read is logged and stops no
      * other task list.
      *
-     * @return int How many posts places took; one handed before sends nothing again, and one that cannot
+     * @return int How many posts destinations took; one handed before sends nothing again, and one that cannot
      *             be taken now is not counted and is handed again by the next run.
      */
     public function postNewItems(): int
@@ -208,51 +208,51 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * Post one task list's new tasks to each place it posts each task to.
+     * Post one task list's new tasks to each destination it posts each task to.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @param  int  $most  The most posts this run hands one place.
-     * @return int How many posts places took.
+     * @param  int  $most  The most posts this run hands one destination.
+     * @return int How many posts destinations took.
      */
     private function postTaskList(TaskListInPath $taskList, int $most): int
     {
-        $places = $this->settings->eachItemPlaces($taskList);
-        if ($places === []) {
+        $destinations = $this->settings->eachItemDestinations($taskList);
+        if ($destinations === []) {
             return 0;
         }
         $details = $this->items->getDetails($taskList);
         usort($details, static fn (TaskDetails $one, TaskDetails $other): int => $one->since->getTimestamp() <=> $other->since->getTimestamp());
         $values = ['taskListName' => $taskList->declaration->name, 'link' => $this->link($taskList->declaration->key)];
         $handed = 0;
-        foreach ($places as $place) {
-            $handed += $this->postTo($taskList->declaration->key, $place, $details, $values, $most);
+        foreach ($destinations as $destination) {
+            $handed += $this->postTo($taskList->declaration->key, $destination, $details, $values, $most);
         }
 
         return $handed;
     }
 
     /**
-     * Post a task list's new tasks to one place, at most a number of posts this run, and past it the one line
+     * Post a task list's new tasks to one destination, at most a number of posts this run, and past it the one line
      * that counts the rest. A task is skipped only for its own post or its own row of
      * {@see CountedTasks}; a line is handed again while its message is missing or waits. The tasks a
      * line counts are recorded against it before it is handed over, so a run that dies between the two
      * leaves the line for the next run to hand.
      *
      * @param  TaskListKey  $taskList  The task list.
-     * @param  SharedPlace  $place  The place.
+     * @param  TransportDestination  $destination  The destination.
      * @param  list<TaskDetails>  $details  Every task of the task list now, oldest first.
      * @param  array<string, string>  $values  The task list's name and the link to its page.
-     * @param  int  $most  The most posts this run hands the place.
-     * @return int How many posts the place took.
+     * @param  int  $most  The most posts this run hands the destination.
+     * @return int How many posts the destination took.
      */
-    private function postTo(TaskListKey $taskList, SharedPlace $place, array $details, array $values, int $most): int
+    private function postTo(TaskListKey $taskList, TransportDestination $destination, array $details, array $values, int $most): int
     {
-        $recipient = Recipient::place($place);
+        $recipient = Recipient::destination($destination);
         $origins = array_map(static fn (TaskDetails $detail): string => CountedTasks::itemOrigin($taskList, $detail), $details);
-        $counted = $this->counted->at($taskList, $place);
+        $counted = $this->counted->at($taskList, $destination);
         $gone = array_values(array_diff(array_keys($counted), $origins));
         if ($gone !== []) {
-            $this->counted->forget($taskList, $place, $gone);
+            $this->counted->forget($taskList, $destination, $gone);
             $counted = array_diff_key($counted, array_flip($gone));
         }
         $lines = [];
@@ -301,7 +301,7 @@ final readonly class TaskListSummaries
         }
         if ($more !== []) {
             $lineOrigin = self::moreOrigin($more[0]);
-            $this->counted->record($taskList, $place, $more, $lineOrigin);
+            $this->counted->record($taskList, $destination, $more, $lineOrigin);
             $handed += $this->handOver(self::MORE_ITEMS_KEY, new NotificationTarget($recipient, [...$values, 'count' => (string) count($more)]), $lineOrigin);
         }
 
@@ -309,10 +309,10 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * The fingerprint of a task's own post to a place.
+     * The fingerprint of a task's own post to a destination.
      *
      * @param  string  $origin  The task's origin.
-     * @param  Recipient  $recipient  The place.
+     * @param  Recipient  $recipient  The destination.
      */
     private static function itemKey(string $origin, Recipient $recipient): string
     {
@@ -320,10 +320,10 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * The fingerprint of a line's post to a place.
+     * The fingerprint of a line's post to a destination.
      *
      * @param  string  $lineOrigin  The line's origin.
-     * @param  Recipient  $recipient  The place.
+     * @param  Recipient  $recipient  The destination.
      */
     private static function lineKey(string $lineOrigin, Recipient $recipient): string
     {
@@ -343,7 +343,7 @@ final readonly class TaskListSummaries
     /**
      * Post every summary due today. A run that finds another at work ends at once and posts nothing.
      *
-     * @return int How many places took a summary; a place already posted to today is handed it again
+     * @return int How many destinations took a summary; a destination already posted to today is handed it again
      *             and the notifications part sends nothing, and one that cannot take it now is not
      *             counted and is handed today's again by a later run.
      */
@@ -358,7 +358,7 @@ final readonly class TaskListSummaries
             $day = CarbonImmutable::instance($this->clock->now())->setTimezone($this->zone())->format('Y-m-d');
             $handed = 0;
             foreach ($this->settings->all() as $taskList) {
-                if ($taskList->posting->mode !== PostingMode::DailySummary || $taskList->posting->places === []) {
+                if ($taskList->posting->mode !== PostingMode::DailySummary || $taskList->posting->destinations === []) {
                     continue;
                 }
                 $own = $taskList->declaration->summary();
@@ -374,8 +374,8 @@ final readonly class TaskListSummaries
                     continue;
                 }
                 $parameters['link'] = $this->link($taskList->declaration->key);
-                foreach ($taskList->posting->places as $place) {
-                    $handed += $this->handOver($key, new NotificationTarget(Recipient::place($place), $parameters), 'taskListSummary.'.$taskList->declaration->key->value.'.'.$day);
+                foreach ($taskList->posting->destinations as $destination) {
+                    $handed += $this->handOver($key, new NotificationTarget(Recipient::destination($destination), $parameters), 'taskListSummary.'.$taskList->declaration->key->value.'.'.$day);
                 }
             }
 
@@ -386,20 +386,20 @@ final readonly class TaskListSummaries
     }
 
     /**
-     * Hand one post to one place. A place that cannot take it now keeps it waiting, and it is handed over
-     * again by the next run with the same origin; the run goes on with the other places and task lists.
+     * Hand one post to one destination. A destination that cannot take it now keeps it waiting, and it is handed over
+     * again by the next run with the same origin; the run goes on with the other destinations and task lists.
      *
      * @param  string  $key  The notification's key.
-     * @param  NotificationTarget  $target  The place and the values.
+     * @param  NotificationTarget  $target  The destination and the values.
      * @param  string  $origin  What makes a repeat a repeat.
-     * @return int 1 when the place took it, 0 when it waits.
+     * @return int 1 when the destination took it, 0 when it waits.
      */
     private function handOver(string $key, NotificationTarget $target, string $origin): int
     {
         try {
             $this->notifier->send($key, $target, $origin);
         } catch (MessageNotYetSent) {
-            $this->log->warning('A place could not take a task list\'s post now; it waits for the next run', ['notificationKey' => $key, 'origin' => $origin]);
+            $this->log->warning('A destination could not take a task list\'s post now; it waits for the next run', ['notificationKey' => $key, 'origin' => $origin]);
 
             return 0;
         }
@@ -414,7 +414,7 @@ final readonly class TaskListSummaries
      */
     public function link(TaskListKey $key): string
     {
-        $url = rtrim($this->readSettings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->readSettings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $url === '' ? '' : $url.self::TASK_LIST_PAGE_PATH.$key->value;
     }

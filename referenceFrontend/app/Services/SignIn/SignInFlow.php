@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * call of the server's sign-in limits; a sign-in gives the browser a new handle, which is asked about.
  *
  * The return address stated to the server, for the code and its exchange, is built here and nowhere
- * else: the frontend's own address the browser used where MH_FRONTEND_ADDRESSES lists it, and else the
+ * else: the frontend's own address the browser used where MH_FRONTEND_ORIGINS lists it, and else the
  * first listed ({@see FrontendWiring::addressToState()}), joined to {@see RETURN_PATH}. So a request's
  * Host is never stated as it came (API-17).
  *
@@ -133,7 +133,7 @@ final readonly class SignInFlow
      * The return address stated to the server: the frontend's own address the browser used where it is
      * listed, else the first listed, joined to the return path.
      *
-     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     * @throws \RuntimeException When MH_FRONTEND_ORIGINS is not set or holds what is not an address.
      */
     public function returnUrl(): string
     {
@@ -193,7 +193,7 @@ final readonly class SignInFlow
      *                              token could not be had now; Refused when the token address refused
      *                              the code.
      *
-     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     * @throws \RuntimeException When MH_FRONTEND_ORIGINS is not set or holds what is not an address.
      */
     public function finish(): string|SignInRefusal
     {

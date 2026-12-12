@@ -22,7 +22,7 @@
 @use('App\Http\Controllers\Admin\ProfileFields\ChangeProfileField')
 @use('App\Http\Controllers\Admin\ProfileFields\RetireProfileField')
 @use('App\Http\Controllers\Admin\ProfileFields\ShowProfileField')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\ProfileFieldInput')
 @use('App\Support\Admin\ProfileFieldWords')
 @use('App\Support\Admin\RecordTags')
@@ -46,7 +46,7 @@
                                   :etag="RecordTags::forForm(request(), RetireProfileField::FORM, $field->etag)">
                     <x-slot:fields>
                         <input type="hidden" name="name" value="{{ $field->name }}">
-                        @isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset
+                        @isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset
                     </x-slot:fields>
                     <p>{{ ProfileFieldWords::valuesDeleted($field->valueCount) }}</p>
                     <p class="mb-0">The key <code>{{ $field->key }}</code> can't be used again. Courses that let instructors edit this field no longer list it.</p>
@@ -61,8 +61,8 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @isset($kept[ListAddress::FIELD])
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @isset($kept[ListUrl::FIELD])
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endisset
                 <input type="hidden" name="{{ ChangeProfileField::DRAWN_NAME }}" value="{{ $field->name }}">
                 <input type="hidden" name="{{ ChangeProfileField::DRAWN_VISIBILITY }}" value="{{ $visibility }}">

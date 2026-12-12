@@ -10,7 +10,7 @@ use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\PersonSort;
 use App\Enums\People\SavedMethodFilter;
 use App\Enums\Reports\ReportColumnType;
@@ -37,7 +37,7 @@ use App\Support\Reports\ReportSort;
  *
  * It takes every filter of the list of people and each of its orders, by the list's own names, and reads
  * its rows through the list's own query ({@see PersonListing::query()}), each value checked by the
- * list's own rules, so a view of the list keeps what the list was filtered by. The standing is where
+ * list's own rules, so a view of the list keeps what the list was filtered by. The status is where
  * each stood at the run's moment, and takes `none` for those with no membership; every other filter is
  * as the list reads it, now. The three filters on a course keep to its people as the list does
  * ({@see PersonCourseFilters::forCourses()}), and a run given a course not on record finds no rows. A
@@ -54,7 +54,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     /** What a person stands as who has no membership. */
     public const string NO_STANDING = 'none';
 
-    /** How many people have their standing derived together. */
+    /** How many people have their status derived together. */
     private const int BATCH = 500;
 
     /**
@@ -109,7 +109,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     {
         return [
             new ReportNumber('On file', 'A person is on file from the day their record was created. A record merged into another is not on file; the person it was merged into is.'),
-            new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
+            new ReportNumber('Status', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
         ];
     }
 
@@ -124,7 +124,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         $yesOrNo = ['true', 'false'];
 
         return [
-            new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $status): string => $status->value, Standing::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
+            new ReportParameter('status', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (MembershipStatus $status): string => $status->value, MembershipStatus::cases()), self::NO_STANDING], filters: VisibilityClass::Account),
             new ReportParameter('planId', 'Only the people with a membership on this plan now, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('suspended', 'Only the people who are suspended now, with true; only those who are not, with false.', $yesOrNo, filters: VisibilityClass::Account),
             new ReportParameter('hasSignIn', 'Only the people who have a sign-in, with true; only those who have none, with false.', $yesOrNo, filters: VisibilityClass::Private),
@@ -161,7 +161,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
             new ReportColumn('displayName', 'Display name', ReportColumnType::Text),
             new ReportColumn('legalName', 'Legal name', ReportColumnType::Text, VisibilityClass::Profile),
             new ReportColumn('dateOfBirth', 'Date of birth', ReportColumnType::Date, VisibilityClass::Private),
-            new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('onFileSince', 'On file since', ReportColumnType::Date, VisibilityClass::Admin),
         ];
     }
@@ -257,7 +257,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
 
     /**
      * The people on file at the query's moment that the list's filters keep, in the list's order, their
-     * standings derived a batch at a time. Values the list would refuse find no rows.
+     * statuses derived a batch at a time. Values the list would refuse find no rows.
      *
      * @param  ReportQuery  $query  The day, the filters and the order.
      * @param  int  $limit  The most rows a run keeps.
@@ -266,9 +266,9 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $only = $query->parameter('standing');
-        // The standing is where each stood at the run's moment, and takes none, so the list's rule is not its rule.
-        $listed = array_diff_key($query->parameters, ['standing' => true]);
+        $only = $query->parameter('status');
+        // The status is where each stood at the run's moment, and takes none, so the list's rule is not its rule.
+        $listed = array_diff_key($query->parameters, ['status' => true]);
         if (! $this->filters->accepts(new ListPeopleRequest, $query->sort === null ? $listed : [...$listed, 'sort' => $query->sort])) {
             return [];
         }
@@ -291,7 +291,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
                     'displayName' => $person->display_name,
                     'legalName' => $person->legal_name,
                     'dateOfBirth' => $person->date_of_birth,
-                    'standing' => $status,
+                    'status' => $status,
                     'onFileSince' => $this->days->dayOf($person->created_at),
                 ]);
                 if (count($rows) > $limit) {
@@ -304,7 +304,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     }
 
     /**
-     * The list's filter for a query's values, already accepted, but for the standing, kept to the courses
+     * The list's filter for a query's values, already accepted, but for the status, kept to the courses
      * named; null where it keeps nobody: a course not on record.
      *
      * @param  ReportQuery  $query  The query.

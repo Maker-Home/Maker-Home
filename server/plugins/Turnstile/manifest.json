@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Shows Cloudflare Turnstile's check on a public paying page, which lets most people through without asking them anything, and checks with Cloudflare the answer the page sends. An answer passes once, only for the check it was shown for.",
   "capability": "challengeInterface",
-  "contractVersion": "1",
+  "contractVersion": "2",
   "class": "Plugins\\Turnstile\\TurnstilePlugin",
   "abilities": ["passesWithoutAsking"],
   "settings": [

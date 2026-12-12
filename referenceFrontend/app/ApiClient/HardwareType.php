@@ -40,9 +40,9 @@ enum HardwareType: string
     }
 
     /**
-     * Whether its row of x-catalogues.hardwareTypes carries the mark holdsLatch.
+     * Whether its row of x-catalogues.hardwareTypes carries the mark hasLatch.
      */
-    public function holdsLatch(): bool
+    public function hasLatch(): bool
     {
         return match ($this) {
             self::Reader => true,

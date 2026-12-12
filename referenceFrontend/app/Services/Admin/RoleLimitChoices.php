@@ -7,12 +7,12 @@ namespace App\Services\Admin;
 use App\ApiClient\AccessAreaList;
 use App\ApiClient\ApiPool;
 use App\ApiClient\CourseList;
-use App\ApiClient\GivenRole;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\MailingListViewList;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
+use App\ApiClient\RoleGrant;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\PooledReader;
 use App\Support\Admin\AreaTree;
@@ -84,7 +84,7 @@ final class RoleLimitChoices implements PooledReader
     /**
      * The records the holdings are limited to, read only for the types they name, together.
      *
-     * @param  list<GivenRole>  $grants  The holdings a page draws.
+     * @param  list<RoleGrant>  $grants  The holdings a page draws.
      */
     public function readForGrants(array $grants): LimitChoices
     {

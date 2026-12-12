@@ -46,9 +46,9 @@ final class ClientAddCommandTest extends SignInTestCase
         $this->assertNotNull($entry);
         $this->assertSame(['commandLine', $admin->public_id, 'server-host', 'operator'], [$entry->actor_type, $entry->for_person_id, $entry->host, $entry->system_account]);
         $this->assertStringNotContainsString($secret, (string) json_encode(DB::table('audit_entries')->where('record_public_id', $id)->get()));
-        $tokens = $this->callers->exchange(['client' => $client, 'secret' => $secret, 'returnAddress' => $returnUrl], $this->callers->authorize(
+        $tokens = $this->callers->exchange(['client' => $client, 'secret' => $secret, 'redirectUri' => $returnUrl], $this->callers->authorize(
             $this->callers->signedIn()['session'],
-            ['client' => $client, 'secret' => $secret, 'returnAddress' => $returnUrl],
+            ['client' => $client, 'secret' => $secret, 'redirectUri' => $returnUrl],
         ));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: ['Authorization' => 'Bearer '.$tokens['access_token']])
             ->assertStatus(200)->assertJsonPath('clientId', $client->public_id);

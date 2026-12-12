@@ -9,15 +9,15 @@ use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Resources\Announcements\Announcement as AnnouncementResource;
-use App\Jobs\Announcements\KeepPersistentPlaces;
+use App\Jobs\Announcements\KeepPins;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementList;
 use App\Services\Announcements\AnnouncementPathResolver;
 use App\Services\Announcements\AnnouncementReferenceHolder;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Services\Announcements\AnnouncementResources;
-use App\Services\Announcements\PersistentPlaceStates;
-use App\Services\Announcements\PersistentPlaceSync;
+use App\Services\Announcements\PinStates;
+use App\Services\Announcements\PinSync;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -34,7 +34,7 @@ use Illuminate\Support\ServiceProvider;
  * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
  * check of a write's `If-Match`, by the read's one rule of who reads which, to a caller signed in, which
  * every writer is; registers its references to people for a merge; and schedules each minute the job that
- * keeps the announcements in their persistent places. Its operations are in `routes/api/announcements.php`.
+ * keeps the announcements in their pinned destinations. Its operations are in `routes/api/announcements.php`.
  */
 final class AnnouncementsServiceProvider extends ServiceProvider
 {
@@ -49,8 +49,8 @@ final class AnnouncementsServiceProvider extends ServiceProvider
         $this->app->singleton(AnnouncementList::class);
         $this->app->singleton(AnnouncementPathResolver::class);
         $this->app->singleton(AnnouncementReferenceHolder::class);
-        $this->app->singleton(PersistentPlaceSync::class);
-        $this->app->singleton(PersistentPlaceStates::class);
+        $this->app->singleton(PinSync::class);
+        $this->app->singleton(PinStates::class);
     }
 
     /**
@@ -74,9 +74,9 @@ final class AnnouncementsServiceProvider extends ServiceProvider
         ));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AnnouncementReferenceHolder::class));
 
-        $this->app->make(SchedulableJobs::class)->register(KeepPersistentPlaces::class);
+        $this->app->make(SchedulableJobs::class)->register(KeepPins::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
-            $schedule->job(KeepPersistentPlaces::class)->name(KeepPersistentPlaces::key())->everyMinute();
+            $schedule->job(KeepPins::class)->name(KeepPins::key())->everyMinute();
         });
     }
 }

@@ -146,7 +146,7 @@ final readonly class ClosureNotices
             'class' => $this->rules->one($event)->title,
             'day' => is_string($first) ? $this->days->local(CarbonImmutable::parse($first))->format(self::DAY_WORDS) : 'its day',
             'reason' => $closure->reason,
-            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::CLASS_PATH.$event->public_id,
+            'link' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::CLASS_PATH.$event->public_id,
             ...$this->period($closure),
         ];
         foreach ($people as $person) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Recovery;
 
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\PagedRequest;
 use App\Support\Contract\DayRange;
@@ -15,14 +15,14 @@ use App\Support\Contract\Filter;
  * The input of listing the cases of failed payments across people (docs/design.md PAY-35): what the list is
  * kept to, each if wanted, and the page.
  */
-#[Describes(self::STANDING_DESCRIPTION, field: 'standing')]
+#[Describes(self::STATUS_DESCRIPTION, field: 'status')]
 #[Describes('Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.', field: 'type')]
 #[Describes('Only cases whose first line was due on this day or later, in the organization\'s time zone.', field: 'from')]
 #[Describes('Only cases whose first line was due on this day or earlier, in the organization\'s time zone.', field: 'until')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only cases on which a personal contact with the payer was logged, or, with false, on which none was.', field: 'contacted')]
 #[Describes('Only cases an admin\'s hold is in force on today, or, with false, on which none is.', field: 'held')]
-#[Filter('standing')]
+#[Filter('status')]
 #[Filter('type')]
 #[Filter('from', reads: 'dueOn')]
 #[Filter('until', reads: 'dueOn')]
@@ -35,8 +35,8 @@ final class ListRecoveryCasesRequest extends ApiRequest
     use PagedRequest;
     use RecoveryCaseListFields;
 
-    /** What the field `standing` asks, which a person's list of cases takes too. */
-    public const string STANDING_DESCRIPTION = 'Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.';
+    /** What the field `status` asks, which a person's list of cases takes too. */
+    public const string STATUS_DESCRIPTION = 'Only cases that stand in one of these ways now, by their values with a comma between, as `withAdmins,waitingOnMember`. Left out for every case.';
 
     /**
      * The filters, then the page.
@@ -53,15 +53,15 @@ final class ListRecoveryCasesRequest extends ApiRequest
     }
 
     /**
-     * The rules of the field `standing`, which a person's list of cases takes too: the standings by their
+     * The rules of the field `status`, which a person's list of cases takes too: the statuses by their
      * values with a comma between.
      *
      * @return list<string>
      */
-    public static function standingRules(): array
+    public static function statusRules(): array
     {
-        $standing = '(?:'.implode('|', array_map(static fn (RecoveryCaseStanding $standing): string => $standing->value, RecoveryCaseStanding::cases())).')';
+        $status = '(?:'.implode('|', array_map(static fn (RecoveryCaseStatus $status): string => $status->value, RecoveryCaseStatus::cases())).')';
 
-        return ['sometimes', 'string', 'max:128', 'regex:/^'.$standing.'(?:,'.$standing.')*$/'];
+        return ['sometimes', 'string', 'max:128', 'regex:/^'.$status.'(?:,'.$status.')*$/'];
     }
 }

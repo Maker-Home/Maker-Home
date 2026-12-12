@@ -37,7 +37,7 @@ final class HomeCallsTest extends PortalTestCase
         $firstCalls = [
             'GET /api/v1/tokens/current include',
             'GET /api/v1/organization',
-            'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,standing',
+            'GET /api/v1/people/'.A::id('signedIn').'/recoveryCases limit,status',
             'GET /api/v1/announcements limit,status',
             'GET /api/v1/eventCategories limit',
             'GET /api/v1/people/'.A::id('signedIn').' include',
@@ -138,7 +138,7 @@ final class HomeCallsTest extends PortalTestCase
     private function signInAs(string $who, bool $registered = true, bool $limited = false, bool $calendarRefused = false): void
     {
         $admin = $who === 'adminLive' || $who === 'adminLapsed';
-        $role = A::givenRole('holding', 'signedIn', 'Sample Member', 'staffRole', 'Sample role');
+        $role = A::roleGrant('holding', 'signedIn', 'Sample Member', 'staffRole', 'Sample role');
         if ($limited) {
             $role['limit'] = ['type' => 'area', 'recordId' => A::id('area')];
         }

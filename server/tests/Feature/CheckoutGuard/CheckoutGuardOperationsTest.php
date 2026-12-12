@@ -154,13 +154,13 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $this->assertSame($address, $bySource['address']['subject']);
         $this->assertSame(4, $bySource['address']['attempts']);
         $this->assertSame(3, $bySource['address']['declines']);
-        $this->assertSame('ownNumber', $bySource['address']['reached']);
+        $this->assertSame('ownNumber', $bySource['address']['threshold']);
         $this->assertNull($bySource['address']['payer']);
         $this->assertNull($bySource['emailAddress']['subject'], 'An email address is kept only as a fingerprint.');
         $this->assertSame($eventId, $bySource['event']['subject']);
         $this->assertNull($bySource['allTogether']['subject']);
         $this->assertSame(4, $bySource['allTogether']['declines'], 'Every public decline once.');
-        $this->assertSame('challengeNumber', $bySource['allTogether']['reached']);
+        $this->assertSame('challengeNumber', $bySource['allTogether']['threshold']);
         $this->assertStringNotContainsString('example.org', (string) $response->getContent());
 
         $first = $this->callOperation('GET', '/api/v1/checkoutAlerts?limit=1', headers: $as)->assertStatus(200);
@@ -186,7 +186,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $items = (array) $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->assertStatus(200)->json('items');
 
         $this->assertCount(1, $items);
-        $this->assertSame(['address', $address, 2, 0, 'ownNumber'], [$items[0]['source'], $items[0]['subject'], $items[0]['starts'], $items[0]['declines'], $items[0]['reached']]);
+        $this->assertSame(['address', $address, 2, 0, 'ownNumber'], [$items[0]['source'], $items[0]['subject'], $items[0]['starts'], $items[0]['declines'], $items[0]['threshold']]);
     }
 
     public function test_a_signed_in_payer_at_their_number_is_named_to_every_caller_who_reads_the_alert(): void
@@ -230,7 +230,7 @@ final class CheckoutGuardOperationsTest extends CheckoutGuardTestCase
         $items = (array) $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->assertStatus(200)->json('items');
         $bySource = array_column($items, null, 'source');
         $this->assertSame($address, $bySource['address']['subject'] ?? null, 'The address to block is still listed.');
-        $this->assertSame('pauseNumber', $bySource['allTogether']['reached']);
+        $this->assertSame('pauseNumber', $bySource['allTogether']['threshold']);
 
         $this->callOperationFromRead('POST', '/api/v1/checkoutState/resume', headers: $as)->assertStatus(200);
         $this->assertSame([], $this->callOperation('GET', '/api/v1/checkoutAlerts', headers: $as)->json('items'), 'Resumed, the list is the window\'s again.');

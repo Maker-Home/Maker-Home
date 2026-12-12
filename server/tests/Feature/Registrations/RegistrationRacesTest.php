@@ -138,7 +138,7 @@ final class RegistrationRacesTest extends RegistrationsTestCase
         $member = $this->member();
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
-        $reference = (string) $this->stored(Charge::class)->where('person_id', $member->id)->sole()->company_reference;
+        $reference = (string) $this->stored(Charge::class)->where('person_id', $member->id)->sole()->provider_reference;
         DB::transaction(function () use ($reference): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: $this->money(2500), disputeStatus: PaymentDisputeState::Opened));
         });

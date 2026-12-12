@@ -78,7 +78,7 @@ final class EventsJoinedTest extends EventsTestCase
             $this->assertSame(['id' => $areaId, 'name' => $area->name], ApiTestCase::withoutTags($answer['place']['area']));
             $this->assertSame(['lines' => ['1 Sample Street'], 'city' => 'Sample City', 'region' => 'FL', 'postalCode' => '33600', 'country' => 'US'], ApiTestCase::withoutTags($answer['place']['address']), 'The area takes the building\'s address.');
             $this->assertSame([2000, 3500, 1500], [$answer['pricingLevels'][0]['memberPrice']['amount'], $answer['pricingLevels'][0]['nonmemberPrice']['amount'], $answer['pricingLevels'][0]['materialsFee']['amount']]);
-            $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($answer['seats']));
+            $this->assertSame(['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($answer['seats']));
             $this->assertSame(self::iso($this->at(3, 20)), $answer['meetings'][0]['endsAt'], 'The meeting takes the course\'s length.');
         }
 

@@ -81,9 +81,9 @@ final readonly class FreeMonthGrantResources
         $personKeys = [$memberKey];
         $keyKeys = [];
         foreach ($grants as $grant) {
-            $personKeys[] = $grant->given_by_person_id;
+            $personKeys[] = $grant->granted_by_person_id;
             $personKeys[] = $grant->taken_back_by_person_id;
-            $keyKeys[] = $grant->given_by_integration_key_id;
+            $keyKeys[] = $grant->granted_by_integration_key_id;
             $keyKeys[] = $grant->taken_back_by_integration_key_id;
         }
         /** @var array<int, Person> $people */

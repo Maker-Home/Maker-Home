@@ -17,8 +17,8 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\BackupType;
 use App\Enums\Integrations\PluginFaultType;
-use App\Enums\Notifications\TiedBy;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\Notifications\LinkedBy;
+use App\Enums\People\SuppressionReason;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\System\LogLevel;
 use App\Enums\Tasks\TaskRecordType;
@@ -208,9 +208,9 @@ final class TaskListDetailsTest extends TasksTestCase
         $chat = $this->transport(['carriesChat']);
 
         $before = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, SuppressionReason::Bounced, null)));
         $listed = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
-        DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), LinkedBy::Hand));
         $tied = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
 
         $this->assertArrayNotHasKey($person->public_id, $before);
@@ -228,8 +228,8 @@ final class TaskListDetailsTest extends TasksTestCase
         $listedSecond = $this->people->withSignIn();
         $listedSignIn = $this->people->withSignIn();
         $list = $this->app->make(SuppressionListService::class);
-        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $records->getMessageEmail($listedSecond)?->value, NotWorkingReason::Bounced, null)));
-        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $this->app->make(SignInAddressRepository::class)->findForPerson($listedSignIn)?->value, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $records->getMessageEmail($listedSecond)?->value, SuppressionReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $this->app->make(SignInAddressRepository::class)->findForPerson($listedSignIn)?->value, SuppressionReason::Bounced, null)));
 
         $items = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
 

@@ -364,7 +364,7 @@ final readonly class HardwareService
         $now = $this->now();
 
         return $this->act($hardware, static function (Hardware $locked) use ($now): Hardware|Refusal {
-            if (! $locked->typeOf()->holdsLatch()) {
+            if (! $locked->typeOf()->hasLatch()) {
                 return StandardRefusals::notFound();
             }
             $locked->endUnlock($now);
@@ -425,7 +425,7 @@ final readonly class HardwareService
     {
         $named = $this->find($publicId);
 
-        return $named !== null && $named->retired_at === null && $named->typeOf()->holdsLatch() ? $named : null;
+        return $named !== null && $named->retired_at === null && $named->typeOf()->hasLatch() ? $named : null;
     }
 
     /**

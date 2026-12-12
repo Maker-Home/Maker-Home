@@ -147,7 +147,7 @@ final readonly class DocumentVersions
             'body' => $writing->body,
             // Every text published now is Markdown; an older one keeps its marks, and one moved from an agreement is plain.
             'body_format' => $format,
-            'link_address' => $writing->linkUrl,
+            'link_url' => $writing->linkUrl,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
         if ($this->signing->isThere()) {
@@ -215,7 +215,7 @@ final readonly class DocumentVersions
      */
     public static function writingOf(DocumentVersion $version): DocumentWriting
     {
-        return new DocumentWriting($version->title, $version->body, $version->link_address);
+        return new DocumentWriting($version->title, $version->body, $version->link_url);
     }
 
     /**

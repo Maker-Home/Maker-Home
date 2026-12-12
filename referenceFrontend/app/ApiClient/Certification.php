@@ -28,7 +28,7 @@ final readonly class Certification
      * @param  Reference|null  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  list<string>  $permissions  The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them.
-     * @param  GivenWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
+     * @param  GrantedWithin|string|null  $permissionsWithin  Where the permissions it carries reach: everywhere, the area it belongs to, or each course whose instructor certification it is. Null for a reach stored under a name the system no longer knows, which gives nothing until a system admin sets it again.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was deleted; null while it is offered. A deleted certification takes no change and is granted to nobody, and its holdings are kept.
      * @param  \DateTimeImmutable  $createdAt  When it was defined.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
@@ -52,7 +52,7 @@ final readonly class Certification
         public ?Reference $refresherCourse,
         public bool $removesFromCourseChannel,
         public array $permissions,
-        public GivenWithin|string|null $permissionsWithin,
+        public GrantedWithin|string|null $permissionsWithin,
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
@@ -86,7 +86,7 @@ final readonly class Certification
             refresherCourse: (Decode::field($data, 'refresherCourse')) === null ? null : Reference::fromArray(Decode::asObject(Decode::field($data, 'refresherCourse'))),
             removesFromCourseChannel: Decode::asBool(Decode::field($data, 'removesFromCourseChannel')),
             permissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissions'))),
-            permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GivenWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
+            permissionsWithin: (Decode::field($data, 'permissionsWithin')) === null ? null : Decode::caseOrValue(GrantedWithin::class, Decode::asString(Decode::field($data, 'permissionsWithin'))),
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
@@ -119,7 +119,7 @@ final readonly class Certification
         $fields['refresherCourse'] = $this->refresherCourse === null ? null : $this->refresherCourse->toArray();
         $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;
         $fields['permissions'] = $this->permissions;
-        $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GivenWithin ? $this->permissionsWithin->value : $this->permissionsWithin);
+        $fields['permissionsWithin'] = $this->permissionsWithin === null ? null : ($this->permissionsWithin instanceof GrantedWithin ? $this->permissionsWithin->value : $this->permissionsWithin);
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);

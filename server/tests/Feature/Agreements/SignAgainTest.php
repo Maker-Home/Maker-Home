@@ -299,8 +299,8 @@ final class SignAgainTest extends AgreementsTestCase
     private function announcedDays(Document $agreement, int $number): array
     {
         /** @var list<?string> */
-        return DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->whereRaw("(facts->>'versionNumber')::int = ?", [$number])
-            ->pluck(DB::raw("facts->>'signAgainBy' as day"))->all();
+        return DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->whereRaw("(details->>'versionNumber')::int = ?", [$number])
+            ->pluck(DB::raw("details->>'signAgainBy' as day"))->all();
     }
 
     /**

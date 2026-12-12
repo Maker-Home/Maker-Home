@@ -39,7 +39,7 @@ use App\Services\Permissions\MentionPhotos;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Memberships\PersonStatus;
 use App\Support\People\AgeOnRecord;
 use App\Support\People\GivenPhoto;
@@ -78,7 +78,7 @@ use Psr\Clock\ClockInterface;
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
  * whom each private photo was taken is read for a page in two statements: the photos, and the people
  * who took them. The picture a person is shown by is read for a page in one statement
- * ({@see PersonPhotoFiles::getGivenPhotos()}) and given as the address of its read ({@see PictureAddresses});
+ * ({@see PersonPhotoFiles::getGivenPhotos()}) and given as the address of its read ({@see PictureUrls});
  * who is told it is the answer writer's, by the class the photo's purpose declares.
  *
  * A person's referral code, the counts of the referrals they made and the referral they joined by are of
@@ -132,7 +132,7 @@ final readonly class PersonViews
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
-     * @param  PictureAddresses  $addresses  The address of each picture.
+     * @param  PictureUrls  $addresses  The address of each picture.
      * @param  MentionPhotos  $pictures  Whom the caller is given each picture of, as readPersonPhoto answers.
      */
     public function __construct(
@@ -164,7 +164,7 @@ final readonly class PersonViews
         private PersonReferrals $referrals,
         private PersonReads $reads,
         private PersonMentions $mentions,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
         private MentionPhotos $pictures,
     ) {}
 
@@ -269,7 +269,7 @@ final readonly class PersonViews
             $beyond = isset($students[$person->id]) ? ['photoUrl'] : [];
             $withheld = isset($pictured[$person->id]) ? [] : ['photoUrl'];
             if ($nameOnly($person)) {
-                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $status->standing, $this->under18($ages[$person->id]), photoUrl: $this->photoUrl($person, $given[$person->id] ?? null), visibleClasses: $seen[$person->public_id] ?? [], visibleOutsideClass: $beyond, withheldInClass: $withheld);
+                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $status->status, $this->under18($ages[$person->id]), photoUrl: $this->photoUrl($person, $given[$person->id] ?? null), visibleClasses: $seen[$person->public_id] ?? [], visibleOutsideClass: $beyond, withheldInClass: $withheld);
             }
 
             return $this->built($person, $status, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $details[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null, $withheld);
@@ -351,7 +351,7 @@ final readonly class PersonViews
         $details = [];
         foreach ($people as $person) {
             $email = $sentTo[$person->id] ?? null;
-            $points = $email === null ? [] : [new ReachablePoint(Channel::Email, null, null, $email->value, $reasons[mb_strtolower($email->value)] ?? $email->not_working_reason, null)];
+            $points = $email === null ? [] : [new ReachablePoint(Channel::Email, null, null, $email->value, $reasons[mb_strtolower($email->value)] ?? $email->suppression_reason, null)];
             $suspension = $suspensions[$person->id] ?? null;
             $details[$person->id] = new PersonRowDetails(
                 $messageEmails[$person->id] ?? null,
@@ -412,10 +412,10 @@ final readonly class PersonViews
             $details->household?->publicId(),
             $details->suspension,
             $details->suspendedBy,
-            $status->standing,
+            $status->status,
             $under18,
             $email !== null && ($email->for_sign_in || $email->confirmed_at !== null),
-            $details->untiedChatAccounts,
+            $details->unlinkedChatAccounts,
             $plan,
             $status->membership === null ? null : $status->paidThrough,
             $mayBeTexted,

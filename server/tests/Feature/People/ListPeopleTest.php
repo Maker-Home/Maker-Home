@@ -128,7 +128,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame([$signsIn->public_id], $this->callOperation('GET', $search.'&hasSignIn=true', headers: $as)->assertStatus(200)->json('items.*.id'));
         $this->assertEqualsCanonicalizing([$plain->public_id, $suspended->public_id], $this->callOperation('GET', $search.'&hasSignIn=false', headers: $as)->json('items.*.id'));
         $this->assertSame([$suspended->public_id], $this->callOperation('GET', $search.'&suspended=true', headers: $as)->json('items.*.id'));
-        $this->assertSame([$suspended->public_id], $this->callOperation('GET', $search.'&standing=suspended', headers: $as)->assertStatus(200)->json('items.*.id'));
+        $this->assertSame([$suspended->public_id], $this->callOperation('GET', $search.'&status=suspended', headers: $as)->assertStatus(200)->json('items.*.id'));
     }
 
     public function test_the_list_is_sorted_and_paged_by_cursor(): void
@@ -159,7 +159,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         [$narrow, $listOnly] = $this->keysHolding([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], [Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
-        $this->callOperation('GET', '/api/v1/people?standing=good', headers: $narrow)->assertStatus(403)
+        $this->callOperation('GET', '/api/v1/people?status=good', headers: $narrow)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         $this->callOperation('GET', '/api/v1/people?suspended=false', headers: $narrow)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people?hasSignIn=true&sort=-createdAt&limit=1', headers: $narrow)->assertStatus(200);
@@ -220,7 +220,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
             return $named;
         }), ['Ya', 'Yb']);
-        $search = '/api/v1/people?search='.urlencode($word).'&standing=suspended&limit=1';
+        $search = '/api/v1/people?search='.urlencode($word).'&status=suspended&limit=1';
 
         $first = $this->callOperation('GET', $search, headers: $as)->assertStatus(200);
         $this->assertSame([$suspended[0]->public_id], $first->json('items.*.id'));
@@ -262,7 +262,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
             return $person;
         })->public_id, ['Cy', 'Ab', 'Bo']);
         $this->asSomeone(fn (): Person => $this->fixture->person(30, "Dee {$word}"));
-        $search = '/api/v1/people?search='.urlencode($word).'&standing=good&limit=1';
+        $search = '/api/v1/people?search='.urlencode($word).'&status=good&limit=1';
 
         foreach (['createdAt' => $made, '-createdAt' => array_reverse($made)] as $sort => $expected) {
             $seen = [];
@@ -280,7 +280,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
 
-        foreach (['sort=', 'standing=', 'suspended=', 'hasSignIn=%20', 'search=%20%20'] as $query) {
+        foreach (['sort=', 'status=', 'suspended=', 'hasSignIn=%20', 'search=%20%20'] as $query) {
             $this->callOperation('GET', '/api/v1/people?'.$query, headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         }
     }

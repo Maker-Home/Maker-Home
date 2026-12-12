@@ -12,7 +12,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\Passwords;
 use App\Support\SecondFactor\FactorSetUp;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
 use Illuminate\Testing\TestResponse;
@@ -121,7 +121,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
     {
         $request = Request::create('https://server.example.org/api/v1/people', 'POST');
         if ($origin === $this->frontend->origin) {
-            $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
+            $request->attributes->set(PasskeyOrigin::FIRST_PARTY_ORIGIN, $origin);
         }
         $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin);
@@ -137,7 +137,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
      */
     protected function serverOrigin(): string
     {
-        return $this->app->make(PasskeyAddress::class)->serverOrigin();
+        return $this->app->make(PasskeyOrigin::class)->serverOrigin();
     }
 
     /**

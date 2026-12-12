@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware\SignIn;
 
 use App\Contracts\SignIn\SignInSessionRepository;
-use App\Support\SignIn\TokenAddressCall;
+use App\Support\SignIn\TokenEndpointCall;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  * What must outlast a refused call is done after the rollback, each in a transaction of its own: the
  * end of a sign-in session whose code or renewal value came back after tokens were committed for it.
  * When the library's store found the value's session over its brake, that answer replaces the library's
- * ({@see TokenAddressCall}).
+ * ({@see TokenEndpointCall}).
  */
 final readonly class IssueInOneTransaction
 {
@@ -37,12 +37,12 @@ final readonly class IssueInOneTransaction
 
     /**
      * @param  ConnectionResolverInterface  $connections  The database. Its default connection is asked at each call.
-     * @param  TokenAddressCall  $call  What the stores found during the call.
+     * @param  TokenEndpointCall  $call  What the stores found during the call.
      * @param  SignInSessionRepository  $sessions  Ends a session.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private TokenAddressCall $call,
+        private TokenEndpointCall $call,
         private SignInSessionRepository $sessions,
     ) {}
 

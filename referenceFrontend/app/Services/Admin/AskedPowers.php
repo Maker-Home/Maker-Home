@@ -6,8 +6,8 @@ namespace App\Services\Admin;
 
 use App\ApiClient\Certification;
 use App\ApiClient\CertificationHolding;
-use App\ApiClient\GivenRole;
 use App\ApiClient\PendingCall;
+use App\ApiClient\RoleGrant;
 use App\ApiClient\RoleList;
 
 /**
@@ -17,7 +17,7 @@ use App\ApiClient\RoleList;
 final readonly class AskedPowers
 {
     /**
-     * @param  list<GivenRole>  $roles  The roles the person holds now, as their record carries them.
+     * @param  list<RoleGrant>  $roles  The roles the person holds now, as their record carries them.
      * @param  list<CertificationHolding>  $holdings  The holdings that count now and carry permissions.
      * @param  ?PendingCall<RoleList>  $roleList  The read of the roles; null where the person holds none.
      * @param  array<string, PendingCall<Certification>>  $certifications  The read of each holding's certification, by the holding's id.

@@ -105,10 +105,10 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_childs_registration_lists_its_classs_links_after_the_courses_documents_and_one_not_given_them_none(): void
     {
         $child = $this->signInAsGuardian();
-        $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkAddress' => null];
+        $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
         $this->api->respond('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
-            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'documents' => [$handout], 'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']]]),
-            self::registration('past', 'A past class', ['documents' => [], 'links' => [['title' => 'Laser video', 'address' => 'https://video.example.org/laser']]]),
+            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'documents' => [$handout], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']]]),
+            self::registration('past', 'A past class', ['documents' => [], 'links' => [['title' => 'Laser video', 'url' => 'https://video.example.org/laser']]]),
             self::registration('untold', 'An untold class', ['eventStartsAt' => self::at('+6 days'), 'documents' => [$handout]]),
         ]));
 

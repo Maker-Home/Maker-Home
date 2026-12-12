@@ -51,7 +51,6 @@ use App\Services\PeopleSets\PeopleStatusReader;
 use App\Services\PeopleSets\RoleHolders;
 use App\Services\Permissions\CertificationSourceResources;
 use App\Services\Permissions\CourseListsMemo;
-use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\KeyMakerGrantsMemo;
@@ -63,6 +62,7 @@ use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Services\Permissions\RecordPermissions;
 use App\Services\Permissions\RoleAnnouncements;
+use App\Services\Permissions\RoleGrantPathResolver;
 use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleNeeds;
@@ -116,7 +116,7 @@ use Illuminate\Support\ServiceProvider;
  * What a key alone was given is the integration keys part's to bind, and until it binds its own a key
  * holds nothing. Whether a role's powers are live is the second factor part's alone (SEC-21): nothing
  * here stands in for it, so without that part's binding the permission function cannot be made and
- * nothing is allowed. The part resolves the path parameters `roleId`, `givenRoleId` and
+ * nothing is allowed. The part resolves the path parameters `roleId`, `roleGrantId` and
  * `permissionKey`, moves its references to a person in a merge, and declares the list of who may have a
  * shell on the server ({@see ShellAccessSettings}).
  *
@@ -172,7 +172,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         // The gate answers from the caller the API layer identified, never from Laravel's signed-in user.
         $this->app->extend(GateContract::class, static fn (GateContract $gate): GateContract => $gate->forUser(null));
         $this->app->singleton(CertificationSourceResources::class);
-        $this->app->singleton(GivenRolePathResolver::class);
+        $this->app->singleton(RoleGrantPathResolver::class);
         $this->app->singleton(NeededCertificationStoppedReceivers::class);
         $this->app->singleton(NoKeyPermissions::class);
         $this->app->singleton(NoScopeSubjectResolver::class);
@@ -229,7 +229,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('roleId', fn (): PathRecordResolver => $this->app->make(RolePathResolver::class));
         $paths->registerResource(RoleRecordResource::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleRecordResource::class));
-        $paths->register('givenRoleId', fn (): PathRecordResolver => $this->app->make(GivenRolePathResolver::class));
+        $paths->register('roleGrantId', fn (): PathRecordResolver => $this->app->make(RoleGrantPathResolver::class));
         $paths->register('permissionKey', fn (): PathRecordResolver => $this->app->make(PermissionKeyPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);
 

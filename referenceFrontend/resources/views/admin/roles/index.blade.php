@@ -21,7 +21,7 @@
     <x-page-header part="tabHead" title="Roles">
         <x-slot:actions>
             <x-button variant="primary" :href="route('admin.roles.new')" modal testid="newRole" data-mh-page operation="createRole">New role</x-button>
-            <x-button :href="route('admin.roles.people')" testid="giveARole" operation="giveRole">Give a role</x-button>
+            <x-button :href="route('admin.roles.people')" testid="giveARole" operation="grantRole">Give a role</x-button>
         </x-slot:actions>
     </x-page-header>
     @include('admin.roles.tabs')

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\PortalGround;
 
 use App\Contracts\People\GuardianshipRepository;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipStatusService;
 use Database\Fixtures\PortalGroundScreensFixture;
@@ -27,7 +27,7 @@ final class PortalGroundScreensFixtureTest extends SignInPagesTestCase
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($member['address'])));
         $this->assertSame($member['person']->id, $member['membership']->person_id);
         $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
+        $this->assertSame(MembershipStatus::Good, $statuses[$member['membership']->id]);
     }
 
     public function test_its_guardian_and_child_each_sign_in_and_are_tied(): void

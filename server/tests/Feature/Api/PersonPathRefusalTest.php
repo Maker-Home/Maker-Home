@@ -13,7 +13,7 @@ use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -301,13 +301,13 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $credited = $ledger->invoice($payer, [400]);
         $ledger->pay($credited, 900);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $order = $this->app->make(Ledger::class)->orderPayout($payer, $ledger->money(200), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $money = $ledger->money(100);
         $amount = ['amount' => $money->amount, 'currency' => $money->currency];
         $calls = [
             'createInvoiceAdjustment' => ['/invoices/', $invoice->public_id, '/adjustments', ['type' => 'waive', 'lineId' => $line->public_id, 'amount' => $amount, 'reason' => 'Goodwill.']],
-            'recordOutsidePayment' => ['/invoices/', $invoice->public_id, '/payments', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
+            'recordExternalPayment' => ['/invoices/', $invoice->public_id, '/payments', ['method' => 'cash', 'amount' => $amount, 'receivedOn' => $ledger->day(0)]],
             'orderCreditPayout' => ['/people/', $payer->public_id, '/creditPayoutOrders', ['amount' => $amount, 'method' => 'check']],
             'confirmCreditPayout' => ['/creditPayoutOrders/', $order->public_id, '/confirm', null],
         ];

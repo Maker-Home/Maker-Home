@@ -63,7 +63,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
     ) {}
 
     /**
-     * The connection's facts: its own address, and on the connector's listener that it came there and the
+     * The connection's details: its own address, and on the connector's listener that it came there and the
      * front's address.
      *
      * @param  Request  $request  The request, as it arrived.

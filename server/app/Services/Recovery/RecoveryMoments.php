@@ -12,9 +12,9 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Notifications\Channel;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\Recovery\RecoveryCase;
@@ -122,8 +122,8 @@ final readonly class RecoveryMoments
         if ($standing->isOpen() || ! $this->announcements->claim($case->public_id, RecoveryAnnouncements::CLOSED, $this->clock->now())) {
             return false;
         }
-        $this->hooks->announce(HookName::RecoveryCaseClosed, ['recoveryCaseId' => $case->public_id, 'personId' => $this->reader->payerOf($case)->public_id, 'standing' => $standing->value]);
-        $this->log->info('Recovery case over', ['recoveryCaseId' => $case->public_id, 'standing' => $standing->value]);
+        $this->hooks->announce(HookName::RecoveryCaseClosed, ['recoveryCaseId' => $case->public_id, 'personId' => $this->reader->payerOf($case)->public_id, 'status' => $standing->value]);
+        $this->log->info('Recovery case over', ['recoveryCaseId' => $case->public_id, 'status' => $standing->value]);
 
         return true;
     }
@@ -164,7 +164,7 @@ final readonly class RecoveryMoments
         $standing = $this->reader->standing($case);
         if (! $standing->isOpen()) {
             $over = $this->connections->connection()->transaction(fn (): bool => $this->announceOver($case));
-            if ($standing === RecoveryCaseStanding::Ended && $this->reader->awaitsComeBack($case)) {
+            if ($standing === RecoveryCaseStatus::Ended && $this->reader->awaitsComeBack($case)) {
                 $this->connections->connection()->transaction(fn (): bool => $this->sequences->start(RecoveryNotices::COME_BACK_SEQUENCE, $case->publicId()));
             }
 
@@ -329,12 +329,12 @@ final readonly class RecoveryMoments
         $endsOn = null;
         for ($ahead = 1; $ahead <= $before; $ahead++) {
             $standing = $this->statuses->getOwnStatusesAt([$membership], $now->add(new \DateInterval('P'.$ahead.'D')))[$membership->id] ?? null;
-            if ($standing === Standing::Lapsed || $standing === Standing::Ended) {
+            if ($standing === MembershipStatus::Lapsed || $standing === MembershipStatus::Ended) {
                 $endsOn = $this->days->dayOf($now->add(new \DateInterval('P'.($ahead - 1).'D')));
                 break;
             }
         }
-        if ($endsOn === null || ($this->statuses->getOwnStatusesAt([$membership], $now)[$membership->id] ?? null) !== Standing::Grace) {
+        if ($endsOn === null || ($this->statuses->getOwnStatusesAt([$membership], $now)[$membership->id] ?? null) !== MembershipStatus::Grace) {
             return null;
         }
 

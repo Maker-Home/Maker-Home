@@ -15,7 +15,7 @@ use App\Enums\Accounting\AccountingRecordType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Jobs\Accounting\PostAccountingRecords;
 use App\Models\Ledger\Payment;
 use App\Services\Accounting\AccountingPostings;
@@ -172,7 +172,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $this->permissions->authorize($adminId, $this->idOf($posting));
 
         $this->callOperation('POST', '/api/v1/accountingPostings/'.$posting->publicId.'/repost', null, $as)
-            ->assertStatus(409)->assertJsonPath('error.code', 'stillThere');
+            ->assertStatus(409)->assertJsonPath('error.code', 'alreadyExists');
         $this->books->delete((string) $posting->externalId);
         $this->callOperation('POST', '/api/v1/accountingPostings/'.$posting->publicId.'/repost', null, $as)
             ->assertStatus(200)->assertJsonPath('state', 'posted');
@@ -323,7 +323,7 @@ final class AccountingExportTest extends IntegrationsTestCase
         $books = $this->app->make(Ledger::class);
 
         return $this->acting(static function () use ($ledger, $books, $amount): Payment {
-            $paid = $books->recordOutsidePayment($ledger->invoice(amounts: [$amount]), $ledger->money($amount), LedgerOutsideMethod::Check, $ledger->day(0), 'Check 1042', ActedBy::system());
+            $paid = $books->recordExternalPayment($ledger->invoice(amounts: [$amount]), $ledger->money($amount), LedgerExternalMethod::Check, $ledger->day(0), 'Check 1042', ActedBy::system());
             if (! $paid instanceof Payment) {
                 throw new \LogicException('The payment was refused.');
             }

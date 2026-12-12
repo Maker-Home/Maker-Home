@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * What a page of the money lists costs and gives (docs/design.md PAY-5, ADM-1, API-5): the invoices and the
@@ -51,7 +51,7 @@ use Tests\Support\Roles\GivesPermissions;
 final class MoneyListStatementsTest extends ApiTestCase
 {
     use ClassDatabaseOfItsOwn;
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** The most statements a page of twenty may cost beyond a page of two: a read of the page's related records that a page holding none of them skips. */
     private const int ALLOWANCE = 3;

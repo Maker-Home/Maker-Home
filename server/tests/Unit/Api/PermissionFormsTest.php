@@ -115,7 +115,7 @@ final class PermissionFormsTest extends TestCase
 
     public function test_all_permissions_asks_the_global_admin(): void
     {
-        $route = FormSamples::add($this->router, 'POST', '/people/{personId}/roles', 'People\\GiveRole', [CheckPermission::allPermissions()]);
+        $route = FormSamples::add($this->router, 'POST', '/people/{personId}/roles', 'People\\GrantRole', [CheckPermission::allPermissions()]);
 
         $this->assertPermissionMissing('system.globalAdmin', $this->call($route));
         $this->permissions->grant($this->person, Permission::SystemGlobalAdmin);
@@ -182,7 +182,7 @@ final class PermissionFormsTest extends TestCase
         $this->assertSame($prefix.'byPath,addressesPerson=true|private|admin', CheckPermission::byPath(addressesPerson: [VisibilityClass::Private, VisibilityClass::Admin]));
 
         $read = PermissionRoute::of(CheckPermission::byPath(alsoFor: [BuiltInHolder::GoodStanding], inGoodStanding: true));
-        $this->assertSame([['goodStanding'], true, false], [$read->builtInFor(), $read->heldInGoodStanding(), $read->isBuiltInAlone()], 'The string reads back as the form.');
+        $this->assertSame([['goodStanding'], true, false], [$read->builtInFor(), $read->grantedInGoodStanding(), $read->isBuiltInAlone()], 'The string reads back as the form.');
     }
 
     /**

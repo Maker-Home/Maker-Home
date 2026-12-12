@@ -6,7 +6,7 @@ namespace App\Support\Imports;
 
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 
 /**
  * What one run has done so far (docs/design.md MIG-3): how many records came to each outcome, what it
@@ -59,7 +59,7 @@ final class ImportTally
     /** @var array<string, list<string>> The source ids read, by the type's value. */
     private array $read = [];
 
-    /** @var list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}> Each person placed, with the household the source puts them in. */
+    /** @var list<array{externalId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}> Each person placed, with the household the source puts them in. */
     private array $placed = [];
 
     /** How many people placed carried a chat account, and how many of them were left tied to it. */
@@ -83,7 +83,7 @@ final class ImportTally
     /** @var list<array{name: string, mapped: bool, source: int, here: int, notACertification: bool, deleted: bool}> The groups of the source, for the comparison. */
     private array $groups = [];
 
-    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}> Each membership read. */
+    /** @var list<array{reference: string, planId: ?int, membershipId: ?int, status: ?MembershipStatus, personReference: ?string, inForce: bool}> Each membership read. */
     private array $memberships = [];
 
     /** @var array<string, true> The source's ids of the records of memberships read that the source has switched off. */
@@ -279,7 +279,7 @@ final class ImportTally
                 return true;
             }
             if (! $entry['given'] || $entry['householdRef'] === null) {
-                $this->placed[$index] = ['outsideId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+                $this->placed[$index] = ['externalId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
 
                 return true;
             }
@@ -290,7 +290,7 @@ final class ImportTally
 
             return false;
         }
-        $this->placed[] = ['outsideId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
+        $this->placed[] = ['externalId' => $externalId, 'personId' => $personId, 'householdRef' => $householdReference, 'payer' => $payer, 'given' => $given, 'since' => $since];
 
         return true;
     }
@@ -314,7 +314,7 @@ final class ImportTally
     /**
      * Every person placed, in the order met, with the household the source puts them in.
      *
-     * @return list<array{outsideId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}>
+     * @return list<array{externalId: string, personId: int, householdRef: ?string, payer: bool, given: bool, since: ?string}>
      */
     public function placedPeople(): array
     {
@@ -324,14 +324,14 @@ final class ImportTally
     /**
      * Every household the people read named, with its people, in the order met.
      *
-     * @return array<string, list<array{outsideId: string, personId: int, payer: bool}>>
+     * @return array<string, list<array{externalId: string, personId: int, payer: bool}>>
      */
     public function households(): array
     {
         $households = [];
         foreach ($this->placed as $person) {
             if ($person['householdRef'] !== null) {
-                $households[$person['householdRef']][] = ['outsideId' => $person['outsideId'], 'personId' => $person['personId'], 'payer' => $person['payer']];
+                $households[$person['householdRef']][] = ['externalId' => $person['externalId'], 'personId' => $person['personId'], 'payer' => $person['payer']];
             }
         }
 
@@ -519,7 +519,7 @@ final class ImportTally
      * @param  bool  $mapped  Whether the certification map names it.
      * @param  int  $source  How many records of people read put a person in it.
      * @param  int  $here  How many of those people hold here every certification it stands for; none where it is not mapped.
-     * @param  bool  $notACertification  Whether the map marks it with an empty entry, as standing for no certification.
+     * @param  bool  $notACertification  Whether the map marks it with an empty entry, as status for no certification.
      * @param  bool  $deleted  Whether every certification here its map entry or its link names is deleted, so it stands for none.
      */
     public function group(string $name, bool $mapped, int $source, int $here, bool $notACertification = false, bool $deleted = false): void
@@ -543,20 +543,20 @@ final class ImportTally
      * @param  string  $reference  The source's id for it.
      * @param  ?int  $planId  The plan here its plan maps to; null when none does.
      * @param  ?int  $membershipId  The membership here it is linked to after the run; null when none.
-     * @param  ?Standing  $standing  The standing the source gives it.
+     * @param  ?MembershipStatus  $status  The status the source gives it.
      * @param  ?string  $personReference  The source's id for the person the record is about; null where it names none.
      * @param  bool  $inForce  Whether the source counts it as held now; for one it has switched off, the
      *                         membership is the one it was linked to, ended or not.
      */
-    public function membership(string $reference, ?int $planId, ?int $membershipId, ?Standing $standing, ?string $personReference = null, bool $inForce = true): void
+    public function membership(string $reference, ?int $planId, ?int $membershipId, ?MembershipStatus $status, ?string $personReference = null, bool $inForce = true): void
     {
-        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'standing' => $standing, 'personReference' => $personReference, 'inForce' => $inForce];
+        $this->memberships[] = ['reference' => $reference, 'planId' => $planId, 'membershipId' => $membershipId, 'status' => $status, 'personReference' => $personReference, 'inForce' => $inForce];
     }
 
     /**
      * Every membership read.
      *
-     * @return list<array{reference: string, planId: ?int, membershipId: ?int, standing: ?Standing, personReference: ?string, inForce: bool}>
+     * @return list<array{reference: string, planId: ?int, membershipId: ?int, status: ?MembershipStatus, personReference: ?string, inForce: bool}>
      */
     public function memberships(): array
     {

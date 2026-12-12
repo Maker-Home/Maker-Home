@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Notifications;
 
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 
 /**
  * The do-not-send list (docs/design.md MSG-6, R79): the addresses a transport reported as failing for
@@ -21,7 +21,7 @@ interface SuppressionList
      *
      * @param  string  $address  An email address, or a transport's own id for a chat account.
      */
-    public function getReason(string $address): ?NotWorkingReason;
+    public function getReason(string $address): ?SuppressionReason;
 
     /**
      * Which of some addresses are on the list, ignoring case, in one read.
@@ -35,7 +35,7 @@ interface SuppressionList
      * Why each of some addresses is on the list, ignoring case, in one read.
      *
      * @param  list<string>  $addresses  Email addresses, or a transport's own ids for chat accounts.
-     * @return array<string, NotWorkingReason> By the address in lower case; one not on the list is not there.
+     * @return array<string, SuppressionReason> By the address in lower case; one not on the list is not there.
      */
     public function getReasons(array $addresses): array;
 

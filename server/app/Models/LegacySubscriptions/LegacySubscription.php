@@ -41,7 +41,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The plugin whose payment company runs it.
- * @property ?string $company_reference The payment company's own id for it; null until a notice gives one.
+ * @property ?string $provider_reference The payment company's own id for it; null until a notice gives one.
  * @property ?string $payer_email The payer's email address at the payment company, where known.
  * @property int $person_id The person it pays for.
  * @property int $membership_id The membership it pays for.
@@ -56,7 +56,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('legacy_subscriptions')]
-#[Fillable(['plugin_id', 'company_reference', 'payer_email', 'person_id', 'membership_id', 'amount', 'currency', 'interval_months', 'linked_by', 'ended_at', 'ended_on', 'end_note'])]
+#[Fillable(['plugin_id', 'provider_reference', 'payer_email', 'person_id', 'membership_id', 'amount', 'currency', 'interval_months', 'linked_by', 'ended_at', 'ended_on', 'end_note'])]
 final class LegacySubscription extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -74,7 +74,7 @@ final class LegacySubscription extends Model implements AuditedRecord, RecordOfP
         return [
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'payer_email' => AuditClass::Sensitive,
             'person_id' => AuditClass::Ordinary,
             'membership_id' => AuditClass::Ordinary,

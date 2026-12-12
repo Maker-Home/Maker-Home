@@ -128,7 +128,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['Add a directory sync', 'Directory', 'Member directory', 'Plan directory', 'Role directory', 'Plan', 'Monthly plan', 'Role', 'Front desk', 'Chat service: Chat', 'Channel', 'An existing channel', 'A new channel', 'Existing channel', 'talk', 'quiet, private', 'Name', 'Private']);
         $form->assertSee('People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.');
         $this->assertMatchesRegularExpression('#form="directorySyncNewForm"[^>]*>\s*Sync\s*<#', $head);
-        $form->assertSee('name="place['.A::id('chatPlugin').']"', false)->assertSee('value="general-talk"', false)->assertDontSee('value="members"', false);
+        $form->assertSee('name="channelId['.A::id('chatPlugin').']"', false)->assertSee('value="general-talk"', false)->assertDontSee('value="members"', false);
         $form->assertSee('<input type="hidden" name="pluginId" value="'.A::id('chatPlugin').'">', false)->assertSee('name="channelName"', false)->assertDontSee('newChannelDisabled');
         $chat = $this->api->callsTo('GET', self::CHAT);
         $this->assertCount(2, $chat);
@@ -177,7 +177,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $form = (string) $this->get('/admin/directorySyncs/new')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#<legend class="form-label required">Chat service</legend>.*name="pluginId" value="'.A::id('chatPlugin').'"\s*required checked.*Chat</span>.*name="pluginId" value="'.A::id('otherChat').'".*Other chat</span>#s', $form);
-        $this->assertMatchesRegularExpression('#data-mh-shown-when="pluginId:'.A::id('chatPlugin').'".*name="place\['.A::id('chatPlugin').'\]".*value="one".*data-mh-shown-when="pluginId:'.A::id('otherChat').'".*name="place\['.A::id('otherChat').'\]".*value="two"#s', $form);
+        $this->assertMatchesRegularExpression('#data-mh-shown-when="pluginId:'.A::id('chatPlugin').'".*name="channelId\['.A::id('chatPlugin').'\]".*value="one".*data-mh-shown-when="pluginId:'.A::id('otherChat').'".*name="channelId\['.A::id('otherChat').'\]".*value="two"#s', $form);
         $this->assertStringNotContainsString('<input type="hidden" name="pluginId"', $form);
         $this->assertMatchesRegularExpression('#value="new"(?![^>]*checked)[^>]*>#', $form);
     }
@@ -191,12 +191,12 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']]));
         $this->api->respond('GET', self::CHANNELS, 200, A::list([self::channel('made', 'talk', ['set' => 'onPlan', 'record' => ['id' => A::id('monthly'), 'etag' => '"r1bbe16f29809534cfd4d8611e062fec6"', 'name' => 'Monthly plan']])]));
 
-        $this->from(url('/admin/directorySyncs/new'))->post('/admin/directorySyncs/new', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK', A::id('otherChat') => 'C0ELSE'], 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front'), IdempotencyKeys::FIELD => self::KEY])
+        $this->from(url('/admin/directorySyncs/new'))->post('/admin/directorySyncs/new', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0TALK', A::id('otherChat') => 'C0ELSE'], 'set' => 'onPlan', 'planId' => A::id('monthly'), 'roleId' => A::id('front'), IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect($page);
         $html = (string) $this->get($page)->assertOk()->getContent();
 
         $sent = $this->api->callsTo('POST', self::CHANNELS);
-        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')], 'place' => 'C0TALK'], $sent[0]['body']);
+        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'onPlan', 'recordId' => A::id('monthly')], 'channelId' => 'C0TALK'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertStringContainsString('Plan directory: Monthly plan', InPlace::part($html, ListDirectorySyncs::PART));
         $this->assertStringNotContainsString('data-testid="done"', $html);
@@ -208,7 +208,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('made', 'laser-people', ['set' => 'goodStandingOrGrace', 'record' => null], private: true));
 
-        $this->post('/admin/directorySyncs/new', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'laser-people', 'channelPrivate' => '1', 'place' => [A::id('chatPlugin') => ''], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY])
+        $this->post('/admin/directorySyncs/new', ['channel' => 'new', 'pluginId' => A::id('chatPlugin'), 'channelName' => 'laser-people', 'channelPrivate' => '1', 'channelId' => [A::id('chatPlugin') => ''], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY])
             ->assertRedirect('/admin/directorySyncs');
 
         $sent = $this->api->callsTo('POST', self::CHANNELS)[0];
@@ -230,7 +230,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('made', 'talk', ['set' => 'goodStandingOrGrace', 'record' => null]));
         $this->api->respond('POST', self::CHANNELS, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
         $new = url('/admin/directorySyncs/new');
 
         $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($new);
@@ -267,7 +267,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
             [422, 'channelNotSyncable', 'You can\'t sync that channel: Chat does not list it. Choose one of the channels it lists.'],
             [503, 'unavailable', 'The Chat plugin cannot be reached now. Try again shortly.'],
         ];
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0TALK'], 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
         foreach ($refusals as [$status, $code, $words]) {
             $this->api->respond('POST', self::CHANNELS, $status, A::refusal($code, $words));
         }
@@ -493,7 +493,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"rf73ccbf5062489fa24d307e734050c83"', 'name' => 'Chat'], 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private, 'peopleSet' => $peopleSet,
+            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"rf73ccbf5062489fa24d307e734050c83"', 'name' => 'Chat'], 'channelId' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private, 'peopleSet' => $peopleSet,
             'removesPeople' => $removesPeople, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }
@@ -513,15 +513,15 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     /**
      * A channel as listChatChannels answers it.
      *
-     * @param  string  $place  The chat service's id for it.
+     * @param  string  $channelId  The chat service's id for it.
      * @param  string  $name  Its name there.
      * @param  ?string  $directorySyncId  The directory sync it is here; null for none.
      * @param  bool  $private  Whether it is private.
      * @param  string  $plugin  The word its plugin's id is made from.
      * @return array<string, mixed>
      */
-    private static function chat(string $place, string $name, ?string $directorySyncId = null, bool $private = false, string $plugin = 'chatPlugin'): array
+    private static function chat(string $channelId, string $name, ?string $directorySyncId = null, bool $private = false, string $plugin = 'chatPlugin'): array
     {
-        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'plugin' => ['id' => A::id($plugin), 'etag' => '"rad99a1ffef5867ab5b7367bcabde692a"', 'name' => $plugin === 'chatPlugin' ? 'Chat' : 'Other chat'], 'place' => $place, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
+        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'plugin' => ['id' => A::id($plugin), 'etag' => '"rad99a1ffef5867ab5b7367bcabde692a"', 'name' => $plugin === 'chatPlugin' ? 'Chat' : 'Other chat'], 'channelId' => $channelId, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
     }
 }

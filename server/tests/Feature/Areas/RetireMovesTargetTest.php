@@ -19,8 +19,8 @@ use App\Support\Areas\AreaRetirement;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Routing\Router;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission each type of thing that moves asks is asked of the area that takes it too
@@ -90,9 +90,9 @@ final class RetireMovesTargetTest extends AreasTestCase
      */
     private function moves(Permission $refused, AreaRecord $for): RetireMoves
     {
-        $permissions = new readonly class($refused, $for) implements AnswersOneKey, Authorizer
+        $permissions = new readonly class($refused, $for) implements Authorizer, GrantsOneKey
         {
-            use AnswersEachKey;
+            use GrantsEachKey;
 
             /**
              * @param  Permission  $refused  The permission refused.

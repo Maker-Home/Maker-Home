@@ -37,7 +37,7 @@ use Illuminate\Database\Eloquent\Builder;
  * paid and was given back, which is of the class `money` (SEC-10).
  *
  * What was given back of a sale read in from a register (PAY-61) is a refund of its own among the rest, on
- * the day it went back ({@see LedgerPeriods::outsideSales()}), of the type "Refund at a register", or
+ * the day it went back ({@see LedgerPeriods::externalSales()}), of the type "Refund at a register", or
  * "Refund of an invoice paid elsewhere" for one paid on the payment company's own invoice (PAY-64), with
  * the place the sale was taken as its reason and no payment or reference of the system's. It is about the
  * member the sale belongs to, or about nobody, and asks the permission that reads those sales.
@@ -171,7 +171,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyOutsideSaleView];
+        return [Permission::MoneyExternalSaleView];
     }
 
     /**
@@ -261,7 +261,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                     default => $row[$column->key],
                 };
             }
-            $rows[] = new ReportRowValues($person?->publicId(), $cells, shownWith: $outside ? Permission::MoneyOutsideSaleView : null);
+            $rows[] = new ReportRowValues($person?->publicId(), $cells, shownWith: $outside ? Permission::MoneyExternalSaleView : null);
         }
 
         return $rows;
@@ -309,12 +309,12 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                 'reference' => $refund->reference,
                 'reason' => $refund->reason,
                 'refunded' => new Money($this->reader->refundTotal($refund), $payment->currency),
-                'dispute' => $dispute?->company_reference,
+                'dispute' => $dispute?->provider_reference,
                 'disputeStatus' => $lastOf instanceof DisputeEvent ? self::status($lastOf) : null,
                 'disputed' => null,
             ];
         }
-        foreach ($this->periods->outsideSales($query->from, $query->to)['refunds'] as ['refund' => $given, 'sale' => $sale]) {
+        foreach ($this->periods->externalSales($query->from, $query->to)['refunds'] as ['refund' => $given, 'sale' => $sale]) {
             $found[] = [
                 'personKey' => $sale->person_id,
                 'paidBy' => null,
@@ -323,7 +323,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                 'type' => LedgerPeriods::outsideWords($sale->channel, false),
                 'payment' => null,
                 'reference' => null,
-                'reason' => $sale->place,
+                'reason' => $sale->location,
                 'refunded' => new Money($given->amount, $sale->currency),
                 'dispute' => null,
                 'disputeStatus' => null,
@@ -357,7 +357,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                 'reference' => null,
                 'reason' => null,
                 'refunded' => null,
-                'dispute' => $dispute->company_reference,
+                'dispute' => $dispute->provider_reference,
                 'disputeStatus' => self::status($last),
                 'disputed' => $named instanceof DisputeEvent ? new Money((int) $named->amount, (string) $named->currency) : null,
             ];

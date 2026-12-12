@@ -22,7 +22,7 @@ final readonly class EventAccess
     public const int MOST_WINDOW_SECONDS = 7200;
 
     /** The most areas, and the most tools, one arrangement names. */
-    public const int MOST_PLACES = 25;
+    public const int MOST_DESTINATIONS = 25;
 
     /**
      * @param  list<int>  $areaKeys  The row keys of the areas, each once.

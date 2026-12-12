@@ -28,7 +28,7 @@
 @else
     <span @class(['mh-perms__'.$place, 'mh-perms__'.$place.'--withheld' => $withheld]) @if ($box->tick && $words !== null) title="{{ $words }}" @endif data-mh-perms-box-of="{{ $boxId }}" data-testid="{{ $boxId }}">
         @if ($shown->mode->sets())
-            <input type="checkbox" class="form-check-input" id="{{ $boxId }}" data-mh-perms-box data-mh-perms-state="{{ $given->value }}" @if ($withheld) data-mh-perms-withheld @endif @checked($given === \App\Support\Admin\Permissions\Given::All) disabled @if ($words !== null) aria-describedby="{{ $boxId }}-words" @endif>
+            <input type="checkbox" class="form-check-input" id="{{ $boxId }}" data-mh-perms-box data-mh-perms-state="{{ $given->value }}" @if ($withheld) data-mh-perms-withheld @endif @checked($given === \App\Support\Admin\Permissions\GrantCoverage::All) disabled @if ($words !== null) aria-describedby="{{ $boxId }}-words" @endif>
             <label @class(['mh-perms__label', 'mh-perms__label--cell' => ! $box->tick]) for="{{ $boxId }}">@if ($box->tick){{ $box->label }}@else<span class="mh-perms__cell-word">{{ $box->label }}</span><span class="visually-hidden"> {{ $row->title }}</span>@endif</label>
         @else
             <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === PermissionsMode::Catalogue ? 'neutral' : ($unusable ? 'unusable' : $given->value) }}" role="img" aria-label="{{ $box->label }}{{ $box->tick ? '' : ' '.$row->title }}: {{ $shown->markWords($given, $unusable) }}" data-mh-perms-state="{{ $given->value }}"></span>

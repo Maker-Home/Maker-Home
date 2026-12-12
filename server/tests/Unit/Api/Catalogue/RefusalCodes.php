@@ -27,7 +27,7 @@ final class RefusalCodes
         'unexpected' => 500,
         'unavailable' => 503,
         'noReauthenticationAsked' => 422,
-        'returnAddressRefused' => 422,
+        'redirectUriRefused' => 422,
         'unknownReference' => 422,
         'inChargeElsewhere' => 422,
         'sameRecord' => 422,
@@ -207,7 +207,7 @@ final class RefusalCodes
         'needsPerson' => 422,
         'goneThere' => 409,
         'postingStateRefused' => 409,
-        'stillThere' => 409,
+        'alreadyExists' => 409,
         // The job queue part.
         'notRunnable' => 422,
         // The hardware part.

@@ -10,7 +10,7 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\CredentialType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Support\Audit\Actor;
@@ -124,15 +124,15 @@ final class SampleSetWholeTest extends TestCase
             $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
             $person = (new Person)->newQuery()->whereKey((int) $key)->sole();
             $expected = match (true) {
-                $sample->suspended => Standing::Suspended,
-                $sample->assignment === SamplePerson::TO_BE_PAID => Standing::Pending,
+                $sample->suspended => MembershipStatus::Suspended,
+                $sample->assignment === SamplePerson::TO_BE_PAID => MembershipStatus::Pending,
                 $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null && $sample->standing === null => null,
-                $sample->standing === SamplePerson::GRACE => Standing::Grace,
-                $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
-                $sample->standing === SamplePerson::PENDING => Standing::Pending,
+                $sample->standing === SamplePerson::GRACE => MembershipStatus::Grace,
+                $sample->standing === SamplePerson::LAPSED => MembershipStatus::Lapsed,
+                $sample->standing === SamplePerson::PENDING => MembershipStatus::Pending,
                 default => false,
             };
-            $status = $statuses->getStatusNow($person)->standing;
+            $status = $statuses->getStatusNow($person)->status;
             if ($expected === false) {
                 $this->assertNull($status, $sample->name());
             } elseif ($expected !== null) {
@@ -140,13 +140,13 @@ final class SampleSetWholeTest extends TestCase
             }
             $counted[$status->value ?? 'none'] = ($counted[$status->value ?? 'none'] ?? 0) + 1;
         }
-        $this->assertSame(3, $counted[Standing::Suspended->value] ?? 0);
+        $this->assertSame(3, $counted[MembershipStatus::Suspended->value] ?? 0);
         // A household's people stand with its membership: one household each in grace and lapsed. The two
         // assigned a membership to be paid wait on its first term, beside the four whose joining is not finished.
-        $this->assertSame(83, $counted[Standing::Good->value] ?? 0);
-        $this->assertSame(8 + 2, $counted[Standing::Grace->value] ?? 0);
-        $this->assertSame(10 + 2, $counted[Standing::Lapsed->value] ?? 0);
-        $this->assertSame(4 + 2, $counted[Standing::Pending->value] ?? 0);
+        $this->assertSame(83, $counted[MembershipStatus::Good->value] ?? 0);
+        $this->assertSame(8 + 2, $counted[MembershipStatus::Grace->value] ?? 0);
+        $this->assertSame(10 + 2, $counted[MembershipStatus::Lapsed->value] ?? 0);
+        $this->assertSame(4 + 2, $counted[MembershipStatus::Pending->value] ?? 0);
         $this->assertSame(36, $counted['none'] ?? 0);
     }
 

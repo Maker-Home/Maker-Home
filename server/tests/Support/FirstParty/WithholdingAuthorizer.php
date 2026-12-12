@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, but that it answers that no key holds one permission: for a test that
  * the first-party step asks the permission function whether the key holds the mark, and takes its word,
  * which no key on file can be made to lose today. Every other question is the real function's answer.
  */
-final readonly class WithholdingAuthorizer implements AnswersOneKey, Authorizer
+final readonly class WithholdingAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  Authorizer  $inner  The real permission function.

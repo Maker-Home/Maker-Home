@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Plugins\AffiniPay\Tests;
 
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Plugins\AffiniPay\AffiniPayPlugin;
@@ -68,7 +68,7 @@ final class RecordedGateway
         'tryAgainLater' => 'card_declined_insufficient_funds',
         'neverWorks' => 'card_declined_no_account',
         'payerMustAct' => 'card_expired',
-        'companyFault' => 'card_declined_processing_error',
+        'providerFault' => 'card_declined_processing_error',
     ];
 
     /** The HTTP client, faked. */
@@ -163,13 +163,13 @@ final class RecordedGateway
     /**
      * A one-time token for a test card, as the hosted fields give one.
      *
-     * @param  PaymentOutcome  $outcome  How a charge to it, or to the card saved from it, ends.
+     * @param  PaymentStatus  $outcome  How a charge to it, or to the card saved from it, ends.
      * @param  ?PaymentFailureReason  $reason  Why, when it fails.
      * @param  ?string  $refusedAtSaving  The code the gateway refuses to save it as a card with; null when it saves.
-     * @param  PaymentOutcome  $refundOutcome  How a refund of a charge to it, or to the card saved from it, ends.
+     * @param  PaymentStatus  $refundOutcome  How a refund of a charge to it, or to the card saved from it, ends.
      * @param  ?PaymentFailureReason  $refundReason  Why, when the refund fails.
      */
-    public function issueToken(PaymentOutcome $outcome = PaymentOutcome::Succeeded, ?PaymentFailureReason $reason = null, ?string $refusedAtSaving = null, PaymentOutcome $refundOutcome = PaymentOutcome::Succeeded, ?PaymentFailureReason $refundReason = null): string
+    public function issueToken(PaymentStatus $outcome = PaymentStatus::Succeeded, ?PaymentFailureReason $reason = null, ?string $refusedAtSaving = null, PaymentStatus $refundOutcome = PaymentStatus::Succeeded, ?PaymentFailureReason $refundReason = null): string
     {
         $id = $this->newId('tok');
         $this->tokens[$id] = ['outcome' => $reason->value ?? $outcome->value, 'refunds' => $refundReason->value ?? $refundOutcome->value, 'used' => false, 'refusedAtSaving' => $refusedAtSaving];
@@ -523,11 +523,11 @@ final class RecordedGateway
         if (! is_int($amount) || $amount < 1 || $charge['amount'] < $charge['amount_refunded'] + $amount) {
             return self::refused(422, 'refund_exceeds_transaction');
         }
-        $ends = $this->chargeRefunds[$id] ?? PaymentOutcome::Succeeded->value;
+        $ends = $this->chargeRefunds[$id] ?? PaymentStatus::Succeeded->value;
         $decline = self::DECLINE_FOR[$ends] ?? null;
         $refund = $this->transaction('REFUND', $amount, match (true) {
             $decline !== null => 'FAILED',
-            $ends === PaymentOutcome::Pending->value => 'PENDING',
+            $ends === PaymentStatus::Pending->value => 'PENDING',
             default => 'COMPLETED',
         }, $sourceId, $body, ['charge_id' => $id, 'method' => $charge['method'], 'failure_code' => $decline]);
         if ($decline !== null) {

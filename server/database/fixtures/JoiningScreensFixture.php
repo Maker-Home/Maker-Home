@@ -28,7 +28,7 @@ use Illuminate\Database\ConnectionInterface;
  * What the browser specs of joining online build on (docs/codingStandards.md, Browser tests;
  * docs/design.md MEM-4, MEM-5, D224, D243): a priced plan the public can buy, the agreement that holds
  * memberships, and the development payment plugin in use; a person who signs in and holds no membership;
- * and the standing of whoever joined with an address.
+ * and the status of whoever joined with an address.
  *
  * Each plan, agreement and person has a name of its own. An agreement holds memberships from the day after
  * it is made, so the agreement is made with the clock moved back a day, as the sample set builds its past,
@@ -117,16 +117,16 @@ final readonly class JoiningScreensFixture
     }
 
     /**
-     * The standing now of the person who signs in with an address.
+     * The status now of the person who signs in with an address.
      *
      * @param  string  $email  The address.
-     * @return array{standing: ?string} Null for nobody, or a person with no standing.
+     * @return array{status: ?string} Null for nobody, or a person with no status.
      */
-    public function standingOf(string $email): array
+    public function statusOf(string $email): array
     {
         $person = $this->signInAddresses->findHolder($email);
 
-        return ['standing' => $person === null ? null : $this->statuses->getStatusNow($person)->standing?->value];
+        return ['status' => $person === null ? null : $this->statuses->getStatusNow($person)->status?->value];
     }
 
     /**

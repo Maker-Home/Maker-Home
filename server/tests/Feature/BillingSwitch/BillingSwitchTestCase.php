@@ -70,7 +70,7 @@ abstract class BillingSwitchTestCase extends BillingTestCase
         parent::setUp();
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships'],
             'settings' => [],

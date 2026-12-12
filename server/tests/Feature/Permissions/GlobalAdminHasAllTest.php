@@ -19,7 +19,7 @@ use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 use App\Support\Permissions\PermissionHolderGrants;
 use App\Support\Refusal;
 use PHPUnit\Framework\Attributes\Group;
@@ -51,7 +51,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $authorizer = $this->app->make(Authorizer::class);
         $other = $this->person();
 
-        foreach (GivenPermissions::listGrantableToRoles() as $permission) {
+        foreach (GrantedPermissions::listGrantableToRoles() as $permission) {
             // A permission given only within a limit gives nothing held everywhere, the global admin's included.
             if ($permission->isGrantedOnlyWithinLimit()) {
                 $this->assertInstanceOf(Refusal::class, $authorizer->checkAllRecords($caller, $permission), $permission->value);
@@ -85,7 +85,7 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $role = $this->role([Permission::SystemGlobalAdmin]);
         $this->grantRoleTo($admin, $role);
         // A permission given only within a limit gives nothing held everywhere, so no role held everywhere names it.
-        $every = array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => ! $permission->isGrantedOnlyWithinLimit()));
+        $every = array_values(array_filter(GrantedPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => ! $permission->isGrantedOnlyWithinLimit()));
 
         $held = $this->app->make(StatusPermissions::class)->listGrantedWithoutRecords($this->callerOf($admin));
         $this->assertSame([], array_values(array_udiff($every, $held, static fn (Permission $a, Permission $b): int => strcmp($a->value, $b->value))), 'What the signed-in person holds, which the frontend reads, is every permission.');
@@ -145,11 +145,11 @@ final class GlobalAdminHasAllTest extends PermissionsTestCase
         $other = $this->role([Permission::EventsEventView]);
 
         $this->reauthentications->given = false;
-        $this->callOperation('POST', '/api/v1/people/'.$this->person()->public_id.'/givenRoles', ['roleId' => $other->public_id], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$this->person()->public_id.'/roleGrants', ['roleId' => $other->public_id], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
         $this->reauthentications->given = true;
-        $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/givenRoles', ['roleId' => $other->public_id], $as)
+        $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/roleGrants', ['roleId' => $other->public_id], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRoles');
         $this->assertFalse($this->stored(RoleGrant::class)->where('person_id', $admin->id)->where('role_id', $other->id)->exists());
         $raised = $this->asSomeone(fn (): RoleGrant|Refusal => $this->app->make(RoleGrantService::class)->grantRole($admin, $this->role(self::everyPermissionOf([Area::Money])), null, ActedBy::person($admin)));

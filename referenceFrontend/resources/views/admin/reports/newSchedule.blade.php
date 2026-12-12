@@ -71,7 +71,7 @@
                     @endif
                     <x-choices name="frequency" id="schedule-frequency" label="Frequency" :value="$was('frequency', 'monthly')" :choices="['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly']" class="mb-3" :form="$form" field="frequency" :faults="$faults" />
                     @php($sendTo = $was('sendTo', CreateReportSchedule::TO_ROLE))
-                    <x-choices name="sendTo" id="schedule-sendTo" label="Send to" :value="$sendTo" :choices="[CreateReportSchedule::TO_ROLE => 'A role', CreateReportSchedule::TO_PLACE => 'A chat channel']" class="mb-3" />
+                    <x-choices name="sendTo" id="schedule-sendTo" label="Send to" :value="$sendTo" :choices="[CreateReportSchedule::TO_ROLE => 'A role', CreateReportSchedule::TO_DESTINATION => 'A chat channel']" class="mb-3" />
                     <x-fits :when="'sendTo:'.CreateReportSchedule::TO_ROLE" :current="$sendTo" data-testid="scheduleRole">
                         @if ($roles instanceof ShownRefusal)
                             <div class="mb-3">
@@ -84,19 +84,19 @@
                                      hint="Each person who holds the role when it is sent is sent the report." />
                         @endif
                     </x-fits>
-                    <x-fits :when="'sendTo:'.CreateReportSchedule::TO_PLACE" :current="$sendTo" data-testid="schedulePlace">
+                    <x-fits :when="'sendTo:'.CreateReportSchedule::TO_DESTINATION" :current="$sendTo" data-testid="schedulePlace">
                         @if ($transports === null)
                             <x-field :form="$form" :faults="$faults" field="pluginId" label="Chat service" type="select" :options="[]" no-permission testid="schedulePluginId" />
-                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" disabled testid="scheduleChannel" />
+                            <x-field :form="$form" :faults="$faults" field="destination" label="Channel" width="medium" disabled testid="scheduleChannel" />
                         @elseif ($transports instanceof ShownRefusal)
                             <x-refusal :refusal="$transports" />
                         @elseif ($transports === [])
                             <p class="text-secondary">No chat service that posts to a channel is in use.</p>
                         @else
-                            @php($placeFault = $fault('place.place') ?? $fault('place.pluginId') ?? $fault('place'))
+                            @php($placeFault = $fault('destination.destination') ?? $fault('destination.pluginId') ?? $fault('destination'))
                             <x-field :form="$form" :faults="$faults" field="pluginId" label="Chat service" type="select" testid="schedulePluginId" :class="$placeFault !== null ? 'is-invalid' : ''"
                                      :options="collect($transports)->mapWithKeys(static fn ($transport): array => [$transport->id => $transport->name])->all()" />
-                            <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" testid="scheduleChannel" value="" maxlength="200" autocomplete="off" :error="$placeFault"
+                            <x-field :form="$form" :faults="$faults" field="destination" label="Channel" width="medium" testid="scheduleChannel" value="" maxlength="200" autocomplete="off" :error="$placeFault"
                                      hint="Only the report's name and its day are posted. The number of rows is posted only for a report that holds no personal data." />
                         @endif
                     </x-fits>

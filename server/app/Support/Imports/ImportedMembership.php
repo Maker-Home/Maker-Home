@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 
 /**
  * A membership as a source gives it (docs/design.md MIG-2, MIG-14), read from a record by
@@ -22,7 +22,7 @@ final readonly class ImportedMembership
      * @param  string  $planReference  The source's id for its plan.
      * @param  ?string  $startsOn  The first day of its paid span, `Y-m-d`; null when the source gives none.
      * @param  ?string  $paidThrough  Its last paid day, `Y-m-d`; null for no end.
-     * @param  ?Standing  $standing  The standing the source gives it, where it gives one.
+     * @param  ?MembershipStatus  $status  The status the source gives it, where it gives one.
      * @param  bool  $paidThroughGiven  Whether the record carries its last paid day at all: a field the
      *                                  record does not carry is not given, which is not the same as no end.
      * @param  bool  $inForce  Whether the source counts it as held now.
@@ -37,7 +37,7 @@ final readonly class ImportedMembership
         public string $planReference,
         public ?string $startsOn,
         public ?string $paidThrough,
-        public ?Standing $standing,
+        public ?MembershipStatus $status,
         public bool $paidThroughGiven = true,
         public bool $inForce = true,
         public ?string $memberSince = null,
@@ -72,7 +72,7 @@ final readonly class ImportedMembership
         if ($startsOn !== null && $paidThrough !== null && $paidThrough < $startsOn) {
             return 'Its last paid day is before its first.';
         }
-        $standing = ImportFields::text($fields, ImportFields::STANDING);
+        $status = ImportFields::text($fields, ImportFields::STATUS);
 
         return new self(
             $record->externalId,
@@ -80,7 +80,7 @@ final readonly class ImportedMembership
             $plan,
             $startsOn,
             $paidThrough,
-            $standing === null ? null : Standing::tryFrom($standing),
+            $status === null ? null : MembershipStatus::tryFrom($status),
             array_key_exists(ImportFields::PAID_THROUGH, $fields),
             $inForce,
             $memberSince,

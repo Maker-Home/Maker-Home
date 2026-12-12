@@ -36,12 +36,12 @@ final class ReadPluginTest extends IntegrationsTestCase
         // A setting with no value still says its type, so a screen can give a number or a yes or no its first value.
         $response->assertStatus(200)->assertJsonPath('name', $name)->assertJsonPath('capability', 'messageTransportInterface')
             ->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings')
-            ->assertJsonPath('sections.0.facts', null)->assertJsonPath('sections.0.importRuns', null)
+            ->assertJsonPath('sections.0.details', null)->assertJsonPath('sections.0.importRuns', null)
             ->assertJsonPath('sections.0.settings.state', 'off')
             ->assertJsonPath('sections.0.settings.fits', true)->assertJsonPath('sections.0.settings.unfitReason', null)
             ->assertJsonPath('sections.0.settings.settings.0.isSet', true)->assertJsonPath('sections.0.settings.settings.0.value', null)->assertJsonPath('sections.0.settings.settings.3.value', 3)
             ->assertJsonPath('sections.0.settings.settings.3.type', 'integer')->assertJsonPath('sections.0.settings.settings.3.description', 'How often it tries.')
-            ->assertJsonPath('sections.0.settings.settings.2.type', 'address');
+            ->assertJsonPath('sections.0.settings.settings.2.type', 'url');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertStringNotContainsString('read-secret-value', (string) $response->getContent());
     }
@@ -58,9 +58,9 @@ final class ReadPluginTest extends IntegrationsTestCase
         $response = $this->callOperation('GET', '/api/v1/plugins/'.$plugin->id->value, headers: $as);
         $quiet = $this->callOperation('GET', '/api/v1/plugins/'.$silent->id->value, headers: $as);
 
-        $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.type', 'facts')
+        $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.type', 'details')
             ->assertJsonPath('sections.1.settings', null)
-            ->assertJsonPath('sections.1.facts.lines', [['label' => 'Signing secret', 'value' => 'Set', 'at' => null, 'tone' => null]]);
+            ->assertJsonPath('sections.1.details.lines', [['label' => 'Signing secret', 'value' => 'Set', 'at' => null, 'tone' => null]]);
         $this->assertContains('reportsStatus', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
         $this->assertStringNotContainsString('kept-secret-value', (string) $response->getContent());
         $quiet->assertStatus(200)->assertJsonCount(1, 'sections');
@@ -70,7 +70,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     {
         $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
-        $this->script->misbehave($name, 'facts', 'nonsense');
+        $this->script->misbehave($name, 'details', 'nonsense');
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->authorize($adminId, $plugin->id);
 
@@ -118,7 +118,7 @@ final class ReadPluginTest extends IntegrationsTestCase
     public function test_a_plugin_in_use_built_for_another_version_reads_that_it_does_not_fit_and_why_and_the_log_says_so_at_error(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
         $this->permissions->authorize($adminId, $plugin->id);
         $log = new MemoryLogger;
@@ -131,11 +131,11 @@ final class ReadPluginTest extends IntegrationsTestCase
         $handed = $registry->ofCapability(Capability::MessageTransportInterface);
 
         $response->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.fits', false);
-        $this->assertStringContainsString('it is of version 9 of its type', (string) $response->json('sections.0.settings.unfitReason'));
+        $this->assertStringContainsString('it is of version 99 of its type', (string) $response->json('sections.0.settings.unfitReason'));
         $this->assertNotContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $handed));
         $errors = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'error' && ($entry['context']['plugin'] ?? null) === $plugin->name()));
         $this->assertNotSame([], $errors, 'A plugin in use that is handed to nothing is a fault somebody should look at.');
-        $this->assertStringContainsString('it is of version 9 of its type', (string) $errors[0]['context']['reason']);
+        $this->assertStringContainsString('it is of version 99 of its type', (string) $errors[0]['context']['reason']);
     }
 
     public function test_a_plugin_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void

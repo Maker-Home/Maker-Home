@@ -94,7 +94,7 @@ final class TeachingPayTest extends PortalTestCase
             'amount' => self::money(5000),
             'corrects' => null,
             'reason' => null,
-            'facts' => [
+            'details' => [
                 'terms' => ['type' => 'flat', 'amount' => self::money(5000), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
                 'meetings' => 1, 'scheduledSeconds' => 10800, 'taughtSeconds' => 10800, 'headCount' => 6, 'feesCollected' => self::money(24000), 'percent' => 100,
             ],
@@ -258,7 +258,7 @@ final class TeachingPayTest extends PortalTestCase
             'reason' => 'The receipt is for a personal purchase.', 'approvedAmount' => null, 'earning' => null, 'credit' => null, 'paid' => false, 'voidable' => false, 'endedByIntegrationKey' => null, 'personPayment' => null,
         ];
         $this->scriptPage(['paidInYear' => [self::money(6250)], 'reimbursedInYear' => [self::money(1250)]], [
-            $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'facts' => null, 'status' => 'approved']),
+            $this->line('back', ['etag' => '"r3eb975d3901e2f70aeacf12e25e239a8"', 'type' => 'reimbursement', 'amount' => self::money(1250), 'details' => null, 'status' => 'approved']),
         ], [
             ['etag' => '"r7b39b9eb91aef2a47f5c783a5462f2f4"', 'event' => ['id' => A::id('flat'), 'etag' => '"rcce405e9ac8b8bef5e13e8ef268e54f4"', 'name' => 'Laser engraver basics'], 'timed' => false,
                 'meetings' => [$this->meeting('third')], 'earned' => [self::money(5000)], 'approved' => [], 'paid' => []],

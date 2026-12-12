@@ -224,12 +224,12 @@ final readonly class LegacySubscriptionComparison
                 continue;
             }
             if ($key === null) {
-                $differences[] = $this->difference(LegacySubscriptionDifferenceType::NoCompanyId, $record, null, null);
+                $differences[] = $this->difference(LegacySubscriptionDifferenceType::NoProviderId, $record, null, null);
 
                 continue;
             }
             if (! isset($live[$key])) {
-                $differences[] = $this->difference(LegacySubscriptionDifferenceType::NotLiveAtCompany, $record, $key, $there);
+                $differences[] = $this->difference(LegacySubscriptionDifferenceType::NotActiveAtProvider, $record, $key, $there);
 
                 continue;
             }
@@ -405,7 +405,7 @@ final readonly class LegacySubscriptionComparison
         }
         $lines = [
             new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::Subscriptions, null, null, count($live), count($active)),
-            new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::NoCompanyId, null, null, 0, count(array_filter($active, static fn (LegacySubscriptionResource $record): bool => $record->providerReference === null))),
+            new LegacySubscriptionComparisonLine(LegacySubscriptionComparisonMeasure::NoProviderId, null, null, 0, count(array_filter($active, static fn (LegacySubscriptionResource $record): bool => $record->providerReference === null))),
         ];
         ksort($amounts, SORT_STRING);
         foreach ($amounts as $currency => $ofCurrency) {
@@ -445,7 +445,7 @@ final readonly class LegacySubscriptionComparison
         $rows = [];
         $since = null;
         foreach ($models as $index => $model) {
-            if ($model->company_reference === null || $model->ended_at !== null || Membership::query()->whereKey($model->membership_id)->first()?->isInChargeElsewhere() !== true) {
+            if ($model->provider_reference === null || $model->ended_at !== null || Membership::query()->whereKey($model->membership_id)->first()?->isInChargeElsewhere() !== true) {
                 continue;
             }
             $ofModel = array_values(array_filter($this->shadowRows->of($model->public_id), static fn (array $row): bool => $row['type'] === LegacyShadowRowType::PaymentRecorded));
@@ -470,7 +470,7 @@ final readonly class LegacySubscriptionComparison
         $counts = [0, 0, 0];
         foreach ($rows as $index => $ofModel) {
             $record = $records[$index];
-            $key = (string) $models[$index]->company_reference;
+            $key = (string) $models[$index]->provider_reference;
             $theirs = array_values(array_filter($payments, fn (PaymentSubscriptionPayment $payment): bool => $payment->subscriptionKey === $key && $this->days->dayOf($payment->at) >= $since));
             usort($theirs, static fn (PaymentSubscriptionPayment $one, PaymentSubscriptionPayment $other): int => [$one->at, $one->paymentReference] <=> [$other->at, $other->paymentReference]);
             $open = $ofModel;

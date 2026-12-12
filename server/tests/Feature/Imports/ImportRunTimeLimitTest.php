@@ -99,7 +99,7 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $this->assertNotNull($this->runs()->markRunning($stuck), 'Its worker took it, and was then stopped: no job and no lock is left.');
         [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
-        $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines');
+        $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.details.lines');
 
         $this->assertSame(['Failed', 'fault'], [$lines[0]['value'], $lines[0]['tone']], 'Its page shows the last run failed.');
         $this->assertSame(['Now', 'No run is waiting or running'], [$lines[1]['label'], $lines[1]['value']]);
@@ -125,7 +125,7 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $worker->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
 
         try {
-            $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines');
+            $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.details.lines');
             $next = $this->runs()->start($source, true, null, null);
         } finally {
             $worker->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);

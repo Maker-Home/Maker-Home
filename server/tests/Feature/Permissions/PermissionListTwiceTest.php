@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * A list of permissions given whole names each permission once (docs/design.md PRM-1, API-22): a role's and an
@@ -24,7 +24,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class PermissionListTwiceTest extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_a_role_and_a_key_that_name_a_permission_twice_are_refused_naming_the_field(): void
     {

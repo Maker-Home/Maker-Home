@@ -24,7 +24,7 @@ final class StoragePluginSettingTest extends FilesTestCase
         $off = $this->changed($off, PluginState::Off);
         $unfit = $this->placeStorage($this->newFolder('unfit'));
         $manifest = (new \ReflectionProperty(FilesTestCase::class, 'pluginRoot'))->getValue($this).'/'.$unfit->name().'/manifest.json';
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9'], JSON_UNESCAPED_SLASHES));
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '99'], JSON_UNESCAPED_SLASHES));
         $this->placeStorage($this->newFolder('reread'));
 
         $this->assertNull($checks->problem(FilesSettings::PLUGIN, ''));

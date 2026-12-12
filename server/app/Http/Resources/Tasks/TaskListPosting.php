@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Tasks;
 
 use App\Enums\Tasks\PostingMode;
-use App\Http\Resources\Messages\SharedPlace;
+use App\Http\Resources\Messages\TransportDestination;
 use App\Support\Tasks\TaskListPosting as Posting;
 
 /**
@@ -15,11 +15,11 @@ final readonly class TaskListPosting
 {
     /**
      * @param  PostingMode  $mode  What it posts.
-     * @param  list<SharedPlace>  $sharedPlaces  Where.
+     * @param  list<TransportDestination>  $destinations  Where.
      */
     public function __construct(
         public PostingMode $mode,
-        public array $sharedPlaces,
+        public array $destinations,
     ) {}
 
     /**
@@ -29,6 +29,6 @@ final readonly class TaskListPosting
      */
     public static function of(Posting $posting): self
     {
-        return new self($posting->mode, array_map(SharedPlace::of(...), $posting->places));
+        return new self($posting->mode, array_map(TransportDestination::of(...), $posting->destinations));
     }
 }

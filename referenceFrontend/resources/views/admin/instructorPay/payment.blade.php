@@ -26,7 +26,7 @@
                 <dt class="col-5">Date paid</dt>
                 <dd class="col-7">{{ MembershipWords::day($payment->paidOn) }}</dd>
                 <dt class="col-5">Method</dt>
-                <dd class="col-7">{{ MoneyWords::outsideMethod($payment->method) }}</dd>
+                <dd class="col-7">{{ MoneyWords::externalMethod($payment->method) }}</dd>
                 <dt class="col-5">Reference</dt>
                 <dd class="col-7">{{ $payment->reference ?? '—' }}</dd>
                 <dt class="col-5">Amount</dt>

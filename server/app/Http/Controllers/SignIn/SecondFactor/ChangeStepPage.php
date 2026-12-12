@@ -12,8 +12,8 @@ use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Services\SignInPages\SignIns;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\ChangeReauthentication;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -66,11 +66,11 @@ final readonly class ChangeStepPage extends StepPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $change = ChangeReauthentication::asked($request->session(), $session, $this->now());
         if ($change === null || ! $this->factors->isSetUp($session->signedInPerson())) {
-            return $this->onTo(SignInPagesAddresses::SECURITY);
+            return $this->onTo(SignInPagesUrls::SECURITY);
         }
 
         return $this->stepPage(
@@ -78,7 +78,7 @@ final readonly class ChangeStepPage extends StepPageController
             $session->signedInPerson(),
             'Confirm it is you',
             'Verify with your second factor before you change how you sign in. It counts for this one change:',
-            SecondFactorPagesAddresses::CHANGE_STEP,
+            SecondFactorPagesUrls::CHANGE_STEP,
             ChangeReauthentication::describe($change),
         );
     }
@@ -96,18 +96,18 @@ final readonly class ChangeStepPage extends StepPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $change = ChangeReauthentication::asked($form->session(), $session, $this->now());
         if ($change === null) {
-            return $this->onTo(SignInPagesAddresses::SECURITY);
+            return $this->onTo(SignInPagesUrls::SECURITY);
         }
         if (ChangeReauthentication::kept($form->session(), $session, $change, $this->now())) {
             return $this->onTo(ChangeReauthentication::returnUrl($change));
         }
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return $this->wrong(SecondFactorPagesAddresses::CHANGE_STEP, $checked);
+            return $this->wrong(SecondFactorPagesUrls::CHANGE_STEP, $checked);
         }
         ChangeReauthentication::keep($form->session(), $session, $change, $this->now());
         $form->session()->flash('status', 'Thank you. Now make your change: your second factor counts for it, in the next '.intdiv(ChangeReauthentication::LIFE_SECONDS, 60).' minutes.');

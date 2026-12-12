@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\CheckoutGuard;
 
-use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
+use App\Enums\CheckoutGuard\CheckoutGuardThreshold;
 use App\Http\Resources\Reference;
 use App\Support\Contract\References;
 
@@ -28,7 +28,7 @@ final readonly class CheckoutAlert
      *                       method, an event and every public form together, whose starts are not counted.
      * @param  int  $attempts  The outcomes noted, from 0.
      * @param  int  $declines  How many of them were declines, from 0.
-     * @param  CheckoutGuardReach  $reached  The highest number the count has reached.
+     * @param  CheckoutGuardThreshold  $threshold  The highest number the count has reached.
      * @param  \DateTimeInterface  $firstAt  When the first of them was counted.
      * @param  \DateTimeInterface  $lastAt  When the last of them was counted.
      */
@@ -39,7 +39,7 @@ final readonly class CheckoutAlert
         public int $starts,
         public int $attempts,
         public int $declines,
-        public CheckoutGuardReach $reached,
+        public CheckoutGuardThreshold $threshold,
         public \DateTimeInterface $firstAt,
         public \DateTimeInterface $lastAt,
     ) {}

@@ -8,11 +8,11 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\FreeMonthGrantList;
 use App\ApiClient\Membership;
 use App\ApiClient\MembershipPerson;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\PlanChangeState;
 use App\ApiClient\Refusal;
 use App\ApiClient\Relationship;
 use App\ApiClient\RenewalHoldReason;
-use App\ApiClient\Standing;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
@@ -124,7 +124,7 @@ final readonly class ShowMembership
         $askedPlan = $this->planPeople->ask($membership);
         $grants = $this->pool->listFreeMonthGrants($membershipId)->answer();
         $relationships = Relationships::named($this->access->id(), [Relationship::Own->value => [$membership->person->id]]);
-        $endable = $membership->standing !== Standing::Ended && $membership->inChargeElsewhere !== true;
+        $endable = $membership->status !== MembershipStatus::Ended && $membership->inChargeElsewhere !== true;
         $cancelable = MembershipChoices::mayCancel($membership);
         $notGivable = $this->notGivable($membership);
         $heldFor = self::heldFor($membership);
@@ -171,7 +171,7 @@ final readonly class ShowMembership
         if ($mine) {
             return 'You can\'t give free months to your own membership. Another admin does.';
         }
-        if ($membership->standing === Standing::Ended || $membership->standing === Standing::Lapsed) {
+        if ($membership->status === MembershipStatus::Ended || $membership->status === MembershipStatus::Lapsed) {
             return 'You can\'t give free months to a membership that has lapsed or ended.';
         }
         if ($membership->assignedWithoutCharge || $membership->canceledAt !== null) {

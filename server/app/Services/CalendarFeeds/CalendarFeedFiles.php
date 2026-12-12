@@ -91,7 +91,7 @@ final readonly class CalendarFeedFiles
         $organization = $this->settings->text(SystemSettings::ORGANIZATION_NAME);
         $category = $categoryId === null ? null : $this->categories->find($categoryId);
         $name = $category === null ? $organization : $organization.': '.$category->name;
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $entries = [];
         foreach ($this->events($categoryId, false, []) as [$event, $answer]) {
             $page = $frontend === '' || ! $answer->whole ? null : $frontend.self::EVENT_PAGE_PATH.$answer->id->value;

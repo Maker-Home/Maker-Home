@@ -65,7 +65,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         ] as $case => [$layout, $url, $held]) {
             $this->setScreen($display['id'], $layout, $admin['headers'], url: $url)->assertStatus(200);
             $current = $this->current($display['key'])->assertStatus(200);
-            $this->assertSame([$held, $layout, $url, 'wallDisplay'], [$current->json('permissionsHeld'), $current->json('hardware.screen.layout'), $current->json('hardware.screen.url'), $current->json('hardware.type')], "On the screen {$case}.");
+            $this->assertSame([$held, $layout, $url, 'wallDisplay'], [$current->json('grantedPermissions'), $current->json('hardware.screen.layout'), $current->json('hardware.screen.url'), $current->json('hardware.type')], "On the screen {$case}.");
         }
         $catalogues = (array) json_decode((string) file_get_contents(base_path('../api/openapi.json')), true)['x-catalogues'];
         $this->assertSame(['events.signatureRequest.create'], $catalogues['hardwareLayouts']['signAgreement']['permissions'] ?? null, 'The catalogue lists the layout with its permission.');
@@ -148,7 +148,7 @@ final class WallDisplayScreensTest extends HardwareTestCase
         $reader = $this->reader($admin['headers']);
         $this->setScreen($reader['id'], 'upcomingEvents', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.values.heading', 'Welcome');
         $this->setScreen($reader['id'], 'welcome', $admin['headers'], ['heading' => 'Welcome'])->assertStatus(200)->assertJsonPath('screen.layout', 'welcome');
-        $this->assertSame([Permission::AccessAccessCheck->value, Permission::AccessToolSessionEnd->value], $this->current($reader['key'])->json('permissionsHeld'), 'A reader holds its own shape whatever its screen names.');
+        $this->assertSame([Permission::AccessAccessCheck->value, Permission::AccessToolSessionEnd->value], $this->current($reader['key'])->json('grantedPermissions'), 'A reader holds its own shape whatever its screen names.');
     }
 
     /**

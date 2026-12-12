@@ -23,7 +23,7 @@ use App\Services\System\OrganizationLogos;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\AddressDetails;
 use App\Support\Api\Caller;
-use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\CalendarFeeds\CalendarFeedUrls;
 use App\Support\Feedback\FeedbackSettings;
 use App\Support\Memberships\MembershipSettings;
 use App\Support\Notifications\AdminMessageSettings;
@@ -61,7 +61,7 @@ final readonly class ReadOrganization
      * @param  SettingsStore  $store  Which details have a value stored.
      * @param  PersonAges  $ages  The age groups as set.
      * @param  WaitlistModes  $waitlistModes  The way an event's waiting list follows where it states none.
-     * @param  CalendarFeedAddresses  $feedUrls  The address of the public calendar feed.
+     * @param  CalendarFeedUrls  $feedUrls  The address of the public calendar feed.
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
      * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
      * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
@@ -73,7 +73,7 @@ final readonly class ReadOrganization
         private SettingsStore $store,
         private PersonAges $ages,
         private WaitlistModes $waitlistModes,
-        private CalendarFeedAddresses $feedUrls,
+        private CalendarFeedUrls $feedUrls,
         private AccessCardReaders $accessCardReaders,
         private CheckoutChallenges $challenges,
         private CheckoutConditions $conditions,

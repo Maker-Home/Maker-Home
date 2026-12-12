@@ -11,10 +11,10 @@ use App\Support\PublicId;
 
 /**
  * A message transport a broadcast or an announcement can go by, as a holder of the permission to write a broadcast
- * reads it (docs/design.md MSG-4, MSG-12, INT-13): its id, the path's `pluginId` of `listSharedPlaces`,
+ * reads it (docs/design.md MSG-4, MSG-12, INT-13): its id, the path's `pluginId` of `listDestinations`,
  * its name, and the channels it carries now. Email and text go by one transport at a time, the one the
  * settings name or else the first, so only that one carries them now; a transport carries posts where it
- * posts to shared places, whose places `listSharedPlaces` lists. Nothing of its settings.
+ * posts to destinations, whose places `listDestinations` lists. Nothing of its settings.
  */
 #[Example(['pluginId' => 'Tb4WpY8sHdKq7mZx2NvR9t', 'name' => 'Placeholder chat', 'channels' => ['chatChannel']])]
 final readonly class MessageTransport

@@ -43,9 +43,9 @@ final class CertificationHoldersDirectorySyncTest extends DirectorySyncsTestCase
         $chat = $this->keeper();
         $currentAccount = $this->tieChat($current, $chat);
         $this->tieChat($expired, $chat);
-        $place = $this->place();
+        $channelId = $this->channelId();
         $channel = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(DirectorySyncs::class)->create(
-            new DirectorySyncWriting($chat->id->value, new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id), $place, null, false),
+            new DirectorySyncWriting($chat->id->value, new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id), $channelId, null, false),
         )));
         $this->assertInstanceOf(DirectorySync::class, $channel);
 
@@ -53,7 +53,7 @@ final class CertificationHoldersDirectorySyncTest extends DirectorySyncsTestCase
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $currentAccount];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place), 'The current holder is added, and the expired one is not.');
+        $this->assertSame($expected, $this->membersOf($channelId), 'The current holder is added, and the expired one is not.');
     }
 
     /**

@@ -25,7 +25,7 @@ final class GrantNoticeDocumentsTest extends AttachedDocumentsTestCase
 {
     public function test_the_grant_s_notice_has_a_line_for_each_document_the_holder_reads_and_none_where_there_are_none(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org/');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org/');
         $certification = $this->certificationIn(null);
         $bare = $this->certificationIn(null);
         $forHolders = $this->procedure(self::holdersOf($certification));

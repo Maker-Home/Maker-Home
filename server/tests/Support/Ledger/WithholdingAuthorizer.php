@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, less one permission for a record or one class of what a caller sees of a
  * person: for a test of a gate that a role cannot hold apart from its neighbours, since a role holds the
  * permissions of an area by its level. Every other answer is the real function's.
  */
-final readonly class WithholdingAuthorizer implements AnswersOneKey, Authorizer
+final readonly class WithholdingAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  Authorizer  $inner  The real permission function.

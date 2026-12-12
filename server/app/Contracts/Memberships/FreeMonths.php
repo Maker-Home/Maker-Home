@@ -24,7 +24,7 @@ interface FreeMonths
      * @param  Membership  $membership  The membership.
      * @param  int  $months  How many, 1 to 12.
      * @param  string  $reason  Why, written for the member, whose invoice shows it; up to 500 characters.
-     * @param  ActedBy  $givenBy  Who or what gives them: an admin, an integration key, or the system.
+     * @param  ActedBy  $grantedBy  Who or what gives them: an admin, an integration key, or the system.
      * @param  ?string  $sourceRecord  The record they are given for, which names them once; null for an admin's act, which a repeat gives again.
      * @return FreeMonthGrant|Refusal The grant. A refusal with code `notRenewing` for a sponsored or canceled
      *                                membership, `membershipEnded` for one lapsed or ended, or `ownRecord` for one
@@ -32,7 +32,7 @@ interface FreeMonths
      *
      * @throws \LogicException For a count of months or a reason outside its bounds.
      */
-    public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal;
+    public function grant(Membership $membership, int $months, string $reason, ActedBy $grantedBy, ?string $sourceRecord): FreeMonthGrant|Refusal;
 
     /**
      * The free months each of some memberships has left, worked out now.

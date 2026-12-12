@@ -1,23 +1,23 @@
 {{--
     The card "Your calendar" on the person's registrations page (App\Http\Controllers\Portal\Registrations\
-    MakeCalendarFeedAddress, EVT-14, API-23): a plain card with the soft button that makes the secret
+    MakeCalendarFeedUrl, EVT-14, API-23): a plain card with the soft button that makes the secret
     address of the person's own calendar feed, behind the one dialog that confirms it is them (D200). On
     the page that answers that press, and on no other, $madeAddress holds the address: the card draws it
     in a field to select, with Copy, which assets/copy.js shows and works (with script off it is not
     drawn), and says it is shown once. A refusal of the press is drawn in the card, in the server's words.
     Its answer shows a secret once, so the press is a page of its own (data-mh-page).
 --}}
-@use('App\Http\Controllers\Portal\Registrations\MakeCalendarFeedAddress')
+@use('App\Http\Controllers\Portal\Registrations\MakeCalendarFeedUrl')
 @php
-    $refusal = $faults->refusalFor(MakeCalendarFeedAddress::FORM);
+    $refusal = $faults->refusalFor(MakeCalendarFeedUrl::FORM);
 @endphp
 <x-card plain title="Your calendar" id="calendarFeedTitle" testid="calendarFeed" class="mt-3">
     @if ($madeAddress !== null)
         <div data-testid="calendarFeedShownOnce">
-            <label class="form-label" for="calendarFeedAddress">Your calendar address</label>
+            <label class="form-label" for="calendarFeedUrl">Your calendar address</label>
             <div class="input-group mb-2">
-                <input type="text" class="form-control font-monospace" id="calendarFeedAddress" value="{{ $madeAddress->address }}" readonly autocomplete="off" spellcheck="false">
-                <button type="button" class="btn" data-mh-copy="calendarFeedAddress" hidden>Copy</button>
+                <input type="text" class="form-control font-monospace" id="calendarFeedUrl" value="{{ $madeAddress->url }}" readonly autocomplete="off" spellcheck="false">
+                <button type="button" class="btn" data-mh-copy="calendarFeedUrl" hidden>Copy</button>
             </div>
             <p class="mb-0">This address is shown once. A new one stops the old one.</p>
         </div>
@@ -26,7 +26,7 @@
     @endif
     @if ($madeAddress === null)
         <x-slot:actions>
-            <form method="post" action="{{ route('portal.registrations.makeCalendarFeedAddress') }}" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>
+            <form method="post" action="{{ route('portal.registrations.makeCalendarFeedUrl') }}" novalidate data-testid="makeCalendarFeedAddressForm" aria-labelledby="calendarFeedTitle" data-mh-page>
                 @csrf
                 <x-button variant="soft">Get my calendar address</x-button>
             </form>

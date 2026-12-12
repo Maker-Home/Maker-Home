@@ -166,7 +166,7 @@ final readonly class ShowPlace
         if ($area) {
             $stewardRoles = $this->stewardRoles->of($place->id);
             if ($stewardRoles instanceof Refusal) {
-                return $this->pages->refusedPage($stewardRoles, 'listGivenRoles', $place->name);
+                return $this->pages->refusedPage($stewardRoles, 'listRoleGrants', $place->name);
             }
             $tools = $this->access->mayCall('listTools') ? $this->places->toolsIn($place->id) : [];
             if ($tools instanceof Refusal) {

@@ -7,7 +7,7 @@ namespace App\Models\People;
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
 use App\Enums\People\ContactPointType;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -40,12 +40,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property bool $for_messages Whether messages of its type go to it.
  * @property bool $for_sign_in Whether the person signs in with it.
  * @property ?CarbonImmutable $confirmed_at When the person proved they receive at it.
- * @property ?NotWorkingReason $not_working_reason Why it no longer works; null while it does.
+ * @property ?SuppressionReason $suppression_reason Why it no longer works; null while it does.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('contact_points')]
-#[Fillable(['person_id', 'type', 'value', 'for_messages', 'for_sign_in', 'confirmed_at', 'not_working_reason'])]
+#[Fillable(['person_id', 'type', 'value', 'for_messages', 'for_sign_in', 'confirmed_at', 'suppression_reason'])]
 final class ContactPoint extends Model implements AuditedRecord
 {
     use Audited;
@@ -68,7 +68,7 @@ final class ContactPoint extends Model implements AuditedRecord
             'for_messages' => AuditClass::Ordinary,
             'for_sign_in' => AuditClass::Ordinary,
             'confirmed_at' => AuditClass::Ordinary,
-            'not_working_reason' => AuditClass::Ordinary,
+            'suppression_reason' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -105,7 +105,7 @@ final class ContactPoint extends Model implements AuditedRecord
      */
     public function works(): bool
     {
-        return $this->not_working_reason === null;
+        return $this->suppression_reason === null;
     }
 
     /**
@@ -122,7 +122,7 @@ final class ContactPoint extends Model implements AuditedRecord
             'for_messages' => 'boolean',
             'for_sign_in' => 'boolean',
             'confirmed_at' => 'immutable_datetime',
-            'not_working_reason' => NotWorkingReason::class,
+            'suppression_reason' => SuppressionReason::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

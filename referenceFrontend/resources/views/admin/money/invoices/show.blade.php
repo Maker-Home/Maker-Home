@@ -84,7 +84,7 @@
         <x-slot:act>
             <x-button small type="button" data-mh-invoice-print hidden testid="invoicePrint">Print</x-button>
             @if ($owes)
-                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordOutsidePayment">Record a payment</x-button>
+                <x-button small variant="primary" :href="route('admin.invoices.payment', ['invoiceId' => $invoice->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::HEAD" testid="recordPayment" operation="recordExternalPayment">Record a payment</x-button>
             @endif
         </x-slot:act>
     </x-record-head>

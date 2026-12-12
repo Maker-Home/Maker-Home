@@ -188,7 +188,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_a_membership_assigned_to_be_paid_shows_what_any_paid_membership_shows(): void
     {
         $this->holding(PermissionKey::MembersMembershipView);
-        $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['standing' => 'pending', 'startedOn' => null, 'paidThrough' => null]));
+        $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, ['status' => 'pending', 'startedOn' => null, 'paidThrough' => null]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
@@ -311,7 +311,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
         $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP, ['inChargeElsewhere' => true, 'assignedWithoutCharge' => true]));
-        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended', 'endsOn' => self::on('-1 day')]));
+        $this->api->respond('GET', $path, 200, self::membership(self::MEMBERSHIP, ['status' => 'ended', 'endsOn' => self::on('-1 day')]));
 
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertSee('data-testid="endForm"', false)->assertSee('Ending a membership refunds nothing');
         $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk()->assertDontSee('data-testid="endForm"', false);
@@ -376,7 +376,7 @@ final class MembershipsTest extends AdminTestCase
     public function test_a_membership_paid_by_the_member_is_sent_without_a_reason_or_an_end_whatever_was_typed(): void
     {
         $this->holding(PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd);
-        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP, ['standing' => 'pending', 'startedOn' => null]));
+        $this->api->respond('POST', '/api/v1/memberships', 201, self::membership(self::MEMBERSHIP, ['status' => 'pending', 'startedOn' => null]));
         $key = str_repeat('cd', 16);
 
         $this->post('/admin/people/'.self::OTHER.'/memberships', ['planId' => self::PLAN, 'withoutCharge' => '0', 'reason' => 'Typed, then paid chosen.', 'endsOn' => self::on('+30 days'), 'idempotencyKey' => $key])
@@ -582,7 +582,7 @@ final class MembershipsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersFreeMonthGrantCreate, PermissionKey::MembersFreeMonthGrantDelete, PermissionKey::MembersMembershipCreate, PermissionKey::MembersMembershipEnd, PermissionKey::MoneyAccountChargeDue, PermissionKey::MoneyMembershipRenewalDelete, PermissionKey::MoneyMembershipRenewalEdit);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
-        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]));
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['status' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]));
         $this->api->respond('DELETE', $path.'/renewalHold', 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 200, ['id' => 'ProofProofProofProof01', 'etag' => '"r188ab24cee6d6245c50028c0de408d32"', 'action' => 'Resume renewal.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ProofProofProofProof01/answers', 204);
@@ -799,7 +799,7 @@ final class MembershipsTest extends AdminTestCase
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MoneyAccountChargeDue, PermissionKey::MoneyMembershipRenewalDelete, PermissionKey::MoneyMembershipRenewalEdit);
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $page = '/admin/memberships/'.self::MEMBERSHIP;
-        $held = self::membership(self::MEMBERSHIP, ['standing' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]);
+        $held = self::membership(self::MEMBERSHIP, ['status' => 'lapsed', 'renewalHoldReasons' => ['termRefunded']]);
         $this->api->respond('DELETE', $path.'/renewalHold', 400, self::refusal('invalidArgument', 'This renewal could not be resumed. Try again in a minute.'));
         $this->api->respond('GET', $path, 200, $held);
         $this->api->respond('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));

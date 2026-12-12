@@ -46,7 +46,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
     private const array UNKNOWN = ['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []];
 
     /** The own-state read of a general key named Sample reader, which stands for no hardware, byte for byte. */
-    private const string NO_HARDWARE = '{"name":"Sample reader","permissionsHeld":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
+    private const string NO_HARDWARE = '{"name":"Sample reader","grantedPermissions":["access.access.check","access.toolSession.end"],"heartbeatIntervalSeconds":null,"expiresAt":null,"hardware":null}';
 
     /** What the bench reader is told to show, as its own read writes it, byte for byte. */
     private const string BENCH_SCREEN = '"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"},"url":null}';
@@ -148,8 +148,8 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => AccessBenchFixture::KEY, 'User-Agent' => self::USER_AGENT]);
 
         $read->assertStatus(200);
-        $this->assertSame(['etag', 'name', 'permissionsHeld', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
-        $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('permissionsHeld', ['access.access.check', 'access.toolSession.end'])->assertJsonPath('hardware.name', 'Sample reader')
+        $this->assertSame(['etag', 'name', 'grantedPermissions', 'heartbeatIntervalSeconds', 'expiresAt', 'hardware'], array_keys((array) $read->json()));
+        $read->assertJsonPath('name', 'Sample reader')->assertJsonPath('grantedPermissions', ['access.access.check', 'access.toolSession.end'])->assertJsonPath('hardware.name', 'Sample reader')
             ->assertJsonPath('hardware.type', 'reader')->assertJsonPath('hardware.state', 'online');
         $this->assertStringContainsString(self::BENCH_SCREEN, (string) $read->getContent(), 'The bench reader, with its sample words.');
         $benchId = (string) DB::table('integration_keys')->where('name', AccessBenchFixture::KEY_NAME)->whereNull('revoked_at')->orderByDesc('id')->value('public_id');

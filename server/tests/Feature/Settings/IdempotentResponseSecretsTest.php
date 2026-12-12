@@ -7,9 +7,9 @@ namespace Tests\Feature\Settings;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\WorkingTable;
-use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentResponseSecrets;
+use App\Services\Api\ResponseAuthorizationsColumn;
 use App\Services\Audit\WorkingStore;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\StoredResponse;
@@ -67,6 +67,6 @@ final class IdempotentResponseSecretsTest extends TestCase
      */
     private function keeper(Keyring $keyring): IdempotencyKeyStore
     {
-        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(AnsweredReachesColumn::class));
+        return new IdempotencyKeyStore($this->app->make(WorkingStore::class), $keyring, $this->app->make(ClockInterface::class), $this->app->make(SettingsReader::class), $this->app->make(ResponseAuthorizationsColumn::class));
     }
 }

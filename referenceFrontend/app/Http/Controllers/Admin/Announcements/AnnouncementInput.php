@@ -8,11 +8,11 @@ use App\ApiClient\AnnouncementChannel;
 use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\ClosureAnnouncementInput;
 use App\ApiClient\Omitted;
-use App\ApiClient\PersistentPlaceInput;
+use App\ApiClient\PinnedDestinationInput;
 use App\ApiClient\PostAnnouncementRequest;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\ReopeningAnnouncementInput;
-use App\ApiClient\SharedPlaceInput;
+use App\ApiClient\TransportDestinationInput;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
@@ -20,9 +20,9 @@ use App\Support\Api\ShownRefusal;
 /**
  * What the form of a new announcement sent (docs/design.md MSG-12), as postAnnouncement takes it: the
  * title and the body as typed; Starts as typed, with the value the field was drawn with; Ends as typed;
- * Website, one of two radios; each channel ticked, a box of its own (`channels[email]`); each shared place
- * ticked (`places[]`, {@see AnnouncementPlace}); and each persistent place ticked (`persistentPlaces[]`,
- * valued as a shared place's tick). A place whose value cannot be read is left out, so nothing is sent that
+ * Website, one of two radios; each channel ticked, a box of its own (`channels[email]`); each destination
+ * ticked (`destinations[]`, {@see AnnouncementDestination}); and each pinned destination ticked (`pinnedDestinations[]`,
+ * valued as a destination's tick). A destination whose value cannot be read is left out, so nothing is sent that
  * the form did not draw. The confirm carries all of it, with the form's idempotency key, as hidden fields
  * ({@see self::hidden()}), so the press that posts sends exactly what the confirm named. The closure's forms
  * take the same fields, for the announcement a closure is declared with ({@see self::toClosureAnnouncement()})
@@ -45,11 +45,11 @@ final readonly class AnnouncementInput
     /** The field of the channels' boxes. */
     public const string CHANNELS = 'channels';
 
-    /** The field of the shared places' boxes. */
-    public const string PLACES = 'places';
+    /** The field of the destinations' boxes. */
+    public const string PLACES = 'destinations';
 
-    /** The field of the persistent places' boxes. */
-    public const string PERSISTENT = 'persistentPlaces';
+    /** The field of the pinned destinations' boxes. */
+    public const string PERSISTENT = 'pinnedDestinations';
 
     /** What the form says of an empty Ends. */
     public const string NO_END = 'Give the date and time it ends.';
@@ -62,8 +62,8 @@ final readonly class AnnouncementInput
      * @param  string  $endsAt  Ends as typed.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  The website's radio chosen.
      * @param  list<AnnouncementChannel>  $channels  The channels ticked, in their fixed order.
-     * @param  list<AnnouncementPlace>  $places  The shared places ticked, each once, in the order sent.
-     * @param  list<AnnouncementPlace>  $persistentPlaces  The persistent places ticked, each once, in the order sent.
+     * @param  list<AnnouncementDestination>  $destinations  The destinations ticked, each once, in the order sent.
+     * @param  list<AnnouncementDestination>  $pinnedDestinations  The pinned destinations ticked, each once, in the order sent.
      * @param  string  $idempotencyKey  The form's idempotency key; empty where none was sent.
      */
     public function __construct(
@@ -74,8 +74,8 @@ final readonly class AnnouncementInput
         public string $endsAt,
         public AnnouncementWebsiteVisibility $websiteVisibility,
         public array $channels,
-        public array $places,
-        public array $persistentPlaces,
+        public array $destinations,
+        public array $pinnedDestinations,
         public string $idempotencyKey,
     ) {}
 
@@ -117,7 +117,7 @@ final readonly class AnnouncementInput
 
     /**
      * The body of postAnnouncement, with Starts and Ends read in the organization's time: Starts sent as it
-     * was drawn, or empty, means now and is left out; the channels and the places left out where none is
+     * was drawn, or empty, means now and is left out; the channels and the destinations left out where none is
      * ticked.
      *
      * @param  OrganizationTime  $time  Reads the moments typed.
@@ -145,14 +145,14 @@ final readonly class AnnouncementInput
             $this->websiteVisibility,
             startsAt: $startsAt ?? Omitted::Field,
             channels: $this->channelsSent(),
-            sharedPlaces: $this->sharedPlacesSent(),
-            persistentPlaces: $this->persistentPlacesSent(),
+            destinations: $this->destinationsSent(),
+            pinnedDestinations: $this->pinnedDestinationsSent(),
         );
     }
 
     /**
      * The announcement of declareClosure, which runs from the declaration to the closure's end: the title,
-     * the body and the website's choice, with the channels and the places left out where none is ticked.
+     * the body and the website's choice, with the channels and the destinations left out where none is ticked.
      */
     public function toClosureAnnouncement(): ClosureAnnouncementInput
     {
@@ -161,8 +161,8 @@ final readonly class AnnouncementInput
             $this->body,
             $this->websiteVisibility,
             channels: $this->channelsSent(),
-            sharedPlaces: $this->sharedPlacesSent(),
-            persistentPlaces: $this->persistentPlacesSent(),
+            destinations: $this->destinationsSent(),
+            pinnedDestinations: $this->pinnedDestinationsSent(),
         );
     }
 
@@ -190,8 +190,8 @@ final readonly class AnnouncementInput
             $endsAt,
             $this->websiteVisibility,
             channels: $this->channelsSent(),
-            sharedPlaces: $this->sharedPlacesSent(),
-            persistentPlaces: $this->persistentPlacesSent(),
+            destinations: $this->destinationsSent(),
+            pinnedDestinations: $this->pinnedDestinationsSent(),
         );
     }
 
@@ -206,23 +206,23 @@ final readonly class AnnouncementInput
     }
 
     /**
-     * Whether a shared place is ticked.
+     * Whether a destination is ticked.
      *
-     * @param  AnnouncementPlace  $place  The place.
+     * @param  AnnouncementDestination  $destination  The destination.
      */
-    public function ticksPlace(AnnouncementPlace $place): bool
+    public function ticksDestination(AnnouncementDestination $destination): bool
     {
-        return self::holds($this->places, $place);
+        return self::holds($this->destinations, $destination);
     }
 
     /**
-     * Whether a persistent place is ticked.
+     * Whether a pinned destination is ticked.
      *
-     * @param  AnnouncementPlace  $place  The place.
+     * @param  AnnouncementDestination  $destination  The destination.
      */
-    public function ticksPersistent(AnnouncementPlace $place): bool
+    public function ticksPin(AnnouncementDestination $destination): bool
     {
-        return self::holds($this->persistentPlaces, $place);
+        return self::holds($this->pinnedDestinations, $destination);
     }
 
     /**
@@ -251,11 +251,11 @@ final readonly class AnnouncementInput
         foreach ($this->channels as $channel) {
             $fields[] = ['name' => self::CHANNELS.'['.$channel->value.']', 'value' => '1'];
         }
-        foreach ($this->places as $place) {
-            $fields[] = ['name' => self::PLACES.'[]', 'value' => $place->value()];
+        foreach ($this->destinations as $destination) {
+            $fields[] = ['name' => self::PLACES.'[]', 'value' => $destination->value()];
         }
-        foreach ($this->persistentPlaces as $place) {
-            $fields[] = ['name' => self::PERSISTENT.'[]', 'value' => $place->value()];
+        foreach ($this->pinnedDestinations as $destination) {
+            $fields[] = ['name' => self::PERSISTENT.'[]', 'value' => $destination->value()];
         }
 
         return $fields;
@@ -272,52 +272,52 @@ final readonly class AnnouncementInput
     }
 
     /**
-     * The shared places ticked, as an operation takes them; left out where none is.
+     * The destinations ticked, as an operation takes them; left out where none is.
      *
-     * @return list<SharedPlaceInput>|Omitted
+     * @return list<TransportDestinationInput>|Omitted
      */
-    private function sharedPlacesSent(): array|Omitted
+    private function destinationsSent(): array|Omitted
     {
-        return $this->places === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): SharedPlaceInput => new SharedPlaceInput($place->pluginId, $place->place), $this->places);
+        return $this->destinations === [] ? Omitted::Field : array_map(static fn (AnnouncementDestination $destination): TransportDestinationInput => new TransportDestinationInput($destination->pluginId, $destination->destination), $this->destinations);
     }
 
     /**
-     * The persistent places ticked, as an operation takes them; left out where none is.
+     * The pinned destinations ticked, as an operation takes them; left out where none is.
      *
-     * @return list<PersistentPlaceInput>|Omitted
+     * @return list<PinnedDestinationInput>|Omitted
      */
-    private function persistentPlacesSent(): array|Omitted
+    private function pinnedDestinationsSent(): array|Omitted
     {
-        return $this->persistentPlaces === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): PersistentPlaceInput => new PersistentPlaceInput($place->pluginId, $place->place), $this->persistentPlaces);
+        return $this->pinnedDestinations === [] ? Omitted::Field : array_map(static fn (AnnouncementDestination $destination): PinnedDestinationInput => new PinnedDestinationInput($destination->pluginId, $destination->destination), $this->pinnedDestinations);
     }
 
     /**
-     * The places a field of ticks sent, each once, in the order sent; a value that cannot be read is left out.
+     * The destinations a field of ticks sent, each once, in the order sent; a value that cannot be read is left out.
      *
      * @param  array<array-key, mixed>  $sent  What the field sent: tick values.
-     * @return list<AnnouncementPlace>
+     * @return list<AnnouncementDestination>
      */
     private static function placesOf(array $sent): array
     {
-        $places = [];
+        $destinations = [];
         foreach ($sent as $value) {
-            $place = is_string($value) ? AnnouncementPlace::fromValue($value) : null;
-            if ($place !== null && ! self::holds($places, $place)) {
-                $places[] = $place;
+            $destination = is_string($value) ? AnnouncementDestination::fromValue($value) : null;
+            if ($destination !== null && ! self::holds($destinations, $destination)) {
+                $destinations[] = $destination;
             }
         }
 
-        return $places;
+        return $destinations;
     }
 
     /**
-     * Whether a list of places holds a place.
+     * Whether a list of destinations holds a destination.
      *
-     * @param  list<AnnouncementPlace>  $places  The list.
-     * @param  AnnouncementPlace  $place  The place.
+     * @param  list<AnnouncementDestination>  $destinations  The list.
+     * @param  AnnouncementDestination  $destination  The destination.
      */
-    private static function holds(array $places, AnnouncementPlace $place): bool
+    private static function holds(array $destinations, AnnouncementDestination $destination): bool
     {
-        return array_filter($places, static fn (AnnouncementPlace $one): bool => $one->isSameAs($place)) !== [];
+        return array_filter($destinations, static fn (AnnouncementDestination $one): bool => $one->isSameAs($destination)) !== [];
     }
 }

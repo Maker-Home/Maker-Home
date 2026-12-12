@@ -47,7 +47,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
     }
 
     /**

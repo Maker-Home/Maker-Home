@@ -141,7 +141,7 @@ final class OnboardingByCourseTest extends PortalTestCase
 
         $this->call('POST', self::PAGE.'/scan', ['credential' => self::CODE], [], [], InPlace::pressed(ShowOnboarding::SCAN, self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $person);
-        $this->api->respond('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personResponse(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'standing' => 'good']));
+        $this->api->respond('GET', '/api/v1/people/'.A::id('newMember'), 200, self::personResponse(A::id('newMember'), ['displayName' => 'Sam', 'privatePhoto' => null, 'status' => 'good']));
         $html = (string) $this->get($person)->assertOk()->getContent();
 
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/courses'), 'The courses are read once, by the scan.');

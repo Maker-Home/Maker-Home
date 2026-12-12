@@ -8,7 +8,6 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationState;
 use App\ApiClient\Course;
 use App\ApiClient\FileAnswer;
-use App\ApiClient\GivenRole;
 use App\ApiClient\ImportRun;
 use App\ApiClient\MembershipList;
 use App\ApiClient\PendingCall;
@@ -21,6 +20,7 @@ use App\ApiClient\Reference;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationState;
+use App\ApiClient\RoleGrant;
 use App\ApiClient\SignInSessionList;
 use App\Contracts\PooledReader;
 use App\Services\Admin\AskedPowers;
@@ -267,7 +267,7 @@ final class PersonOverviewReader implements PooledReader
      * What the Overview's cards draw from these reads, by the names its view takes: each read's answer, or
      * its refusal fit to show; null where the card is not drawn.
      *
-     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?GivenRole, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null, orientation: ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}}
+     * @return array{memberships: MembershipList|ShownRefusal|null, recurringItems: RecurringItemList|ShownRefusal|null, personPhoto: string|false|ShownRefusal|null, privatePhoto: string|false|ShownRefusal|null, signIns: ?array{sessions: SignInSessionList|ShownRefusal, tokens: PersonalTokenList|ShownRefusal, choices: TokenChoiceWords}, powers: ?list<array{title: string, given: ?RoleGrant, powers: string, lastUsedAt: ?\DateTimeImmutable}>, refreshRun: ImportRun|ShownRefusal|null, orientation: ?array{state: 'completed'|'registered'|'none', event: ?string, startsAt: ?\DateTimeImmutable}}
      */
     public function shown(): array
     {

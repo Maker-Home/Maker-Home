@@ -68,7 +68,7 @@ final readonly class ChangeBroadcast
         }
         $saved = $this->api->changeBroadcast($broadcastId, $input->toChange(), $etag);
         if ($saved instanceof Refusal) {
-            return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->placeRows()), 'changeBroadcast', self::FORM, $page);
+            return $this->outcome->refused($request, ChangeNotification::fieldsOfTheForm($saved, $input->destinationRows()), 'changeBroadcast', self::FORM, $page);
         }
 
         return $this->outcome->done($request, $page, 'Broadcast saved');

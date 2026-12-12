@@ -215,7 +215,7 @@ final class WriteRunAgainTest extends ApiTestCase
         $this->assertSame(1, $this->script->counted, 'A count asked in each try is written once.');
         $this->assertSame(['withheld' => false, 'failed' => false, 'people' => 0, 'name' => $resolvedAs, 'kept' => [2]], $this->script->seen[1], 'The marks, the path record and what was kept of the caller are as they were before the first try.');
         $this->assertSame(['withheld' => false, 'failed' => false, 'people' => 0, 'name' => $resolvedAs, 'kept' => [1]], $this->script->seen[0]);
-        $this->assertSame('{}', DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $key)->value('answered_people'), 'The answer is kept with the second try\'s people.');
+        $this->assertSame('{}', DB::table(WorkingTable::IdempotencyKeys->value)->where('key', $key)->value('response_people'), 'The answer is kept with the second try\'s people.');
     }
 
     public function test_an_answer_withheld_in_a_try_run_again_is_not_counted_for_the_try_that_ends_the_call(): void

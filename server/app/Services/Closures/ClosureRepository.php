@@ -57,7 +57,7 @@ use Psr\Log\LoggerInterface;
  * cancel it once: the second finds it canceled and is refused; then what the announcement's write takes, in
  * the announcements' own order. An event that cannot be canceled, or an announcement that cannot be
  * written, undoes the whole declaration. Nothing is sent before the commit: the announcement's broadcast and its
- * persistent places are acted on afterwards by their own jobs. An event of the period that is not named is
+ * pinned destinations are acted on afterwards by their own jobs. An event of the period that is not named is
  * not touched. A closure changes no access, and tells no member by a message of its own: its announcement
  * does.
  *

@@ -10,16 +10,16 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function that lets any caller do anything and see every field of everyone, asking the
  * database nothing: for a test that counts the statements a list's own reads take.
  */
-final readonly class EveryClassAuthorizer implements AnswersOneKey, Authorizer
+final readonly class EveryClassAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * Yes.

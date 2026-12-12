@@ -146,7 +146,7 @@ final class HardwareActivityCardTest extends AdminScreenTestCase
             'id' => A::id('front'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Front door', 'createdAt' => self::at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge'],
             'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'showing' => null, 'faultsReportedAt' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass, 'url' => null], 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'unlock' => null, 'unlockedFor' => null, 'cannotUnlockReason' => null, 'settings' => new \stdClass,
-            'webhookSubscription' => ['id' => self::SUBSCRIPTION, 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'address' => 'http://192.0.2.20:8437/hook', 'lastDeliveredAt' => null], 'key' => null, 'addedBy' => null,
+            'webhookSubscription' => ['id' => self::SUBSCRIPTION, 'etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'url' => 'http://192.0.2.20:8437/hook', 'lastDeliveredAt' => null], 'key' => null, 'addedBy' => null,
         ];
     }
 

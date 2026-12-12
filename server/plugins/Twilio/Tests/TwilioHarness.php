@@ -78,7 +78,7 @@ final class TwilioHarness
             'apiKeySid' => RecordedTwilio::KEY_SID,
             'apiKeySecret' => RecordedTwilio::KEY_SECRET,
             'messagingServiceSid' => RecordedTwilio::SERVICE,
-            'callAddress' => self::CALL_URL,
+            'webhookUrl' => self::CALL_URL,
             'signingSecret' => self::AUTH_TOKEN,
             'validitySeconds' => 3600,
         ];

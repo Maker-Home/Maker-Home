@@ -42,7 +42,7 @@ final class ListBarTourTest extends AdminTestCase
 
     public function test_the_list_of_people_draws_the_tour_to_start_by_itself_and_the_question_mark_last_in_the_bars_row(): void
     {
-        $page = $this->people('/admin/people?standing=lapsed');
+        $page = $this->people('/admin/people?status=lapsed');
 
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="listBar" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-taken="unknown" data-testid="tour">', $page);
         $this->assertSame(8, substr_count($page, '<li data-mh-tour-step data-mh-tour-for="bar'));
@@ -53,13 +53,13 @@ final class ListBarTourTest extends AdminTestCase
 
     public function test_each_target_is_on_the_control_it_names_and_clear_all_only_while_something_is_set(): void
     {
-        $set = $this->people('/admin/people?search=ada&standing=lapsed');
+        $set = $this->people('/admin/people?search=ada&status=lapsed');
         $plain = $this->people('/admin/people');
 
         foreach ([
             'barViews' => '<details class="dropdown mh-dropdown" data-testid="views" data-mh-tour-target="barViews">',
             'barSearch' => '<div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">',
-            'barFilter' => '<details class="dropdown mh-dropdown" data-testid="pill-standing" data-mh-tour-target="barFilter" data-mh-pill',
+            'barFilter' => '<details class="dropdown mh-dropdown" data-testid="pill-status" data-mh-tour-target="barFilter" data-mh-pill',
             'barAddFilter' => '<details class="dropdown mh-dropdown" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
             'barSort' => '<details class="dropdown mh-dropdown" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',
             'barApply' => '<button type="submit" class="btn btn-primary" data-mh-tour-target="barApply" data-testid="apply">Apply</button>',

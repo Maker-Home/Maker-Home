@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\SignInPages;
 
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Validation\Validator;
 
 /**
@@ -24,7 +24,7 @@ final class SecurityRequest extends PageRequest
     {
         return [
             'client' => ['sometimes', 'string', 'max:100'],
-            'returnAddress' => ['sometimes', 'string', 'max:2000'],
+            'redirectUri' => ['sometimes', 'string', 'max:2000'],
         ];
     }
 
@@ -58,9 +58,9 @@ final class SecurityRequest extends PageRequest
     /**
      * The address to come back to, or null.
      */
-    public function returnAddress(): ?string
+    public function redirectUri(): ?string
     {
-        $value = $this->validated('returnAddress');
+        $value = $this->validated('redirectUri');
 
         return is_string($value) ? $value : null;
     }
@@ -71,6 +71,6 @@ final class SecurityRequest extends PageRequest
     #[\Override]
     protected function getRedirectUrl(): string
     {
-        return SignInPagesAddresses::SECURITY;
+        return SignInPagesUrls::SECURITY;
     }
 }

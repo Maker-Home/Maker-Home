@@ -85,8 +85,8 @@ final readonly class CalendarEventBody
             'id' => self::eventId($listingId, $index),
             'summary' => $listing->title,
         ];
-        if (trim($listing->place) !== '') {
-            $event['location'] = $listing->place;
+        if (trim($listing->location) !== '') {
+            $event['location'] = $listing->location;
         }
 
         return [

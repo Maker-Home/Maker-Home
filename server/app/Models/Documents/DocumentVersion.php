@@ -19,7 +19,7 @@ use App\Services\Documents\DocumentInMenuColumn;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Support\Audit\AuditReference;
-use App\Support\WebAddress;
+use App\Support\WebUrl;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * written in the same transaction as the version, and never removed, since the version that owns it is kept as
  * written; it holds no column of its own, and its size and digest are read from the file's record. A version
  * that is a link, `body_format` `link`, has an empty body and keeps the web address it sends a person to,
- * `link_address`, as {@see WebAddress} reads it; every other version keeps none. A
+ * `link_url`, as {@see WebUrl} reads it; every other version keeps none. A
  * version is kept as it was written: never changed, a person's details deleted included, but for a merge of two
  * people moving the person who made it to the person kept (MEM-14). It is never removed but by its own rule: a
  * version nobody has signed and that is not current may be deleted, with its files and its PDF, and a signed one
@@ -51,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $title
  * @property string $body Plain text with marks, or text drawn as typed, its lines ended by a line feed.
  * @property DocumentBodyFormat $body_format How the body is drawn: with its marks, or exactly as typed; or `pdf`, a version given as a PDF, whose body is empty; or `link`, a link, whose body is empty.
- * @property ?string $link_address The web address of a link; null for every other version.
+ * @property ?string $link_url The web address of a link; null for every other version.
  * @property ?int $made_by_person_id The person who made it; null where an integration key or the system did.
  * @property ?int $made_by_integration_key_id The integration key that made it; null where a person or the system did.
  * @property ?string $sign_again_by `Y-m-d`, the day by which everyone who signed an earlier version of an agreement
@@ -60,7 +60,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('document_versions')]
-#[Fillable(['document_id', 'number', 'title', 'body', 'body_format', 'link_address', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
+#[Fillable(['document_id', 'number', 'title', 'body', 'body_format', 'link_url', 'made_by_person_id', 'made_by_integration_key_id', 'sign_again_by'])]
 final class DocumentVersion extends Model implements AgreementManagedRecord, AuditedRecord, CertificationStewardedRecord
 {
     use Audited, KeptAsWritten {
@@ -105,7 +105,7 @@ final class DocumentVersion extends Model implements AgreementManagedRecord, Aud
             'title' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
             'body_format' => AuditClass::Ordinary,
-            'link_address' => AuditClass::Ordinary,
+            'link_url' => AuditClass::Ordinary,
             'made_by_person_id' => AuditClass::Ordinary,
             'made_by_integration_key_id' => AuditClass::Ordinary,
             'sign_again_by' => AuditClass::Ordinary,

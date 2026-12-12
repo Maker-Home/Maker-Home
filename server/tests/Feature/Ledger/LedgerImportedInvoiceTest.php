@@ -12,9 +12,9 @@ use App\Enums\CredentialType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditRelease;
@@ -83,7 +83,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(1000), 'Goodwill.'));
         $payments = fn (): int => $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count();
 
-        $outside = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
+        $outside = $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money(5000), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system());
         $spent = $this->ledger()->spendCredit($invoice);
 
         foreach ([$outside, $spent] as $result) {
@@ -127,9 +127,9 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
         $reader = $this->app->make(LedgerReader::class);
         $stateOf = static fn (Invoice $invoice): LedgerLineState => $reader->figures([$reader->linesOf($invoice)[0]->id])[$reader->linesOf($invoice)[0]->id]->state();
 
-        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($paid, $this->ledgerRows->money(5000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordExternalPayment($paid, $this->ledgerRows->money(5000), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($waived, $this->linesOf($waived)[0], LedgerAdjustmentType::Waive, 5000, 'Forgiven.', ActedBy::system()));
-        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($voided, $this->ledgerRows->money(3000), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordExternalPayment($voided, $this->ledgerRows->money(3000), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()));
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($voided, $this->linesOf($voided)[0], LedgerAdjustmentType::Void, 2000, 'Part taken back.', ActedBy::system()));
 
         $this->assertSame([LedgerLineState::Paid, LedgerLineState::Paid, LedgerLineState::Paid], [$stateOf($paid), $stateOf($waived), $stateOf($voided)]);
@@ -143,7 +143,7 @@ final class LedgerImportedInvoiceTest extends LedgerTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

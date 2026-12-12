@@ -37,7 +37,7 @@ final class CheckoutSessionsTest extends TestCase
      */
     private static function kept(string $id, ?string $state = null): KeptCheckout
     {
-        $presentation = CheckoutsPresentation::fromArray(['type' => 'fields', 'scripts' => [], 'hosts' => ['script' => ['js.example.com'], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []], 'settings' => ['checkout' => 'one'], 'address' => null, 'nonceAttribute' => null]);
+        $presentation = CheckoutsPresentation::fromArray(['type' => 'fields', 'scripts' => [], 'hosts' => ['script' => ['js.example.com'], 'frame' => [], 'connect' => [], 'image' => [], 'style' => [], 'font' => []], 'settings' => ['checkout' => 'one'], 'url' => null, 'nonceAttribute' => null]);
 
         return new KeptCheckout($id, 'secretOf'.$id, $presentation, $state, '/portal/payments', 'Back to Billing', 'caseOne');
     }

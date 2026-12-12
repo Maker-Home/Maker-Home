@@ -30,8 +30,8 @@ final class TwoRunsOfOneDirectorySyncAtOnceTest extends DirectorySyncsTestCase
         $this->grantRoleTo($joining, $role);
         $joiningAccount = $this->tieChat($joining, $chat);
         $leaving = $this->tieChat($this->people->person(), $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $leaving]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $leaving]);
+        $channel = $this->synced($chat, $channelId, $role);
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
         $another->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [DirectorySyncRuns::LOCK_PREFIX.$channel->id]);
@@ -48,7 +48,7 @@ final class TwoRunsOfOneDirectorySyncAtOnceTest extends DirectorySyncsTestCase
         $this->assertTrue($this->syncOnce($channel));
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place));
+        $this->assertSame($expected, $this->membersOf($channelId));
         $this->assertSame(1, $this->kept->additionCalls, 'Added once.');
         $this->assertSame(1, $this->kept->removals, 'Removed once.');
     }

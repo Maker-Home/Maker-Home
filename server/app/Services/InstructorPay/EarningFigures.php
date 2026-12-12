@@ -19,7 +19,7 @@ use App\Models\People\Person;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Ledger\LedgerReader;
-use App\Support\InstructorPay\EarningFacts;
+use App\Support\InstructorPay\EarningDetails;
 use App\Support\Memberships\Money;
 use App\Support\Money\Allocation;
 use App\Support\Money\Rounding;
@@ -72,7 +72,7 @@ final readonly class EarningFigures
      * or nothing at all.
      *
      * @param  Event  $event  The class, its attendance submitted.
-     * @return array<int, array{person: Person, amount: Money, facts: EarningFacts}> By the instructors' row keys, in the order kept.
+     * @return array<int, array{person: Person, amount: Money, details: EarningDetails}> By the instructors' row keys, in the order kept.
      */
     public function of(Event $event): array
     {
@@ -100,11 +100,11 @@ final readonly class EarningFigures
         }
         $figures = [];
         foreach ($shares as [$person, $percent]) {
-            $facts = new EarningFacts($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
+            $facts = new EarningDetails($terms, count($meetings), $scheduled, $taught[$person->id] ?? 0, $heads, $fees, $percent);
             $figures[$person->id] = [
                 'person' => $person,
                 'amount' => self::amountOf($facts, $person->id, $percents, $currency),
-                'facts' => $facts,
+                'details' => $facts,
             ];
         }
 
@@ -117,12 +117,12 @@ final readonly class EarningFigures
      * same facts and percents always give the same figure, so a figure is worked out again from the facts
      * a line keeps.
      *
-     * @param  EarningFacts  $facts  The facts, the instructor's own hours among them.
+     * @param  EarningDetails  $facts  The facts, the instructor's own hours among them.
      * @param  int  $personKey  The instructor's row key.
      * @param  array<int, int>  $percents  Each instructor's percent of the class, by row key.
      * @param  string  $currency  The currency of the fees, where the terms state no amount of their own.
      */
-    public static function amountOf(EarningFacts $facts, int $personKey, array $percents, string $currency): Money
+    public static function amountOf(EarningDetails $facts, int $personKey, array $percents, string $currency): Money
     {
         $terms = $facts->terms;
         $amount = $terms->amount ?? new Money(0, $currency);

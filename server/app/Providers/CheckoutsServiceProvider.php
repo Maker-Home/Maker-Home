@@ -15,7 +15,7 @@ use App\Services\Checkouts\CheckoutEntries;
 use App\Services\Checkouts\CheckoutEntryStore;
 use App\Services\Checkouts\CheckoutOutcomes;
 use App\Services\Checkouts\CheckoutPathResolver;
-use App\Services\Checkouts\CheckoutReturnAddresses;
+use App\Services\Checkouts\CheckoutReturnUrls;
 use App\Services\Checkouts\Checkouts;
 use App\Services\Checkouts\CheckoutsReferenceHolder;
 use App\Services\Checkouts\MethodCheckouts;
@@ -57,7 +57,7 @@ final class CheckoutsServiceProvider extends ServiceProvider
         $this->app->singleton(CheckoutEntryStore::class);
         $this->app->singleton(CheckoutOutcomes::class);
         $this->app->singleton(CheckoutPathResolver::class);
-        $this->app->singleton(CheckoutReturnAddresses::class);
+        $this->app->singleton(CheckoutReturnUrls::class);
         $this->app->singleton(Checkouts::class);
         $this->app->singleton(CheckoutsReferenceHolder::class);
         $this->app->singleton(MethodCheckoutWorker::class);

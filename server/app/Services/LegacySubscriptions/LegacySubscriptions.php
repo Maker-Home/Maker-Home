@@ -10,7 +10,7 @@ use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
@@ -60,7 +60,7 @@ final readonly class LegacySubscriptions
      */
     public function byReference(int $pluginKey, string $providerReference): ?LegacySubscription
     {
-        return LegacySubscription::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->lockForUpdate()->first();
+        return LegacySubscription::query()->where('plugin_id', $pluginKey)->where('provider_reference', $providerReference)->lockForUpdate()->first();
     }
 
     /**
@@ -96,9 +96,9 @@ final readonly class LegacySubscriptions
             return HeldPaymentReason::MatchesNobody;
         }
         $brought = LegacySubscription::query()->where('plugin_id', $pluginKey)->where('person_id', $person->id)->where('linked_by', LegacySubscriptionLinkedBy::Import->value)
-            ->whereNull('company_reference')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
+            ->whereNull('provider_reference')->whereNull('ended_at')->whereRaw('lower(payer_email) = lower(?)', [$payerEmail])->orderBy('id')->lockForUpdate()->first();
         if ($brought !== null) {
-            $brought->fill(['company_reference' => $providerReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
+            $brought->fill(['provider_reference' => $providerReference, 'linked_by' => LegacySubscriptionLinkedBy::Email]);
             $brought->save();
             $this->log->info('A legacy subscription the import brought was matched by its payer\'s email address', ['legacySubscriptionId' => $brought->public_id]);
 
@@ -110,7 +110,7 @@ final readonly class LegacySubscriptions
         }
         $made = new LegacySubscription([
             'plugin_id' => $pluginKey,
-            'company_reference' => $providerReference,
+            'provider_reference' => $providerReference,
             'payer_email' => $payerEmail,
             'person_id' => $person->id,
             'membership_id' => $membership->id,
@@ -135,7 +135,7 @@ final readonly class LegacySubscriptions
     {
         $membership = Membership::query()->whereKey($subscription->membership_id)->first();
 
-        return $membership !== null && $this->statuses->getMembershipStatusAt($membership, $this->days->now()) !== Standing::Ended ? $membership : null;
+        return $membership !== null && $this->statuses->getMembershipStatusAt($membership, $this->days->now()) !== MembershipStatus::Ended ? $membership : null;
     }
 
     /**
@@ -165,7 +165,7 @@ final readonly class LegacySubscriptions
     {
         $made = new LegacySubscription([
             'plugin_id' => $pluginKey,
-            'company_reference' => $providerReference,
+            'provider_reference' => $providerReference,
             'payer_email' => $payerEmail,
             'person_id' => $person->id,
             'membership_id' => $membership->id,
@@ -262,10 +262,10 @@ final readonly class LegacySubscriptions
     public function getDetails(LegacySubscription $subscription): LegacySubscriptionDetails
     {
         $made = $subscription->amount !== null && $subscription->currency !== null ? new Money($subscription->amount, $subscription->currency) : null;
-        if ($subscription->company_reference === null) {
+        if ($subscription->provider_reference === null) {
             return new LegacySubscriptionDetails($made, $subscription->interval_months, null);
         }
-        $history = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference);
+        $history = LegacySubscriptionReport::query()->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->provider_reference);
         $amount = (clone $history)->whereNotNull('amount')->orderByDesc('reported_at')->orderByDesc('id')->first();
         $interval = (clone $history)->whereNotNull('interval_months')->orderByDesc('reported_at')->orderByDesc('id')->first();
         $payment = (clone $history)->where('type', SubscriptionReportType::PaymentReceived->value)->orderByDesc('reported_at')->orderByDesc('id')->first();
@@ -286,8 +286,8 @@ final readonly class LegacySubscriptions
      */
     public function paidAfter(LegacySubscription $subscription, \DateTimeInterface $at): bool
     {
-        return $subscription->company_reference !== null && LegacySubscriptionReport::query()
-            ->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->company_reference)
+        return $subscription->provider_reference !== null && LegacySubscriptionReport::query()
+            ->where('plugin_id', $subscription->plugin_id)->where('subscription_reference', $subscription->provider_reference)
             ->where('type', SubscriptionReportType::PaymentReceived->value)->where('reported_at', '>', $at)->exists();
     }
 
@@ -332,10 +332,10 @@ final readonly class LegacySubscriptions
     {
         $status = $this->statuses->getStatusNow($person);
         $membership = $status->membership;
-        if ($membership === null || $status->standing === Standing::Ended) {
+        if ($membership === null || $status->status === MembershipStatus::Ended) {
             return null;
         }
 
-        return $this->statuses->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended ? null : $membership;
+        return $this->statuses->getMembershipStatusAt($membership, $this->days->now()) === MembershipStatus::Ended ? null : $membership;
     }
 }

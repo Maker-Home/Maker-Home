@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One link an event lists of its own (docs/design.md EVT-11): a title and a web address, such as an
+ * One link an event lists of its own (docs/design.md EVT-11): a title and a URL, such as an
  * instructor's slides or a video, at its place in the event's list, twenty at most. Written only through
  * {@see EventLinks}.
  *
@@ -26,12 +26,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $event_id
  * @property int $position Its place in the event's list, from 0.
  * @property string $title What it is called, one line.
- * @property string $address The web address, as the browsers' parser writes it in ASCII.
+ * @property string $url The URL, as the browsers' parser writes it in ASCII.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_links')]
-#[Fillable(['event_id', 'position', 'title', 'address'])]
+#[Fillable(['event_id', 'position', 'title', 'url'])]
 final class EventLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -51,7 +51,7 @@ final class EventLink extends Model implements AuditedRecord
             'event_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
-            'address' => AuditClass::Ordinary,
+            'url' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

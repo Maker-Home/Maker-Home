@@ -12,32 +12,32 @@ import { runFixture } from '../helpers/fixtures.js';
 import { siblingAddress } from '../helpers/stage.js';
 import { expect, test } from '../helpers/watch.js';
 import { authenticatorCode } from './authenticatorCodes.js';
-import { checkSignInPage, openSignInPage, serverAddress } from './signInPages.js';
+import { checkSignInPage, openSignInPage, serverUrl } from './signInPages.js';
 
 test('an admin whose role powers lapsed gives the second factor again on the server\'s step and is sent back to the client', async ({ page, request }) => {
     const admin = await makeAdmin(request, 'securityScreens', 'systemAdmin');
     // The stage's client return page, on another origin than the server's pages, as a client's is.
-    const returnAddress = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
-    const client = await runFixture(request, 'frontend', 'otherClient', { returnAddress });
+    const redirectUri = siblingAddress(`/stage/clientReturns/otherClient${Date.now()}`);
+    const client = await runFixture(request, 'frontend', 'otherClient', { redirectUri });
     const state = `again${Date.now()}${Math.floor(Math.random() * 1e9)}`;
     await openSignInPage(page, '/signIn');
     const form = page.getByRole('region', { name: 'With your password' });
     await form.getByLabel('Email address').fill(admin.address);
     await form.getByLabel('Password').fill(PASSWORD);
     await form.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/secondFactor'));
+    await expect(page).toHaveURL(serverUrl('/signIn/secondFactor'));
     await giveSecondFactor(page, admin);
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
     expect(await runFixture(request, 'secondFactorPages', 'lapseRolePowers', { address: admin.address })).toBe(1);
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: admin.address })).toBe(false);
 
-    const again = new URL(serverAddress('/signIn/secondFactor/again'));
-    again.search = new URLSearchParams({ client: client.client.publicId, returnAddress, state }).toString();
+    const again = new URL(serverUrl('/signIn/secondFactor/again'));
+    again.search = new URLSearchParams({ client: client.client.publicId, redirectUri, state }).toString();
     await page.goto(again.href);
     await checkSignInPage(page, null);
     await giveSecondFactor(page, admin);
 
-    await expect(page).toHaveURL(new RegExp(`^${returnAddress.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
+    await expect(page).toHaveURL(new RegExp(`^${redirectUri.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\?`));
     await expect(page.getByText('Back at the client.')).toBeVisible();
     expect(new URL(page.url()).searchParams.get('state'), 'the state comes back as it was sent').toBe(state);
     expect(new URL(page.url()).searchParams.get('error')).toBeNull();
@@ -53,20 +53,20 @@ test('an authenticator app is removed through the step before a change, which na
     await form.getByRole('button', { name: 'Sign in' }).click();
     await page.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
     await page.getByRole('region', { name: 'With a code from your authenticator app' }).getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/security'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security'));
 
     await openSignInPage(page, '/signIn/security/secondFactor');
     await page.getByRole('button', { name: 'Remove Sample phone' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/secondFactor/change'));
+    await expect(page).toHaveURL(serverUrl('/signIn/secondFactor/change'));
     await checkSignInPage(page, null);
     await expect(page.getByTestId('reauthentication-action')).toHaveText('Remove the authenticator app you chose');
     await page.getByLabel('Recovery code', { exact: true }).fill(made.recoveryCodes[0]);
     await page.getByRole('region', { name: 'With a recovery code' }).getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
     await expect(page.getByTestId('authenticator')).toHaveCount(1);
     await page.getByRole('button', { name: 'Remove Sample phone' }).click();
 
-    await expect(page).toHaveURL(serverAddress('/signIn/security/secondFactor'));
+    await expect(page).toHaveURL(serverUrl('/signIn/security/secondFactor'));
     await expect(page.getByTestId('status')).toContainText('It is removed.');
     await expect(page.getByTestId('authenticator')).toHaveCount(0);
 });

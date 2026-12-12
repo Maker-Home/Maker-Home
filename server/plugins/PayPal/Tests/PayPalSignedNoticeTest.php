@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
@@ -62,7 +62,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentOutcome::Succeeded, 1800], [$report->type, $report->providerReference, $report->referenceId, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Charge, '2GG279541U471931P', 'chk:Qm7aXz2Lp9Rt4Vb1Nc8D', PaymentStatus::Succeeded, 1800], [$report->type, $report->providerReference, $report->referenceId, $report->outcome, $report->amount?->amount]);
         $this->assertSame('2027-01-15T08:00:01+00:00', $report->at->format('c'));
     }
 
@@ -311,7 +311,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame('2GG279541U471931P', $proof->recordKey, 'A refund is ordered with the other calls about its charge.');
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentOutcome::Succeeded, 1000], [$report->type, $report->providerReference, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, '1JU08902781691411', 'ref:Ab12Cd34Ef56Gh78', '2GG279541U471931P', PaymentStatus::Succeeded, 1000], [$report->type, $report->providerReference, $report->referenceId, $report->chargeProviderReference, $report->outcome, $report->amount?->amount]);
     }
 
     /**
@@ -328,7 +328,7 @@ final class PayPalSignedNoticeTest extends TestCase
         $disputed = $plugin->handle($this->stored($this->dispute('WH-1AB23456CD789012E-3FG45678HI901234R', 'CUSTOMER.DISPUTE.CREATED', 'OPEN')))->reports[0] ?? null;
 
         $this->assertInstanceOf(PaymentReport::class, $charge);
-        $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$charge->type, $charge->outcome, $charge->failureReason]);
+        $this->assertSame([PaymentReportType::Charge, PaymentStatus::Failed, PaymentFailureReason::PayerMustAct], [$charge->type, $charge->outcome, $charge->failureReason]);
         $this->assertInstanceOf(PaymentReport::class, $disputed);
         $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', '2GG279541U471931P', 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->providerReference, $disputed->chargeProviderReference, $disputed->amount?->amount, $disputed->disputeStatus]);
     }
@@ -340,7 +340,7 @@ final class PayPalSignedNoticeTest extends TestCase
     {
         $cases = [
             'funds short' => [['response_code' => '5120'], PaymentFailureReason::TryAgainLater],
-            'PayPal\'s systems' => [['response_code' => '8000'], PaymentFailureReason::CompanyFault],
+            'PayPal\'s systems' => [['response_code' => '8000'], PaymentFailureReason::ProviderFault],
             'an expired card' => [['response_code' => '5400'], PaymentFailureReason::PayerMustAct],
             'a stolen card' => [['response_code' => '9520'], PaymentFailureReason::NeverWorks],
             'funds short, with an advice to stop' => [['response_code' => '5120', 'payment_advice_code' => '21'], PaymentFailureReason::NeverWorks],
@@ -361,7 +361,7 @@ final class PayPalSignedNoticeTest extends TestCase
             $report = $plugin->handle($this->stored($call))->reports[0] ?? null;
 
             $this->assertInstanceOf(PaymentReport::class, $report, $case);
-            $this->assertSame([PaymentReportType::Charge, PaymentOutcome::Failed, $reason], [$report->type, $report->outcome, $report->failureReason], $case);
+            $this->assertSame([PaymentReportType::Charge, PaymentStatus::Failed, $reason], [$report->type, $report->outcome, $report->failureReason], $case);
             $this->assertSame($reason, PayPalTranslation::declineReason($event['resource']), $case.': the answer to a capture reads it alike.');
             $this->assertStringNotContainsString('cvv_code', $kept, $case.': the security code\'s check is not kept.');
             $this->assertStringNotContainsString('avs_code', $kept, $case.': the address check is not kept.');

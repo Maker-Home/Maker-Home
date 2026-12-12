@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 
 /**
  * A working access rule plugin in memory (docs/design.md INT-5, INT-10): it names no capability and brings
@@ -35,9 +35,9 @@ final readonly class FakeAccessRulePlugin implements AccessRule, PluginInterface
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake access rule is ready.');
+        return new SelfTestResult(true, 'The fake access rule is ready.');
     }
 
     /**

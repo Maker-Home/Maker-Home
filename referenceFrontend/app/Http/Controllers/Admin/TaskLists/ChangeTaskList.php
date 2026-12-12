@@ -11,9 +11,9 @@ use App\ApiClient\PostingMode;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SharedPlaceInput;
 use App\ApiClient\TaskListKey;
 use App\ApiClient\TaskListPostingInput;
+use App\ApiClient\TransportDestinationInput;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\RefererPage;
@@ -28,9 +28,9 @@ use Illuminate\Http\Response;
  * (docs/design.md QUE-3, QUE-4, SLK-6, changeTaskList). The form carries, beside the roles ticked and the
  * posting chosen, the values its page was drawn with, under {@see DRAWN}: each of the two is sent only
  * where it was changed, so a save from a page drawn before another change does not put that change back,
- * and a form with nothing changed calls nothing. A shared place is a row with a transport and the place's
- * name there; a row left empty is no place, so a refusal of the API's `posting.sharedPlaces.N` is marked
- * on the form's row that place came from. A posting that is not one of the contract's cannot be sent,
+ * and a form with nothing changed calls nothing. A destination is a row with a transport and the destination's
+ * name there; a row left empty is no destination, so a refusal of the API's `posting.destinations.N` is marked
+ * on the form's row that destination came from. A posting that is not one of the contract's cannot be sent,
  * and is answered here as the API answers a malformed field. A change that gives the task list to no role is
  * first shown on a page of its own that names the task list and says nobody will then see its tasks, and is
  * sent only from there ({@see CONFIRMED}): its work comes by a task list's role alone (QUE-3, D155).
@@ -55,8 +55,8 @@ final readonly class ChangeTaskList
     /** The field the confirm sends when the person has seen that the task list goes to no role. */
     public const string CONFIRMED = 'noRoleConfirmed';
 
-    /** The fields of the API's refusal that name a shared place by its place in what was sent. */
-    private const string PLACE_FIELD = '/^posting\.sharedPlaces\.(\d+)(\..*)?$/';
+    /** The fields of the API's refusal that name a destination by its place in what was sent. */
+    private const string PLACE_FIELD = '/^posting\.destinations\.(\d+)(\..*)?$/';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -94,12 +94,12 @@ final readonly class ChangeTaskList
             return $this->outcome->refused($request, $refusal, 'changeTaskList', self::FORM, $backTo);
         }
         $roleIds = self::roleIds($request->array('roleIds'));
-        $rows = self::places($request->array('places'));
+        $rows = self::destinations($request->array('destinations'));
         $posting = new TaskListPostingInput($mode, array_values($rows));
         if ($request->has(self::DRAWN)) {
             $drawnMode = PostingMode::tryFrom($request->string(self::DRAWN.'.mode')->toString());
             $sameRoles = self::roleIds($request->array(self::DRAWN.'.roleIds')) === $roleIds;
-            $samePosting = $drawnMode !== null && (new TaskListPostingInput($drawnMode, array_values(self::places($request->array(self::DRAWN.'.places')))))->toArray() === $posting->toArray();
+            $samePosting = $drawnMode !== null && (new TaskListPostingInput($drawnMode, array_values(self::destinations($request->array(self::DRAWN.'.destinations')))))->toArray() === $posting->toArray();
             $change = new ChangeTaskListRequest($sameRoles ? Omitted::Field : $roleIds, $samePosting ? Omitted::Field : $posting);
         } else {
             $change = new ChangeTaskListRequest($roleIds, $posting);
@@ -116,7 +116,7 @@ final readonly class ChangeTaskList
             return new Response($this->views->make('admin.taskLists.confirmNoRole', [
                 'taskList' => $taskList,
                 'mode' => $mode,
-                'places' => array_values($rows),
+                'destinations' => array_values($rows),
                 'sent' => self::hidden($request->except(['_token', self::CONFIRMED, RecordTags::FIELD])),
                 'etag' => $etag,
             ])->render());
@@ -157,24 +157,24 @@ final readonly class ChangeTaskList
     }
 
     /**
-     * The shared places of the rows that are not left empty, in the order of the rows, each by the
+     * The destinations of the rows that are not left empty, in the order of the rows, each by the
      * form's row it was typed in.
      *
-     * @param  array<array-key, mixed>  $rows  The field as sent: rows with `pluginId` and `place`.
-     * @return array<array-key, SharedPlaceInput>
+     * @param  array<array-key, mixed>  $rows  The field as sent: rows with `pluginId` and `destination`.
+     * @return array<array-key, TransportDestinationInput>
      */
-    private static function places(array $rows): array
+    private static function destinations(array $rows): array
     {
-        $places = [];
+        $destinations = [];
         foreach ($rows as $index => $row) {
             $pluginId = is_array($row) && is_string($row['pluginId'] ?? null) ? $row['pluginId'] : '';
-            $place = is_array($row) && is_string($row['place'] ?? null) ? $row['place'] : '';
-            if ($pluginId !== '' || $place !== '') {
-                $places[$index] = new SharedPlaceInput($pluginId, $place);
+            $destination = is_array($row) && is_string($row['destination'] ?? null) ? $row['destination'] : '';
+            if ($pluginId !== '' || $destination !== '') {
+                $destinations[$index] = new TransportDestinationInput($pluginId, $destination);
             }
         }
 
-        return $places;
+        return $destinations;
     }
 
     /**
@@ -200,11 +200,11 @@ final readonly class ChangeTaskList
     }
 
     /**
-     * The API's refusal with each field that names a shared place by its place in what was sent named
+     * The API's refusal with each field that names a destination by its place in what was sent named
      * instead by the form's row it came from, where the page marks it.
      *
      * @param  Refusal  $refusal  The API's refusal.
-     * @param  list<array-key>  $formRows  The form's row of each place sent, in the order sent.
+     * @param  list<array-key>  $formRows  The form's row of each destination sent, in the order sent.
      */
     private static function onFormRows(Refusal $refusal, array $formRows): Refusal
     {
@@ -212,7 +212,7 @@ final readonly class ChangeTaskList
         foreach ($refusal->error->fields as $field => $words) {
             $field = (string) $field;
             if (preg_match(self::PLACE_FIELD, $field, $parts) === 1 && array_key_exists((int) $parts[1], $formRows)) {
-                $field = 'posting.sharedPlaces.'.$formRows[(int) $parts[1]].($parts[2] ?? '');
+                $field = 'posting.destinations.'.$formRows[(int) $parts[1]].($parts[2] ?? '');
             }
             $fields[$field] = $words;
         }

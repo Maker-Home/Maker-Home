@@ -120,11 +120,11 @@ final class SecurityPageTest extends SignInPagesTestCase
         $client = $this->callers->client();
         $this->signInWithPassword($this->addressOf($person));
 
-        $exact = $this->browse('GET', '/signIn/security?'.http_build_query(['client' => $client['client']->public_id, 'returnAddress' => $client['returnAddress']]));
-        $other = $this->browse('GET', '/signIn/security?'.http_build_query(['client' => $client['client']->public_id, 'returnAddress' => $client['returnAddress'].'/elsewhere']));
+        $exact = $this->browse('GET', '/signIn/security?'.http_build_query(['client' => $client['client']->public_id, 'redirectUri' => $client['redirectUri']]));
+        $other = $this->browse('GET', '/signIn/security?'.http_build_query(['client' => $client['client']->public_id, 'redirectUri' => $client['redirectUri'].'/elsewhere']));
         $unknownField = $this->browse('GET', '/signIn/security?'.http_build_query(['client' => $client['client']->public_id, 'next' => 'https://elsewhere.example.org']));
 
-        $exact->assertStatus(200)->assertSee('Back to '.$client['client']->name)->assertSee($client['returnAddress']);
+        $exact->assertStatus(200)->assertSee('Back to '.$client['client']->name)->assertSee($client['redirectUri']);
         $other->assertStatus(200)->assertDontSee('Back to');
         $this->assertSame('/signIn/security', $this->pathOf($unknownField));
     }

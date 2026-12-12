@@ -10,13 +10,13 @@ use App\Support\Contract\Example;
 
 /**
  * The input of marking a listing posted by hand (docs/design.md EVT-38): where the listing is at the
- * place, when the person who posted it has its address.
+ * place, when the person who posted it has its URL.
  */
-#[Describes('The web address of the listing at the place, where there is one; left out to keep the address known.', field: 'address')]
-#[Example(['address' => 'https://listings.example.org/events/sample-listing'])]
+#[Describes('The URL of the listing at the place, where there is one; left out to keep the URL known.', field: 'url')]
+#[Example(['url' => 'https://listings.example.org/events/sample-listing'])]
 final class MarkEventListingPostedRequest extends ApiRequest
 {
-    /** The most characters an address has. */
+    /** The most characters a URL has. */
     public const int URL_MAX = 2000;
 
     /**
@@ -27,16 +27,16 @@ final class MarkEventListingPostedRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return ['address' => ['sometimes', 'string', 'url:http,https', 'max:'.self::URL_MAX]];
+        return ['url' => ['sometimes', 'string', 'url:http,https', 'max:'.self::URL_MAX]];
     }
 
     /**
-     * The listing's address at the place; null when not sent.
+     * The listing's URL at the place; null when not sent.
      */
-    public function address(): ?string
+    public function listingUrl(): ?string
     {
-        $address = $this->validated('address');
+        $url = $this->validated('url');
 
-        return is_string($address) ? $address : null;
+        return is_string($url) ? $url : null;
     }
 }

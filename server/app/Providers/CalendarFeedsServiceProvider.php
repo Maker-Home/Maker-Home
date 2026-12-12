@@ -9,7 +9,7 @@ use App\Services\CalendarFeeds\CalendarFeedCallers;
 use App\Services\CalendarFeeds\CalendarFeedFiles;
 use App\Services\CalendarFeeds\CalendarFeedReferenceHolder;
 use App\Services\CalendarFeeds\CalendarFeeds;
-use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\CalendarFeeds\CalendarFeedUrls;
 use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
@@ -28,7 +28,7 @@ final class CalendarFeedsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(CalendarFeedAddresses::class, static fn (): CalendarFeedAddresses => new CalendarFeedAddresses((string) config('app.url')));
+        $this->app->singleton(CalendarFeedUrls::class, static fn (): CalendarFeedUrls => new CalendarFeedUrls((string) config('app.url')));
         $this->app->singleton(CalendarFeedCallers::class);
         $this->app->singleton(CalendarFeedFiles::class);
         $this->app->singleton(CalendarFeedReferenceHolder::class);

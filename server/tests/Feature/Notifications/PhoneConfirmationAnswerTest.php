@@ -189,7 +189,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
     }
 
     /**
-     * Place a text transport of the test's own, in use, as an admin would.
+     * Destination a text transport of the test's own, in use, as an admin would.
      */
     private function texts(): InstalledPlugin
     {

@@ -12,11 +12,11 @@ final readonly class RegisterClientRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>  $returnAddresses
+     * @param  list<string>  $redirectUris
      */
     public function __construct(
         public string $name,
-        public array $returnAddresses,
+        public array $redirectUris,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ final readonly class RegisterClientRequest
     {
         return new self(
             name: Decode::asString(Decode::field($data, 'name')),
-            returnAddresses: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'returnAddresses'))),
+            redirectUris: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'redirectUris'))),
         );
     }
 
@@ -43,7 +43,7 @@ final readonly class RegisterClientRequest
     {
         $fields = [];
         $fields['name'] = $this->name;
-        $fields['returnAddresses'] = $this->returnAddresses;
+        $fields['redirectUris'] = $this->redirectUris;
 
         return $fields;
     }

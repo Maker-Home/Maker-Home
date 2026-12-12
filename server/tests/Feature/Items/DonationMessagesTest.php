@@ -8,9 +8,9 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
-use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Items\SendDonationReceipt;
@@ -78,7 +78,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         $giver = $this->member();
         $invoice = $this->ledgerRows->invoice($giver, [2000], type: InvoiceLineType::Donation, forId: 'SampleDonation'.substr($this->unknownId()->value, 0, 9));
 
-        $payment = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(500), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::person($this->people->person()));
+        $payment = $this->app->make(Ledger::class)->recordExternalPayment($invoice, $this->ledgerRows->money(500), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::person($this->people->person()));
 
         $this->assertInstanceOf(Payment::class, $payment);
         $this->assertContains(LedgerNotices::PAYMENT_RECEIVED, $this->noticesQueued($payment->public_id), 'No donation\'s receipt goes for a line paid in part, so the payment sends its own.');
@@ -108,7 +108,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $giver->id)->where('state', PaymentsChargeState::Failed->value)->count(), 'The renewal was declined.');
         $cases = $this->stored(RecoveryCase::class)->where('payer_person_id', $giver->id)->get();
         $this->assertSame([[InvoiceLineType::Donation, $holding->public_id]], $cases->map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record])->all(), 'One case, for the donation alone.');
-        $this->assertSame([Standing::Good, Standing::Good], [$before, $this->getStatus($membership)], 'The membership stands as it stood.');
+        $this->assertSame([MembershipStatus::Good, MembershipStatus::Good], [$before, $this->getStatus($membership)], 'The membership stands as it stood.');
     }
 
     /**
@@ -133,7 +133,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function getStatus(Membership $membership): Standing
+    private function getStatus(Membership $membership): MembershipStatus
     {
         return $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$membership], CarbonImmutable::now()->toDateTimeImmutable())[$membership->id];
     }

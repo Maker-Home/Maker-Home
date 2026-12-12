@@ -68,12 +68,12 @@ final class EventListingOperationsTest extends EventListingsTestCase
         [$publisher, $event, $listing] = $this->waiting();
         [$admin, $headers] = $this->admin();
 
-        $first = $this->markListing($event, $publisher, ['address' => 'https://listings.example.org/events/by-hand'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $first = $this->markListing($event, $publisher, ['url' => 'https://listings.example.org/events/by-hand'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $entries = DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count();
         $second = $this->markListing($event, $publisher, [], $headers)->assertStatus(200);
 
         $marked = $this->listingIn($first, $publisher);
-        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['address'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKey'] ?? null]);
+        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['url'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKey'] ?? null]);
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the event as it stands.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count(), 'The repeat writes nothing.');
         $stored = $this->stored(EventListing::class)->whereKey($listing->id)->sole();

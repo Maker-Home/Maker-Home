@@ -1,7 +1,7 @@
 {{--
     The fields of a subscription's form: its address and the events of the catalogue it is told of, each in
     words with the hook's own name beside it, which the receiving system reads, with a line that says what a
-    message holds. $chosen is the hooks already chosen, by name; $address is what the field holds; $refusal
+    message holds. $chosen is the hooks already chosen, by name; $url is what the field holds; $refusal
     marks a field at fault.
 --}}
 @php
@@ -10,7 +10,7 @@
     $addressAtFault = $refusal !== null && $refusal->concerns('address');
     $hooksAtFault = $refusal !== null && $refusal->concerns('hooks');
 @endphp
-<x-field id="subscriptionAddress" field="address" label="URL" type="url" width="long" :value="$address" required autocomplete="off" :error="$addressAtFault ? $refusal->fields['address'] : null"
+<x-field id="subscriptionAddress" field="url" label="URL" type="url" width="long" :value="$url" required autocomplete="off" :error="$addressAtFault ? $refusal->fields['address'] : null"
          hint="Where the messages are sent. It must start with https:// and be reachable from the internet." />
 <fieldset class="mb-3" @if ($hooksAtFault) aria-describedby="subscriptionHooksError" @endif>
     <legend class="form-label required">Send it a message when</legend>

@@ -83,7 +83,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'settings' => [],
             'leastAuthority' => null,
             'webhook' => null,
@@ -170,7 +170,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
         $this->app->make(HeldRecords::class)->hold(
             $this->source->name(),
             new ImportedRecord(ImportType::People, $reference, [ImportFields::NAME => $person->legal_name, ImportFields::EMAIL => $this->emailOf($person)]),
-            new ImportedRecord(ImportType::Memberships, $link->source_reference, [ImportFields::PERSON_REFERENCE => $reference, ImportFields::PLAN_REFERENCE => self::LEVEL, ImportFields::PAID_THROUGH => $paidThrough, ImportFields::IN_FORCE => $inForce, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STANDING => $inForce ? 'good' : 'lapsed']),
+            new ImportedRecord(ImportType::Memberships, $link->source_reference, [ImportFields::PERSON_REFERENCE => $reference, ImportFields::PLAN_REFERENCE => self::LEVEL, ImportFields::PAID_THROUGH => $paidThrough, ImportFields::IN_FORCE => $inForce, ImportFields::RENEWS_AUTOMATICALLY => false, ImportFields::STATUS => $inForce ? 'good' : 'lapsed']),
         );
         $this->sourceKeeps($membership, $paidThrough, $inForce);
     }

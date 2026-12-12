@@ -305,7 +305,7 @@ final class AlertHandler implements HandlerInterface
             $settings = $this->settings ??= ($this->makeSettings)();
             $cache = $this->cache ??= ($this->makeCache)();
             $this->addMissedHere($cache);
-            if (! $this->pausedHere($cache) && $this->placeIsSet($settings)) {
+            if (! $this->pausedHere($cache) && $this->destinationIsSet($settings)) {
                 $this->sayMissed($settings, $cache);
             }
         } catch (\Throwable $failure) {
@@ -338,9 +338,9 @@ final class AlertHandler implements HandlerInterface
                 return;
             }
             $repeat = min(SystemSettings::MOST_ALERT_REPEAT_SECONDS, max(SystemSettings::LEAST_ALERT_REPEAT_SECONDS, $settings->integer(SystemSettings::ALERT_REPEAT_SECONDS)));
-            if (! $this->placeIsSet($settings)) {
+            if (! $this->destinationIsSet($settings)) {
                 if ($this->production && $cache->add(self::UNSET_NAME, true, $repeat)) {
-                    $this->say('An error was logged and no alert place is set, so nobody was alerted', ['setting' => SystemSettings::ALERT_PLACE]);
+                    $this->say('An error was logged and no alert place is set, so nobody was alerted', ['setting' => SystemSettings::ALERT_DESTINATION]);
                 }
 
                 return;
@@ -495,9 +495,9 @@ final class AlertHandler implements HandlerInterface
      *
      * @param  SettingsReader  $settings  The settings.
      */
-    private function placeIsSet(SettingsReader $settings): bool
+    private function destinationIsSet(SettingsReader $settings): bool
     {
-        return trim($settings->text(SystemSettings::ALERT_TRANSPORT)) !== '' && trim($settings->text(SystemSettings::ALERT_PLACE)) !== '';
+        return trim($settings->text(SystemSettings::ALERT_TRANSPORT)) !== '' && trim($settings->text(SystemSettings::ALERT_DESTINATION)) !== '';
     }
 
     /**

@@ -120,7 +120,7 @@ final readonly class ReferralCodes
      */
     public function linkOf(string $code): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $frontend === '' ? null : $frontend.self::JOIN_PATH.$code;
     }

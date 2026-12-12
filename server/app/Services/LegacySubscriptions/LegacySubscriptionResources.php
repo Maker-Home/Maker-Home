@@ -77,7 +77,7 @@ final readonly class LegacySubscriptionResources
         return new LegacySubscriptionResource(
             $subscription->publicId(),
             self::idOf((string) $this->methods->pluginIdOf($subscription->plugin_id)),
-            $subscription->company_reference,
+            $subscription->provider_reference,
             $subscription->payer_email,
             Reference::of($person),
             $membership->publicId(),

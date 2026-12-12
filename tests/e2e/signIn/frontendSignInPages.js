@@ -17,7 +17,7 @@ export { PASSWORD };
  * @param {string} path The path, with any query.
  * @returns {string} The address.
  */
-export function frontendAddress(path) {
+export function frontendUrl(path) {
     return `${stage.frontendUrl}${path}`;
 }
 
@@ -56,7 +56,7 @@ export async function givePassword(page, address, password) {
  */
 export async function signInWithPassword(page, address, password, path = '/portal') {
     await page.goto(path);
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn')));
     await givePassword(page, address, password);
 }
 
@@ -67,7 +67,7 @@ export async function signInWithPassword(page, address, password, path = '/porta
  */
 export async function signOutOfThePortal(page) {
     await (await openAccountMenu(page)).getByRole('button', { name: 'Sign out' }).click();
-    await expect(page).toHaveURL(frontendAddress('/'));
+    await expect(page).toHaveURL(frontendUrl('/'));
     await expect(page.getByTestId('signInLink')).toBeVisible();
 }
 

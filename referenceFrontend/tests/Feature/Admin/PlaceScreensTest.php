@@ -159,10 +159,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([self::area('wood', 'Wood shop')]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([
-            ['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'),
-            ['limit' => ['type' => 'area', 'recordId' => A::id('metal')]] + A::givenRole('elsewhere', 'max', 'Max Metal', 'steward', 'Shop steward'),
-            A::givenRole('everywhere', 'ada', 'Ada Admin', 'admin', 'System admin'),
+        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([
+            ['limit' => ['type' => 'area', 'recordId' => $id]] + A::roleGrant('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'),
+            ['limit' => ['type' => 'area', 'recordId' => A::id('metal')]] + A::roleGrant('elsewhere', 'max', 'Max Metal', 'steward', 'Shop steward'),
+            A::roleGrant('everywhere', 'ada', 'Ada Admin', 'admin', 'System admin'),
         ]));
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit', 'access.tool.edit', 'members.person.view']), A::role('treasurer', 'Treasurer', ['money.invoice.view'])]));
         $this->api->respond('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
@@ -185,7 +185,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/areas/'.$id, 200, ['hardware' => []] + self::area('wood', 'Wood shop'));
         $this->api->respond('GET', '/api/v1/areas', 200, A::list([self::area('wood', 'Wood shop')]));
         $this->api->respond('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
-        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
+        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([['limit' => ['type' => 'area', 'recordId' => $id]] + A::roleGrant('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
         $this->api->respond('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit'])]));
         $this->api->respond('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
@@ -217,12 +217,12 @@ final class PlaceScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'system.role.view', 'system.globalAdmin', 'members.personList.view']);
         $id = A::id('wood');
-        $this->api->respond('POST', '/api/v1/people/'.A::id('sam').'/givenRoles', 201, ['limit' => ['type' => 'area', 'recordId' => $id]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'));
+        $this->api->respond('POST', '/api/v1/people/'.A::id('sam').'/roleGrants', 201, ['limit' => ['type' => 'area', 'recordId' => $id]] + A::roleGrant('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward'));
 
         $this->call('POST', '/admin/areas/'.$id.'/stewards', ['personId' => A::id('sam'), 'roleId' => A::id('steward')], [], [], InPlace::pressed(ShowPlace::STEWARDS, 'http://localhost/admin/areas/'.$id))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost/admin/areas/'.$id);
 
-        $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => $id]], $this->api->callsTo('POST', '/api/v1/people/'.A::id('sam').'/givenRoles')[0]['body']);
+        $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => $id]], $this->api->callsTo('POST', '/api/v1/people/'.A::id('sam').'/roleGrants')[0]['body']);
     }
 
     /**
@@ -230,7 +230,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
      */
     private function answerNoStewardRoles(): void
     {
-        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
     }
@@ -288,7 +288,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/areas/'.A::id('wood'), 200, ['hardware' => []] + self::area('wood', 'Wood shop', parent: 'main'));
             $this->api->fallback('GET', '/api/v1/permissions/access.area.edit/holders', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/toolSessions', 200, A::list([]));
-            $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([['limit' => ['type' => 'area', 'recordId' => A::id('wood')]] + A::givenRole('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
+            $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list([['limit' => ['type' => 'area', 'recordId' => A::id('wood')]] + A::roleGrant('holding', 'sam', 'Sam Steward', 'steward', 'Shop steward')]));
             $this->api->fallback('GET', '/api/v1/roles', 200, A::list([A::role('steward', 'Shop steward', ['access.area.edit', 'access.tool.edit'])]));
             $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         };
@@ -487,10 +487,10 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['Give a role', 'Role', 'Shop steward', 'Reaches', 'Everything', 'Main building', 'Wood shop', 'An area reaches that area and everything inside it.', 'Ends']);
-        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/givenRoles', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
+        $this->api->respond('POST', '/api/v1/people/'.$this->personId.'/roleGrants', 422, A::refusal('ownRoles', 'You cannot change your own roles.'));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
         $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('steward'), 'endsAt' => '', 'limit' => 'area:'.A::id('wood')]);
-        $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => A::id('wood')]], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
+        $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => A::id('wood')]], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/roleGrants')[0]['body']);
     }
 
     public function test_the_hardware_page_says_a_piece_is_out_of_service_with_the_reason(): void

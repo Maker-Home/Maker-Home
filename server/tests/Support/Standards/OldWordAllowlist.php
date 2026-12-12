@@ -50,6 +50,7 @@ final class OldWordAllowlist
             // A payment provider's names of code (docs/design.md section 4, payment company).
             '/[A-Za-z]*[Pp]rovider(?:IdFields|Reference|RecordId|Status|CustomerReference)[A-Za-z]*/',
             '/[A-Za-z]*[Aa]tProvider[A-Za-z]*/',
+            '/[A-Za-z_]*(?:[Pp]rovider|PROVIDER)_?(?:[Rr]eference|REFERENCE|[Ss]tatus|[Tt]ransactions?|TRANSACTIONS?|[Ff]ault|FAULT|Id\b)[A-Za-z_]*/',
             '/[A-Za-z]*[Pp]rovider(?:Payments|Charges)[A-Za-z]*/',
             '/\b(?:createProvider|listProviders|fromProvider)\b/',
             '/\bPROVIDER_(?:TERMS|MONTHS|APART)\b/',

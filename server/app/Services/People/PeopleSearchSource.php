@@ -11,7 +11,7 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Enums\Search\SearchFieldType;
 use App\Models\Memberships\Plan;
@@ -170,7 +170,7 @@ final readonly class PeopleSearchSource implements SearchSource
     #[\Override]
     public function getDocuments(array $ids): array
     {
-        $people = $this->standingPeople($ids);
+        $people = $this->unmergedPeople($ids);
         $points = [];
         if ($people !== []) {
             $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
@@ -236,7 +236,7 @@ final readonly class PeopleSearchSource implements SearchSource
             return [];
         }
         $people = [];
-        foreach ($this->standingPeople(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $person) {
+        foreach ($this->unmergedPeople(array_map(static fn (SearchHit $hit): string => $hit->id, $hits)) as $person) {
             $people[$person->public_id] = $person;
         }
         $legal = $this->visibility->searchesProfile($caller);
@@ -273,7 +273,7 @@ final readonly class PeopleSearchSource implements SearchSource
      * @param  list<string>  $ids  The public ids.
      * @return list<Person>
      */
-    private function standingPeople(array $ids): array
+    private function unmergedPeople(array $ids): array
     {
         if ($ids === []) {
             return [];
@@ -311,10 +311,10 @@ final readonly class PeopleSearchSource implements SearchSource
             if ($membershipKey !== null && is_string($plans[$membershipKey] ?? null)) {
                 $parts[] = $plans[$membershipKey];
             }
-            if ($status?->standing !== null && $status->standing !== Standing::Suspended) {
-                $parts[] = self::statusWords($status->standing);
+            if ($status?->status !== null && $status->status !== MembershipStatus::Suspended) {
+                $parts[] = self::statusWords($status->status);
             }
-            if (isset($suspended[$person->id]) || $status?->standing === Standing::Suspended) {
+            if (isset($suspended[$person->id]) || $status?->status === MembershipStatus::Suspended) {
                 $parts[] = 'Suspended';
             }
             $details[$person->id] = $parts === [] ? 'No membership' : implode(' · ', $parts);
@@ -326,17 +326,17 @@ final readonly class PeopleSearchSource implements SearchSource
     /**
      * A standing in a person's words.
      *
-     * @param  Standing  $status  The standing, other than suspended.
+     * @param  MembershipStatus  $status  The standing, other than suspended.
      */
-    private static function statusWords(Standing $status): string
+    private static function statusWords(MembershipStatus $status): string
     {
         return match ($status) {
-            Standing::Pending => 'Not started yet',
-            Standing::Good => 'In good standing',
-            Standing::Grace => 'Payment overdue',
-            Standing::Lapsed => 'Lapsed',
-            Standing::Ended => 'Membership ended',
-            Standing::Suspended => 'Suspended',
+            MembershipStatus::Pending => 'Not started yet',
+            MembershipStatus::Good => 'In good standing',
+            MembershipStatus::Grace => 'Payment overdue',
+            MembershipStatus::Lapsed => 'Lapsed',
+            MembershipStatus::Ended => 'Membership ended',
+            MembershipStatus::Suspended => 'Suspended',
         };
     }
 }

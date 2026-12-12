@@ -8,7 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Events\AgeLine;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Certifications\Certification;
@@ -544,7 +544,7 @@ final readonly class CertificationSamples implements SampleChapter
         if ($certification === null || $certification->retired_at !== null || ($this->permissions->carries($certification) && $carried === count(self::GUIDE_PERMISSIONS))) {
             return 0;
         }
-        $set = $this->permissions->set($certification, new CertificationPermissionSet(self::GUIDE_PERMISSIONS, GivenWithin::Course), ActedBy::person($context->admin()));
+        $set = $this->permissions->set($certification, new CertificationPermissionSet(self::GUIDE_PERMISSIONS, GrantedWithin::Course), ActedBy::person($context->admin()));
         if ($set instanceof Refusal) {
             throw new \LogicException("The sample guide's certification refused what it carries: {$set->devMessage}");
         }

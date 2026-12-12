@@ -10,7 +10,7 @@ use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\RefusalType;
 use App\Services\RateLimits\SourceLimiter;
-use App\Services\SignIn\TokenAddressLimiter;
+use App\Services\SignIn\TokenEndpointLimiter;
 use App\Services\SignInPages\AddressFingerprints;
 use App\Services\SignInPages\LinkAddressLimits;
 use App\Services\SignInPages\SignInLinkLimits;
@@ -46,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The count by source above asks those failures before the page runs, so past the class's number every
  * counted page from that source is answered over the limit, with the time to the minute's end, drawn as a
  * page. A page that is refused for a limit counts no failure, and drawing a page counts nothing. The
- * failures by address are one count with the token address's ({@see TokenAddressLimiter}).
+ * failures by address are one count with the token address's ({@see TokenEndpointLimiter}).
  *
  * A signed-in page that emails a link to the person's own sign-in address (a reauthentication's link, a
  * security reauthentication's link) is counted by the browser's sign-in session, which only that person's

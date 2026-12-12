@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Requests\Certifications\PreviewCertificationPermissionsRequest;
 use App\Http\Requests\Certifications\SetCertificationPermissionsRequest;
@@ -190,7 +190,7 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $this->app->make(IntegrationKeyService::class)->revoke($made->key);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $admin->id)->sole();
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
-        $set = new CertificationPermissionSet([Permission::EventsEventView], GivenWithin::Everywhere);
+        $set = new CertificationPermissionSet([Permission::EventsEventView], GrantedWithin::Everywhere);
 
         foreach ([ActedBy::key($made->key), ActedBy::person($admin)] as $by) {
             $refused = $this->actors->actingAs(FakeActorContext::person(), fn (): Certification|Refusal => $this->app->make(CertificationPermissions::class)->set($certification, $set, $by));

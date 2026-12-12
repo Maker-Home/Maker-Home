@@ -6,11 +6,11 @@ namespace App\Http\Requests\Clients;
 
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\MinimumFields;
-use App\Support\SignIn\ReturnAddress;
+use App\Support\SignIn\RedirectUri;
 
 /**
  * The input of changing a client (docs/design.md API-14): a new name, new return addresses, or both,
- * each address one {@see ReturnAddress} allows (R62).
+ * each address one {@see RedirectUri} allows (R62).
  */
 #[MinimumFields(1)]
 final class ChangeClientRequest extends ApiRequest
@@ -18,15 +18,15 @@ final class ChangeClientRequest extends ApiRequest
     /**
      * The fields.
      *
-     * @return array<string, list<string|ReturnAddress>>
+     * @return array<string, list<string|RedirectUri>>
      */
     #[\Override]
     public function rules(): array
     {
         return [
             'name' => ['sometimes', 'string', 'min:1', 'max:100'],
-            'returnAddresses' => ['sometimes', 'list', 'min:1', 'max:20'],
-            'returnAddresses.*' => ['string', 'url', 'max:2000', new ReturnAddress],
+            'redirectUris' => ['sometimes', 'list', 'min:1', 'max:20'],
+            'redirectUris.*' => ['string', 'url', 'max:2000', new RedirectUri],
         ];
     }
 
@@ -45,9 +45,9 @@ final class ChangeClientRequest extends ApiRequest
      *
      * @return ?list<string>
      */
-    public function returnAddresses(): ?array
+    public function redirectUris(): ?array
     {
-        $given = $this->validated('returnAddresses');
+        $given = $this->validated('redirectUris');
 
         return is_array($given) ? array_values(array_map(static fn (mixed $address): string => is_string($address) ? $address : '', $given)) : null;
     }

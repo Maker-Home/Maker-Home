@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $payout_id The payout that carried it.
  * @property int $position Its place among the payout's items, from 0, in the plugin's order.
- * @property string $company_reference The payment company's own id for the item.
+ * @property string $provider_reference The payment company's own id for the item.
  * @property PaymentSettlementItemType $type What it is.
  * @property ?int $amount What it moved the payout by, in minor units; null where the plugin reads no items.
  * @property ?int $fee What the company kept of it, in minor units; null where the plugin reads no items.
@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('payout_items')]
-#[Fillable(['payout_id', 'position', 'company_reference', 'type', 'amount', 'fee'])]
+#[Fillable(['payout_id', 'position', 'provider_reference', 'type', 'amount', 'fee'])]
 final class PayoutItem extends Model implements AuditedRecord
 {
     use Audited;
@@ -55,7 +55,7 @@ final class PayoutItem extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'payout_id' => AuditClass::Ordinary,
             'position' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'type' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'fee' => AuditClass::Ordinary,

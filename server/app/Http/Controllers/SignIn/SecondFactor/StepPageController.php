@@ -14,7 +14,7 @@ use App\Models\People\Person;
 use App\Services\SecondFactorPages\StepFlows;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\KeptInBrowser;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Contracts\Session\Session;
@@ -139,11 +139,11 @@ abstract readonly class StepPageController extends SignInPageController
             'ways' => $offer->wayValues(),
             'elsewhere' => $offer->elsewhere,
             'passkeyOptions' => $offer->passkeyOptionsJson(),
-            'passkeyScript' => SecondFactorPagesAddresses::passkeyScript(),
+            'passkeyScript' => SecondFactorPagesUrls::passkeyScript(),
             'action' => $action,
             'records' => $records,
             'startAgain' => $startAgain,
-            'startAgainAddress' => SecondFactorPagesAddresses::START_AGAIN,
+            'startAgainAddress' => SecondFactorPagesUrls::START_AGAIN,
         ]);
     }
 

@@ -76,7 +76,7 @@ final class TasksTest extends TestCase
 
         $found = $items->find($taskList, $detail->recordId->value);
         $this->assertNotNull($found);
-        $this->assertSame($detail, $found->fact);
+        $this->assertSame($detail, $found->detail);
         $this->assertSame($taskList->roleKeys, $found->roleKeys(), 'An item is reached through its task list\'s roles.');
         $this->assertNull($items->find($taskList, $ids->next()->value));
         $this->assertNull($items->find($taskList, 'not an id'));

@@ -58,7 +58,7 @@ final class PersonPageRoundsTest extends AdminTestCase
     /** The reads a person makes of their own page by relationship alone, after the person and the organization. */
     private const array RELATIONSHIP_READS = [
         'GET /api/v1/people/'.self::ME.'/account include',
-        'GET /api/v1/people/'.self::ME.'/recoveryCases limit,standing',
+        'GET /api/v1/people/'.self::ME.'/recoveryCases limit,status',
     ];
 
     /** The reads of the Registrations section when it opens: the blocks, beside the no-shows that come with the person. */
@@ -93,7 +93,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/importRefreshes/'.self::RUN,
             'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
-            'GET '.self::PERSON.'/recoveryCases limit,standing',
+            'GET '.self::PERSON.'/recoveryCases limit,status',
             'GET '.self::PERSON.'/accountingPayees',
             'GET /api/v1/accountingPostings limit,personId,state',
             'GET /api/v1/plugins capability,state',
@@ -135,7 +135,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             'GET '.self::PERSON.'/note',
             'GET '.self::PERSON.'/requirements',
             'GET '.self::PERSON.'/account include',
-            'GET '.self::PERSON.'/recoveryCases limit,standing',
+            'GET '.self::PERSON.'/recoveryCases limit,status',
             'GET '.self::PERSON.'/accountingPayees',
             'GET /api/v1/accountingPostings limit,personId,state',
             'GET /api/v1/plugins capability,state',
@@ -333,7 +333,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->api->respond('GET', self::PERSON, 200, array_diff_key(self::person(self::OTHER, [
             'etag' => '"r48056cc0ae104abc675a590c6250ffcd"',
             'photoUrl' => ContractAnswers::PHOTO_URL, 'privatePhoto' => ['url' => 'https://server.example.org/api/v1/people/Ph0to0000000000000000001/privatePhoto?v=0123456789abcdef', 'takenAt' => self::at('-3 days'), 'takenBy' => null], 'secondFactorSetUp' => true, 'signInAddress' => 'signs@example.org',
-            'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
+            'roles' => [A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')], 'memberships' => [],
             'included' => ['certificationHoldings' => self::guideHoldings(), 'messages' => self::page([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'messages'], 'includeWaiting' => [],
         ]), array_flip($without)));

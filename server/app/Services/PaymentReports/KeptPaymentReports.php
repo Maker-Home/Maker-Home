@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
 use App\Support\Integrations\InstalledPlugin;
@@ -58,9 +58,9 @@ final readonly class KeptPaymentReports
             'fingerprint' => self::fingerprint($plugin, $report),
             'plugin_id' => $plugin->recordId,
             'type' => $report->type->value,
-            'company_reference' => $report->providerReference,
+            'provider_reference' => $report->providerReference,
             'reference' => $report->referenceId,
-            'charge_company_reference' => $report->chargeProviderReference,
+            'charge_provider_reference' => $report->chargeProviderReference,
             'outcome' => $report->outcome?->value,
             'failure_reason' => $report->failureReason?->value,
             'amount' => $report->amount?->amount,
@@ -86,11 +86,11 @@ final readonly class KeptPaymentReports
             $amount = $row->amount === null ? null : new Money((int) $row->amount, (string) $row->currency);
             $kept[] = ['id' => (int) $row->id, 'pluginKey' => (int) $row->plugin_id, 'report' => new PaymentReport(
                 PaymentReportType::from((string) $row->type),
-                (string) $row->company_reference,
+                (string) $row->provider_reference,
                 new \DateTimeImmutable((string) $row->happened_at),
                 $row->reference === null ? null : (string) $row->reference,
-                $row->charge_company_reference === null ? null : (string) $row->charge_company_reference,
-                $row->outcome === null ? null : PaymentOutcome::from((string) $row->outcome),
+                $row->charge_provider_reference === null ? null : (string) $row->charge_provider_reference,
+                $row->outcome === null ? null : PaymentStatus::from((string) $row->outcome),
                 $row->failure_reason === null ? null : PaymentFailureReason::from((string) $row->failure_reason),
                 $amount,
                 null,

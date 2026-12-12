@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
-use Tests\Support\AnswersTogetherInTurn;
+use Tests\Support\RespondsTogetherInTurn;
 
 /**
  * The address that serves the PDF of a version given as one (docs/design.md AGR-1, AGR-2, SEC-17, SEC-19;
@@ -73,7 +73,7 @@ final class VersionPdfTest extends PortalTestCase
     {
         $this->app->instance(ApiClient::class, new ApiClient(new class implements ApiTransport
         {
-            use AnswersTogetherInTurn;
+            use RespondsTogetherInTurn;
 
             /**
              * Answer every call with the file, under a disposition the client takes and that is not an attachment.

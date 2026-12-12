@@ -9,7 +9,7 @@ use App\Contracts\Events\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Courses\RosterScope;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationStatuses;
 use App\Services\Memberships\MembershipDays;
@@ -152,7 +152,7 @@ final readonly class CourseStudentSets implements CourseStudents
             $in->whereIn('student.id', $registered);
             if ($courses !== []) {
                 $in->orWhere(fn (QueryBuilder $waiting): QueryBuilder => $waiting
-                    ->whereIn('student.id', $this->statusCandidates->people(Standing::Good, $this->days->now())->select('id'))
+                    ->whereIn('student.id', $this->statusCandidates->people(MembershipStatus::Good, $this->days->now())->select('id'))
                     ->whereExists($this->lacking($courses)));
             }
         });
@@ -168,7 +168,7 @@ final readonly class CourseStudentSets implements CourseStudents
             $statuses = $others === [] ? [] : $this->statuses->getPersonStatusesNow($others);
 
             // A member whose paid first term waits for a course is a member for classes (EVT-1, MEM-24).
-            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($statuses[$person->id]) && ($statuses[$person->id]->standing === Standing::Good || $statuses[$person->id]->firstTermWaits))));
+            return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($statuses[$person->id]) && ($statuses[$person->id]->status === MembershipStatus::Good || $statuses[$person->id]->firstTermWaits))));
         });
     }
 

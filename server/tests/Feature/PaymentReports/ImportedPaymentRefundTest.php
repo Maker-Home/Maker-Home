@@ -70,7 +70,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->assertSame($first->json('id'), $again->json('id'), 'The same press sent again orders one refund.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $imported['payment']->id)->count());
         $order = $this->stored(RefundOrder::class)->where('public_id', (string) $first->json('id'))->sole();
-        $this->assertSame([null, $imported['providerReference'], $this->plugin->recordId], [$order->charge_id, $order->charge_company_reference, $order->plugin_id]);
+        $this->assertSame([null, $imported['providerReference'], $this->plugin->recordId], [$order->charge_id, $order->charge_provider_reference, $order->plugin_id]);
 
         $confirm = [...$as, ...$this->key()];
         $this->callOperationFromRead('POST', $this->confirmPath($order->public_id), null, $confirm)->assertStatus(202)->assertJsonPath('state', 'ordered');
@@ -203,7 +203,7 @@ final class ImportedPaymentRefundTest extends PaymentReportsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

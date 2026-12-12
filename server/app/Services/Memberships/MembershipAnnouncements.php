@@ -7,7 +7,7 @@ namespace App\Services\Memberships;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\WorkingTable;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -225,17 +225,17 @@ final readonly class MembershipAnnouncements
     /**
      * The hook a change of standing from one day to the next announces, if any.
      *
-     * @param  Standing  $before  The standing the day before.
-     * @param  Standing  $after  The standing on the day.
+     * @param  MembershipStatus  $before  The standing the day before.
+     * @param  MembershipStatus  $after  The standing on the day.
      */
-    public static function transition(Standing $before, Standing $after): ?HookName
+    public static function transition(MembershipStatus $before, MembershipStatus $after): ?HookName
     {
         return match (true) {
             $before === $after => null,
-            $after === Standing::Ended && $before !== Standing::Pending => HookName::MembershipEnded,
-            $before === Standing::Pending && $after->isMember() => HookName::MembershipStarted,
-            $before === Standing::Good && $after === Standing::Grace => HookName::MembershipGraceStarted,
-            $before->isMember() && $after === Standing::Lapsed => HookName::MembershipLapsed,
+            $after === MembershipStatus::Ended && $before !== MembershipStatus::Pending => HookName::MembershipEnded,
+            $before === MembershipStatus::Pending && $after->isMember() => HookName::MembershipStarted,
+            $before === MembershipStatus::Good && $after === MembershipStatus::Grace => HookName::MembershipGraceStarted,
+            $before->isMember() && $after === MembershipStatus::Lapsed => HookName::MembershipLapsed,
             default => null,
         };
     }

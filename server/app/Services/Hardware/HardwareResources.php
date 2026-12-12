@@ -349,7 +349,7 @@ final readonly class HardwareResources
      */
     private static function subscription(?WebhookSubscription $subscription, array $delivered): ?HardwareWebhookSubscription
     {
-        return $subscription === null ? null : new HardwareWebhookSubscription($subscription->publicId(), $subscription->address, $delivered[$subscription->id] ?? null);
+        return $subscription === null ? null : new HardwareWebhookSubscription($subscription->publicId(), $subscription->url, $delivered[$subscription->id] ?? null);
     }
 
     /**

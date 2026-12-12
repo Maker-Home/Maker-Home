@@ -90,7 +90,7 @@ final class DatePresetReportsTest extends ReportsTestCase
         $payer = $this->people->person();
         $ended = $this->ledgerRows->invoice($payer, [500]);
         $viewId = $this->saveView($maker, ['personId' => $payer->public_id, 'raisedPreset' => 'thisMonth']);
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'invoiceList', 'savedViewId' => $viewId, 'frequency' => 'monthly', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'invoiceList', 'savedViewId' => $viewId, 'frequency' => 'monthly', 'destination' => ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->travelTo($this->monthsOn(2)->setTime(12, 0));
         $this->ledgerRows->invoice($payer, [700]);
 

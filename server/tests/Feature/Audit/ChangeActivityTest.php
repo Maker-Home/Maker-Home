@@ -48,10 +48,10 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['change', 'change'], $response->json('items.*.type'));
         $this->assertSame(['changed', 'created'], $response->json('items.*.what'), 'Newest first.');
-        $this->assertSame('displayName', $response->json('items.0.facts.fields'), 'The timestamp written with it is left out.');
-        $this->assertSame([$admin->public_id, $admin->display_name], [$response->json('items.0.facts.byPersonId'), $response->json('items.0.facts.by')]);
+        $this->assertSame('displayName', $response->json('items.0.details.fields'), 'The timestamp written with it is left out.');
+        $this->assertSame([$admin->public_id, $admin->display_name], [$response->json('items.0.details.byPersonId'), $response->json('items.0.details.by')]);
         $this->assertNull($response->json('items.0.byKey'));
-        $made = explode(',', (string) $response->json('items.1.facts.fields'));
+        $made = explode(',', (string) $response->json('items.1.details.fields'));
         $this->assertContains('legalName', $made);
         $this->assertSame([], array_intersect(['id', 'publicId', 'createdAt', 'updatedAt', 'mergedIntoPersonId'], $made), 'No timestamp or id is named.');
         $this->assertSame($this->entryIds($person), $response->json('items.*.recordId'));
@@ -70,7 +70,7 @@ final class ChangeActivityTest extends MembershipsTestCase
 
         $response = $this->changes($person, $as)->assertStatus(200);
 
-        $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.facts.fields', '');
+        $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.details.fields', '');
     }
 
     public function test_a_reading_of_the_record_gives_no_line(): void
@@ -109,8 +109,8 @@ final class ChangeActivityTest extends MembershipsTestCase
 
         $response = $this->changes($person, $as)->assertStatus(200);
 
-        $response->assertJsonPath('items.0.facts.byPersonId', $admin->public_id);
-        $response->assertJsonPath('items.0.facts.by', $admin->display_name);
+        $response->assertJsonPath('items.0.details.byPersonId', $admin->public_id);
+        $response->assertJsonPath('items.0.details.by', $admin->display_name);
     }
 
     public function test_a_keys_change_names_the_key(): void

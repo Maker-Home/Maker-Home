@@ -12,7 +12,7 @@ use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\PasskeyCeremony;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\PasskeySetUpOutcome;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\WaitingSetUp;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
@@ -150,10 +150,10 @@ final readonly class PasskeySetUpFlows
         $now = $this->now();
         $other = $setUpId === null ? null : WaitingSetUp::otherThan($browser, $session, $setUpId, $now);
         if ($other !== null) {
-            return PasskeySetUpOutcome::notWaiting(self::noneWaits(), $other, $other === SecondFactorPagesAddresses::FACTORS ? null : WaitingSetUp::REPLACED);
+            return PasskeySetUpOutcome::notWaiting(self::noneWaits(), $other, $other === SecondFactorPagesUrls::FACTORS ? null : WaitingSetUp::REPLACED);
         }
         if (! WaitingSetUp::passkeyWaits($browser, $session, $now)) {
-            return PasskeySetUpOutcome::notWaiting(self::noneWaits(), SecondFactorPagesAddresses::FACTORS, null);
+            return PasskeySetUpOutcome::notWaiting(self::noneWaits(), SecondFactorPagesUrls::FACTORS, null);
         }
         $hadSecondFactor = ! WaitingSetUp::begunWithoutSecondFactor($browser, $session, $now);
         $kept = KeptInBrowser::takeCeremony($browser, self::STEP) ?? '';
@@ -161,7 +161,7 @@ final readonly class PasskeySetUpFlows
         if ($setUp instanceof Refusal && $setUp->code === RefusalCode::ReauthenticationNeeded) {
             WaitingSetUp::forget($browser);
 
-            return PasskeySetUpOutcome::factorFirst(self::noneWaits(), SecondFactorPagesAddresses::PASSKEY);
+            return PasskeySetUpOutcome::factorFirst(self::noneWaits(), SecondFactorPagesUrls::PASSKEY);
         }
         if ($setUp instanceof Refusal) {
             return PasskeySetUpOutcome::wrong($setUp);

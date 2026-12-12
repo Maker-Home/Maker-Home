@@ -33,10 +33,10 @@ final readonly class IncomingWebhook
      * @param  bool  $proven  Whether it was proven, at the door or by asking its sender back. A refused
      *                        call that was proven was given up by an admin, and keeps what was kept of
      *                        it until the purge; one never proven keeps nothing.
-     * @param  bool  $mayBeGivenUp  Whether an admin can give it up now: it failed, it waits for a plugin
-     *                              that is off or does not fit, or it waits, unproven, for a sender that
-     *                              could not be asked in its tries. Giving up one never proven clears
-     *                              what was kept of it, so it cannot be replayed afterwards. Derived.
+     * @param  bool  $mayRefuse  Whether an admin can give it up now: it failed, it waits for a plugin
+     *                           that is off or does not fit, or it waits, unproven, for a sender that
+     *                           could not be asked in its tries. Giving up one never proven clears
+     *                           what was kept of it, so it cannot be replayed afterwards. Derived.
      * @param  ?string  $body  What its receiver kept of the message, which is all of it only where the
      *                         receiver needs it whole; left out in a list, and null for a call of which
      *                         nothing is kept: one refused that was never proven, one cleared, or one
@@ -54,7 +54,7 @@ final readonly class IncomingWebhook
         public ?string $lastError,
         public ?\DateTimeInterface $bodyClearedAt,
         public bool $proven,
-        #[Derived] public bool $mayBeGivenUp,
+        #[Derived] public bool $mayRefuse,
         #[MayBeLeftOut] public ?string $body = null,
         #[MayBeLeftOut] #[Derived] public ?bool $keptUnreadable = null,
     ) {}
@@ -65,9 +65,9 @@ final readonly class IncomingWebhook
      * @param  IncomingWebhookRow  $row  The call.
      * @param  PublicId  $pluginId  Its plugin's id.
      * @param  bool  $withBody  Whether the body is given: where one call is read.
-     * @param  bool  $mayBeGivenUp  Whether it can be given up now, as giving up decides it.
+     * @param  bool  $mayRefuse  Whether it can be given up now, as giving up decides it.
      */
-    public static function of(IncomingWebhookRow $row, PublicId $pluginId, bool $withBody, bool $mayBeGivenUp): self
+    public static function of(IncomingWebhookRow $row, PublicId $pluginId, bool $withBody, bool $mayRefuse): self
     {
         return new self(
             $row->publicId,
@@ -78,7 +78,7 @@ final readonly class IncomingWebhook
             $row->lastError,
             $row->bodyClearedAt,
             $row->proven,
-            $mayBeGivenUp,
+            $mayRefuse,
             $withBody && $row->body !== null ? mb_scrub($row->body, 'UTF-8') : null,
             $withBody ? $row->keptUnreadable : null,
         );

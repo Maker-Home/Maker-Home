@@ -13,8 +13,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\JobQueue\QueueItem;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the jobs tag's tests: the test says which permissions a person or a key
@@ -23,9 +23,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * same rules, for a test that binds it in place of the permission function's. `system.job.schedule` is for a person only (PRM-14), so it is refused to a
  * caller with no person, whatever the test gave the key.
  */
-final class JobsPermissions implements AnswersOneKey, Authorizer
+final class JobsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's or a key's public id to what it holds. */
     private array $granted = [];

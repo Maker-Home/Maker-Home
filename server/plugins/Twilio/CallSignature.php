@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\WebhookVerification;
  * order, each name and its value joined with nothing between. The signature is the Base64 of the HMAC of
  * that string, under the account's primary token, with SHA-1, and arrives in `X-Twilio-Signature`.
  *
- * The address is the setting `callAddress` and never one built from the request, since a proxy in front
+ * The address is the setting `webhookUrl` and never one built from the request, since a proxy in front
  * changes what the server sees, and SEC-26 reads nothing of the call to prove it. Every field received
  * is signed over, never a fixed list, since Twilio adds fields without notice.
  *

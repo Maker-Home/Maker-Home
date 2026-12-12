@@ -10,7 +10,7 @@ use App\Enums\System\OrganizationDetail;
 use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Services\Settings\SettingsStore;
 use App\Support\Access\AccessSettings;
-use App\Support\CalendarFeeds\CalendarFeedAddresses;
+use App\Support\CalendarFeeds\CalendarFeedUrls;
 use App\Support\Feedback\FeedbackSettings;
 use App\Support\Notifications\AdminMessageSettings;
 use App\Support\People\PeopleSettings;
@@ -63,7 +63,7 @@ final class ReadOrganizationTest extends SystemTestCase
         $this->assertSame([
             'name' => 'A Sample Workshop', 'timeZone' => 'America/Chicago', 'currency' => 'CAD', 'securityContact' => 'mailto:security@example.org',
             'headline' => 'A sample headline', 'introduction' => 'A sample line under it.', 'reasonsToJoin' => "Tools for members.\nClasses every week.", 'aboutTeaching' => "Members teach the classes.\nPick a course below.", 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'ageBands' => [0, 13, 21], 'waitlistMode' => 'everyone',
-            'calendarFeedAddress' => $answer['calendarFeedAddress'],
+            'calendarFeedUrl' => $answer['calendarFeedUrl'],
             'readsAccessCards' => $answer['readsAccessCards'],
             'checkoutChallengeRequired' => false,
             'referralsOn' => false,
@@ -128,12 +128,12 @@ final class ReadOrganizationTest extends SystemTestCase
     public function test_it_answers_the_public_calendar_feeds_address_from_the_servers_own(): void
     {
         config(['app.url' => 'https://members.example.org/']);
-        $this->app->forgetInstance(CalendarFeedAddresses::class);
+        $this->app->forgetInstance(CalendarFeedUrls::class);
         $feed = $this->app->make('router')->getRoutes()->getByAction(ReadCalendarFeed::class.'@__invoke');
         $this->assertNotNull($feed);
 
         $this->callOperation('GET', '/api/v1/organization', headers: ['Host' => 'mh-web'])->assertStatus(200)
-            ->assertJsonPath('calendarFeedAddress', 'https://members.example.org/'.$feed->uri());
+            ->assertJsonPath('calendarFeedUrl', 'https://members.example.org/'.$feed->uri());
     }
 
     public function test_with_no_security_contact_set_it_says_none(): void

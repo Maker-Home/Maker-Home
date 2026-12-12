@@ -8,7 +8,7 @@ use App\Contracts\Memberships\FreeMonths;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Jobs\Memberships\SendFreeMonthsNotice;
 use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\Membership;
@@ -88,7 +88,7 @@ final readonly class FreeMonthService implements FreeMonths
      * @param  Membership  $membership  The membership.
      * @param  int  $months  How many, 1 to 12.
      * @param  string  $reason  Why, written for the member; up to 500 characters.
-     * @param  ActedBy  $givenBy  Who or what gives them.
+     * @param  ActedBy  $grantedBy  Who or what gives them.
      * @param  ?string  $sourceRecord  The record they are given for; null for an admin's act.
      * @return FreeMonthGrant|Refusal The grant. A refusal with code `membershipEnded` for a membership lapsed or
      *                                ended, `notRenewing` for one sponsored or canceled, or `ownRecord` for one
@@ -97,14 +97,14 @@ final readonly class FreeMonthService implements FreeMonths
      * @throws \LogicException For a count of months or a reason outside its bounds.
      */
     #[\Override]
-    public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal
+    public function grant(Membership $membership, int $months, string $reason, ActedBy $grantedBy, ?string $sourceRecord): FreeMonthGrant|Refusal
     {
         $length = mb_strlen(trim($reason));
         if ($months < 1 || $months > self::MOST_MONTHS || $length < 1 || $length > self::MOST_REASON || ($sourceRecord !== null && trim($sourceRecord) === '')) {
             throw new \LogicException('A grant gives 1 to 12 months, with a reason of 1 to 500 characters, and names a record only by its id.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($membership, $months, $reason, $givenBy, $sourceRecord): FreeMonthGrant|Refusal {
+        return $this->connections->connection()->transaction(function () use ($membership, $months, $reason, $grantedBy, $sourceRecord): FreeMonthGrant|Refusal {
             $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
             if ($sourceRecord !== null) {
                 $given = FreeMonthGrant::query()->where('source_record', $sourceRecord)->first();
@@ -112,7 +112,7 @@ final readonly class FreeMonthService implements FreeMonths
                     return $given;
                 }
             }
-            $refusal = $this->refusalToGive($stored, $givenBy);
+            $refusal = $this->refusalToGive($stored, $grantedBy);
             if ($refusal !== null) {
                 return $refusal;
             }
@@ -121,11 +121,11 @@ final readonly class FreeMonthService implements FreeMonths
                 'months' => $months,
                 'reason' => trim($reason),
                 'source_record' => $sourceRecord,
-                ...$this->keyColumns->columns($givenBy, 'free_month_grants', 'given'),
+                ...$this->keyColumns->columns($grantedBy, 'free_month_grants', 'granted'),
             ]);
             $grant->save();
             $this->log->info('A membership was given free months', ['membershipId' => $stored->public_id, 'freeMonthGrantId' => $grant->public_id, 'months' => $months]);
-            if (! $givenBy->isSystem()) {
+            if (! $grantedBy->isSystem()) {
                 $this->jobs->dispatch(new SendFreeMonthsNotice($grant->public_id));
             }
 
@@ -206,7 +206,7 @@ final readonly class FreeMonthService implements FreeMonths
             return new Refusal(RefusalCode::OwnRecord, "You can't give free months to a membership you hold or pay for. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, or they pay for it as its payer or its household\'s, and nobody gives free months to a membership they would gain from (PAY-73).');
         }
         $status = $this->statuses->getDetailsByMembership([$membership])[$membership->id]->getStatusOn($this->days->today(), false);
-        if ($status === Standing::Ended || $status === Standing::Lapsed) {
+        if ($status === MembershipStatus::Ended || $status === MembershipStatus::Lapsed) {
             return new Refusal(RefusalCode::MembershipEnded, "You can't give free months to a membership that has lapsed or ended.", "The membership's own standing today is {$status->value}; a free month covers a renewal, and it has none (PAY-73).");
         }
         if ($membership->isSponsored() || $membership->canceled_at !== null) {

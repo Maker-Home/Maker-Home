@@ -241,7 +241,7 @@ final readonly class PricingLevelForm
      * @param  Request  $request  The form.
      * @return list<int>
      */
-    public static function sentPlaces(Request $request): array
+    public static function sentDestinations(Request $request): array
     {
         $places = [];
         foreach (self::rowsTyped($request->input(self::FIELD)) as $place => $row) {

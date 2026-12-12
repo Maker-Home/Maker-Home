@@ -48,7 +48,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $membership = $this->stored(Membership::class)->whereKey($this->link($source, ImportLinkType::Membership, 'a1:one')->localId())->sole();
         $this->assertSame(
             [$provider->recordId, $reference, $email, $membership->id, LegacySubscriptionLinkedBy::Import, null, null],
-            [$recorded->plugin_id, $recorded->company_reference, $recorded->payer_email, $recorded->membership_id, $recorded->linked_by, $recorded->amount, $recorded->interval_months],
+            [$recorded->plugin_id, $recorded->provider_reference, $recorded->payer_email, $recorded->membership_id, $recorded->linked_by, $recorded->amount, $recorded->interval_months],
         );
         $this->assertContains(['legacy subscriptions', 1, 1], $this->comparison($run));
         $this->assertSame([], $this->unplacedOf($run));
@@ -94,7 +94,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame(0, $this->stored(LegacySubscription::class)->where('company_reference', $reference)->count());
+        $this->assertSame(0, $this->stored(LegacySubscription::class)->where('provider_reference', $reference)->count());
         $why = 'Its legacy subscription is not recorded: another record of the source gives the same subscription id, so it is recorded for neither.';
         $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'c1', $why), new UnplacedEntry('legacySubscriptions', 'c2', $why)], $this->notPlacedOf($run));
         $this->assertContains(['legacy subscriptions', 2, 0], $this->comparison($run));
@@ -136,7 +136,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame($other->id, $this->stored(LegacySubscription::class)->where('company_reference', $reference)->sole()->person_id);
+        $this->assertSame($other->id, $this->stored(LegacySubscription::class)->where('provider_reference', $reference)->sole()->person_id);
         $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'e1', 'Its legacy subscription is recorded here for another person, so it is not recorded for this one.')], $this->notPlacedOf($run));
     }
 
@@ -165,14 +165,14 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $changed = $this->importFrom($source);
 
-        $this->assertSame($moved, $this->stored(LegacySubscription::class)->where('company_reference', $reference)->sole()->payer_email);
+        $this->assertSame($moved, $this->stored(LegacySubscription::class)->where('provider_reference', $reference)->sole()->payer_email);
         $this->assertSame(1, $changed->changedCount);
         $this->held->clear($source->name());
         $this->holdMember($source, 'g1', 'Ginger Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $reference, ImportFields::SUBSCRIPTION_PAYER_EMAIL => 'not an address']);
 
         $wrong = $this->importFrom($source);
 
-        $this->assertNull($this->stored(LegacySubscription::class)->where('company_reference', $reference)->sole()->payer_email);
+        $this->assertNull($this->stored(LegacySubscription::class)->where('provider_reference', $reference)->sole()->payer_email);
         $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'g1', 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.')], $this->unplacedOf($wrong));
         $this->assertSame([], $this->notPlacedOf($wrong));
     }
@@ -184,7 +184,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $reference = self::reference();
         $this->holdMember($source, 'h1', 'Hyssop Sample', [ImportFields::SUBSCRIPTION_REFERENCE => $reference, ImportFields::SUBSCRIPTION_PAYER_EMAIL => 'kept-'.$this->tail().'@example.org']);
         $this->importFrom($source);
-        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('company_reference', $reference)->sole();
+        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('provider_reference', $reference)->sole();
         $recorded->linked_by = LegacySubscriptionLinkedBy::Email;
         DB::transaction(static fn (): bool => $recorded->save());
         $this->held->clear($source->name());

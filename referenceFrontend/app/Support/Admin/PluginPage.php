@@ -6,7 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\ImportRunsSection;
 use App\ApiClient\Plugin;
-use App\ApiClient\PluginFactLine;
+use App\ApiClient\PluginDetailLine;
 use App\ApiClient\PluginProblemLine;
 use App\ApiClient\PluginSectionType;
 use App\ApiClient\PluginSettings;
@@ -56,13 +56,13 @@ final class PluginPage
      * The lines of the facts section, in order; none where there is no such section.
      *
      * @param  Plugin  $plugin  The plugin as the API answered it.
-     * @return list<PluginFactLine>
+     * @return list<PluginDetailLine>
      */
     public static function getDetails(Plugin $plugin): array
     {
         foreach ($plugin->sections as $section) {
-            if ($section->type === PluginSectionType::Facts && $section->facts !== null) {
-                return $section->facts->lines;
+            if ($section->type === PluginSectionType::Details && $section->details !== null) {
+                return $section->details->lines;
             }
         }
 

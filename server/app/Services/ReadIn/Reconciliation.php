@@ -19,10 +19,10 @@ use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Models\ReadIn\CompanyTransaction;
-use App\Models\ReadIn\OutsideSale;
+use App\Models\ReadIn\ExternalSale;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutItem;
+use App\Models\ReadIn\ProviderTransaction;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
@@ -103,7 +103,7 @@ final readonly class Reconciliation
      * @param  ReadInMarks  $marks  How far each plugin's payouts are read.
      * @param  KeptPaymentReports  $kept  The reports that matched no charge.
      * @param  MembershipDays  $days  The days of the organization's time zone.
-     * @param  OutsideSalesTable  $outsideSalesTable  Whether the tables of the sales read in are there yet.
+     * @param  ExternalSalesTable  $externalSalesTable  Whether the tables of the sales read in are there yet.
      * @param  SettingsReader  $settings  The payment plugin of each import source's payments.
      * @param  LedgerReader  $reader  What each refund the import brought gave back.
      */
@@ -112,7 +112,7 @@ final readonly class Reconciliation
         private ReadInMarks $marks,
         private KeptPaymentReports $kept,
         private MembershipDays $days,
-        private OutsideSalesTable $outsideSalesTable,
+        private ExternalSalesTable $externalSalesTable,
         private SettingsReader $settings,
         private LedgerReader $reader,
     ) {}
@@ -142,8 +142,8 @@ final readonly class Reconciliation
         $payouts = array_values($found->get()->all());
         $charges = [];
         foreach (array_chunk(array_map(static fn (Payout $payout): int => $payout->id, $payouts), self::BATCH) as $keys) {
-            foreach (PayoutItem::query()->whereIn('payout_id', $keys)->where('type', 'payment')->orderBy('position')->get(['payout_id', 'company_reference']) as $charge) {
-                $charges[$charge->payout_id][] = $charge->company_reference;
+            foreach (PayoutItem::query()->whereIn('payout_id', $keys)->where('type', 'payment')->orderBy('position')->get(['payout_id', 'provider_reference']) as $charge) {
+                $charges[$charge->payout_id][] = $charge->provider_reference;
             }
         }
         $byPlugin = [];
@@ -286,7 +286,7 @@ final readonly class Reconciliation
         foreach ($this->payouts($query) as $reconciled) {
             $day = $reconciled->day;
             if ($reconciled->difference() !== 0) {
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::AmountDiffers, $day, $reconciled->pluginName, $reconciled->payout->company_reference,
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::AmountDiffers, $day, $reconciled->pluginName, $reconciled->payout->provider_reference,
                     ledgerAmount: $reconciled->money($reconciled->onLedger), reportedAmount: $reconciled->money($reconciled->payout->gross));
             }
             foreach ($reconciled->unmatched as $reference) {
@@ -319,7 +319,7 @@ final readonly class Reconciliation
             /** @var list<Payment> $inChunk */
             $inChunk = array_values($chunk->all());
             $charges = Charge::query()->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $inChunk))
-                ->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
+                ->whereNotNull('provider_reference')->pluck('provider_reference', 'public_id')->all();
             foreach ($inChunk as $payment) {
                 $start = $prefixes[(string) $payment->plugin] ?? null;
                 if ($start !== null && str_starts_with($payment->reference, $start) && strlen($payment->reference) > strlen($start)) {
@@ -330,8 +330,8 @@ final readonly class Reconciliation
             foreach ($byPublicId as $plugin) {
                 $references = array_values(array_filter(array_map(static fn (Payment $payment): ?string => $payment->plugin === $plugin->public_id ? ($charges[$payment->reference] ?? null) : null, $inChunk)));
                 foreach (PayoutItem::query()->join('payouts', 'payouts.id', '=', 'payout_items.payout_id')->where('payouts.plugin_id', $plugin->id)
-                    ->where('payout_items.type', 'payment')->where('payouts.created_at', '<=', $query->atText())->whereIn('payout_items.company_reference', $references)
-                    ->pluck('payout_items.company_reference')->all() as $reference) {
+                    ->where('payout_items.type', 'payment')->where('payouts.created_at', '<=', $query->atText())->whereIn('payout_items.provider_reference', $references)
+                    ->pluck('payout_items.provider_reference')->all() as $reference) {
                     $paidOut[$plugin->id][(string) $reference] = true;
                 }
             }
@@ -417,23 +417,23 @@ final readonly class Reconciliation
      *
      * @param  PluginRecord  $plugin  The plugin.
      * @param  ReportQuery  $query  The query.
-     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<CompanyTransaction>>}
+     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<ProviderTransaction>>}
      */
     private function listedCharges(PluginRecord $plugin, ReportQuery $query): array
     {
         $differences = [];
         $unmatched = [];
         foreach ($this->listed($plugin, PaymentTransactionType::Charge, $query)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
-            /** @var list<CompanyTransaction> $inChunk */
+            /** @var list<ProviderTransaction> $inChunk */
             $inChunk = array_values($chunk->all());
-            $references = array_map(static fn (CompanyTransaction $transaction): string => $transaction->company_reference, $inChunk);
+            $references = array_map(static fn (ProviderTransaction $transaction): string => $transaction->provider_reference, $inChunk);
             $payments = $this->paymentsOf($plugin, $references, $query);
             $sales = $this->salesOf($plugin, array_values(array_filter($references, static fn (string $reference): bool => ! isset($payments[$reference]))), $query);
-            $differing = array_filter($inChunk, static fn (CompanyTransaction $transaction): bool => isset($payments[$transaction->company_reference])
-                && ! self::same($payments[$transaction->company_reference]->amount, $payments[$transaction->company_reference]->currency, $transaction));
-            $payers = $this->people(array_values(array_map(static fn (CompanyTransaction $transaction): int => $payments[$transaction->company_reference]->payer_person_id, $differing)));
+            $differing = array_filter($inChunk, static fn (ProviderTransaction $transaction): bool => isset($payments[$transaction->provider_reference])
+                && ! self::same($payments[$transaction->provider_reference]->amount, $payments[$transaction->provider_reference]->currency, $transaction));
+            $payers = $this->people(array_values(array_map(static fn (ProviderTransaction $transaction): int => $payments[$transaction->provider_reference]->payer_person_id, $differing)));
             foreach ($inChunk as $transaction) {
-                $reference = $transaction->company_reference;
+                $reference = $transaction->provider_reference;
                 $day = $this->days->dayOf($transaction->happened_at);
                 $reported = new Money($transaction->amount, $transaction->currency);
                 $payment = $payments[$reference] ?? null;
@@ -462,22 +462,22 @@ final readonly class Reconciliation
      *
      * @param  PluginRecord  $plugin  The plugin.
      * @param  ReportQuery  $query  The query.
-     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<CompanyTransaction>>}
+     * @return array{0: list<ReconciliationDifference>, 1: array<string, list<ProviderTransaction>>}
      */
     private function listedRefunds(PluginRecord $plugin, ReportQuery $query): array
     {
         $differences = [];
         $unmatched = [];
         foreach ($this->listed($plugin, PaymentTransactionType::Refund, $query)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
-            /** @var list<CompanyTransaction> $inChunk */
+            /** @var list<ProviderTransaction> $inChunk */
             $inChunk = array_values($chunk->all());
             $orders = [];
-            foreach ($this->succeeded($plugin, $query)->whereIn('company_reference', array_map(static fn (CompanyTransaction $transaction): string => $transaction->company_reference, $inChunk))->get() as $order) {
-                $orders[(string) $order->company_reference] ??= $order;
+            foreach ($this->succeeded($plugin, $query)->whereIn('provider_reference', array_map(static fn (ProviderTransaction $transaction): string => $transaction->provider_reference, $inChunk))->get() as $order) {
+                $orders[(string) $order->provider_reference] ??= $order;
             }
             $differing = [];
             foreach ($inChunk as $transaction) {
-                $order = $orders[$transaction->company_reference] ?? null;
+                $order = $orders[$transaction->provider_reference] ?? null;
                 if ($order !== null && ! self::same($order->amount, $order->currency, $transaction)) {
                     $differing[] = $order;
                 }
@@ -486,7 +486,7 @@ final readonly class Reconciliation
             foreach ($inChunk as $transaction) {
                 $day = $this->days->dayOf($transaction->happened_at);
                 $reported = new Money($transaction->amount, $transaction->currency);
-                $order = $orders[$transaction->company_reference] ?? null;
+                $order = $orders[$transaction->provider_reference] ?? null;
                 if ($order === null) {
                     $unmatched[self::candidate($day, $reported)][] = $transaction;
                 } elseif (! self::same($order->amount, $order->currency, $transaction)) {
@@ -542,7 +542,7 @@ final readonly class Reconciliation
      * the list is not read to the end of is not named as not listed.
      *
      * @param  PluginRecord  $plugin  The plugin.
-     * @param  array<string, list<CompanyTransaction>>  $unmatched  The listed refunds that matched nothing, by amount and day.
+     * @param  array<string, list<ProviderTransaction>>  $unmatched  The listed refunds that matched nothing, by amount and day.
      * @param  array<string, list<array{0: Refund, 1: Payment, 2: ?Person, 3: Money}>>  $brought  The refunds the import brought, by amount and day.
      * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
      * @return list<ReconciliationDifference>
@@ -557,12 +557,12 @@ final readonly class Reconciliation
             $listed = $unmatched[$key] ?? [];
             $here = $brought[$key] ?? [];
             if (count($listed) === 1 && count($here) === 1) {
-                $differences[] = $ofRefund(ReconciliationDifferenceType::MatchedByAmount, $here[0], $listed[0]->company_reference, new Money($listed[0]->amount, $listed[0]->currency), null);
+                $differences[] = $ofRefund(ReconciliationDifferenceType::MatchedByAmount, $here[0], $listed[0]->provider_reference, new Money($listed[0]->amount, $listed[0]->currency), null);
 
                 continue;
             }
             foreach ($listed as $transaction) {
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($transaction->happened_at), $plugin->name, $transaction->company_reference,
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($transaction->happened_at), $plugin->name, $transaction->provider_reference,
                     reportedAmount: new Money($transaction->amount, $transaction->currency), possibleMatches: $here === [] ? null : count($here));
             }
             foreach ($here as $one) {
@@ -607,9 +607,9 @@ final readonly class Reconciliation
             $inChunk = array_values($chunk->all());
             $imported = array_values(array_filter($inChunk, static fn (Payment $payment): bool => self::startsWithAny($payment->reference, $prefixes)));
             $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $inChunk))
-                ->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
+                ->whereNotNull('provider_reference')->pluck('provider_reference', 'public_id')->all();
             $details = ImportedPaymentDetail::query()->whereIn('payment_id', array_map(static fn (Payment $payment): int => $payment->id, $imported))
-                ->whereNotNull('company_reference')->pluck('company_reference', 'payment_id')->all();
+                ->whereNotNull('provider_reference')->pluck('provider_reference', 'payment_id')->all();
             $ids = [];
             foreach ($inChunk as $payment) {
                 $id = self::startsWithAny($payment->reference, $prefixes) ? ($details[$payment->id] ?? null) : ($charges[$payment->reference] ?? null);
@@ -618,8 +618,8 @@ final readonly class Reconciliation
                 }
                 $ids[$payment->id] = $id === null ? null : (string) $id;
             }
-            $listed = array_flip(array_map(strval(...), CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Charge->value)
-                ->whereIn('company_reference', array_values(array_filter($ids, static fn (?string $id): bool => $id !== null)))->pluck('company_reference')->all()));
+            $listed = array_flip(array_map(strval(...), ProviderTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Charge->value)
+                ->whereIn('provider_reference', array_values(array_filter($ids, static fn (?string $id): bool => $id !== null)))->pluck('provider_reference')->all()));
             $unlisted = array_values(array_filter($inChunk, static fn (Payment $payment): bool => $ids[$payment->id] === null || ! isset($listed[$ids[$payment->id]])));
             $payers = $this->people(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $unlisted));
             foreach ($unlisted as $payment) {
@@ -659,10 +659,10 @@ final readonly class Reconciliation
         foreach ($orders->orderBy('id')->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<RefundOrder> $inChunk */
             $inChunk = array_values($chunk->all());
-            $references = array_values(array_filter(array_map(static fn (RefundOrder $order): ?string => $order->company_reference, $inChunk), static fn (?string $reference): bool => $reference !== null));
-            $listed = array_flip(array_map(strval(...), CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Refund->value)
-                ->whereIn('company_reference', $references)->pluck('company_reference')->all()));
-            $unlisted = array_values(array_filter($inChunk, static fn (RefundOrder $order): bool => $order->company_reference === null || ! isset($listed[$order->company_reference])));
+            $references = array_values(array_filter(array_map(static fn (RefundOrder $order): ?string => $order->provider_reference, $inChunk), static fn (?string $reference): bool => $reference !== null));
+            $listed = array_flip(array_map(strval(...), ProviderTransaction::query()->where('plugin_id', $plugin->id)->where('type', PaymentTransactionType::Refund->value)
+                ->whereIn('provider_reference', $references)->pluck('provider_reference')->all()));
+            $unlisted = array_values(array_filter($inChunk, static fn (RefundOrder $order): bool => $order->provider_reference === null || ! isset($listed[$order->provider_reference])));
             [$payments, $payers] = $this->ofOrders($unlisted);
             foreach ($unlisted as $order) {
                 $differences[] = $this->ofOrder(ReconciliationDifferenceType::NotListed, (string) $order->given_back_on, $plugin, $order, $payments, $payers, null);
@@ -680,7 +680,7 @@ final readonly class Reconciliation
      * not named as not listed.
      *
      * @param  PluginRecord  $plugin  The plugin.
-     * @param  array<string, list<CompanyTransaction>>  $unmatched  The listed charges that matched nothing, by amount and day.
+     * @param  array<string, list<ProviderTransaction>>  $unmatched  The listed charges that matched nothing, by amount and day.
      * @param  array<string, list<array{0: Payment, 1: ?Person}>>  $withoutId  The payments with no company id, each with its payer, by amount and day.
      * @param  ?string  $unreadFrom  The first day the list is not read to the end of; null where it is read to the period's end.
      * @return list<ReconciliationDifference>
@@ -693,12 +693,12 @@ final readonly class Reconciliation
             $payments = $withoutId[$key] ?? [];
             if (count($charges) === 1 && count($payments) === 1) {
                 [$payment, $payer] = $payments[0];
-                $differences[] = $this->ofPayment(ReconciliationDifferenceType::MatchedByAmount, $payment->received_on, $plugin, $charges[0]->company_reference, $payment, $payer, new Money($charges[0]->amount, $charges[0]->currency));
+                $differences[] = $this->ofPayment(ReconciliationDifferenceType::MatchedByAmount, $payment->received_on, $plugin, $charges[0]->provider_reference, $payment, $payer, new Money($charges[0]->amount, $charges[0]->currency));
 
                 continue;
             }
             foreach ($charges as $charge) {
-                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($charge->happened_at), $plugin->name, $charge->company_reference,
+                $differences[] = new ReconciliationDifference(ReconciliationDifferenceType::NotOnLedger, $this->days->dayOf($charge->happened_at), $plugin->name, $charge->provider_reference,
                     reportedAmount: new Money($charge->amount, $charge->currency), possibleMatches: $payments === [] ? null : count($payments));
             }
             foreach ($payments as [$payment, $payer]) {
@@ -719,11 +719,11 @@ final readonly class Reconciliation
      * @param  PluginRecord  $plugin  The plugin.
      * @param  PaymentTransactionType  $type  Charges or refunds.
      * @param  ReportQuery  $query  The query.
-     * @return Builder<CompanyTransaction>
+     * @return Builder<ProviderTransaction>
      */
     private function listed(PluginRecord $plugin, PaymentTransactionType $type, ReportQuery $query): Builder
     {
-        return CompanyTransaction::query()->where('plugin_id', $plugin->id)->where('type', $type->value)
+        return ProviderTransaction::query()->where('plugin_id', $plugin->id)->where('type', $type->value)
             ->where('happened_at', '>', $this->startOf($query))->where('happened_at', '<=', $query->atText())->orderBy('id');
     }
 
@@ -788,7 +788,7 @@ final readonly class Reconciliation
     {
         $payer = $payers[$order->person_id] ?? null;
 
-        return new ReconciliationDifference($type, $day, $plugin->name, $order->company_reference, ($payments[$order->payment_id] ?? null)?->public_id,
+        return new ReconciliationDifference($type, $day, $plugin->name, $order->provider_reference, ($payments[$order->payment_id] ?? null)?->public_id,
             $payer?->publicId(), $payer?->display_name, new Money($order->amount, $order->currency), $reported);
     }
 
@@ -797,9 +797,9 @@ final readonly class Reconciliation
      *
      * @param  int  $amount  The amount, in minor units.
      * @param  string  $currency  Its currency.
-     * @param  CompanyTransaction  $transaction  The listed transaction.
+     * @param  ProviderTransaction  $transaction  The listed transaction.
      */
-    private static function same(int $amount, string $currency, CompanyTransaction $transaction): bool
+    private static function same(int $amount, string $currency, ProviderTransaction $transaction): bool
     {
         return $amount === $transaction->amount && $currency === $transaction->currency;
     }
@@ -922,11 +922,11 @@ final readonly class Reconciliation
         foreach ($charges as $charge) {
             $payment = $byReference[$charge->public_id] ?? null;
             $payer = $charge->person_id === null ? null : ($payers[$charge->person_id] ?? null);
-            $differences[] = $this->contradiction($charge->reported_at, $plugins[$charge->plugin_id], $charge->company_reference, $payment, $payer, $payment === null ? null : new Money($payment->amount, $payment->currency));
+            $differences[] = $this->contradiction($charge->reported_at, $plugins[$charge->plugin_id], $charge->provider_reference, $payment, $payer, $payment === null ? null : new Money($payment->amount, $payment->currency));
         }
         foreach ($orders as $order) {
             $payment = $byKey[$order->payment_id] ?? null;
-            $differences[] = $this->contradiction($order->reported_at, $plugins[$order->plugin_id], $order->company_reference, $payment instanceof Payment ? $payment : null, $payers[$order->person_id] ?? null, new Money($order->amount, $order->currency));
+            $differences[] = $this->contradiction($order->reported_at, $plugins[$order->plugin_id], $order->provider_reference, $payment instanceof Payment ? $payment : null, $payers[$order->person_id] ?? null, new Money($order->amount, $order->currency));
         }
 
         return $differences;
@@ -964,11 +964,11 @@ final readonly class Reconciliation
         $start = $this->subscriptionPrefixes([$plugin->id => $plugin])[$plugin->public_id] ?? null;
         $payments = [];
         foreach (array_chunk(array_values(array_unique($references)), self::BATCH) as $batch) {
-            $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('company_reference', $batch)->pluck('company_reference', 'public_id')->all();
+            $charges = Charge::query()->where('plugin_id', $plugin->id)->whereIn('provider_reference', $batch)->pluck('provider_reference', 'public_id')->all();
             foreach (Payment::query()->whereIn('reference', array_keys($charges))->where(self::recordedBy($query))->get() as $payment) {
                 $payments[(string) $charges[$payment->reference]] = $payment;
             }
-            $imported = ImportedPaymentDetail::query()->whereIn('company_reference', $batch)->pluck('company_reference', 'payment_id')->all();
+            $imported = ImportedPaymentDetail::query()->whereIn('provider_reference', $batch)->pluck('provider_reference', 'payment_id')->all();
             foreach (Payment::query()->whereIn('id', array_keys($imported))->where(self::recordedBy($query))->get() as $payment) {
                 $payments[(string) $imported[$payment->id]] ??= $payment;
             }
@@ -991,23 +991,23 @@ final readonly class Reconciliation
     /**
      * The sales read in of some charges a plugin's payouts carried, by the company's id for the charge:
      * those the plugin reported as taken at the company's own register, read in by the query's moment,
-     * and not held by the ledger now ({@see OutsideSales::ledgerHolds()}). None while the tables are not
+     * and not held by the ledger now ({@see ExternalSales::ledgerHolds()}). None while the tables are not
      * there yet.
      *
      * @param  PluginRecord  $plugin  The plugin.
      * @param  list<string>  $references  The company's ids for the charges.
      * @param  ReportQuery  $query  The query.
-     * @return array<string, OutsideSale>
+     * @return array<string, ExternalSale>
      */
     private function salesOf(PluginRecord $plugin, array $references, ReportQuery $query): array
     {
-        if ($references === [] || ! $this->outsideSalesTable->isThere()) {
+        if ($references === [] || ! $this->externalSalesTable->isThere()) {
             return [];
         }
         $sales = [];
         foreach (array_chunk(array_values(array_unique($references)), self::BATCH) as $batch) {
-            foreach (OutsideSale::query()->where('plugin_id', $plugin->id)->whereIn('company_reference', $batch)->where('created_at', '<=', $query->atText())->whereNot(OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference'))->get() as $sale) {
-                $sales[$sale->company_reference] = $sale;
+            foreach (ExternalSale::query()->where('plugin_id', $plugin->id)->whereIn('provider_reference', $batch)->where('created_at', '<=', $query->atText())->whereNot(ExternalSales::ledgerHolds('external_sales.plugin_id', 'external_sales.provider_reference'))->get() as $sale) {
+                $sales[$sale->provider_reference] = $sale;
             }
         }
 

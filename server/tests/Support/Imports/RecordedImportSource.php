@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Refusal;
 
 /**
@@ -35,7 +35,7 @@ final readonly class RecordedImportSource implements ImportSourceInterface, Memb
      * The real source's self test.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
         return $this->sources->selfTest($this->context->name);
     }

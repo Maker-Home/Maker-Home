@@ -1,6 +1,6 @@
 {{--
     How an integration key stands, as the API answers it (`state`, `quiet`, `permissions` and
-    `permissionsHeld`, docs/design.md API-22, INT-14, R130): revoked, past its end, or working. A working key
+    `grantedPermissions`, docs/design.md API-22, INT-14, R130): revoked, past its end, or working. A working key
     reads what it holds now beside what it was given: nothing, less than it was given, or all of it, and
     then gone quiet where it is expected to call and has not, else working. Nothing is worked out here but
     the words. A state this frontend does not know is shown in the API's own word. With $since, a revoked
@@ -15,9 +15,9 @@
     <x-status tone="neutral" data-testid="keyState">Expired</x-status>
 @elseif ($state === null)
     <x-status tone="neutral" data-testid="keyState">{{ is_string($key->state) ? $key->state : '' }}</x-status>
-@elseif ($key->permissionsHeld === [])
+@elseif ($key->grantedPermissions === [])
     <x-status tone="danger" data-testid="keyState">Has no permissions now</x-status>
-@elseif (array_diff($key->permissions, $key->permissionsHeld) !== [])
+@elseif (array_diff($key->permissions, $key->grantedPermissions) !== [])
     <x-status tone="warning" data-testid="keyState">Has fewer permissions than it was given</x-status>
 @elseif ($key->quiet)
     <x-status tone="warning" data-testid="keyState">Gone quiet</x-status>

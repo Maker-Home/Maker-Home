@@ -35,7 +35,7 @@ final readonly class PaymentReportsRefundOrder
      * @param  string|null  $confirmedByPersonId  The admin who confirmed it; null while it waits, and for a refund the system confirmed itself.
      * @param  Reference|null  $orderedByIntegrationKey  The integration key that ordered it, where a key did; null where a person or the system did.
      * @param  Reference|null  $confirmedByIntegrationKey  The integration key that confirmed it, where a key did; null where a person or the system did, and while it waits.
-     * @param  PaymentOutcome|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
+     * @param  PaymentStatus|string|null  $reportedOutcome  What a later report of the payment company said that contradicts how it was settled here, until an admin settles it by hand; null where none did.
      */
     public function __construct(
         public string $id,
@@ -59,7 +59,7 @@ final readonly class PaymentReportsRefundOrder
         public ?string $confirmedByPersonId,
         public ?Reference $orderedByIntegrationKey,
         public ?Reference $confirmedByIntegrationKey,
-        public PaymentOutcome|string|null $reportedOutcome,
+        public PaymentStatus|string|null $reportedOutcome,
     ) {}
 
     /**
@@ -93,7 +93,7 @@ final readonly class PaymentReportsRefundOrder
             confirmedByPersonId: ($data['confirmedByPersonId'] ?? null) === null ? null : Decode::asString($data['confirmedByPersonId'] ?? null),
             orderedByIntegrationKey: ($data['orderedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['orderedByIntegrationKey'] ?? null)),
             confirmedByIntegrationKey: ($data['confirmedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['confirmedByIntegrationKey'] ?? null)),
-            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentOutcome::class, Decode::asString($data['reportedOutcome'] ?? null)),
+            reportedOutcome: ($data['reportedOutcome'] ?? null) === null ? null : Decode::caseOrValue(PaymentStatus::class, Decode::asString($data['reportedOutcome'] ?? null)),
         );
     }
 
@@ -126,7 +126,7 @@ final readonly class PaymentReportsRefundOrder
         $fields['confirmedByPersonId'] = $this->confirmedByPersonId;
         $fields['orderedByIntegrationKey'] = $this->orderedByIntegrationKey === null ? null : $this->orderedByIntegrationKey->toArray();
         $fields['confirmedByIntegrationKey'] = $this->confirmedByIntegrationKey === null ? null : $this->confirmedByIntegrationKey->toArray();
-        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentOutcome ? $this->reportedOutcome->value : $this->reportedOutcome);
+        $fields['reportedOutcome'] = $this->reportedOutcome === null ? null : ($this->reportedOutcome instanceof PaymentStatus ? $this->reportedOutcome->value : $this->reportedOutcome);
 
         return $fields;
     }

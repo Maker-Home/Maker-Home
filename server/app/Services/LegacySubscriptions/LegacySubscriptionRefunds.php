@@ -61,7 +61,7 @@ final readonly class LegacySubscriptionRefunds
      */
     public static function reference(InstalledPlugin $plugin, LegacySubscriptionReport $kept): string
     {
-        return 'subscriptionRefund:'.$plugin->id->value.':'.$kept->payment_reference.':'.($kept->refund_reference ?? $kept->company_status ?? '');
+        return 'subscriptionRefund:'.$plugin->id->value.':'.$kept->payment_reference.':'.($kept->refund_reference ?? $kept->provider_status ?? '');
     }
 
     /**

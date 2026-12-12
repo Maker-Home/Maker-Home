@@ -14,7 +14,7 @@ use App\Jobs\Tasks\PostTaskListSummaries;
 use App\Services\Tasks\TaskListSettings;
 use App\Services\Tasks\TaskListSummaries;
 use App\Services\Tasks\Tasks;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
@@ -46,14 +46,14 @@ final class TaskListSummariesTest extends TasksTestCase
     public function test_the_summary_posts_once_a_day_however_often_the_job_runs(): void
     {
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         $quiet = 'otherPlaceholderChannel'.$this->ids->next()->value;
         $settings = $this->app->make(TaskListSettings::class);
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
             $taskList = $declaration->key;
             $posting = match ($taskList) {
-                TaskListKey::GuardianMissing => new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]),
-                TaskListKey::Unreachable => new TaskListPosting(PostingMode::None, [new SharedPlace($transport->id, $quiet)]),
+                TaskListKey::GuardianMissing => new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $destination)]),
+                TaskListKey::Unreachable => new TaskListPosting(PostingMode::None, [new TransportDestination($transport->id, $quiet)]),
                 default => TaskListPosting::none(),
             };
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
@@ -66,7 +66,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->travel(1)->days();
         $this->runJob();
 
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(2, $posts, 'Once on each of two days.');
         $text = $posts[0]->text;
         $this->assertMatchesRegularExpression('/^Guardian missing: \\d+ waiting\\.$/', $text);
@@ -82,8 +82,8 @@ final class TaskListSummariesTest extends TasksTestCase
         $settings = $this->app->make(TaskListSettings::class);
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
             $posting = match ($declaration->key) {
-                TaskListKey::GuardianMissing => new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $plain)]),
-                TaskListKey::PaymentsToRecover => new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $own)]),
+                TaskListKey::GuardianMissing => new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $plain)]),
+                TaskListKey::PaymentsToRecover => new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $own)]),
                 default => TaskListPosting::none(),
             };
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
@@ -109,14 +109,14 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://frontend.example.org']));
+        $this->swap(SettingsReader::class, new StaticSettings([...$values, SystemSettings::FRONTEND_URL => 'https://frontend.example.org']));
         $said = new class implements TaskListSummary
         {
             /** @var ?array<string, string> What it says; null for nothing. */
             public ?array $values = null;
 
             /**
-             * A notice of the catalogue to a shared place, whose wording names `taskListName`, `count` and `link`.
+             * A notice of the catalogue to a destination, whose wording names `taskListName`, `count` and `link`.
              */
             #[\Override]
             public function notificationKey(): string
@@ -148,19 +148,19 @@ final class TaskListSummariesTest extends TasksTestCase
             $this->app->forgetInstance($made);
         }
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]));
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $destination)]));
         $this->minorWithoutGuardian();
         $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
 
         $this->runJob();
-        $nothing = $this->outbox->to($place);
+        $nothing = $this->outbox->to($destination);
         $said->values = ['taskListName' => 'Own words', 'count' => '7'];
         $this->travel(1)->hours();
         $this->runJob();
 
         $this->assertSame([], $nothing, 'Nothing is posted on a day its summary has nothing to say, whatever the task list holds.');
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertSame('Own words: 7 waiting. https://frontend.example.org/admin/taskLists/guardianMissing', $posts[0]->text);
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
@@ -172,7 +172,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $transport = $this->transport();
         $waiting = 'placeholderChannel'.$this->ids->next()->value;
         $taking = 'otherPlaceholderChannel'.$this->ids->next()->value;
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $waiting), new SharedPlace($transport->id, $taking)]));
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $waiting), new TransportDestination($transport->id, $taking)]));
         $this->minorWithoutGuardian();
         $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(12));
         $this->outbox->unavailable[$waiting] = 1;
@@ -182,7 +182,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->travel(1)->hours();
         $this->runJob();
 
-        $this->assertSame([0, 1], $afterFirst, 'The place that could not take it waits, and the other is posted.');
+        $this->assertSame([0, 1], $afterFirst, 'The destination that could not take it waits, and the other is posted.');
         $this->assertCount(1, $this->outbox->to($waiting), 'A later run that day hands the waiting summary over.');
         $this->assertCount(1, $this->outbox->to($taking));
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === PostTaskListSummaries::key()));
@@ -197,7 +197,7 @@ final class TaskListSummariesTest extends TasksTestCase
         // Far enough ahead that every young person other tests left behind is grown, and not as far as
         // the other test of new items, whose young people this leaves grown by then.
         $this->travelTo(CarbonImmutable::now()->addYears(10)->startOfMinute());
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $waiting), new SharedPlace($transport->id, $taking)]));
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new TransportDestination($transport->id, $waiting), new TransportDestination($transport->id, $taking)]));
         $this->travel(1)->minutes();
         $this->minorWithoutGuardian();
         $this->outbox->unavailable[$waiting] = 1;
@@ -217,11 +217,11 @@ final class TaskListSummariesTest extends TasksTestCase
     public function test_a_summary_a_place_cannot_take_for_two_hourly_runs_is_posted_once_when_it_can_and_never_given_up_by_age(): void
     {
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]));
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $destination)]));
         $this->minorWithoutGuardian();
         $this->travelTo(CarbonImmutable::now()->startOfDay()->addHours(9));
-        $this->outbox->unavailable[$place] = 2;
+        $this->outbox->unavailable[$destination] = 2;
 
         $this->runJob();
         $this->travel(1)->hours();
@@ -231,7 +231,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->travel(1)->hours();
         $this->runJob();
 
-        $this->assertCount(1, $this->outbox->to($place), 'Posted once, by the first run the place could take it in.');
+        $this->assertCount(1, $this->outbox->to($destination), 'Posted once, by the first run the destination could take it in.');
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
 
@@ -239,26 +239,26 @@ final class TaskListSummariesTest extends TasksTestCase
     public function test_a_new_items_post_a_place_cannot_take_for_forty_runs_of_the_minute_job_is_posted_once_when_it_can(): void
     {
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         $this->travelTo(CarbonImmutable::now()->addYears(15)->startOfMinute());
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new TransportDestination($transport->id, $destination)]));
         $this->travel(1)->minutes();
         $this->minorWithoutGuardian();
-        $this->outbox->unavailable[$place] = 40;
+        $this->outbox->unavailable[$destination] = 40;
 
         foreach (range(1, 42) as $run) {
             $this->runItemsJob();
             $this->travel(1)->minutes();
         }
 
-        $this->assertCount(1, $this->outbox->to($place), 'Posted once, past the task list\'s whole backoff, by the run the place could take it in.');
+        $this->assertCount(1, $this->outbox->to($destination), 'Posted once, past the task list\'s whole backoff, by the run the destination could take it in.');
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
 
     public function test_a_task_list_set_to_post_each_item_posts_each_new_item_once_and_nothing_personal(): void
     {
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         // Far enough ahead that every young person other tests left behind is grown and older than the setting.
         $this->travelTo(CarbonImmutable::now()->addYears(20)->startOfMinute());
         $before = $this->minorWithoutGuardian();
@@ -266,7 +266,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $settings = $this->app->make(TaskListSettings::class);
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
             $taskList = $declaration->key;
-            $posting = $taskList === TaskListKey::GuardianMissing ? new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]) : TaskListPosting::none();
+            $posting = $taskList === TaskListKey::GuardianMissing ? new TaskListPosting(PostingMode::EachItem, [new TransportDestination($transport->id, $destination)]) : TaskListPosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
         }
         $this->travel(1)->minutes();
@@ -276,7 +276,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->runItemsJob();
         $this->runItemsJob();
 
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(2, $posts, 'One post for each of the two items that came since, however often the job runs; none for the one before.');
         foreach ($posts as $post) {
             $this->assertSame('Guardian missing: a new task is waiting.', $post->text);
@@ -292,15 +292,15 @@ final class TaskListSummariesTest extends TasksTestCase
     public function test_a_young_person_recorded_before_the_task_list_posts_each_item_is_posted_once_on_becoming_a_member(): void
     {
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         // Further ahead than the other tests of new items, whose young people are grown by then.
         $this->travelTo(CarbonImmutable::now()->addYears(30)->startOfMinute());
         $minor = $this->people->person(12);
         $this->travel(1)->minutes();
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new TransportDestination($transport->id, $destination)]));
         $this->travel(1)->minutes();
         $this->runItemsJob();
-        $beforeJoining = count($this->outbox->to($place));
+        $beforeJoining = count($this->outbox->to($destination));
         $this->travel(1)->minutes();
 
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $minor);
@@ -309,7 +309,7 @@ final class TaskListSummariesTest extends TasksTestCase
         $this->runItemsJob();
 
         $this->assertSame(0, $beforeJoining, 'A young person who is no member is no item.');
-        $this->assertCount(1, $this->outbox->to($place), 'The item came when they became a member, after the task list was set to post: one post.');
+        $this->assertCount(1, $this->outbox->to($destination), 'The item came when they became a member, after the task list was set to post: one post.');
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
 
@@ -321,20 +321,20 @@ final class TaskListSummariesTest extends TasksTestCase
         }
         $this->swap(SettingsReader::class, new StaticSettings([...$values, TaskSettingNames::POSTS_PER_RUN => 2]));
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         // Further ahead than the other tests of new items, whose young people are grown by then.
         $this->travelTo(CarbonImmutable::now()->addYears(40)->startOfMinute());
-        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new SharedPlace($transport->id, $place)]));
+        $this->postAs(TaskListKey::GuardianMissing, new TaskListPosting(PostingMode::EachItem, [new TransportDestination($transport->id, $destination)]));
         $this->travel(1)->minutes();
         foreach (range(1, 5) as $made) {
             $this->minorWithoutGuardian();
         }
 
         $this->runItemsJob();
-        $burst = array_map(static fn (object $post): string => (string) $post->text, $this->outbox->to($place));
+        $burst = array_map(static fn (object $post): string => (string) $post->text, $this->outbox->to($destination));
         $this->travel(1)->minutes();
         $this->runItemsJob();
-        $again = count($this->outbox->to($place));
+        $again = count($this->outbox->to($destination));
         $this->travel(1)->minutes();
         $this->minorWithoutGuardian();
         $this->runItemsJob();
@@ -345,8 +345,8 @@ final class TaskListSummariesTest extends TasksTestCase
             'Guardian missing: 3 more new tasks are waiting.',
         ], $burst, 'The run\'s number of posts, then one line for the rest.');
         $this->assertSame(3, $again, 'The next run posts nothing twice, and not the items the line counted.');
-        $this->assertCount(4, $this->outbox->to($place), 'An item that comes later is posted.');
-        $this->assertSame('Guardian missing: a new task is waiting.', $this->outbox->to($place)[3]->text);
+        $this->assertCount(4, $this->outbox->to($destination), 'An item that comes later is posted.');
+        $this->assertSame('Guardian missing: a new task is waiting.', $this->outbox->to($destination)[3]->text);
         $this->postAs(TaskListKey::GuardianMissing, TaskListPosting::none());
     }
 
@@ -356,22 +356,22 @@ final class TaskListSummariesTest extends TasksTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $settings = new StaticSettings([...$values, SystemSettings::FRONTEND_ADDRESS => 'https://members.example.org/']);
+        $settings = new StaticSettings([...$values, SystemSettings::FRONTEND_URL => 'https://members.example.org/']);
         $this->swap(SettingsReader::class, $settings);
         $transport = $this->transport();
-        $place = 'placeholderChannel'.$this->ids->next()->value;
+        $destination = 'placeholderChannel'.$this->ids->next()->value;
         $taskLists = $this->app->make(TaskListSettings::class);
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
             $taskList = $declaration->key;
-            $posting = $taskList === TaskListKey::GuardianMissing ? new TaskListPosting(PostingMode::DailySummary, [new SharedPlace($transport->id, $place)]) : TaskListPosting::none();
+            $posting = $taskList === TaskListKey::GuardianMissing ? new TaskListPosting(PostingMode::DailySummary, [new TransportDestination($transport->id, $destination)]) : TaskListPosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $taskLists->change($taskLists->of($declaration), null, $posting)));
         }
         $this->minorWithoutGuardian();
 
         $this->runJob();
 
-        $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/taskLists/guardianMissing$#', $this->outbox->to($place)[0]->text ?? '');
-        $settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $this->assertMatchesRegularExpression('#^Guardian missing: \d+ waiting\. https://members\.example\.org/admin/taskLists/guardianMissing$#', $this->outbox->to($destination)[0]->text ?? '');
+        $settings->set(SystemSettings::FRONTEND_URL, '');
         $this->assertSame('', $this->app->make(TaskListSummaries::class)->link(TaskListKey::GuardianMissing), 'No address, no link.');
     }
 

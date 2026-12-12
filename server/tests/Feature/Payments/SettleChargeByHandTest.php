@@ -53,7 +53,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         $this->assertSame([$this->ledgerRows->day(-1), 1800, $invoice->payer_person_id], [$payment->received_on, $payment->amount, $payment->payer_person_id]);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
-        $this->assertSame('fake-ch-found-by-hand', $this->stored(Charge::class)->whereKey($charge->id)->sole()->company_reference);
+        $this->assertSame('fake-ch-found-by-hand', $this->stored(Charge::class)->whereKey($charge->id)->sole()->provider_reference);
         $entry = DB::table('audit_entries')->where('record_public_id', $charge->public_id)->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'settleChargeByHand'], [$entry->actor_person_id, $entry->operation_id]);
@@ -68,7 +68,7 @@ final class SettleChargeByHandTest extends PaymentsTestCase
         $this->reauthentications->given = true;
 
         $this->callOperationFromRead('POST', $this->path($charge), ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.$this->unknownId()->value])->assertStatus(200)
-            ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
+            ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::ProviderFault->value);
 
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
         $this->assertSame(1, $this->hooksAbout('payment.failed', 'chargeId', $charge->public_id));

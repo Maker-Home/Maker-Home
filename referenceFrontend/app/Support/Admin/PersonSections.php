@@ -113,7 +113,7 @@ final readonly class PersonSections
         if (! array_any(self::REGISTRATIONS_OPERATIONS, $mayOpen)) {
             $closed[self::REGISTRATIONS] = true;
         }
-        if ($person->contactPoints === null && $person->untiedChatAccounts === null) {
+        if ($person->contactPoints === null && $person->unlinkedChatAccounts === null) {
             $closed[self::MESSAGES] = true;
         }
         if (! array_any(self::ACTIVITY_OPERATIONS, $mayOpen)) {

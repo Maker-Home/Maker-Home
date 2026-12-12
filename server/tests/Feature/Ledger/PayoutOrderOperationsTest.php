@@ -6,7 +6,7 @@ namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -120,7 +120,7 @@ final class PayoutOrderOperationsTest extends LedgerTestCase
     private function order(Person $payer, int $amount, Person $by): CreditPayoutOrder
     {
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [100]), 100 + $amount);
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerOutsideMethod::Transfer, null, ActedBy::person($by));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money($amount), LedgerExternalMethod::Transfer, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;

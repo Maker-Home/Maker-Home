@@ -70,7 +70,7 @@ final class ApiCallMasking
         'RegisteredPasskey' => ['recoveryCodes'],
         'RecoveryCodeSet' => ['codes'],
         'MadeIntegrationKey' => ['key', 'qrCode'],
-        'CalendarFeedAddress' => ['address'],
+        'CalendarFeedUrl' => ['url'],
     ];
 
     /**

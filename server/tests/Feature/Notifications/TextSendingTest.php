@@ -9,7 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationTextConsentEnding;
 use App\Enums\Notifications\NotificationTextConsentPlace;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Models\Notifications\TextConsent;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -81,7 +81,7 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $person = $this->knownPerson();
         $this->consent($person, $this->phone($person));
         $this->changePhonePoint($person, static function (ContactPoint $point): void {
-            $point->not_working_reason = NotWorkingReason::Bounced;
+            $point->suppression_reason = SuppressionReason::Bounced;
         });
 
         $this->sendTo($entry, $person);

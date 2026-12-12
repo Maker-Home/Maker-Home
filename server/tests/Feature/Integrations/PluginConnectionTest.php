@@ -32,7 +32,7 @@ final class PluginConnectionTest extends IntegrationsTestCase
         $this->assertSame('9130', $store->get('realmId'));
         $this->assertSame('https://frontend.example/plugins/back', $store->get('redirectUrl'));
         $this->assertSame(0, DB::table('audit_entries')->where('changes', 'like', '%refresh-1%')->count());
-        $hook = DB::table('hook_outbox')->where('name', 'plugin.changed')->whereJsonContains('ids->pluginId', $plugin->value)->orderByDesc('id')->value('facts');
+        $hook = DB::table('hook_outbox')->where('name', 'plugin.changed')->whereJsonContains('ids->pluginId', $plugin->value)->orderByDesc('id')->value('details');
         $this->assertTrue(json_decode((string) $hook, true, 8, JSON_THROW_ON_ERROR)['keysChanged']);
     }
 
@@ -183,8 +183,8 @@ final class PluginConnectionTest extends IntegrationsTestCase
      */
     private function startConnecting(PublicId $plugin, array $as): string
     {
-        $url = (string) $this->callOperation('POST', $this->path($plugin, 'connect'), ['returnAddress' => 'https://frontend.example/plugins/back'], $as)
-            ->assertStatus(200)->json('address');
+        $url = (string) $this->callOperation('POST', $this->path($plugin, 'connect'), ['returnUrl' => 'https://frontend.example/plugins/back'], $as)
+            ->assertStatus(200)->json('url');
         $this->assertStringStartsWith(OAuthTestPlugin::AUTHORIZE.'?', $url);
         parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
         $this->assertSame('https://frontend.example/plugins/back', $query['redirect_uri'] ?? null);

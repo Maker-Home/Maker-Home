@@ -46,7 +46,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_the_page_is_its_form_under_the_head_with_every_tick_and_steps_through_the_list_it_was_opened_from(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::givenRole('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
+        $this->script(self::role(needs: ['laser' => 'Laser engraver']), others: [A::role('board', 'Board member', ['events.event.publish'])], holders: [A::roleGrant('holding', 'sam', 'Sample Holder', 'front', 'Employee')]);
         $this->api->respond('GET', '/api/v1/roles/'.self::id().'/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
             'previous' => ['id' => A::id('board'), 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'Board member'], 'next' => null, 'place' => 2, 'totalSize' => 2, 'totalSizeIsMore' => false, 'inList' => true,
@@ -94,7 +94,7 @@ final class RolePageTest extends AdminScreenTestCase
     public function test_save_leads_to_the_review_which_lists_exactly_what_is_added_and_taken_away_carries_the_whole_form_and_saves_nothing(): void
     {
         $this->signInHolding(self::ADMIN);
-        $this->script(self::role(), holders: [A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee'), A::givenRole('second', 'alex', 'Another Holder', 'front', 'Employee')]);
+        $this->script(self::role(), holders: [A::roleGrant('first', 'sam', 'Sample Holder', 'front', 'Employee'), A::roleGrant('second', 'alex', 'Another Holder', 'front', 'Employee')]);
 
         $review = $this->from(self::page().'?from=%2Fadmin%2Froles')->patch(self::page().'?from=%2Fadmin%2Froles', self::form(['name' => 'Front of house', 'permissions' => ['members.person.view', 'events.event.publish', 'events.event.cancel'], 'from' => '/admin/roles']));
 
@@ -303,14 +303,14 @@ final class RolePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ADMIN);
         $this->script(self::role());
-        $this->api->respond('GET', '/api/v1/givenRoles', 200, A::list([A::givenRole('first', 'sam', 'Sample Holder', 'front', 'Employee')], 'morePeople'));
+        $this->api->respond('GET', '/api/v1/roleGrants', 200, A::list([A::roleGrant('first', 'sam', 'Sample Holder', 'front', 'Employee')], 'morePeople'));
         $page = self::page().'?from=%2Fadmin%2Froles%3Fcursor%3DlastPage';
 
         $review = $this->from($page)->patch($page, self::form(['name' => 'Front of house']))->assertOk();
 
         $review->assertSeeInOrder(['Who this affects', 'Sample Holder', 'More people have this role than are listed here, and the change affects them all.'], false)
             ->assertDontSee('Nobody has this role');
-        $read = $this->api->callsTo('GET', '/api/v1/givenRoles');
+        $read = $this->api->callsTo('GET', '/api/v1/roleGrants');
         $this->assertCount(1, $read);
         $this->assertArrayNotHasKey('cursor', $read[0]['query'], 'The first page, whatever page the list was on.');
         $this->assertSame(self::id(), $read[0]['query']['roleId'] ?? null);
@@ -476,7 +476,7 @@ final class RolePageTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles/'.self::id(), 200, $role);
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([$role, ...$others]));
-        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list($holders));
+        $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list($holders));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         $this->api->fallback('POST', '/api/v1/roles/'.self::id().'/previewNeeds', 200, ['stopping' => []]);
     }

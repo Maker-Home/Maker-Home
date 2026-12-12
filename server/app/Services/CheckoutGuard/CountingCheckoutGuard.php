@@ -61,7 +61,7 @@ use Psr\Log\LoggerInterface;
  * It may be asked inside a transaction. It reads the counts as they stand, and writes each count, claim,
  * pause and alert once the outermost transaction has ended, committed or rolled back
  * ({@see AfterTransactions}), so a decline noted in a call that rolls back is still counted, and an
- * outcome noted again for the same attempt is counted once. The alerts go to the admins' shared place and
+ * outcome noted again for the same attempt is counted once. The alerts go to the admins' destination and
  * name no value: a number and a window, never an address, an email address, a card or a person.
  */
 final readonly class CountingCheckoutGuard implements CheckoutGuard
@@ -75,7 +75,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
      * @param  CheckoutPauses  $pauses  The pauses.
      * @param  CheckoutChallenges  $challenges  The challenge plugin.
      * @param  AfterTransactions  $after  Writes once the outermost transaction has ended.
-     * @param  Alerts  $alerts  The admins' shared place.
+     * @param  Alerts  $alerts  The admins' destination.
      * @param  AddressFingerprints  $emails  The one form an email address is counted by.
      * @param  Keyring  $keyring  The key a method's fingerprint is counted under.
      * @param  ClockInterface  $clock  The time now.
@@ -398,7 +398,7 @@ final readonly class CountingCheckoutGuard implements CheckoutGuard
     }
 
     /**
-     * Post an alert to the admins' shared place; one that cannot be posted is logged, at error where it
+     * Post an alert to the admins' destination; one that cannot be posted is logged, at error where it
      * says that public checkout closed, so it reaches the system faults list and the log's own alert.
      *
      * @param  string  $text  The alert, which names no value.

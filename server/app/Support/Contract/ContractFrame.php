@@ -167,7 +167,7 @@ OAuth's own names and are not operations of this API.
   alone: `x-builtIn` then says whom it is built in for, and the call still needs a credential.
 - `x-rateLimitClass`: a key from `rateLimitClasses`. A call answered with a refusal of a type
   that fails is also counted against the class's much lower number of failures a minute; an
-  operation marked `x-countsMarkedAnswers: true` also counts there an ordinary answer that it
+  operation marked `x-countsMarkedResponses: true` also counts there an ordinary answer that it
   says is a failure. Past that number every call of the class from that source is answered
   `overLimit` with `Retry-After` until the minute ends.
 - `x-reauthentication`: `none`, `each` or `recent`, from `reauthentication`. An install may switch
@@ -341,7 +341,7 @@ TEXT;
         'textConsents' => ['area' => Area::Messages, 'title' => 'Text consents', 'description' => 'A person\'s consent to texts given, read and withdrawn (MSG-5, MSG-9).'],
         'mailingLists' => ['area' => Area::Messages, 'title' => 'Mailing lists', 'description' => 'Mailing lists, subscriptions and unsubscribes (MSG-3, MSG-5, MSG-11).'],
         'documents' => ['area' => Area::Messages, 'title' => 'Documents', 'description' => 'Documents for an audience, and their files (CNT-1 to CNT-6).'],
-        'broadcasts' => ['area' => Area::Messages, 'title' => 'Broadcasts', 'description' => 'Broadcasts to mailing lists, by email, text or a shared place (MSG-4, MSG-7).'],
+        'broadcasts' => ['area' => Area::Messages, 'title' => 'Broadcasts', 'description' => 'Broadcasts to mailing lists, by email, text or a destination (MSG-4, MSG-7).'],
         'announcements' => ['area' => Area::Messages, 'title' => 'Announcements', 'description' => 'Announcements on the homes, sent once beyond them where that is ticked (MSG-12).'],
         'directorySyncs' => ['area' => Area::Messages, 'title' => 'Directory syncs', 'description' => 'Directory syncs, each keeping the people in one channel at a chat transport in step with a part of the directory, outward (SLK-4).'],
         'reports' => ['area' => Area::Reports, 'title' => 'Reports', 'description' => 'The catalogue of reports, saved views and schedules (REP-1 to REP-9).'],

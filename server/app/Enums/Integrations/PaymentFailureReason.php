@@ -20,5 +20,5 @@ enum PaymentFailureReason: string
     case PayerMustAct = 'payerMustAct';
 
     /** The payment company failed on its own side; nothing is known of the method. */
-    case CompanyFault = 'companyFault';
+    case ProviderFault = 'providerFault';
 }

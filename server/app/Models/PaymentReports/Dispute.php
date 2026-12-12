@@ -31,14 +31,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The plugin whose company reported it.
- * @property string $company_reference The payment company's own id for the dispute.
+ * @property string $provider_reference The payment company's own id for the dispute.
  * @property int $charge_id The charge it disputes.
  * @property int $person_id The payer who disputed: its charge's, moved with it by a merge.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('disputes')]
-#[Fillable(['plugin_id', 'company_reference', 'charge_id', 'person_id'])]
+#[Fillable(['plugin_id', 'provider_reference', 'charge_id', 'person_id'])]
 final class Dispute extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -59,7 +59,7 @@ final class Dispute extends Model implements AuditedRecord, RecordOfPerson
         return [
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'charge_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,

@@ -11,7 +11,7 @@ use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementRepository;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +31,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
 
         $posted = $this->announce($as, ['body' => "# Notice\n\n- *one* [link](https://example.org)", 'websiteVisibility' => 'everyone'])->assertStatus(201);
 
-        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'postedByIntegrationKey', 'broadcastId', 'retiredAt', 'persistentPlaces'], array_keys((array) $posted->json()));
+        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'postedByIntegrationKey', 'broadcastId', 'retiredAt', 'pinnedDestinations'], array_keys((array) $posted->json()));
         $posted->assertJsonPath('body', "# Notice\n\n- *one* [link](https://example.org)")->assertJsonPath('status', 'current')->assertJsonPath('websiteVisibility', 'everyone')
             ->assertJsonPath('postedBy.id', $admin->public_id)->assertJsonPath('broadcastId', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $posted->headers->get('Cache-Control'));
@@ -66,13 +66,13 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
 
         $this->announce($as, ['startsAt' => $this->moment($this->now()->addDays(3)), 'endsAt' => $this->moment($this->now()->addDays(2))])
             ->assertStatus(400)->assertJsonPath('error.fields.endsAt', 'The end must come after the start.');
-        // The post itself holds the end to the start it writes, before any transport is asked for its places.
+        // The post itself holds the end to the start it writes, before any transport is asked for its destinations.
         $this->outbox->destinationsThrow = true;
         $book = $this->app->make(AnnouncementRepository::class);
         $now = $this->now();
-        $place = new SharedPlace($this->transport->id, 'sample-news');
+        $destination = new TransportDestination($this->transport->id, 'sample-news');
         $refused = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(
-            new AnnouncementWriting('Notice', 'Open late.', null, $now, AnnouncementWebsiteVisibility::Everyone, [], [$place]),
+            new AnnouncementWriting('Notice', 'Open late.', null, $now, AnnouncementWebsiteVisibility::Everyone, [], [$destination]),
             ActedBy::system(),
             static fn (Broadcast $broadcast): ?Refusal => null,
         ));
@@ -118,7 +118,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $this->listing('sample-news');
 
-        $posted = $this->announce(KeysAlone::headers($made), ['sharedPlaces' => [$this->placeAt('sample-news')]])->assertStatus(201);
+        $posted = $this->announce(KeysAlone::headers($made), ['destinations' => [$this->placeAt('sample-news')]])->assertStatus(201);
 
         $announcement = $this->announcement((string) $posted->json('id'));
         $this->assertSame([null, $made->key->id], [$announcement->posted_by_person_id, $announcement->posted_by_integration_key_id]);

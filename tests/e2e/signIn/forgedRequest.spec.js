@@ -15,7 +15,7 @@ import { SESSION_COOKIE } from '../helpers/smoke.js';
 import { siblingAddress } from '../helpers/stage.js';
 import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { openAccountMenu } from '../portal/shell/portalPages.js';
-import { frontendAddress, PASSWORD, signInWithPassword } from './frontendSignInPages.js';
+import { frontendUrl, PASSWORD, signInWithPassword } from './frontendSignInPages.js';
 
 /** The page on the sibling host. */
 const FORGED_PAGE = siblingAddress('/forged/signOut');
@@ -50,31 +50,31 @@ async function sentHeaders(page) {
 test('a form posted to the frontend from a sibling host name is refused and changes nothing', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD, '/portal/security');
-    await expect(page).toHaveURL(frontendAddress('/portal/security'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security'));
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
 
     await page.route(FORGED_PAGE, (route) => route.fulfill({
         status: 200,
         contentType: 'text/html; charset=utf-8',
         body: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Another site</title></head><body>`
-            + `<form method="post" action="${frontendAddress('/signOut')}"><button type="submit">Send</button></form>`
+            + `<form method="post" action="${frontendUrl('/signOut')}"><button type="submit">Send</button></form>`
             + '</body></html>',
     }));
     const sent = await sentHeaders(page);
     await page.goto(FORGED_PAGE);
     expectErrorStatus(page, '/signOut', 419);
-    const forged = page.waitForResponse((answer) => answer.url() === frontendAddress('/signOut') && answer.request().method() === 'POST');
+    const forged = page.waitForResponse((answer) => answer.url() === frontendUrl('/signOut') && answer.request().method() === 'POST');
     await page.getByRole('button', { name: 'Send' }).click();
 
     const answer = await forged;
     expect(answer.status(), 'the forgery check refuses the post').toBe(419);
-    const headers = await sent('POST', frontendAddress('/signOut'));
+    const headers = await sent('POST', frontendUrl('/signOut'));
     expect(headers['sec-fetch-site'], 'the browser marked it as the same site and not the same origin').toBe('same-site');
     expect(headers.cookie, 'the browser sent the frontend\'s cookies with it').toContain(`${SESSION_COOKIE}=`);
     await expect(page.getByRole('heading', { name: 'Page expired' })).toBeVisible();
 
     await openPage(page, '/portal/security');
-    await expect(page).toHaveURL(frontendAddress('/portal/security'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security'));
     await expect((await openAccountMenu(page)).getByRole('button', { name: 'Sign out' })).toBeVisible();
     await expect(page.getByTestId('signInSessions')).toContainText('This browser');
 });

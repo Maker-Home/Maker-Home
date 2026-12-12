@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
  * admin then changes or retires like any other. Each holds the permissions PRM-3's table gives it, one by one,
  * found by its starting key: a cell of the table held is every permission drawn in it, and an extra tick held is
  * every permission under it. The system admin holds the global admin permission, which gives every permission a
- * role can give ({@see GivenPermissions}, D295), and beside it only the two marks of a frontend's key, stating a
+ * role can give ({@see GrantedPermissions}, D295), and beside it only the two marks of a frontend's key, stating a
  * caller's address and passing on sign-ins, which no person uses, so that a system admin can make a frontend's key
  * under the rule that a key never holds more than its maker (PRM-12, API-17, API-13). The instructor's and the shop
  * steward's roles of the table are left out until a holding can carry its limit to the holder's own classes or
@@ -253,7 +253,7 @@ final class StartingRoles
                 Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
-                Permission::MoneyOutsideSaleView,
+                Permission::MoneyExternalSaleView,
                 Permission::MoneyPaymentView,
                 Permission::MoneyPaymentMethodView,
                 Permission::MoneyReconciliationView,
@@ -410,7 +410,7 @@ final class StartingRoles
                 Permission::MoneyPaymentCreate,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
-                Permission::MoneyOutsideSaleView,
+                Permission::MoneyExternalSaleView,
                 Permission::MoneyPaymentView,
                 Permission::MoneyPaymentMethodView,
                 Permission::MoneyReconciliationView,
@@ -511,7 +511,7 @@ final class StartingRoles
                 Permission::MoneyLegacySubscriptionView,
                 Permission::MoneyMembershipRenewalDelete,
                 Permission::MoneyMembershipRenewalEdit,
-                Permission::MoneyOutsideSaleView,
+                Permission::MoneyExternalSaleView,
                 Permission::MoneyPayArrangementDelete,
                 Permission::MoneyPayArrangementEdit,
                 Permission::MoneyPaymentEdit,
@@ -672,7 +672,7 @@ final class StartingRoles
                 Permission::MoneyPaymentCreate,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
-                Permission::MoneyOutsideSaleView,
+                Permission::MoneyExternalSaleView,
                 Permission::MoneyPayArrangementDelete,
                 Permission::MoneyPayArrangementEdit,
                 Permission::MoneyPaymentView,
@@ -851,7 +851,7 @@ final class StartingRoles
                 Permission::MoneyReimbursementRequestView,
                 Permission::MoneyInvoiceView,
                 Permission::MoneyLegacySubscriptionView,
-                Permission::MoneyOutsideSaleView,
+                Permission::MoneyExternalSaleView,
                 Permission::MoneyPaymentView,
                 Permission::MoneyPaymentMethodView,
                 Permission::MoneyReconciliationView,

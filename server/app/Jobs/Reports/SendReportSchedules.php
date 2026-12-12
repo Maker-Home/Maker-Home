@@ -15,7 +15,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Sends the report schedules for each day they were due and were not sent for (docs/design.md REP-5),
- * each to the holders of its role as they are now or to its shared place ({@see ReportSchedules}). The
+ * each to the holders of its role as they are now or to its destination ({@see ReportSchedules}). The
  * reports part's service provider schedules it hourly, so a day the scheduler missed, or a send that
  * failed part way, is sent by a later run; a day is claimed before it is sent, so none is sent twice. It
  * is not a queued job: the scheduler runs it in the tick, with nobody acting, so it acts as the system,

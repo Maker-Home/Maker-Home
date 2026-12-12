@@ -103,12 +103,12 @@
     $placeTyped = ! $timesSaved && is_array(old('place'));
     $timesFaults = $placeTyped ? $faults : new \App\Support\Admin\FormFaults();
     $sentDrawn = \App\Support\Admin\RecordTags::keptFromSending(request(), $form) ? old(EventInput::DRAWN) : null;
-    $sentPlace = is_array($sentDrawn) && is_array($sentDrawn['place'] ?? null) ? $sentDrawn['place'] : null;
+    $sentDestination = is_array($sentDrawn) && is_array($sentDrawn['place'] ?? null) ? $sentDrawn['place'] : null;
     $drawnPlace = $placeValues;
     $drawnMeetingIds = array_map(static fn ($meeting): string => $meeting->id, $event->meetings);
-    if ($sentPlace !== null) {
+    if ($sentDestination !== null) {
         foreach (array_keys($placeValues) as $field) {
-            $sentValue = $sentPlace[substr($field, strlen('place.'))] ?? null;
+            $sentValue = $sentDestination[substr($field, strlen('place.'))] ?? null;
             $drawnPlace[$field] = is_string($sentValue) ? $sentValue : '';
         }
         $drawnMeetingIds = array_values(array_filter(is_array($sentDrawn[EventInput::MEETING_IDS] ?? null) ? $sentDrawn[EventInput::MEETING_IDS] : [], is_string(...)));

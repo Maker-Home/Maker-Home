@@ -25,7 +25,7 @@ final readonly class PluginSettings
      * @param  list<string>  $abilities  The optional abilities it declares (INT-4).
      * @param  list<PluginSetting>  $settings  The settings its manifest declares, whether each is set, and no secret.
      * @param  string|null  $leastAuthority  The least authority its key needs at the outside system (INT-6).
-     * @param  string|null  $incomingWebhookAddress  The one address its outside system calls, while it has one (INT-9).
+     * @param  string|null  $incomingWebhookUrl  The one address its outside system calls, while it has one (INT-9).
      * @param  list<HookName|string>  $listensTo  The hooks it listens to.
      * @param  int  $recentFaultCount  Its faults in the last day. Derived.
      * @param  bool|null  $connected  For a plugin connected by OAuth (INT-17), whether it holds its tokens, so a screen offers Connect or Disconnect; null for any other.
@@ -42,7 +42,7 @@ final readonly class PluginSettings
         public array $abilities,
         public array $settings,
         public ?string $leastAuthority,
-        public ?string $incomingWebhookAddress,
+        public ?string $incomingWebhookUrl,
         public array $listensTo,
         public int $recentFaultCount,
         public ?bool $connected,
@@ -69,7 +69,7 @@ final readonly class PluginSettings
             abilities: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'abilities'))),
             settings: array_map(static fn (mixed $item): PluginSetting => PluginSetting::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'settings'))),
             leastAuthority: (Decode::field($data, 'leastAuthority')) === null ? null : Decode::asString(Decode::field($data, 'leastAuthority')),
-            incomingWebhookAddress: (Decode::field($data, 'incomingWebhookAddress')) === null ? null : Decode::asString(Decode::field($data, 'incomingWebhookAddress')),
+            incomingWebhookUrl: (Decode::field($data, 'incomingWebhookUrl')) === null ? null : Decode::asString(Decode::field($data, 'incomingWebhookUrl')),
             listensTo: array_map(static fn (mixed $item): HookName|string => Decode::caseOrValue(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'listensTo'))),
             recentFaultCount: Decode::asInt(Decode::field($data, 'recentFaultCount')),
             connected: (Decode::field($data, 'connected')) === null ? null : Decode::asBool(Decode::field($data, 'connected')),
@@ -95,7 +95,7 @@ final readonly class PluginSettings
         $fields['abilities'] = $this->abilities;
         $fields['settings'] = array_map(static fn (PluginSetting $item): array => $item->toArray(), $this->settings);
         $fields['leastAuthority'] = $this->leastAuthority;
-        $fields['incomingWebhookAddress'] = $this->incomingWebhookAddress;
+        $fields['incomingWebhookUrl'] = $this->incomingWebhookUrl;
         $fields['listensTo'] = array_map(static fn (HookName|string $item): string => ($item instanceof HookName ? $item->value : $item), $this->listensTo);
         $fields['recentFaultCount'] = $this->recentFaultCount;
         $fields['connected'] = $this->connected;

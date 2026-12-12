@@ -209,7 +209,7 @@ final readonly class RecoveryNotices
         $now = $latest === null ? $cause : RecoveryCause::ofFailure($latest);
 
         return match ($now) {
-            RecoveryCause::TryAgainLater, RecoveryCause::CompanyFault => 'We will try it again in a few days, or you can pay it now.',
+            RecoveryCause::TryAgainLater, RecoveryCause::ProviderFault => 'We will try it again in a few days, or you can pay it now.',
             RecoveryCause::NeverWorks => 'The payment method on file cannot be charged, so please pay with another one. It becomes your saved method for later payments.',
             RecoveryCause::PayerMustAct => 'Your bank or card needs you to act before it can be charged, so please pay now, with the same method once you have acted, or with another one.',
             RecoveryCause::NoSavedMethod => 'There is no payment method on file, so please pay now. The method you use becomes your saved method for later payments.',

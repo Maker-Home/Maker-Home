@@ -54,7 +54,7 @@ final readonly class HookOutbox
             'happened_at' => $hook->happenedAt->format(self::MOMENT_FORMAT),
             'ids' => json_encode((object) $hook->ids, self::JSON_FLAGS),
             'changed_fields' => json_encode($hook->changedFields, self::JSON_FLAGS),
-            'facts' => json_encode((object) $hook->facts, self::JSON_FLAGS),
+            'details' => json_encode((object) $hook->details, self::JSON_FLAGS),
             'request_id' => $hook->requestId,
             'caused_by_person' => $hook->causedByPersonId,
             'caused_by_integration_key' => $hook->causedByIntegrationKeyId,
@@ -122,7 +122,7 @@ final readonly class HookOutbox
         $hookId = PublicId::fromText((string) ($row->public_id ?? ''));
         $ids = json_decode((string) ($row->ids ?? ''), true, 512, JSON_THROW_ON_ERROR);
         $changed = json_decode((string) ($row->changed_fields ?? ''), true, 512, JSON_THROW_ON_ERROR);
-        $facts = json_decode((string) ($row->facts ?? ''), true, 512, JSON_THROW_ON_ERROR);
+        $facts = json_decode((string) ($row->details ?? ''), true, 512, JSON_THROW_ON_ERROR);
         if ($hookId instanceof Refusal || ! is_array($ids) || ! is_array($changed) || ! is_array($facts)) {
             throw new \LogicException('The outbox holds a row it did not write.');
         }

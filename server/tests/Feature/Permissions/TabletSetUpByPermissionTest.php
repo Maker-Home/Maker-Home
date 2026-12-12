@@ -50,7 +50,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
 
         $made = $this->setUpWithKey($steward, $tablet, HardwareType::CheckInTablet)->assertStatus(201)
             ->assertJsonPath('integrationKey.permissions', self::PRESET_KEYS)
-            ->assertJsonPath('integrationKey.permissionsHeld', self::PRESET_KEYS);
+            ->assertJsonPath('integrationKey.grantedPermissions', self::PRESET_KEYS);
 
         $this->assertHoldsTheSignatureRequest((string) $made->json('integrationKey.id'));
     }

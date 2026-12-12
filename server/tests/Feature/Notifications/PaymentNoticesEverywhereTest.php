@@ -8,7 +8,7 @@ use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Channel;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Jobs\Notifications\SendDueSequenceSteps;
 use App\Models\People\Person;
 use App\Services\Billing\BillingNotices;
@@ -110,7 +110,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
     {
         $this->transport();
         $person = $this->knownPerson();
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), NotWorkingReason::Complained, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), SuppressionReason::Complained, null)));
 
         $this->send($key, $person);
         $this->assertSame([], $this->carried(), 'A notice about payments does not go to an address listed for a complaint.');
@@ -127,7 +127,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
         $chat = $this->transport(['carriesChat']);
         $person = $this->knownPerson();
         $account = $this->tieChat($person, $chat);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), NotWorkingReason::Complained, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), SuppressionReason::Complained, null)));
 
         $this->send($key, $person);
 

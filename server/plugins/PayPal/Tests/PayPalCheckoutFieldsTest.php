@@ -10,8 +10,8 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -131,7 +131,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertSame(['store_in_vault' => 'ON_SUCCESS'], $this->made(self::ORDERS)[1]->data()['payment_source']['card']['attributes']['vault']);
         foreach ([$first, $again] as $outcome) {
             $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
-            $this->assertSame([PaymentOutcome::Succeeded, 2500], [$outcome->charge?->outcome, $outcome->charge?->amount->amount]);
+            $this->assertSame([PaymentStatus::Succeeded, 2500], [$outcome->charge?->outcome, $outcome->charge?->amount->amount]);
             $this->assertSame([PaymentMethodType::Card, 'Visa', '4242'], [$outcome->savedMethod?->type, $outcome->savedMethod?->brand, $outcome->savedMethod?->lastFour]);
         }
         $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
@@ -161,7 +161,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $byScript);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $byReturn);
-        $this->assertSame(PaymentOutcome::Succeeded, $byScript->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $byScript->charge?->outcome);
         $this->assertSame($byScript->charge->providerReference, $byReturn->charge?->providerReference);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', self::ORDERS.'/'.$paypal.'/capture'));
@@ -250,7 +250,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $early);
         $this->assertSame(RefusalCode::Unavailable, $early->code);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $later);
-        $this->assertSame(PaymentOutcome::Succeeded, $later->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $later->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
@@ -366,7 +366,7 @@ final class PayPalCheckoutFieldsTest extends TestCase
         $done = $this->harness->plugin()->completeCheckout(new PaymentCheckoutCompletion($request->referenceId, 'capture-'.$request->referenceId, $request->amount, false, $request->description, ['token' => $paypal, 'state' => self::STATE], $start->providerReference));
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $done);
-        $this->assertSame(PaymentOutcome::Succeeded, $done->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $done->charge?->outcome);
     }
 
     /**

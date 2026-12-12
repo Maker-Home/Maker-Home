@@ -7,7 +7,7 @@ namespace App\Services\Referrals;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Referrals\ReferralDetail;
 use App\Enums\Referrals\ReferralRewardType;
 use App\Enums\Referrals\ReferralSettlement;
@@ -192,8 +192,8 @@ final readonly class ReferralStatusService
             if ($qualified && $annual && $qualifiesOn !== null) {
                 // An annual referral earns nothing where its membership ended or lapsed before its day.
                 $detail = match ($known?->getStatusOn($qualifiesOn, false)) {
-                    Standing::Ended => ReferralDetail::Ended,
-                    Standing::Lapsed => ReferralDetail::Lapsed,
+                    MembershipStatus::Ended => ReferralDetail::Ended,
+                    MembershipStatus::Lapsed => ReferralDetail::Lapsed,
                     default => null,
                 };
                 $qualified = $detail === null;
@@ -203,8 +203,8 @@ final readonly class ReferralStatusService
                 $detail = match (true) {
                     array_filter($ofMembership, static fn (array $line): bool => $line['refunded']) !== [],
                     $annual && $ofMembership[0]['givenBack'] => ReferralDetail::Refunded,
-                    $status === Standing::Ended => ReferralDetail::Ended,
-                    $status === Standing::Lapsed, $gap => ReferralDetail::Lapsed,
+                    $status === MembershipStatus::Ended => ReferralDetail::Ended,
+                    $status === MembershipStatus::Lapsed, $gap => ReferralDetail::Lapsed,
                     default => null,
                 };
             }

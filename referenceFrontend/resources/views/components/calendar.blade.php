@@ -87,7 +87,7 @@
     $part = $feed instanceof \App\Support\Calendar\CalendarShown;
     $hasFirst = $first !== null && trim((string) $first) !== '';
     $hasRest = trim((string) $slot) !== '';
-    $feedAddress = $feedLine ? $organization->organization()?->calendarFeedAddress : null;
+    $feedAddress = $feedLine ? $organization->organization()?->calendarFeedUrl : null;
 @endphp
 <section {{ $attributes->class(['mh-calendar', 'mh-calendar--'.$view->value]) }} aria-labelledby="{{ $id }}Title" data-testid="{{ $testid }}"@if ($part) id="{{ \App\Support\Calendar\CalendarShown::WHOLE }}" data-mh-part @endif>
     @if ($hasFirst)

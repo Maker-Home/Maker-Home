@@ -29,8 +29,8 @@ use Psr\Clock\ClockInterface;
  * closure ends: it takes postAnnouncement's fields, but its start and its end, under `announcement`.
  */
 #[NamedInput('announcement', 'closureAnnouncementInput')]
-#[NamedInput('announcement.sharedPlaces.*', 'sharedPlaceInput')]
-#[NamedInput('announcement.persistentPlaces.*', 'persistentPlaceInput')]
+#[NamedInput('announcement.destinations.*', 'transportDestinationInput')]
+#[NamedInput('announcement.pinnedDestinations.*', 'pinnedDestinationInput')]
 #[Describes('When the closure starts.', field: 'startsAt')]
 #[Describes('When it ends: after its start, in the future, and at most 366 days after its start. A period that began before now and ends later is taken.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes('Why, as everyone registered for an event it cancels reads it.', field: 'reason')]
@@ -39,12 +39,12 @@ use Psr\Clock\ClockInterface;
 #[Describes(AnnouncementText::MARKS, field: 'announcement.body', checkedBeyondRules: true)]
 #[Describes(PostAnnouncementRequest::WEBSITE_VISIBILITY, field: 'announcement.websiteVisibility')]
 #[Describes(PostAnnouncementRequest::CHANNELS, field: 'announcement.channels')]
-#[Describes(PostAnnouncementRequest::SHARED_PLACES, field: 'announcement.sharedPlaces')]
-#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.sharedPlaces.*.pluginId')]
-#[Describes(PostAnnouncementRequest::SHARED_PLACE, field: 'announcement.sharedPlaces.*.place')]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLACES, field: 'announcement.persistentPlaces', checkedBeyondRules: true)]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.persistentPlaces.*.pluginId')]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLACE, field: 'announcement.persistentPlaces.*.place')]
+#[Describes(PostAnnouncementRequest::DESTINATIONS, field: 'announcement.destinations')]
+#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.destinations.*.pluginId')]
+#[Describes(PostAnnouncementRequest::DESTINATION, field: 'announcement.destinations.*.destination')]
+#[Describes(PostAnnouncementRequest::PINNED_DESTINATIONS, field: 'announcement.pinnedDestinations', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.pinnedDestinations.*.pluginId')]
+#[Describes(PostAnnouncementRequest::PINNED_DESTINATION, field: 'announcement.pinnedDestinations.*.destination')]
 #[Describes('The events of the period the board names, each once. An event of the period that is not named is kept as it is.', field: 'events', checkedBeyondRules: true)]
 #[Describes('A published event, not canceled, with a meeting in the period; any other is refused with unknownReference.', field: 'events.*.eventId')]
 #[Describes('Cancel it, as an admin\'s cancel does, or ask its instructors to decide, which needs an instructor on record.', field: 'events.*.action')]
@@ -90,7 +90,7 @@ final class DeclareClosureRequest extends ApiRequest
     /**
      * The checks the rules cannot state: the period ends after it starts, ends in the future and lasts at
      * most 366 days, each event is named once, and the announcement's own checks: where a text or a post is
-     * ticked, its title and body fit in the short version, and each persistent place is named once.
+     * ticked, its title and body fit in the short version, and each pinned destination is named once.
      *
      * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.

@@ -53,15 +53,15 @@ final class SystemSettingsTest extends TestCase
     {
         $checks = SystemSettings::checks();
 
-        $this->assertNull($checks[SystemSettings::FRONTEND_ADDRESS]('https://members.example.org'));
-        $this->assertNull($checks[SystemSettings::FRONTEND_ADDRESS]('https://example.org/members/'));
+        $this->assertNull($checks[SystemSettings::FRONTEND_URL]('https://members.example.org'));
+        $this->assertNull($checks[SystemSettings::FRONTEND_URL]('https://example.org/members/'));
         foreach (['members.example.org', 'ftp://example.org', 'https://example.org/?next=1', 'https://someone:secret@example.org', 'https://example.org/a b'] as $refused) {
-            $this->assertNotNull($checks[SystemSettings::FRONTEND_ADDRESS]($refused), $refused);
+            $this->assertNotNull($checks[SystemSettings::FRONTEND_URL]($refused), $refused);
         }
         $this->assertNull($checks[SystemSettings::ALERT_TRANSPORT]('h4Tq9ZsLw2RxK7nVb5McJp'));
         $this->assertNotNull($checks[SystemSettings::ALERT_TRANSPORT]('the chat one'));
-        $this->assertNull($checks[SystemSettings::ALERT_PLACE]('C0SAMPLE'));
-        $this->assertNotNull($checks[SystemSettings::ALERT_PLACE]("two\nlines"));
+        $this->assertNull($checks[SystemSettings::ALERT_DESTINATION]('C0SAMPLE'));
+        $this->assertNotNull($checks[SystemSettings::ALERT_DESTINATION]("two\nlines"));
     }
 
     public function test_a_headline_and_the_line_under_it_are_one_line_of_their_length_or_empty(): void

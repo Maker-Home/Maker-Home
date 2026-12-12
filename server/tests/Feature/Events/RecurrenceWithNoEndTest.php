@@ -92,7 +92,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $teacher = $this->people->person();
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['title' => 'Never copied, changed'], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
-        $links = [['title' => 'Slides', 'address' => 'https://slides.example.com/never-night']];
+        $links = [['title' => 'Slides', 'url' => 'https://slides.example.com/never-night']];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
         $meeting = (array) $made[2]['meetings'][0];

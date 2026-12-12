@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Support\Refusal;
 
 /**
@@ -34,9 +34,9 @@ final readonly class HeldImportSource implements ImportSourceInterface, Membersh
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The held source is ready.');
+        return new SelfTestResult(true, 'The held source is ready.');
     }
 
     /**

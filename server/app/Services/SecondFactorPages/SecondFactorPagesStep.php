@@ -25,7 +25,7 @@ use App\Services\SignInPages\SignInAccounts;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\ChangeReauthentication;
 use App\Support\SecondFactorPages\LinkReauthentication;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SignInPages\SignInInProgress;
 use Carbon\CarbonImmutable;
@@ -105,7 +105,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         }
         $person = $this->people->find($signIn->personId->value);
 
-        return $person !== null && ! $this->factors->isSetUp($person) ? null : SecondFactorPagesAddresses::SIGN_IN_STEP;
+        return $person !== null && ! $this->factors->isSetUp($person) ? null : SecondFactorPagesUrls::SIGN_IN_STEP;
     }
 
     /**
@@ -124,7 +124,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
 
         return $person instanceof Person && ! $person->isMerged() && ! $this->factors->isSetUp($person)
             ? null
-            : SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id;
+            : SecondFactorPagesUrls::REAUTHENTICATION_STEP.$reauthentication->public_id;
     }
 
     /**
@@ -148,7 +148,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         }
         ChangeReauthentication::ask($browser, $session, $change, $this->now());
 
-        return SecondFactorPagesAddresses::CHANGE_STEP;
+        return SecondFactorPagesUrls::CHANGE_STEP;
     }
 
     /**
@@ -169,7 +169,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
             return null;
         }
 
-        return LinkReauthentication::kept($this->browser->driver(), $link, $this->now()) !== null ? null : SecondFactorPagesAddresses::LINK_STEP;
+        return LinkReauthentication::kept($this->browser->driver(), $link, $this->now()) !== null ? null : SecondFactorPagesUrls::LINK_STEP;
     }
 
     /**
@@ -214,7 +214,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
     #[\Override]
     public function getSetUpStep(Person $person): ?string
     {
-        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->grants->of($person->id)->hasAnySource() || $this->teaching->isInstructor($person)) ? SecondFactorPagesAddresses::FACTORS : null;
+        return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->grants->of($person->id)->hasAnySource() || $this->teaching->isInstructor($person)) ? SecondFactorPagesUrls::FACTORS : null;
     }
 
     /**

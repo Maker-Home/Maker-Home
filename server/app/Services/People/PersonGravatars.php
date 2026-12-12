@@ -80,7 +80,7 @@ final readonly class PersonGravatars
      * @param  GravatarLookup  $lookup  Asks the service.
      * @param  NamedLock  $locks  Keeps a second run out while one is at work.
      * @param  ClockInterface  $clock  When a lookup is made, and which are old.
-     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
      * @param  LoggerInterface  $log  The log, which names nobody.
      */
     public function __construct(
@@ -90,7 +90,7 @@ final readonly class PersonGravatars
         private GravatarLookup $lookup,
         private NamedLock $locks,
         private ClockInterface $clock,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private LoggerInterface $log,
     ) {}
 

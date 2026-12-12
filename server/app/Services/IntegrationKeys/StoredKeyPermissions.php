@@ -58,7 +58,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
             return KeyGrant::everyRecord([]);
         }
         [$key, $standing] = $found;
-        if ($standing->hardwareType?->pointsAtAnEvent() !== true) {
+        if ($standing->hardwareType?->isPointedAtEvent() !== true) {
             return KeyGrant::everyRecord($standing->granted);
         }
 
@@ -79,7 +79,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
         $found = $this->keys->listGrantedPermissionsByKey($integrationKeyIds);
         $pointing = [];
         foreach ($found as [$key, $held, $hardwareType]) {
-            if ($hardwareType?->pointsAtAnEvent() === true && $held !== [] && $key->hardware_id !== null) {
+            if ($hardwareType?->isPointedAtEvent() === true && $held !== [] && $key->hardware_id !== null) {
                 $pointing[] = $key->hardware_id;
             }
         }
@@ -87,7 +87,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
         $holdings = [];
         foreach ($integrationKeyIds as $integrationKeyId) {
             [$key, $held, $hardwareType] = $found[$integrationKeyId->value] ?? [null, [], null];
-            $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->pointsAtAnEvent() !== true
+            $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->isPointedAtEvent() !== true
                 ? KeyGrant::everyRecord($held)
                 : KeyGrant::atOneEvent($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
         }

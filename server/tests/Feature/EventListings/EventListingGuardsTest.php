@@ -83,7 +83,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         });
 
         $stored = $this->listingOf($event);
-        $this->assertSame([$admin->id, 'outside-one', 'https://listings.example.org/outside-one'], [$stored->posted_by_person_id, $stored->outside_reference, $stored->address], 'The marking stands beside what the place answered.');
+        $this->assertSame([$admin->id, 'outside-one', 'https://listings.example.org/outside-one'], [$stored->posted_by_person_id, $stored->external_reference, $stored->url], 'The marking stands beside what the place answered.');
         $this->assertSame($listing->id, $stored->id);
     }
 
@@ -109,7 +109,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         $this->announce(HookName::EventPublished, $event);
         $this->script->misbehave($unmade->name(), 'make', 'throw');
         $manifest = $this->folders->root.'/'.$unfit->name().'/manifest.json';
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9'], JSON_UNESCAPED_SLASHES));
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '99'], JSON_UNESCAPED_SLASHES));
         $this->readFolders();
 
         try {

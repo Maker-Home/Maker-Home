@@ -72,7 +72,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, PluginAnswers::withSettings(self::flat(), [
-            PluginAnswers::section('facts', ['lines' => [
+            PluginAnswers::section('details', ['lines' => [
                 ['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null],
                 ['label' => 'Key', 'value' => 'Not saved yet', 'at' => null, 'tone' => 'warning'],
             ]]),
@@ -82,7 +82,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $response->assertSeeInOrder(['data-testid="sectionManifest"', 'data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Account', 'Number 4711', 'Key', 'Not saved yet'], false);
-        $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginFact">Not saved yet</dd>', false);
+        $response->assertSee('<dd class="mb-0 text-warning" data-testid="pluginDetail">Not saved yet</dd>', false);
         $response->assertDontSee('Import runs');
     }
 
@@ -392,13 +392,13 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
         $this->api->respond('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $drawn = ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => ''];
-        $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => ''], 'drawn' => $drawn]);
-        $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => '', 'apiKey' => ''], 'drawn' => $drawn]);
+        $drawn = ['accountId' => '', 'sandbox' => '', 'rate' => '', 'webhookUrl' => ''];
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'webhookUrl' => 'https://source.example.org/', 'apiKey' => ''], 'drawn' => $drawn]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID, ['etag' => self::TAG, 'settings' => ['accountId' => '', 'sandbox' => '', 'rate' => '', 'webhookUrl' => '', 'apiKey' => ''], 'drawn' => $drawn]);
 
         $sent = $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertCount(1, $sent, 'A form left as it is sends nothing, and a yes or no left not set stays unset.');
-        $this->assertSame(['settings' => ['accountId' => 12345, 'sandbox' => true, 'rate' => 2.5, 'callAddress' => 'https://source.example.org/']], $sent[0]['body']);
+        $this->assertSame(['settings' => ['accountId' => 12345, 'sandbox' => true, 'rate' => 2.5, 'webhookUrl' => 'https://source.example.org/']], $sent[0]['body']);
     }
 
     public function test_a_value_changed_by_someone_else_since_the_page_was_drawn_is_not_put_back(): void
@@ -635,7 +635,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_a_plugin_that_is_off_is_offered_switch_on_and_one_that_cannot_run_is_not_offered_the_test(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable);
-        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => null, 'incomingWebhookAddress' => null]));
+        $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['state' => 'off', 'fits' => false, 'unfitReason' => null, 'incomingWebhookUrl' => null]));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
@@ -839,7 +839,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['key' => 'accountId', 'etag' => '"rbda7f572a20a69e0dc496c6ab0e4fd46"', 'type' => 'integer', 'description' => 'The account at the source.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether calls go to the sandbox.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'rate', 'etag' => '"rb398a0eb769c887993291036c608baa9"', 'type' => 'number', 'description' => 'Calls a second.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
-            ['key' => 'callAddress', 'etag' => '"r0fae3bf37f55ea3f5b3853229b79ef36"', 'type' => 'address', 'description' => 'Where the source is called.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
+            ['key' => 'webhookUrl', 'etag' => '"r0fae3bf37f55ea3f5b3853229b79ef36"', 'type' => 'url', 'description' => 'Where the source is called.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true],
             ['key' => 'apiKey', 'etag' => '"r67cdd8d17de8fb60d18b904e4d5741e7"', 'type' => 'text', 'description' => 'The key the source gave.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true],
         ];
     }
@@ -882,7 +882,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
                 ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => true, 'changeable' => true],
             ],
             'leastAuthority' => 'A key that can only send mail.',
-            'incomingWebhookAddress' => 'https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks',
+            'incomingWebhookUrl' => 'https://server.mh.test/api/v1/plugins/'.self::PLUGIN_ID.'/incomingWebhooks',
             'listensTo' => ['message.bounced'],
             'recentFaultCount' => 1,
         ], ...$overrides];

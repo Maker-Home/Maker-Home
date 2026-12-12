@@ -40,7 +40,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
 
         $this->callOperation('PUT', "/api/v1/taxClasses/{$taxClass}", ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200)->assertJsonPath('key', $taxClass);
         $this->callOperation('PUT', '/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, ['value' => 'Renamed by a script'], $this->withTagOf('/api/v1/settings/'.SystemSettings::ORGANIZATION_NAME, $key))->assertStatus(200)->assertJsonPath('value', 'Renamed by a script');
-        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Client '.$this->ids->next()->value, 'returnAddresses' => ['https://client.example.org/back']], $key)->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Client '.$this->ids->next()->value, 'redirectUris' => ['https://client.example.org/back']], $key)->assertStatus(201);
 
         foreach (['changeTaxClass', 'setSetting', 'registerClient'] as $operationId) {
             $entry = DB::table('audit_entries')->where('operation_id', $operationId)->where('actor_integration_key_id', $made['id'])->first();
@@ -166,7 +166,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         }
 
         $this->assertSame($before, $this->credentialsOnFile($maker['person']->id));
-        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $key)->assertStatus(200)->assertJsonPath('permissionsHeld', [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyCreate->value, Permission::SystemIntegrationKeyDelete->value, Permission::SystemIntegrationKeyEdit->value, Permission::SystemIntegrationKeyReplace->value]);
+        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $key)->assertStatus(200)->assertJsonPath('grantedPermissions', [Permission::SystemGlobalAdmin->value, Permission::SystemIntegrationKeyCreate->value, Permission::SystemIntegrationKeyDelete->value, Permission::SystemIntegrationKeyEdit->value, Permission::SystemIntegrationKeyReplace->value]);
     }
 
     public function test_a_key_of_fixed_shape_gains_nothing_from_a_maker_who_holds_everything(): void

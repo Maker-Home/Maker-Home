@@ -60,7 +60,7 @@ final class TestPluginFolders
             'settings' => [
                 ['key' => 'signingSecret', 'type' => 'text', 'secret' => true, 'description' => 'The secret calls are signed with.'],
                 ['key' => 'fromName', 'type' => 'text', 'secret' => false, 'description' => 'Who messages come from.'],
-                ['key' => 'endpoint', 'type' => 'address', 'secret' => false, 'description' => 'Where it sends.'],
+                ['key' => 'endpoint', 'type' => 'url', 'secret' => false, 'description' => 'Where it sends.'],
                 ['key' => 'retries', 'type' => 'integer', 'secret' => false, 'description' => 'How often it tries.'],
             ],
             'leastAuthority' => 'A key that can only send.',

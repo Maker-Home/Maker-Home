@@ -15,7 +15,7 @@ use Illuminate\Http\Request;
  * the list of messages, and a person opens their own. It gives what a row gives and its text, each secret it
  * carried written as its name in brackets, or no text for a message whose content is not kept. A message of a
  * registration's thread names its registration, whose messages are read whole by their own list. A post to a
- * shared place belongs to nobody, and is answered as an id that names nothing.
+ * destination belongs to nobody, and is answered as an id that names nothing.
  */
 final readonly class ReadMessage
 {

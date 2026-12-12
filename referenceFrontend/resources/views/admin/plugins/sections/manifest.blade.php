@@ -29,7 +29,7 @@
         <dt>Required permissions</dt>
         <dd data-testid="leastAuthority">{{ $settings->leastAuthority ?? 'None stated' }}</dd>
         <dt>Webhook URL</dt>
-        <dd class="text-break">{{ $settings->incomingWebhookAddress ?? 'None. A plugin has one only if it takes incoming webhooks, and only while it is not off and can run.' }}</dd>
+        <dd class="text-break">{{ $settings->incomingWebhookUrl ?? 'None. A plugin has one only if it takes incoming webhooks, and only while it is not off and can run.' }}</dd>
         <dt>Plugin id</dt>
         <dd class="mb-0"><code data-testid="pluginId">{{ $plugin->id }}</code></dd>
     </dl>

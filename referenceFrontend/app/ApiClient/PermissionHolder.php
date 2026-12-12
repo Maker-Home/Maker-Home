@@ -18,7 +18,7 @@ final readonly class PermissionHolder
      * @param  PersonReference  $person  The person.
      * @param  list<Reference>  $roles  The roles that give the person the permission.
      * @param  list<PermissionCertification>  $certifications  The certifications of theirs that give it now, beside the roles.
-     * @param  list<GivenRoleLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
+     * @param  list<RoleGrantLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
      */
     public function __construct(
         public string $etag,
@@ -42,7 +42,7 @@ final readonly class PermissionHolder
             person: PersonReference::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             roles: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
             certifications: array_map(static fn (mixed $item): PermissionCertification => PermissionCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
-            limitedTo: array_map(static fn (mixed $item): GivenRoleLimit => GivenRoleLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
+            limitedTo: array_map(static fn (mixed $item): RoleGrantLimit => RoleGrantLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
         );
     }
 
@@ -58,7 +58,7 @@ final readonly class PermissionHolder
         $fields['person'] = $this->person->toArray();
         $fields['roles'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->roles);
         $fields['certifications'] = array_map(static fn (PermissionCertification $item): array => $item->toArray(), $this->certifications);
-        $fields['limitedTo'] = array_map(static fn (GivenRoleLimit $item): array => $item->toArray(), $this->limitedTo);
+        $fields['limitedTo'] = array_map(static fn (RoleGrantLimit $item): array => $item->toArray(), $this->limitedTo);
 
         return $fields;
     }

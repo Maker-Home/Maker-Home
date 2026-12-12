@@ -76,7 +76,7 @@ final class ClassLinksTest extends PortalTestCase
             'etag' => self::TAG,
             'priceFor' => 'member',
             'documents' => [self::handout()],
-            'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'address' => 'https://video.example.org/saw']],
+            'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Safety video', 'url' => 'https://video.example.org/saw']],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => true, 'maySetLinks' => $maySetLinks, 'mayTakeAttendance' => true, 'maySubmitAttendance' => true],
             'instructors' => [['id' => A::id('signedIn'), 'etag' => '"rdca38957793b630deedc159ce6e52fed"', 'name' => 'Sample Member', 'photoUrl' => null]],
             ...$fields,
@@ -90,7 +90,7 @@ final class ClassLinksTest extends PortalTestCase
      */
     private static function handout(): array
     {
-        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkAddress' => null];
+        return ['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Wood handout', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => false, 'linkUrl' => null];
     }
 
     /**
@@ -225,7 +225,7 @@ final class ClassLinksTest extends PortalTestCase
         $this->assertStringContainsString('value="'.e(self::TAG).'"', $html);
         $this->assertStringContainsString('data-mh-order', $html);
         $this->assertSame(3, substr_count($html, 'data-mh-order-row'), 'Each link is a row in order, and so is the template of an empty one.');
-        $this->assertStringContainsString('<input type="text" class="form-control" id="classLinks-1-address" name="links[1][address]" value="https://video.example.org/saw"', $html, 'Web address is plain text, so the server\'s words are what the person reads.');
+        $this->assertStringContainsString('<input type="text" class="form-control" id="classLinks-1-address" name="links[1][url]" value="https://video.example.org/saw"', $html, 'Web address is plain text, so the server\'s words are what the person reads.');
         $this->assertStringContainsString('name="links[1][position]" value="2"', $html);
         $this->assertStringNotContainsString('type="url"', $html);
         $this->assertStringNotContainsString('name="documentIds', $html, 'Nothing on the form names a course\'s documents.');
@@ -247,7 +247,7 @@ final class ClassLinksTest extends PortalTestCase
     public function test_at_twenty_links_add_link_is_disabled_with_its_words(): void
     {
         $this->signInTeaching();
-        $links = array_map(static fn (int $at): array => ['title' => 'Part '.$at, 'address' => 'https://slides.example.org/'.$at], range(1, ShowClassLinks::MOST));
+        $links = array_map(static fn (int $at): array => ['title' => 'Part '.$at, 'url' => 'https://slides.example.org/'.$at], range(1, ShowClassLinks::MOST));
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['links' => $links]));
 
         $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
@@ -262,22 +262,22 @@ final class ClassLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $saved = $this->taught(true, ['links' => [['title' => 'Safety video', 'address' => 'https://video.example.org/saw'], ['title' => 'Wood slides', 'address' => 'https://slides.example.org/wood'], ['title' => 'Glue chart', 'address' => 'https://example.org/glue']]]);
+        $saved = $this->taught(true, ['links' => [['title' => 'Safety video', 'url' => 'https://video.example.org/saw'], ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood'], ['title' => 'Glue chart', 'url' => 'https://example.org/glue']]]);
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 200, $saved);
 
         $this->call('PUT', self::card('/links'), ['etag' => self::TAG, 'links' => [
-            0 => ['title' => 'Wood slides', 'address' => 'https://slides.example.org/wood', 'position' => '2'],
-            1 => ['title' => 'Safety video', 'address' => 'https://video.example.org/saw', 'position' => '1'],
-            3 => ['title' => 'Glue chart', 'address' => 'https://example.org/glue', 'position' => '3'],
-            4 => ['title' => '', 'address' => '', 'position' => ''],
+            0 => ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood', 'position' => '2'],
+            1 => ['title' => 'Safety video', 'url' => 'https://video.example.org/saw', 'position' => '1'],
+            3 => ['title' => 'Glue chart', 'url' => 'https://example.org/glue', 'position' => '3'],
+            4 => ['title' => '', 'url' => '', 'position' => ''],
         ]], [], [], InPlace::fromModal($meetingCard))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $meetingCard);
 
         $sets = $this->sets();
         $this->assertCount(1, $sets);
         $this->assertSame(['links' => [
-            ['title' => 'Safety video', 'address' => 'https://video.example.org/saw'],
-            ['title' => 'Wood slides', 'address' => 'https://slides.example.org/wood'],
-            ['title' => 'Glue chart', 'address' => 'https://example.org/glue'],
+            ['title' => 'Safety video', 'url' => 'https://video.example.org/saw'],
+            ['title' => 'Wood slides', 'url' => 'https://slides.example.org/wood'],
+            ['title' => 'Glue chart', 'url' => 'https://example.org/glue'],
         ]], $sets[0]['body'], 'Edited, the second removed and one added, in the order set, the empty row left out, and no range for a class of no run.');
         $this->assertSame(self::TAG, $sets[0]['headers']['If-Match'] ?? null);
         $this->assertSame(['PUT /api/v1/events/'.A::id(self::CLASS_WORD).'/links'], $this->writes(), 'Nothing else is sent: nothing of the course\'s documents.');
@@ -293,7 +293,7 @@ final class ClassLinksTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 200, $this->taught(true, ['links' => []]));
 
-        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [0 => ['title' => '', 'address' => '', 'position' => '']]])->assertRedirect(self::card());
+        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [0 => ['title' => '', 'url' => '', 'position' => '']]])->assertRedirect(self::card());
 
         $this->assertSame(['links' => []], $this->sets()[0]['body'] ?? null);
     }
@@ -303,7 +303,7 @@ final class ClassLinksTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 200, $this->taught());
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 200, $this->taught());
-        $row = ['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1'];
+        $row = ['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1'];
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'range' => 'allEvents', 'links' => [$row]]);
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'range' => 'thisEvent', 'links' => [$row]]);
@@ -317,17 +317,17 @@ final class ClassLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
         $words = 'Enter a web address that starts with http:// or https://.';
-        $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.address' => $words]));
+        $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links.1.url' => $words]));
 
         $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [
-            5 => ['title' => 'Notes', 'address' => 'slides.example.org/notes', 'position' => '2'],
-            7 => ['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1'],
+            5 => ['title' => 'Notes', 'url' => 'slides.example.org/notes', 'position' => '2'],
+            7 => ['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1'],
         ]])->assertRedirect(self::card('/links'));
 
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $page = $this->get(self::card('/links'))->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[1][title]" value="Notes"', 'name="links[1][address]" value="slides.example.org/notes"', '-address-error">'.$words.'</div>'], false);
+        $page->assertSeeInOrder(['name="links[0][title]" value="Slides"', 'name="links[1][title]" value="Notes"', 'name="links[1][url]" value="slides.example.org/notes"', '-address-error">'.$words.'</div>'], false);
         $this->assertSame(1, preg_match_all('#<div class="invalid-feedback" id="[^"]+-address-error">#', $html));
         $this->assertStringContainsString('value="'.e(self::TAG).'"', $html, 'The form goes on carrying the tag it was sent with.');
     }
@@ -337,7 +337,7 @@ final class ClassLinksTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 400, A::refusal('invalidArgument', 'Some fields aren\'t valid. Check them and try again.', ['links' => 'A class can have 20 links at most.']));
 
-        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]]);
+        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1']]]);
 
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->get(self::card('/links'))->assertOk()->assertSee('data-testid="classLinksFault">A class can have 20 links at most.</div>', false);
@@ -349,7 +349,7 @@ final class ClassLinksTest extends PortalTestCase
         $words = 'You don\'t teach every class of this run. Choose This event.';
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 403, A::refusal('permissionMissing', $words));
 
-        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'range' => 'allEvents', 'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]]);
+        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'range' => 'allEvents', 'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1']]]);
 
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught(true, ['inRun' => true]));
         $html = (string) $this->get(self::card('/links'))->assertOk()->getContent();
@@ -364,7 +364,7 @@ final class ClassLinksTest extends PortalTestCase
         $words = 'You can\'t change the links of a class you don\'t teach.';
         $this->api->respond('PUT', '/api/v1/events/'.A::id(self::CLASS_WORD).'/links', 403, A::refusal('permissionMissing', $words));
 
-        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]]);
+        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'links' => [['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1']]]);
 
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());
         $this->get(self::card('/links'))->assertOk()->assertSee('data-testid="refusal"', false)->assertSeeText($words)->assertSee('value="Slides"', false);
@@ -374,7 +374,7 @@ final class ClassLinksTest extends PortalTestCase
     {
         $this->signInTeaching();
 
-        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'mhRepeater' => 'add links', 'links' => [0 => ['title' => 'Slides', 'address' => 'https://slides.example.org/wood', 'position' => '1']]])
+        $this->from(self::card('/links'))->put(self::card('/links'), ['etag' => self::TAG, 'mhRepeater' => 'add links', 'links' => [0 => ['title' => 'Slides', 'url' => 'https://slides.example.org/wood', 'position' => '1']]])
             ->assertRedirect(self::card('/links'));
 
         $this->api->respond('GET', '/api/v1/events/'.A::id(self::CLASS_WORD), 200, $this->taught());

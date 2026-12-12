@@ -97,7 +97,7 @@ final readonly class RefundsNotMade
      * this site; null where nothing is owed.
      *
      * @param  Registration  $registration  The registration.
-     * @return ?array{owed: Money, disputed: bool, paidOutside: bool, paymentId: PublicId}
+     * @return ?array{owed: Money, disputed: bool, paidExternally: bool, paymentId: PublicId}
      */
     public function owing(Registration $registration): ?array
     {
@@ -110,7 +110,7 @@ final readonly class RefundsNotMade
      * once for all of them.
      *
      * @param  list<Registration>  $registrations  The registrations.
-     * @return array<int, ?array{owed: Money, disputed: bool, paidOutside: bool, paymentId: PublicId}> By the registration's row key.
+     * @return array<int, ?array{owed: Money, disputed: bool, paidExternally: bool, paymentId: PublicId}> By the registration's row key.
      */
     private function owingEach(array $registrations): array
     {
@@ -157,7 +157,7 @@ final readonly class RefundsNotMade
                     $outside = $outside && $payment->plugin === null;
                 }
             }
-            $owing[$registration->id] = $owed > 0 && $first !== null ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidOutside' => $outside, 'paymentId' => $first] : null;
+            $owing[$registration->id] = $owed > 0 && $first !== null ? ['owed' => new Money($owed, $currency), 'disputed' => $open, 'paidExternally' => $outside, 'paymentId' => $first] : null;
         }
 
         return $owing;
@@ -171,7 +171,7 @@ final readonly class RefundsNotMade
      * costs the same however many there are.
      *
      * @param  ?PublicId  $paymentId  Only this payment; null for every one.
-     * @return list<array{payment: Payment, facts: RefundNotMadeDetails, since: \DateTimeImmutable}>
+     * @return list<array{payment: Payment, details: RefundNotMadeDetails, since: \DateTimeImmutable}>
      */
     public function payments(?PublicId $paymentId = null): array
     {
@@ -202,7 +202,7 @@ final readonly class RefundsNotMade
             $order = $newest[$payment->id] ?? null;
             $cause = match (true) {
                 $order?->state === PaymentReportsRefundState::Failed => RefundNotMadeCause::RefundFailed,
-                $payment->plugin === null => RefundNotMadeCause::PaidOutside,
+                $payment->plugin === null => RefundNotMadeCause::PaidExternally,
                 default => RefundNotMadeCause::RefundRefused,
             };
             $since = $found[$payment->id]['canceledAt'];
@@ -211,7 +211,7 @@ final readonly class RefundsNotMade
             }
             $listed[] = [
                 'payment' => $payment,
-                'facts' => new RefundNotMadeDetails(
+                'details' => new RefundNotMadeDetails(
                     self::ids(array_column($owedLines, 'registrationId')),
                     new Money($owed, $payment->currency),
                     $cause,

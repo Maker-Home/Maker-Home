@@ -156,7 +156,7 @@ final class HomeStatementsTest extends WaitlistTestCase
                 'readOrganization' => '/api/v1/organization',
                 'readPerson' => '/api/v1/people/'.$person->public_id.'?include=agreements',
                 'listAnnouncements' => '/api/v1/announcements?status=current&limit=5',
-                'listPersonRecoveryCases' => '/api/v1/people/'.$person->public_id.'/recoveryCases?standing=retrying,waitingOnMember,withAdmins&limit=50',
+                'listPersonRecoveryCases' => '/api/v1/people/'.$person->public_id.'/recoveryCases?status=retrying,waitingOnMember,withAdmins&limit=50',
                 'listEventCategories' => '/api/v1/eventCategories?limit=200',
                 'month' => '/api/v1/events?'.$span.'&coming=true&limit=200',
                 'teaching' => '/api/v1/events?'.$span.'&instructorId='.$person->public_id.'&limit=200',

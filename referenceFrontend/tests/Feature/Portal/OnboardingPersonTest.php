@@ -73,7 +73,7 @@ final class OnboardingPersonTest extends PortalTestCase
             'phone' => '+15555550142',
             'legalNameLocked' => false,
             'privatePhoto' => null,
-            'standing' => 'good',
+            'status' => 'good',
             'guardians' => [],
             'included' => ['agreements' => A::list($agreements), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings)],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings'],

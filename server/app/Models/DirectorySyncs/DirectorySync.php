@@ -29,7 +29,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The chat transport.
- * @property string $place The transport's own id for the channel.
+ * @property string $channel_reference The transport's own id for the channel.
  * @property string $channel_name The channel's name, as the transport last gave it.
  * @property bool $channel_private Whether only its members see it, as the transport last gave it.
  * @property PeopleSetKey $people_set The set of people it follows.
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('directory_syncs')]
-#[Fillable(['plugin_id', 'place', 'channel_name', 'channel_private', 'people_set', 'people_set_record'])]
+#[Fillable(['plugin_id', 'channel_reference', 'channel_name', 'channel_private', 'people_set', 'people_set_record'])]
 final class DirectorySync extends Model implements AuditedRecord
 {
     use Audited;
@@ -56,7 +56,7 @@ final class DirectorySync extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'place' => AuditClass::Ordinary,
+            'channel_reference' => AuditClass::Ordinary,
             'channel_name' => AuditClass::Ordinary,
             'channel_private' => AuditClass::Ordinary,
             'people_set' => AuditClass::Ordinary,

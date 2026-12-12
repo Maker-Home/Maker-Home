@@ -31,7 +31,7 @@ final class DevelopmentSiteTest extends TestCase
         $this->assertSame(['127.0.0.1:8190:80', '127.0.0.1:8191:8191', '127.0.0.1:8192:8192', '127.0.0.1:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose), 'No other port is published.');
         $this->assertStringContainsString("    MH_SERVER_URL: https://server.localhost:8192\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend never sends a browser to the server.');
-        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://frontend.localhost:8191,https://frontend.localhost:8191\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://frontend.localhost:8191,https://frontend.localhost:8191\n", $compose);
         $this->assertStringContainsString("            MH_DEV_ADDRESS: \"\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose, 'The certificate is given no address.');
         $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The server is given no second address.');
         $this->assertStringContainsString("                    - server.localhost\n                    - frontend.localhost\n", $compose);
@@ -44,7 +44,7 @@ final class DevelopmentSiteTest extends TestCase
 
         $this->assertSame(['192.0.2.1:8190:80', '192.0.2.1:8191:8191', '192.0.2.1:8192:8192', '192.0.2.1:8193:8193', '127.0.0.1:8432:5432'], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
-        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://frontend.localhost:8191\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://192.0.2.1:8191,https://frontend.localhost:8191\n", $compose);
         $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"\"\n", $compose);
         $this->assertStringContainsString("            MH_API_URL: http://mh-web\n", $compose, 'Inside the stack nothing changes.');
     }
@@ -59,7 +59,7 @@ final class DevelopmentSiteTest extends TestCase
         ], DevelopmentFiles::publishedPorts($compose));
         $this->assertStringContainsString("    MH_SERVER_URL: https://192.0.2.1:8192\n", $compose);
         $this->assertStringNotContainsString('MH_SIGN_IN_URL', $compose, 'The frontend never sends a browser to the server.');
-        $this->assertStringContainsString("            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191\n", $compose);
+        $this->assertStringContainsString("            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://192.0.2.1:8191,https://192.0.2.1:8191\n", $compose);
         $this->assertStringContainsString("            MH_DEV_ADDRESS: \"192.0.2.1\"\n            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-web'), 'The certificate covers both.');
         $this->assertStringContainsString("            MH_DEV_SECOND_ADDRESS: \"192.0.2.1\"\n", DevelopmentFiles::service($compose, 'mh-server'), 'The samples register both.');
     }

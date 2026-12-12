@@ -12,17 +12,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function scripted by permission key, for the reader of includes: each permission is held
  * for every record, held by a role whose powers are not live, or not held, whoever calls. Every caller
  * sees every class of every person but those hidden, and holds nothing apart from a record.
  */
-final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
+final class RecordPermissionsByKey implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, true|Refusal> A permission's key to the answer for any record. */
     private array $results = [];

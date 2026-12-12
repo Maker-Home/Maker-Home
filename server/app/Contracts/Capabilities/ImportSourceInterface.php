@@ -18,7 +18,7 @@ use App\Support\Refusal;
 interface ImportSourceInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Fetch one page.

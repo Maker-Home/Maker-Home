@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Lists;
 
 use App\Services\Admin\AdminResponses;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
@@ -16,7 +16,7 @@ use Illuminate\Http\Response;
 /**
  * What the forms of a list's saved views share (docs/design.md ADM-1, REP-3): Save view, Save as new
  * view, Share or Unshare, and Delete in the Views menu of a list's bar. Each carries the list's address
- * as it stands, its path and query without the page, in one field ({@see ListAddress::FIELD}), read here
+ * as it stands, its path and query without the page, in one field ({@see ListUrl::FIELD}), read here
  * by the registered lists, so only a list of this site with a report is ever a form's list; its filters and order are read
  * from it by the list's own reader, and the browser goes back to it after.
  */
@@ -50,11 +50,11 @@ final readonly class ListViewForms
      * route's one list with a report ({@see ListRegistry::add()}).
      *
      * @param  Request  $request  The request.
-     * @return ?ListAddress Null for anything else.
+     * @return ?ListUrl Null for anything else.
      */
-    public function listOf(Request $request): ?ListAddress
+    public function listOf(Request $request): ?ListUrl
     {
-        $url = $request->input(ListAddress::FIELD);
+        $url = $request->input(ListUrl::FIELD);
         foreach ($this->lists->allAt(is_string($url) ? $url : null) as $list) {
             if ($list->list->report !== null) {
                 return $list;
@@ -68,9 +68,9 @@ final readonly class ListViewForms
      * The list's address as the browser goes back to it: the page left out, so the list opens at its start,
      * and the open view's id or key kept where the address names one ({@see ListDeclaration::VIEW}).
      *
-     * @param  ListAddress  $list  The list.
+     * @param  ListUrl  $list  The list.
      */
-    public function back(ListAddress $list): string
+    public function back(ListUrl $list): string
     {
         return $this->backWith($list, $this->viewOf($list));
     }
@@ -80,10 +80,10 @@ final readonly class ListViewForms
      * of the one the address names: the view just saved, or none for the view just deleted. A list on a
      * record's page keeps the record in its path.
      *
-     * @param  ListAddress  $list  The list.
+     * @param  ListUrl  $list  The list.
      * @param  ?string  $view  The open view's id or key; null for none.
      */
-    public function backWith(ListAddress $list, ?string $view): string
+    public function backWith(ListUrl $list, ?string $view): string
     {
         return $this->urls->route($list->list->routeName, [...$list->routeParameters, ...$list->query->withoutPage(), ...($view === null ? [] : [ListDeclaration::VIEW => $view])]);
     }
@@ -91,9 +91,9 @@ final readonly class ListViewForms
     /**
      * The open view the list's address names, where it has the shape of a view's id or key.
      *
-     * @param  ListAddress  $list  The list.
+     * @param  ListUrl  $list  The list.
      */
-    public function viewOf(ListAddress $list): ?string
+    public function viewOf(ListUrl $list): ?string
     {
         parse_str((string) parse_url($list->url, PHP_URL_QUERY), $query);
         $view = $query[ListDeclaration::VIEW] ?? null;

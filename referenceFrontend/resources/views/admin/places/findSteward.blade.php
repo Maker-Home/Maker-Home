@@ -6,7 +6,7 @@
     words ($powers, by the role's id); and the Person, the kit's combobox as a value of the form, whose source is
     this page, which finds people by the words of a name or an email address (listPeople). Add gives the person
     the role chosen limited to the area ({@see AddAreaSteward}), and is drawn disabled where the person may not
-    give roles (giveRole). Where no role can be limited to an area the page says so and Add is drawn disabled.
+    give roles (grantRole). Where no role can be limited to an area the page says so and Add is drawn disabled.
 
     With script, the combobox asks this page by POST as a person types and picks a row into the form. With
     script off, Search opens this page with the whole form, which draws the form again with the role and the
@@ -23,7 +23,7 @@
     $chosen = (string) ($again ? old(AddAreaSteward::ROLE, '') : (request()->query(AddAreaSteward::ROLE) ?? (count($roles) === 1 ? $roles[0]->id : '')));
 @endphp
 <x-layouts.admin :title="FindAreaSteward::TITLE" width="reading">
-    <x-modal-page operation="giveRole" :title="FindAreaSteward::TITLE" id="findSteward" testid="stewardAddForm" save="Add"
+    <x-modal-page operation="grantRole" :title="FindAreaSteward::TITLE" id="findSteward" testid="stewardAddForm" save="Add"
                   :back="route('admin.areas.show', ['placeId' => $placeId])" :action="route('admin.areas.stewards.add', ['placeId' => $placeId])"
                   :refusal="$faults->refusalFor($form)" :save-disabled="$roles === [] ? 'No role can be limited to an area yet.' : null">
         <x-slot:line>The role chosen is given limited to {{ $areaName }} and every area inside it.</x-slot:line>
@@ -43,7 +43,7 @@
                     <x-combobox.rows :words="$words" :refusal="$refusal" :more="$found?->nextCursor !== null" testid="found">
                         @foreach ($found->items ?? [] as $person)
                             <x-combobox.row :id="$person->id" :name="$person->displayName" :detail="$person->email" person :photo-url="$person->photoUrl" :href="false" testid="foundPerson">
-                                <x-button small :name="AddAreaSteward::PICKED" :value="$person->id" :of="$person->displayName" :formaction="route('admin.areas.stewards.add', ['placeId' => $placeId])" data-mh-combobox-act testid="addThisSteward" operation="giveRole">Add</x-button>
+                                <x-button small :name="AddAreaSteward::PICKED" :value="$person->id" :of="$person->displayName" :formaction="route('admin.areas.stewards.add', ['placeId' => $placeId])" data-mh-combobox-act testid="addThisSteward" operation="grantRole">Add</x-button>
                             </x-combobox.row>
                         @endforeach
                         @if ($found !== null)

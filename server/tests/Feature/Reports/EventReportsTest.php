@@ -198,7 +198,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->paidSeat($event, $this->member());
         $refunded = $this->paidSeat($event, $this->member());
         $payment = $this->stored(Payment::class)->where('payer_person_id', $refunded->person_id)->orderByDesc('id')->firstOrFail();
-        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money(1000, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, ActedBy::system()));
+        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordExternalRefund($payment, new Money(1000, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $refund);
         $this->travelTo($this->at(6));
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\InstructorPay;
 
 use App\Enums\Contract\StringFormat;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
@@ -24,7 +24,7 @@ final readonly class PersonPayment
     /**
      * @param  PublicId  $id  The payment's id.
      * @param  Reference  $person  Whom it was paid to.
-     * @param  LedgerOutsideMethod  $method  How it was paid.
+     * @param  LedgerExternalMethod  $method  How it was paid.
      * @param  ?string  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
      * @param  ?string  $note  A note; null for none.
@@ -38,7 +38,7 @@ final readonly class PersonPayment
     public function __construct(
         public PublicId $id,
         #[References('person')] public Reference $person,
-        public LedgerOutsideMethod $method,
+        public LedgerExternalMethod $method,
         public ?string $reference,
         #[Format(StringFormat::Date)] public string $paidOn,
         public ?string $note,

@@ -20,7 +20,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\ReplyReceived;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
@@ -86,7 +86,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     public const int POST_DESTINATIONS_SECONDS = 60;
 
     /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
-    private const string DESTINATIONS_KEY = 'postPlaces:';
+    private const string DESTINATIONS_KEY = 'postDestinations:';
 
     /** The event of a message in a conversation the app is in, its direct messages among them. */
     private const string MESSAGE = 'message';
@@ -123,19 +123,19 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
      * @throws PluginTimedOut When Slack cannot be reached in time.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = SlackSettings::read($this->context->settings);
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         $result = $this->api->read('auth.test', [], (string) $settings->botToken);
         if ($result instanceof Refusal) {
-            return new SelfTestOutcome(false, $result->message);
+            return new SelfTestResult(false, $result->message);
         }
         if ($result['ok'] !== true) {
-            return new SelfTestOutcome(false, 'Slack refused the token ('.SlackApi::errorOf($result).'). Check the bot token and that the app is installed in the workspace.');
+            return new SelfTestResult(false, 'Slack refused the token ('.SlackApi::errorOf($result).'). Check the bot token and that the app is installed in the workspace.');
         }
         $team = is_string($result['team'] ?? null) ? mb_substr(preg_replace('/[^\pL\pN .,&\'-]/u', '', $result['team']) ?? '', 0, 100) : '';
         $detail = 'Slack took the token, for the workspace '.($team === '' ? 'it names' : $team).'. '
@@ -145,7 +145,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
         }
         $events = $settings->eventRefusal();
 
-        return new SelfTestOutcome(true, $detail.($events === null ? '' : ' Events cannot be heard yet: '.$events));
+        return new SelfTestResult(true, $detail.($events === null ? '' : ' Events cannot be heard yet: '.$events));
     }
 
     /**

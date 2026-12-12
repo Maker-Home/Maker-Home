@@ -6,12 +6,12 @@ namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\ListNeighbors;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\PendingCall;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
 use App\ApiClient\SavedMethodFilter;
-use App\ApiClient\Standing;
 use App\Http\Controllers\Admin\Events\CourseChoices;
 use App\Support\Admin\Lists\BuiltInView;
 use App\Support\Admin\Lists\ListDeclaration;
@@ -56,7 +56,7 @@ final readonly class PeopleList implements NeighborsRead
     public static function declaration(): ListDeclaration
     {
         $standings = [];
-        foreach (Standing::cases() as $standing) {
+        foreach (MembershipStatus::cases() as $standing) {
             $standings[$standing->value] = MembershipWords::standing($standing);
         }
         $membership = 'listMemberships';
@@ -69,7 +69,7 @@ final readonly class PeopleList implements NeighborsRead
             report: ListPeople::REPORT,
             search: ListFilter::text('search', 'Name or email'),
             filters: [
-                ListFilter::choice('standing', 'Standing', $standings, $membership)->shownFromStart(),
+                ListFilter::choice('status', 'Status', $standings, $membership)->shownFromStart(),
                 ListFilter::record('planId', 'Plan', PlanChoices::class, $membership)->shownFromStart(),
                 ListFilter::yesOrNo('suspended', 'Suspended', $membership)->shownFromStart(),
                 ListFilter::yesOrNo('hasSignIn', 'Can sign in', $person)->shownFromStart(),
@@ -92,9 +92,9 @@ final readonly class PeopleList implements NeighborsRead
                 new ListOrder(PersonSort::MinusCreatedAt->value, 'Newest record first', $person),
             ],
             views: [
-                new BuiltInView('Good standing', ['standing' => Standing::Good->value]),
-                new BuiltInView('In grace', ['standing' => Standing::Grace->value]),
-                new BuiltInView('Lapsed', ['standing' => Standing::Lapsed->value]),
+                new BuiltInView('Good standing', ['status' => MembershipStatus::Good->value]),
+                new BuiltInView('In grace', ['status' => MembershipStatus::Grace->value]),
+                new BuiltInView('Lapsed', ['status' => MembershipStatus::Lapsed->value]),
                 new BuiltInView('Suspended', ['suspended' => 'yes']),
                 new BuiltInView('No sign-in', ['hasSignIn' => 'no']),
             ],
@@ -110,7 +110,7 @@ final readonly class PeopleList implements NeighborsRead
     {
         return $this->pool->listPeople(
             search: $query->get('search'),
-            standing: Standing::tryFrom($query->get('standing') ?? ''),
+            status: MembershipStatus::tryFrom($query->get('status') ?? ''),
             planId: $query->get('planId'),
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),
@@ -138,7 +138,7 @@ final readonly class PeopleList implements NeighborsRead
         return $this->pool->readPersonNeighbors(
             $recordId,
             search: $query->get('search'),
-            standing: Standing::tryFrom($query->get('standing') ?? ''),
+            status: MembershipStatus::tryFrom($query->get('status') ?? ''),
             planId: $query->get('planId'),
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),

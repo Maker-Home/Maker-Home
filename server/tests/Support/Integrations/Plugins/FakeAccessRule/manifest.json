@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "class": "Tests\\Support\\Integrations\\FakeAccessRulePlugin",
   "abilities": ["addsAccessRule"],
-  "accessRuleVersion": "1",
+  "accessRuleVersion": "2",
   "settings": [],
   "services": [],
   "listensTo": [],

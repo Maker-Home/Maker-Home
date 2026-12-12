@@ -22,7 +22,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -189,7 +189,7 @@ final class SquareSandboxTest extends TestCase
         $renewal = $plugin->chargePaymentMethod(new PaymentChargeRequest('sbx-renew-'.$run, 'sbx-renew-'.$run, $kept->savedMethod->token, new Money(4500, 'USD'), 'Sandbox renewal'));
 
         $this->assertInstanceOf(PaymentCharge::class, $renewal);
-        $this->assertSame([PaymentOutcome::Succeeded, 4500], [$renewal->outcome, $renewal->amount->amount]);
+        $this->assertSame([PaymentStatus::Succeeded, 4500], [$renewal->outcome, $renewal->amount->amount]);
         $payment = $this->square()->payments->get(new GetPaymentsRequest(['paymentId' => (string) $renewal->providerReference]))->getPayment();
         $this->assertNotNull($payment);
         $this->assertSame(['ON_FILE', 'sbx-renew-'.$run, explode('|', $kept->savedMethod->token)[0]], [$payment->getCardDetails()?->getEntryMethod(), $payment->getReferenceId(), $payment->getCustomerId()]);
@@ -215,7 +215,7 @@ final class SquareSandboxTest extends TestCase
 
             $this->assertInstanceOf(PaymentCheckoutResult::class, $declined);
             $this->assertNotNull($declined->charge);
-            $this->assertSame([PaymentOutcome::Failed, $reason, $code], [$declined->charge->outcome, $declined->charge->failureReason, $declined->charge->detail], "{$token} is declined with its reason.");
+            $this->assertSame([PaymentStatus::Failed, $reason, $code], [$declined->charge->outcome, $declined->charge->failureReason, $declined->charge->detail], "{$token} is declined with its reason.");
             $this->assertNotNull($declined->charge->providerReference, 'The failed payment is answered beside the errors.');
         }
         $unsaved = $this->checkout($plugin, 'sbx-unsaved-'.$run, 0, true, 'cnon:card-nonce-declined');
@@ -226,7 +226,7 @@ final class SquareSandboxTest extends TestCase
         $this->assertSame([null, null, PaymentFailureReason::NeverWorks], [$unsaved->charge, $unsaved->savedMethod, $unsaved->failureReason], 'A card Square will not save is the payer\'s card, refused as invalid card data.');
         $this->assertInstanceOf(Refusal::class, $unknown, 'A token Square does not know is the entry to make again.');
         $this->assertSame(RefusalCode::InvalidArgument, $unknown->code);
-        $this->assertSame(PaymentOutcome::Failed, $listed->outcome, 'The declined payment is listed under its reference.');
+        $this->assertSame(PaymentStatus::Failed, $listed->outcome, 'The declined payment is listed under its reference.');
     }
 
     /**
@@ -284,11 +284,11 @@ final class SquareSandboxTest extends TestCase
         $this->assertInstanceOf(PaymentRefund::class, $partAgain);
         $this->assertInstanceOf(PaymentRefund::class, $theRest);
         $this->assertInstanceOf(PaymentRefund::class, $restAgain);
-        $this->assertNotSame(PaymentOutcome::Failed, $first->outcome, 'Square answers a refund pending, and completes it seconds later.');
+        $this->assertNotSame(PaymentStatus::Failed, $first->outcome, 'Square answers a refund pending, and completes it seconds later.');
         $this->assertSame($first->providerReference, $partAgain->providerReference, 'The refund the payment lists under the same reference is the answer.');
         $this->assertSame($theRest->providerReference, $restAgain->providerReference);
         $this->assertInstanceOf(PaymentRefund::class, $past);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->providerReference], 'Nothing is left to give back.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks, null], [$past->outcome, $past->failureReason, $past->providerReference], 'Nothing is left to give back.');
         $this->assertNotNull($read);
         $this->assertCount(2, $read->getRefundIds() ?? [], 'One refund each.');
         $this->assertSame(300, $read->getRefundedMoney()?->getAmount());
@@ -370,7 +370,7 @@ final class SquareSandboxTest extends TestCase
         $this->assertFalse($read->getEnabled(), 'Square holds the card disabled.');
         $this->assertSame(404, $customerStatus, 'The customer it was kept under is deleted.');
         $this->assertInstanceOf(PaymentCharge::class, $after);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A card taken off file is charged no more, and fails for good.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A card taken off file is charged no more, and fails for good.');
         $this->assertTrue($again, 'A card taken off already is done already.');
     }
 

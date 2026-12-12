@@ -11,11 +11,11 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -126,8 +126,8 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $midnight = $this->app->make(MembershipDays::class)->startOf($own['today']);
         $before = $statuses->getStatusAt($own['person'], $midnight->modify('-1 second'));
         $after = $statuses->getStatusAt($own['person'], $midnight);
-        $this->assertSame([Standing::Good, $own['membership']->id, Standing::Good, $invited['family']->id], [$before->standing, $before->membership?->id, $after->standing, $after->membership?->id], 'The last second of yesterday is theirs by their own membership and the first of today by the plan: no moment without access they paid for.');
-        $this->assertSame(Standing::Ended, $statuses->getMembershipStatusAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
+        $this->assertSame([MembershipStatus::Good, $own['membership']->id, MembershipStatus::Good, $invited['family']->id], [$before->status, $before->membership?->id, $after->status, $after->membership?->id], 'The last second of yesterday is theirs by their own membership and the first of today by the plan: no moment without access they paid for.');
+        $this->assertSame(MembershipStatus::Ended, $statuses->getMembershipStatusAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
 
         $this->work();
 
@@ -389,7 +389,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     public function test_a_term_paid_by_card_and_then_by_hand_refunds_the_card_s_share_and_keeps_the_hand_payment_s_as_credit(): void
     {
         $own = $this->paidByCardFirst(1500);
-        $cash = $this->ledger()->recordOutsidePayment($this->stored(Invoice::class)->whereKey($own['line']->invoice_id)->sole(), new Money(1000, self::CURRENCY), LedgerOutsideMethod::Cash, $own['today'], null, ActedBy::system());
+        $cash = $this->ledger()->recordExternalPayment($this->stored(Invoice::class)->whereKey($own['line']->invoice_id)->sole(), new Money(1000, self::CURRENCY), LedgerExternalMethod::Cash, $own['today'], null, ActedBy::system());
         $this->assertInstanceOf(Payment::class, $cash);
         $invited = $this->invited($own['person']);
         $unused = $this->unusedOf($own, 2500, 0);
@@ -488,7 +488,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
                 'person_id' => $own['person']->id, 'plugin_id' => $this->plugin->recordId, 'payment_method_id' => null,
                 'origin' => PaymentsChargeOrigin::InvoicePayment, 'origin_key' => null, 'state' => PaymentsChargeState::Succeeded,
                 'amount' => $paid, 'currency' => self::CURRENCY, 'description' => 'Part of the first term', 'payer_present' => true,
-                'ordered_at' => CarbonImmutable::now(), 'settled_at' => CarbonImmutable::now(), 'company_reference' => $reference,
+                'ordered_at' => CarbonImmutable::now(), 'settled_at' => CarbonImmutable::now(), 'provider_reference' => $reference,
             ]);
             $charge->save();
 

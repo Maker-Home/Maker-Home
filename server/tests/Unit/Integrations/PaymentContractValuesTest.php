@@ -37,8 +37,8 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
@@ -180,7 +180,7 @@ final class PaymentContractValuesTest extends TestCase
         $this->assertSame('Invoice 50002 2026-11-14', $request->description);
         $this->assertFalse($request->recurring, 'A charge is not recurring unless it is said to be.');
         $this->assertTrue((new PaymentChargeRequest('charge-reference-2', 'charge-key-000002', 'tok-1', new Money(1800, 'USD'), 'Dues', true))->recurring);
-        $charge = new PaymentCharge('charge-reference-1', 'ch_1', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'), detail: 'code 51: 2026-11-14 03:00:02');
+        $charge = new PaymentCharge('charge-reference-1', 'ch_1', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'), detail: 'code 51: 2026-11-14 03:00:02');
         $this->assertSame('code 51: 2026-11-14 03:00:02', $charge->detail);
     }
 
@@ -216,8 +216,8 @@ final class PaymentContractValuesTest extends TestCase
     {
         $at = new \DateTimeImmutable('@1800000000');
         $money = new Money(1800, 'USD');
-        $charge = new PaymentCharge('charge-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
-        $refund = new PaymentRefund('refund-reference-1', $id, PaymentOutcome::Succeeded, null, $money, $at);
+        $charge = new PaymentCharge('charge-reference-1', $id, PaymentStatus::Succeeded, null, $money, $at);
+        $refund = new PaymentRefund('refund-reference-1', $id, PaymentStatus::Succeeded, null, $money, $at);
         $payout = new PaymentSettlement($id, $at, $money, new Money(30, 'USD'), new Money(1770, 'USD'), [$id]);
         $dispute = new PaymentReport(PaymentReportType::Dispute, $id, $at, null, $id, null, null, $money, null, PaymentDisputeState::Opened);
         $request = new PaymentRefundRequest('refund-reference-1', 'refund-key-0000001', 'charge-reference-1', $id, $money, $money);
@@ -303,14 +303,14 @@ final class PaymentContractValuesTest extends TestCase
             'a hint of more than four digits' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, 'Network', '42424')],
             'a hint with a line feed after it' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, 'Network', "4242\n")],
             'an expiry month with no year' => [static fn (): object => new SavedPaymentMethod('tok-1', PaymentMethodType::Card, null, null, 12)],
-            'a charge under a counter' => [static fn (): object => new PaymentCharge('17', null, PaymentOutcome::Pending, null, $money, $at)],
-            'a reference with a line feed after it' => [static fn (): object => new PaymentCharge($reference."\n", null, PaymentOutcome::Pending, null, $money, $at)],
-            'a failed charge with no reason' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Failed, null, $money, $at)],
-            'a reason for a charge that succeeded' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentOutcome::Succeeded, PaymentFailureReason::NeverWorks, $money, $at)],
-            'a charge that succeeded with no id' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Succeeded, null, $money, $at)],
-            'a failed authorization not captured' => [static fn (): object => new PaymentCharge($reference, null, PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater, $money, $at, false)],
-            'a hold let go that was taken' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentOutcome::Succeeded, null, $money, $at, true, null, true)],
-            'words that carry a card number' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentOutcome::Succeeded, null, $money, $at, true, 'paid with 4242424242424242')],
+            'a charge under a counter' => [static fn (): object => new PaymentCharge('17', null, PaymentStatus::Pending, null, $money, $at)],
+            'a reference with a line feed after it' => [static fn (): object => new PaymentCharge($reference."\n", null, PaymentStatus::Pending, null, $money, $at)],
+            'a failed charge with no reason' => [static fn (): object => new PaymentCharge($reference, null, PaymentStatus::Failed, null, $money, $at)],
+            'a reason for a charge that succeeded' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentStatus::Succeeded, PaymentFailureReason::NeverWorks, $money, $at)],
+            'a charge that succeeded with no id' => [static fn (): object => new PaymentCharge($reference, null, PaymentStatus::Succeeded, null, $money, $at)],
+            'a failed authorization not captured' => [static fn (): object => new PaymentCharge($reference, null, PaymentStatus::Failed, PaymentFailureReason::TryAgainLater, $money, $at, false)],
+            'a hold let go that was taken' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentStatus::Succeeded, null, $money, $at, true, null, true)],
+            'words that carry a card number' => [static fn (): object => new PaymentCharge($reference, 'ch-1', PaymentStatus::Succeeded, null, $money, $at, true, 'paid with 4242424242424242')],
             'a completed checkout that did nothing and says nothing' => [static fn (): object => new PaymentCheckoutResult(null)],
             'a redirect to a plain address' => [static fn (): object => PaymentPresentation::redirect('http://pay.example/checkout')],
             'a redirect with a backslash in its host' => [static fn (): object => PaymentPresentation::redirect('https://pay.example\\@other.example/checkout')],
@@ -330,11 +330,11 @@ final class PaymentContractValuesTest extends TestCase
             'an integrity value for a script it does not load' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/other.js' => 'sha384-'.str_repeat('A', 64)])],
             'an integrity value that is not a digest' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'md5-'.str_repeat('A', 22)])],
             'an integrity value with a line feed after it' => [static fn (): object => PaymentPresentation::fields(['https://fields.example/fields.js'], new PaymentCheckoutHosts(['fields.example']), [], ['https://fields.example/fields.js' => 'sha384-'.str_repeat('A', 64)."\n"])],
-            'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportType::Refund, 're-1', $at, null, null, PaymentOutcome::Succeeded)],
+            'a refund report that names no charge' => [static fn (): object => new PaymentReport(PaymentReportType::Refund, 're-1', $at, null, null, PaymentStatus::Succeeded)],
             'a charge report that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at)],
             'a method report that carries no method' => [static fn (): object => new PaymentReport(PaymentReportType::MethodUpdated, 'tok-1', $at)],
             'a dispute that does not say where it stands' => [static fn (): object => new PaymentReport(PaymentReportType::Dispute, 'dp-1', $at, null, 'ch-1')],
-            'a charge report with a dispute\'s standing' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at, null, null, PaymentOutcome::Succeeded, null, null, null, PaymentDisputeState::Won)],
+            'a charge report with a dispute\'s standing' => [static fn (): object => new PaymentReport(PaymentReportType::Charge, 'ch-1', $at, null, null, PaymentStatus::Succeeded, null, null, null, PaymentDisputeState::Won)],
             'a subscription payment that names no payment' => [static fn (): object => new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'sub-1', $at)],
             'a subscription\'s payment of nothing' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(0, 'USD'), $at)],
             'a subscription\'s payment below nothing' => [static fn (): object => new PaymentSubscriptionPayment('I-SUB0000001', 'PAYSUB1', new Money(-100, 'USD'), $at)],

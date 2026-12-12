@@ -50,7 +50,7 @@ use Tests\Support\Api\People\TakeSampleForm;
 use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\SeenFilesAuthorizer;
+use Tests\Support\Api\VisibleFilesAuthorizer;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
@@ -188,7 +188,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
 
     public function test_a_persons_file_is_given_to_a_key_only_where_its_class_is_seen(): void
     {
-        $seen = new SeenFilesAuthorizer([]);
+        $seen = new VisibleFilesAuthorizer([]);
         $this->swap(Authorizer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));

@@ -32,14 +32,14 @@ final readonly class GuardianshipService implements GuardianshipRepository
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  PersonAges  $ages  Who is an adult by a recorded date of birth.
      * @param  Minors  $minors  Who is under 18.
-     * @param  StandingPeople  $standing  Checks both people still stand, under a lock.
+     * @param  UnmergedPeople  $standing  Checks both people still stand, under a lock.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PersonAges $ages,
         private Minors $minors,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private ClockInterface $clock,
     ) {}
 

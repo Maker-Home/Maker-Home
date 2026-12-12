@@ -32,8 +32,8 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
 {
     /** Two links, as an instructor sends them. */
     private const array TWO = [
-        ['title' => 'Slides', 'address' => 'https://slides.example.com/intro'],
-        ['title' => 'Safety video', 'address' => 'https://video.example.com/watch/safety'],
+        ['title' => 'Slides', 'url' => 'https://slides.example.com/intro'],
+        ['title' => 'Safety video', 'url' => 'https://video.example.com/watch/safety'],
     ];
 
     public function test_an_instructor_adds_edits_orders_and_removes_the_links_of_their_class_audited_and_announced_nowhere(): void
@@ -46,16 +46,16 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         $hooks = DB::table('hook_outbox')->count();
         $documents = [DB::table('documents')->count(), DB::table('course_documents')->count()];
 
-        $this->setLinks($class, [...self::TWO, ['title' => 'Plans', 'address' => 'HTTPS://Files.Example.COM/plans one.pdf']], $as)->assertStatus(200)
-            ->assertJsonPath('links', [...self::TWO, ['title' => 'Plans', 'address' => 'https://files.example.com/plans%20one.pdf']])
+        $this->setLinks($class, [...self::TWO, ['title' => 'Plans', 'url' => 'HTTPS://Files.Example.COM/plans one.pdf']], $as)->assertStatus(200)
+            ->assertJsonPath('links', [...self::TWO, ['title' => 'Plans', 'url' => 'https://files.example.com/plans%20one.pdf']])
             ->assertJsonPath('yours.maySetLinks', true);
         $this->assertSame(['Slides', 'Safety video', 'Plans'], $this->titles($class));
         $entry = DB::table('audit_entries')->where('record_table', 'event_links')->orderByDesc('sequence')->first();
         $this->assertNotNull($entry);
         $this->assertSame(['person', $teacher->public_id], [$entry->actor_type, $entry->actor_person_id], 'The trail names who set them.');
 
-        $this->setLinks($class, [self::TWO[1], ['title' => 'Slides, revised', 'address' => 'https://slides.example.com/intro-2']], $as)->assertStatus(200)
-            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Slides, revised', 'address' => 'https://slides.example.com/intro-2']]);
+        $this->setLinks($class, [self::TWO[1], ['title' => 'Slides, revised', 'url' => 'https://slides.example.com/intro-2']], $as)->assertStatus(200)
+            ->assertJsonPath('links', [self::TWO[1], ['title' => 'Slides, revised', 'url' => 'https://slides.example.com/intro-2']]);
         $this->assertSame(['Safety video', 'Slides, revised'], $this->titles($class));
         $this->setLinks($class, [], $as)->assertStatus(200)->assertJsonPath('links', []);
         $this->assertSame([], $this->titles($class));
@@ -70,11 +70,11 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
         [, $as] = $this->signedIn(person: $teacher);
 
         foreach (['javascript:alert(1)', 'ftp://files.example.com/a', 'https://user:secret@example.com/', 'slides'] as $url) {
-            $this->setLinks($class, [['title' => 'Slides', 'address' => $url]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
-                ->assertJsonPath('error.fields', ['links.0.address' => 'Enter a web address that starts with http:// or https://.']);
+            $this->setLinks($class, [['title' => 'Slides', 'url' => $url]], $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument')
+                ->assertJsonPath('error.fields', ['links.0.url' => 'Enter a web address that starts with http:// or https://.']);
         }
         $this->setLinks($class, array_fill(0, 21, self::TWO[0]), $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-        $this->setLinks($class, [['title' => "Two\nlines", 'address' => self::TWO[0]['address']]], $as)->assertStatus(400);
+        $this->setLinks($class, [['title' => "Two\nlines", 'url' => self::TWO[0]['url']]], $as)->assertStatus(400);
         $this->setLinks($class, [[...self::TWO[0], 'opens' => 'here']], $as)->assertStatus(400);
         $this->setLinks($class, self::TWO, $as, 'allEvents')->assertStatus(400)->assertJsonPath('error.fields.range', 'This event is not part of a run.');
 
@@ -221,7 +221,7 @@ final class EventLinksSetTest extends InstructorClassActsTestCase
             $this->assertCount($count, $before, $who);
         }
         $missing = $this->callOperationFromRead('PUT', '/api/v1/events/'.$this->unknownId()->value.'/links', ['links' => []], $as);
-        $refused = $this->answered($this->setLinks($event, [['title' => 'Elsewhere', 'address' => 'https://elsewhere.example.com/']], $as), 403, $who)->assertJsonPath('error.code', 'permissionMissing');
+        $refused = $this->answered($this->setLinks($event, [['title' => 'Elsewhere', 'url' => 'https://elsewhere.example.com/']], $as), 403, $who)->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($missing, 403, $who.', no event');
         $this->assertSame(array_diff_key((array) $missing->json('error'), ['requestId' => true]), array_diff_key((array) $refused->json('error'), ['requestId' => true]), $who.': the same refusal as an event that does not exist.');
         $this->assertSame($before, $this->titles($event), $who.': nothing changed.');

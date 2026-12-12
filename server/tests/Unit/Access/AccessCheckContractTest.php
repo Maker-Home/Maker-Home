@@ -30,7 +30,7 @@ final class AccessCheckContractTest extends TestCase
         $this->assertSame([1, 512], [$request['properties']['credential']['minLength'], $request['properties']['credential']['maxLength']]);
         $this->assertArrayNotHasKey('x-secret', $request['properties']['action']);
         $this->assertSame(['action'], $request['required'], 'A credential, or a person asked about, is sent.');
-        $answer = $contract['components']['schemas']['accessCheckAnswer'] ?? null;
+        $answer = $contract['components']['schemas']['accessCheckResult'] ?? null;
         $this->assertIsArray($answer);
         $this->assertSame(['allowed', 'reason', 'line1', 'line2', 'sessionId', 'seconds', 'missingAgreements'], $answer['required']);
 

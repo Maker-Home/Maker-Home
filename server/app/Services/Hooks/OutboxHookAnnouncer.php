@@ -84,7 +84,7 @@ final readonly class OutboxHookAnnouncer implements HookAnnouncer
             CarbonImmutable::instance($this->clock->now())->utc()->toDateTimeImmutable(),
             $parts['ids'],
             $changedFields,
-            $parts['facts'],
+            $parts['details'],
             $actor?->requestId,
             $actor->personId ?? $actor?->forPersonId,
             $actor?->integrationKeyId,

@@ -9,7 +9,7 @@ use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
 use App\Services\People\LegalNameLocks;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -32,13 +32,13 @@ final readonly class LegalNameAcceptance
      * @param  ConnectionResolverInterface  $connections  The one transaction of the name and the check. Its default connection is asked at each call.
      * @param  PersonRepository  $people  Writes the legal name.
      * @param  IdentityChecks  $checks  Records the check.
-     * @param  StandingPeople  $standing  Holds the person's row first.
+     * @param  UnmergedPeople  $standing  Holds the person's row first.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PersonRepository $people,
         private IdentityChecks $checks,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
     ) {}
 
     /**

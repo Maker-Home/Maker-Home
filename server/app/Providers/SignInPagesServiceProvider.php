@@ -51,10 +51,10 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use App\Support\SignIn\SignInSettings;
 use App\Support\SignInPages\SampleAdmin;
-use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesQueue;
 use App\Support\SignInPages\SignInPagesSettings;
+use App\Support\SignInPages\SignInPagesUrls;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\View\Factory as ViewFactory;
 use Illuminate\Contracts\View\View;
@@ -89,7 +89,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SignInAddressConfirmations::class, SignInAddressRequests::class);
-        $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
+        $this->app->singleton(SignInPagesUrls::class, static fn (): SignInPagesUrls => new SignInPagesUrls((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
         $this->app->singleton(GuessHolds::class, HeldGuessEvents::class);

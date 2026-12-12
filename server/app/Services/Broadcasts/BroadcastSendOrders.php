@@ -16,7 +16,7 @@ use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\Destination;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Psr\Clock\ClockInterface;
@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
  * MSG-7, R185): the one judge of whether a broadcast can be sent.
  *
  * A broadcast is sent only where it goes to at least one list and by at least one channel, each channel has the
- * version it carries and a post has a place to go to, and the time has not passed; where none of its lists
+ * version it carries and a post has a destination to go to, and the time has not passed; where none of its lists
  * is still kept in the system the import brings it from; where an email can end with the organization's
  * postal address and link to the page that manages subscriptions; and where a transport in use carries
  * each of its channels now. Who may send to its lists is the permission function's: asked of the broadcast
@@ -35,7 +35,7 @@ use Psr\Clock\ClockInterface;
 final readonly class BroadcastSendOrders
 {
     /**
-     * @param  BroadcastRepository  $broadcasts  The broadcast, its lists and its places.
+     * @param  BroadcastRepository  $broadcasts  The broadcast, its lists and its destinations.
      * @param  BroadcastWords  $words  The settings an email needs.
      * @param  MessageTransports  $transports  Whether a transport carries each channel now.
      * @param  ClockInterface  $clock  The time now.
@@ -61,7 +61,7 @@ final readonly class BroadcastSendOrders
      * @return Broadcast|Refusal The broadcast; a refusal with code `alreadySent` once its send started;
      *                           `permissionMissing` where the caller may not send to what the broadcast now goes
      *                           to; `invalidArgument` for a broadcast with no list or no channel, a channel without its
-     *                           version, a post with no place, or a time that has passed; `inChargeElsewhere`
+     *                           version, a post with no destination, or a time that has passed; `inChargeElsewhere`
      *                           for a list the import source is still in charge of; `settingsNeeded` naming each
      *                           setting of the system an email needs that is empty; `channelUnsupported` for a
      *                           channel no transport in use carries now.
@@ -138,7 +138,7 @@ final readonly class BroadcastSendOrders
             return BroadcastRepository::alreadySent();
         }
         $lists = $this->broadcasts->listsOf($broadcast);
-        $places = $this->broadcasts->placesOf($broadcast);
+        $destinations = $this->broadcasts->placesOf($broadcast);
         $problems = [];
         if ($lists === []) {
             $problems['lists'] = 'A broadcast goes to at least one mailing list.';
@@ -153,8 +153,8 @@ final readonly class BroadcastSendOrders
         if ((in_array(BroadcastChannel::Text, $channels, true) || in_array(BroadcastChannel::ChatChannel, $channels, true)) && $broadcast->short_body === null) {
             $problems['shortVersion'] = 'A text and a post carry the short version: write it first.';
         }
-        if (in_array(BroadcastChannel::ChatChannel, $channels, true) && $places === []) {
-            $problems['sharedPlaces'] = 'A post goes to at least one shared place.';
+        if (in_array(BroadcastChannel::ChatChannel, $channels, true) && $destinations === []) {
+            $problems['destinations'] = 'A post goes to at least one destination.';
         }
         if ($sendAt !== null && $sendAt->lessThan($now)) {
             $problems['sendAt'] = 'This time has passed.';
@@ -174,7 +174,7 @@ final readonly class BroadcastSendOrders
             }
         }
         foreach ($channels as $channel) {
-            if (! $this->carried($channel, $places)) {
+            if (! $this->carried($channel, $destinations)) {
                 return new Refusal(RefusalCode::ChannelUnsupported, 'No message transport in use can send this broadcast '.self::by($channel).' now.', 'No message transport in use carries the channel '.$channel->value.'.', ['channels' => 'Nothing carries '.$channel->value.' now.']);
             }
         }
@@ -183,18 +183,18 @@ final readonly class BroadcastSendOrders
     }
 
     /**
-     * Whether a transport in use carries a channel now, to every shared place for a post.
+     * Whether a transport in use carries a channel now, to every destination for a post.
      *
      * @param  BroadcastChannel  $channel  The channel.
-     * @param  list<array{place: SharedPlace, pluginRecordId: int}>  $places  The broadcast's shared places.
+     * @param  list<array{destination: TransportDestination, pluginRecordId: int}>  $destinations  The broadcast's destinations.
      */
-    private function carried(BroadcastChannel $channel, array $places): bool
+    private function carried(BroadcastChannel $channel, array $destinations): bool
     {
         if ($channel !== BroadcastChannel::ChatChannel) {
             return $this->transports->for($channel->channel(), new Destination(null, null, null)) !== null;
         }
-        foreach ($places as $place) {
-            if ($this->transports->for($channel->channel(), new Destination(null, $place['place']->place, $place['pluginRecordId'])) === null) {
+        foreach ($destinations as $destination) {
+            if ($this->transports->for($channel->channel(), new Destination(null, $destination['destination']->destination, $destination['pluginRecordId'])) === null) {
                 return false;
             }
         }

@@ -28,14 +28,14 @@ use Illuminate\Database\Eloquent\Model;
 /**
  * A broadcast (docs/design.md MSG-4, D102, D206): an admin's message to mailing lists, its name, its long version
  * (a subject and a body, which an email carries) and its short version (a body, which a text and a post to a
- * shared place carry), each empty until it is written, the channels it goes by, who made it, and its one
+ * destination carry), each empty until it is written, the channels it goes by, who made it, and its one
  * send: when it is to start, who ordered it, and when it started, finished or was canceled. Its status is
- * worked out from those ({@see status()}), never kept. Its lists and its shared places are records of their
+ * worked out from those ({@see status()}), never kept. Its lists and its destinations are records of their
  * own. Made, changed and removed only through {@see BroadcastRepository}.
  *
  * Once a send is ordered its words and its lists are not changed, so what was sent is what it says. A
  * holding limited to a mailing list sends a broadcast only where every list of the broadcast is under the
- * caller's limits taken together and the broadcast posts to no shared place (MSG-7, PRM-5): the book tells
+ * caller's limits taken together and the broadcast posts to no destination (MSG-7, PRM-5): the book tells
  * the broadcast its lists when it reads it.
  *
  * @property int $id
@@ -153,7 +153,7 @@ final class Broadcast extends Model implements AuditedRecord, LimitedRecord, Ref
 
     /**
      * Whether it is under the limits taken together: it goes to at least one list, each of its lists is
-     * under one of the limits, and it posts to no shared place. A post reaches whoever is in the place,
+     * under one of the limits, and it posts to no destination. A post reaches whoever is in the place,
      * whatever list they are on, so a broadcast that posts is under no list's limit (MSG-7).
      *
      * @param  list<GrantLimit>  $limits  The limits the caller's holdings carry.

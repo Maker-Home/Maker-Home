@@ -17,8 +17,8 @@ use App\Contracts\Capabilities\PaymentTransaction;
 use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 
@@ -224,25 +224,25 @@ final class FakePaymentGateway
      * The outcome a word chooses; null for a word that chooses none.
      *
      * @param  string  $word  The word.
-     * @return ?array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     * @return ?array{0: PaymentStatus, 1: ?PaymentFailureReason}
      */
     public static function outcomeOf(string $word): ?array
     {
-        if ($word === PaymentOutcome::Succeeded->value || $word === PaymentOutcome::Pending->value) {
-            return [PaymentOutcome::from($word), null];
+        if ($word === PaymentStatus::Succeeded->value || $word === PaymentStatus::Pending->value) {
+            return [PaymentStatus::from($word), null];
         }
         $reason = PaymentFailureReason::tryFrom($word);
 
-        return $reason === null ? null : [PaymentOutcome::Failed, $reason];
+        return $reason === null ? null : [PaymentStatus::Failed, $reason];
     }
 
     /**
      * The word that chooses an outcome.
      *
-     * @param  PaymentOutcome  $outcome  The outcome.
+     * @param  PaymentStatus  $outcome  The outcome.
      * @param  ?PaymentFailureReason  $reason  Its reason, when it fails.
      */
-    public static function wordFor(PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): string
+    public static function wordFor(PaymentStatus $outcome, ?PaymentFailureReason $reason = null): string
     {
         return $reason->value ?? $outcome->value;
     }
@@ -267,8 +267,8 @@ final class FakePaymentGateway
     public function settleRefund(string $reference, \DateTimeImmutable $at): void
     {
         $pending = $this->refunds[$reference] ?? null;
-        if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->refunds[$reference] = new PaymentRefund($reference, $pending->providerReference ?? 'fake-re-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+        if ($pending !== null && $pending->outcome === PaymentStatus::Pending) {
+            $this->refunds[$reference] = new PaymentRefund($reference, $pending->providerReference ?? 'fake-re-'.$reference, PaymentStatus::Succeeded, null, $pending->amount, $at);
         }
     }
 
@@ -281,7 +281,7 @@ final class FakePaymentGateway
     {
         $left = ($this->charges[$chargeReference] ?? null)?->amount->amount ?? 0;
         foreach ($this->refundOf as $refund => $charge) {
-            if ($charge === $chargeReference && isset($this->refunds[$refund]) && $this->refunds[$refund]->outcome !== PaymentOutcome::Failed) {
+            if ($charge === $chargeReference && isset($this->refunds[$refund]) && $this->refunds[$refund]->outcome !== PaymentStatus::Failed) {
                 $left -= $this->refunds[$refund]->amount->amount;
             }
         }
@@ -321,8 +321,8 @@ final class FakePaymentGateway
         $providerReference = 'fake-elsewhere-'.PaymentInterfaceConformance::randomPart(random_bytes(8));
         $key = 'elsewhere:'.$providerReference;
         $this->charges[$key] = $taken
-            ? new PaymentCharge($key, $providerReference, PaymentOutcome::Succeeded, null, new Money($amount, $currency), $at)
-            : new PaymentCharge($key, $providerReference, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, new Money($amount, $currency), $at);
+            ? new PaymentCharge($key, $providerReference, PaymentStatus::Succeeded, null, new Money($amount, $currency), $at)
+            : new PaymentCharge($key, $providerReference, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, new Money($amount, $currency), $at);
         $this->madeElsewhere[$providerReference] = $key;
         if ($cardLastFour !== null) {
             $this->madeElsewhereCards[$providerReference] = $cardLastFour;
@@ -340,8 +340,8 @@ final class FakePaymentGateway
     public function settle(string $reference, \DateTimeImmutable $at): void
     {
         $pending = $this->charges[$reference] ?? null;
-        if ($pending !== null && $pending->outcome === PaymentOutcome::Pending) {
-            $this->charges[$reference] = new PaymentCharge($reference, $pending->providerReference ?? 'fake-ch-'.$reference, PaymentOutcome::Succeeded, null, $pending->amount, $at);
+        if ($pending !== null && $pending->outcome === PaymentStatus::Pending) {
+            $this->charges[$reference] = new PaymentCharge($reference, $pending->providerReference ?? 'fake-ch-'.$reference, PaymentStatus::Succeeded, null, $pending->amount, $at);
         }
     }
 }

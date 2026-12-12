@@ -82,12 +82,12 @@ final readonly class ChatChannelListing
 
     /**
      * Every channel of the transports that one request may read, in order: each with the transport's
-     * place in the list; whether a chat service still had more at the last call; and the refusal of each
+     * channel in the list; whether a chat service still had more at the last call; and the refusal of each
      * chat service that could not be asked, whose channels after the call that failed are not read.
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
      * @return array{0: list<array{0: int, 1: MessageDestination}>, 1: bool, 2: array<int, Refusal>} The refusals
-     *                                                                                               by the transport's place in the list, each with code `unavailable`.
+     *                                                                                               by the transport's channel in the list, each with code `unavailable`.
      */
     private function whole(array $transports): array
     {
@@ -134,24 +134,24 @@ final readonly class ChatChannelListing
      * channels for each transport on the page.
      *
      * @param  list<InstalledPlugin>  $transports  The transports listed.
-     * @param  list<array{0: int, 1: MessageDestination}>  $taken  The channels, each with its transport's place in the list.
+     * @param  list<array{0: int, 1: MessageDestination}>  $taken  The channels, each with its transport's channel in the list.
      * @return list<ChatChannel>
      */
     private function items(array $transports, array $taken): array
     {
-        $places = [];
-        foreach ($taken as [$index, $place]) {
-            $places[$index][] = $place->id;
+        $channelIds = [];
+        foreach ($taken as [$index, $channelId]) {
+            $channelIds[$index][] = $channelId->id;
         }
         $synced = [];
-        foreach ($places as $index => $ofOne) {
-            $synced[$index] = $this->channels->atPlaces((int) $transports[$index]->recordId, $ofOne);
+        foreach ($channelIds as $index => $ofOne) {
+            $synced[$index] = $this->channels->atChatChannels((int) $transports[$index]->recordId, $ofOne);
         }
         $items = [];
-        foreach ($taken as [$index, $place]) {
+        foreach ($taken as [$index, $channelId]) {
             $plugin = $transports[$index];
-            $sync = $synced[$index][$place->id] ?? null;
-            $items[] = new ChatChannel(Reference::byId($plugin->id, $plugin->name()), $place->id, $place->name, $place->private, $sync === null ? null : self::id($sync));
+            $sync = $synced[$index][$channelId->id] ?? null;
+            $items[] = new ChatChannel(Reference::byId($plugin->id, $plugin->name()), $channelId->id, $channelId->name, $channelId->private, $sync === null ? null : self::id($sync));
         }
 
         return $items;

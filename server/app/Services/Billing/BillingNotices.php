@@ -198,7 +198,7 @@ final readonly class BillingNotices
      */
     private function payAt(): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').'/portal';
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/portal';
     }
 
     /**

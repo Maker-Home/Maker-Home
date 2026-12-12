@@ -9,7 +9,7 @@
     the page that comes back to it keeps where it was opened from ($kept).
 
     The form (#directorySyncChangeForm, PATCH to the page's own address) is sent as a page (data-mh-page), so the
-    dialog that confirms it is the person is drawn over this page, with $etag, its refusal, the place it was
+    dialog that confirms it is the person is drawn over this page, with $etag, its refusal, the channel it was
     opened from as a hidden field, so it survives the dialog, and in a hidden field the part of the directory as
     drawn ($drawn), so a form sent unchanged sends nothing. It is one section, so the head draws no links:
     Directory (admin.directorySyncs.fields), filled in with the directory sync's own part and record
@@ -23,7 +23,7 @@
 @use('App\Http\Controllers\Admin\DirectorySyncs\ShowDirectorySync')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
 @use('App\Support\Admin\DirectorySyncWords')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @php
     $form = ChangeDirectorySync::FORM;
@@ -55,8 +55,8 @@
             @csrf
             @method('PATCH')
             <x-record-tag :etag="$etag" />
-            @if (isset($kept[ListAddress::FIELD]))
-                <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+            @if (isset($kept[ListUrl::FIELD]))
+                <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
             @endif
             <input type="hidden" name="{{ ChangeDirectorySync::DRAWN }}" value="{{ $drawn }}">
             @if ($faults->refusalFor($form) !== null)

@@ -77,16 +77,16 @@ final class SystemSettings
      * The address of the frontend a link in a message opens (SLK-8), such as `https://members.example.org`;
      * empty while none is set, and a message then carries no link.
      */
-    public const string FRONTEND_ADDRESS = 'frontendAddress';
+    public const string FRONTEND_URL = 'frontendUrl';
 
     /** The frontend's address until it is set. */
-    public const string DEFAULT_FRONTEND_ADDRESS = '';
+    public const string DEFAULT_FRONTEND_URL = '';
 
     /** The id of the message transport an error's alert is posted at (LOG-5); empty for no alert. */
     public const string ALERT_TRANSPORT = 'alertTransport';
 
-    /** The shared place at that transport an error's alert is posted to, by the transport's own name for it. */
-    public const string ALERT_PLACE = 'alertPlace';
+    /** The destination at that transport an error's alert is posted to, by the transport's own name for it. */
+    public const string ALERT_DESTINATION = 'alertDestination';
 
     /** The seconds in which one fault is posted once as an alert, by every process together (LOG-5). */
     public const string ALERT_REPEAT_SECONDS = 'alertRepeatSeconds';
@@ -183,9 +183,9 @@ final class SystemSettings
             new SettingDeclaration(self::STORED_LOG_KEEP_DAYS, SettingType::Integer, self::DEFAULT_STORED_LOG_KEEP_DAYS),
             new SettingDeclaration(self::HEALTH_SCHEDULER_QUIET_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_SCHEDULER_QUIET_SECONDS),
             new SettingDeclaration(self::HEALTH_WORKER_WAIT_SECONDS, SettingType::Integer, self::DEFAULT_HEALTH_WORKER_WAIT_SECONDS),
-            new SettingDeclaration(self::FRONTEND_ADDRESS, SettingType::Text, self::DEFAULT_FRONTEND_ADDRESS),
+            new SettingDeclaration(self::FRONTEND_URL, SettingType::Text, self::DEFAULT_FRONTEND_URL),
             new SettingDeclaration(self::ALERT_TRANSPORT, SettingType::Text, ''),
-            new SettingDeclaration(self::ALERT_PLACE, SettingType::Text, ''),
+            new SettingDeclaration(self::ALERT_DESTINATION, SettingType::Text, ''),
             new SettingDeclaration(self::ALERT_REPEAT_SECONDS, SettingType::Integer, self::DEFAULT_ALERT_REPEAT_SECONDS),
         ];
     }
@@ -222,11 +222,11 @@ final class SystemSettings
                 ? null : 'Lines are kept for at least one day.',
             self::HEALTH_SCHEDULER_QUIET_SECONDS => self::atLeastATick(...),
             self::HEALTH_WORKER_WAIT_SECONDS => self::atLeastATick(...),
-            self::FRONTEND_ADDRESS => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebUrl($address))
+            self::FRONTEND_URL => static fn (string|int|bool|array $address): ?string => is_string($address) && ($address === '' || self::isWebUrl($address))
                 ? null : 'This is the address a person opens, such as https://members.example.org, with no query, or empty.',
             self::ALERT_TRANSPORT => static fn (string|int|bool|array $id): ?string => is_string($id) && ($id === '' || PublicId::fromText($id) instanceof PublicId)
                 ? null : 'This is a message transport\'s id, or empty for no alert.',
-            self::ALERT_PLACE => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
+            self::ALERT_DESTINATION => static fn (string|int|bool|array $place): ?string => is_string($place) && mb_strlen($place) <= self::NAME_MAX_LENGTH && preg_match('/[\r\n]/', $place) !== 1
                 ? null : 'A place is one line of up to '.self::NAME_MAX_LENGTH.' characters, or empty for no alert.',
             self::ALERT_REPEAT_SECONDS => static fn (string|int|bool|array $seconds): ?string => is_int($seconds) && $seconds >= self::LEAST_ALERT_REPEAT_SECONDS && $seconds <= self::MOST_ALERT_REPEAT_SECONDS
                 ? null : 'This setting is a whole number of seconds from '.self::LEAST_ALERT_REPEAT_SECONDS.' to '.self::MOST_ALERT_REPEAT_SECONDS.'.',

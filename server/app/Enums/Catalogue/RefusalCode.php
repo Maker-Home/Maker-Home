@@ -66,7 +66,7 @@ enum RefusalCode: string
     case NoReauthenticationAsked = 'noReauthenticationAsked';
 
     /** The address to return to is not one the client registered exactly (API-14). */
-    case ReturnAddressRefused = 'returnAddressRefused';
+    case RedirectUriRefused = 'redirectUriRefused';
 
     /** A record named in the body does not exist, or is not the caller's. */
     case UnknownReference = 'unknownReference';
@@ -918,7 +918,7 @@ enum RefusalCode: string
     case PostingStateRefused = 'postingStateRefused';
 
     /** Post again was asked while the object the posting made is still in the accounting package (QBO-5). */
-    case StillThere = 'stillThere';
+    case AlreadyExists = 'alreadyExists';
 
     // The job queue part.
 
@@ -1162,7 +1162,7 @@ enum RefusalCode: string
             self::Unexpected => RefusalType::Unexpected,
             self::Unavailable => RefusalType::Unavailable,
             self::NoReauthenticationAsked,
-            self::ReturnAddressRefused,
+            self::RedirectUriRefused,
             self::UnknownReference,
             self::InChargeElsewhere,
             self::SameRecord,
@@ -1384,7 +1384,7 @@ enum RefusalCode: string
             self::NeedsPerson => RefusalType::Rule,
             self::GoneThere,
             self::PostingStateRefused,
-            self::StillThere => RefusalType::Conflict,
+            self::AlreadyExists => RefusalType::Conflict,
             // The job queue part.
             self::NotRunnable => RefusalType::Rule,
             // The hardware part.

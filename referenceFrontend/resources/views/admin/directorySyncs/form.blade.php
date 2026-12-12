@@ -32,7 +32,7 @@
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
 @use('App\Support\Admin\DirectorySyncWords')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Api\ShownRefusal')
 @php
     $form = AddDirectorySync::FORM;
@@ -70,8 +70,8 @@
             <form id="{{ ShowDirectorySyncForm::FORM_ID }}" class="mh-record__form" method="post" action="{{ route('admin.directorySyncs.add', $query) }}" data-mh-page data-testid="directorySyncForm">
                 @csrf
                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                @isset($query[ListAddress::FIELD])
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $query[ListAddress::FIELD] }}">
+                @isset($query[ListUrl::FIELD])
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $query[ListUrl::FIELD] }}">
                 @endisset
                 @if ($faults->refusalFor($form) !== null)
                     <div class="mh-record__refusal" data-testid="directorySyncRefused"><x-refusal :refusal="$faults->refusalFor($form)" /></div>
@@ -106,15 +106,15 @@
                     <x-fits :when="DirectorySyncInput::CHANNEL.':'.DirectorySyncInput::EXISTING" :current="$chosenChannel === '' ? null : $chosenChannel">
                         @foreach ($services as $service)
                             @php
-                                $selectId = 'directorySync-place-'.$loop->index;
+                                $selectId = 'directorySync-channel-'.$loop->index;
                                 $chosenPlace = $typed ? (string) old(DirectorySyncInput::PLACE.'.'.$service->pluginId, '') : '';
                                 $serviceChannels = $channels[$service->pluginId] ?? [];
                             @endphp
                             <x-fits :when="$several ? DirectorySyncInput::PLUGIN.':'.$service->pluginId : null" :current="$chosenPlugin === '' ? null : $chosenPlugin" data-testid="existingChannel">
-                                <x-field field="place" :name="DirectorySyncInput::placeField($service->pluginId)" :id="$selectId" :label="'Existing channel'.($several ? ', '.$service->name : '')" type="select" :error="$placeFault">
+                                <x-field field="channelId" :name="DirectorySyncInput::channelIdField($service->pluginId)" :id="$selectId" :label="'Existing channel'.($several ? ', '.$service->name : '')" type="select" :error="$placeFault">
                                     <option value="">{{ $serviceChannels === [] ? 'No channel to choose' : 'Choose one' }}</option>
                                     @foreach ($serviceChannels as $channel)
-                                        <option value="{{ $channel->place }}" @selected($chosenPlace === $channel->place)>{{ $channel->name }}{{ $channel->private ? ', private' : '' }}</option>
+                                        <option value="{{ $channel->channelId }}" @selected($chosenPlace === $channel->channelId)>{{ $channel->name }}{{ $channel->private ? ', private' : '' }}</option>
                                     @endforeach
                                 </x-field>
                             </x-fits>

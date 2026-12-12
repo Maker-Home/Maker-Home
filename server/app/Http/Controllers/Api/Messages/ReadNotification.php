@@ -19,7 +19,7 @@ use App\Support\Notifications\NotificationEntry;
 final readonly class ReadNotification
 {
     /**
-     * @param  NotificationWordings  $wordings  Its wording and shared places.
+     * @param  NotificationWordings  $wordings  Its wording and destinations.
      * @param  NotificationRoles  $roles  The roles it tells.
      */
     public function __construct(

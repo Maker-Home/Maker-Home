@@ -259,7 +259,7 @@ final readonly class OperationDeclarations
             $found['requiresIdempotencyKey'],
             $found['asksEachRecord'],
             $found['credentialChange'],
-            $found['countsMarkedAnswers'],
+            $found['countsMarkedResponses'],
             $found['ifMatchOf'],
             $found['noIfMatch'],
             $found['permissionKey'],
@@ -268,7 +268,7 @@ final readonly class OperationDeclarations
             $found['builtInForEach'],
             $found['builtInAlone'],
             $found['alsoAsks'],
-            $found['heldInGoodStanding'],
+            $found['grantedInGoodStanding'],
             $found['alsoAsksBuiltIn'],
             $found['builtInForFewer'],
         );
@@ -321,13 +321,13 @@ final readonly class OperationDeclarations
      * Read the declarations from the route's middleware, keeping every problem met.
      *
      * @param  Route  $route  The route.
-     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedAnswers: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, heldInGoodStanding: bool, alsoAsksBuiltIn: array<string, list<string>>, builtInForFewer: bool}
+     * @return array{problems: list<string>, permissionDeclared: bool, permission: ?Permission, ownRecordsOnly: bool, namesPathPerson: bool, pathPersonClasses: list<VisibilityClass>, rateLimitClass: ?RateLimitClass, reauthentication: ?Reauthentication, scopes: ?list<TokenScope>, takesIdempotencyKey: bool, refusals: list<RefusalCode>, answerStatus: ?int, firstParty: bool, keepsOwnTransactions: bool, rateLimitTarget: ?CountedTarget, requiresIdempotencyKey: bool, asksEachRecord: bool, credentialChange: ?CredentialChange, countsMarkedResponses: bool, ifMatchOf: ?string, noIfMatch: ?NoIfMatch, permissionKey: ?string, permissionForm: ?string, builtInFor: list<string>, builtInForEach: array<string, string>, builtInAlone: bool, alsoAsks: list<string>, grantedInGoodStanding: bool, alsoAsksBuiltIn: array<string, list<string>>, builtInForFewer: bool}
      */
     private function parse(Route $route): array
     {
         $found = ['problems' => [], 'permissionDeclared' => false, 'permission' => null, 'ownRecordsOnly' => false, 'asksEachRecord' => false, 'namesPathPerson' => false, 'pathPersonClasses' => [], 'rateLimitClass' => null, 'reauthentication' => null,
-            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedAnswers' => false, 'ifMatchOf' => null, 'noIfMatch' => null,
-            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'heldInGoodStanding' => false, 'builtInForFewer' => false, 'alsoAsksBuiltIn' => []];
+            'scopes' => null, 'takesIdempotencyKey' => false, 'refusals' => [], 'answerStatus' => null, 'firstParty' => false, 'keepsOwnTransactions' => false, 'rateLimitTarget' => null, 'requiresIdempotencyKey' => false, 'credentialChange' => null, 'countsMarkedResponses' => false, 'ifMatchOf' => null, 'noIfMatch' => null,
+            'permissionKey' => null, 'permissionForm' => null, 'builtInFor' => [], 'builtInForEach' => [], 'builtInAlone' => false, 'alsoAsks' => [], 'grantedInGoodStanding' => false, 'builtInForFewer' => false, 'alsoAsksBuiltIn' => []];
         $namedClasses = [];
         $seen = [];
         foreach ($this->middlewareOf($route) as $middleware) {
@@ -345,11 +345,11 @@ final readonly class OperationDeclarations
             }
             $seen[$name] = true;
             match ($name) {
-                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses, $found['permissionKey'], $found['permissionForm'], $found['builtInFor'], $found['builtInForEach'], $found['builtInAlone'], $found['heldInGoodStanding'], $found['builtInForFewer']] = in_array($values[0] ?? '', PermissionRoute::FORMS, true)
+                CheckPermission::class => [$found['permissionDeclared'], $found['permission'], $found['ownRecordsOnly'], $found['namesPathPerson'], $found['asksEachRecord'], $namedClasses, $found['permissionKey'], $found['permissionForm'], $found['builtInFor'], $found['builtInForEach'], $found['builtInAlone'], $found['grantedInGoodStanding'], $found['builtInForFewer']] = in_array($values[0] ?? '', PermissionRoute::FORMS, true)
                     ? $this->readForm($route, $values, $found['problems'])
                     : [...$this->readPermission($values, $found['problems']), null, [], [], false, false, false],
                 AlsoAsks::class => [$found['alsoAsks'], $found['alsoAsksBuiltIn']] = $this->alsoAsks($values, $found['problems']),
-                RateLimit::class => [$found['rateLimitClass'], $found['countsMarkedAnswers']] = $this->rateLimit($values, $found['problems']),
+                RateLimit::class => [$found['rateLimitClass'], $found['countsMarkedResponses']] = $this->rateLimit($values, $found['problems']),
                 CheckReauthentication::class => $found['reauthentication'] = $this->one(Reauthentication::class, $values, 'reauthentication', $found['problems']),
                 CheckScope::class => $found['scopes'] = $this->many(TokenScope::class, $values, 'scope', $found['problems']),
                 KeepIdempotency::class => $found['takesIdempotencyKey'] = $this->none($name, $values, $found['problems']),
@@ -787,7 +787,7 @@ final readonly class OperationDeclarations
         if (($form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH)) && $form->isBuiltInAlone()) {
             $problems[] = 'builds its permission in as well and alone at once: it declares alsoFor beside onlyFor';
         }
-        if ($form->heldInGoodStanding() && $form->isBuiltInAlone()) {
+        if ($form->grantedInGoodStanding() && $form->isBuiltInAlone()) {
             $problems[] = 'declares inGoodStanding beside onlyFor, which asks nothing a role is given: built in alone, good standing is named among onlyFor';
         }
         $problems = [...$problems, ...self::listAuthorizationProblems($route, $form, fn (string $uri): array => $this->routePermission->resourcesNamedAt($uri))];
@@ -805,7 +805,7 @@ final readonly class OperationDeclarations
             $problems[] = "declares that its own code asks each record of {$permission->value}, which no holding may be limited for";
         }
 
-        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::ADDRESSES_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->heldInGoodStanding(), $form->has(PermissionRoute::FEWER_FOR)];
+        return [true, $permission, $form->has(PermissionRoute::OWN_RECORDS), $form->has(PermissionRoute::ADDRESSES_PERSON), $eachRecord, $classes, $key, $form->form, $form->builtInFor(), $form->builtInForEach(), $form->isBuiltInAlone(), $form->grantedInGoodStanding(), $form->has(PermissionRoute::FEWER_FOR)];
     }
 
     /**

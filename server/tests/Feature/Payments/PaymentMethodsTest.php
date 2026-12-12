@@ -99,7 +99,7 @@ final class PaymentMethodsTest extends PaymentsTestCase
 
         $this->assertSame(PaymentsRemovalState::Done, $this->stored(MethodRemoval::class)->whereKey($removal->id)->sole()->state);
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($person));
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($person, $this->app->make(LedgerReader::class)->linesOf($this->ledgerRows->invoice($person, [100])), PaymentsChargeOrigin::Renewal, 'Dues', false)));
+        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($person, $this->app->make(LedgerReader::class)->linesOf($this->ledgerRows->invoice($person, [100])), PaymentsChargeOrigin::Renewal, 'Dues', false)));
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NoSavedMethod, $refused->code);
     }

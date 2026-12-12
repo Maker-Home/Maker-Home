@@ -40,7 +40,7 @@ final readonly class IntegrationKey
      * @param  ?\DateTimeInterface  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState  $state  Whether the key is accepted now. Derived.
      * @param  IntegrationKeyType  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
-     * @param  list<Permission>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
+     * @param  list<Permission>  $grantedPermissions  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
@@ -64,7 +64,7 @@ final readonly class IntegrationKey
         public ?\DateTimeInterface $revokedAt,
         #[Derived] public IntegrationKeyState $state,
         public IntegrationKeyType $type,
-        #[Derived] public array $permissionsHeld,
+        #[Derived] public array $grantedPermissions,
         #[Derived] public bool $outlivesMaker,
         #[Derived] public array $unusualUses,
         public bool $firstParty,

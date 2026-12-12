@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Http\Requests\DayRangeFields;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Lists\DayRanges;
@@ -15,7 +15,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which cases the list of cases across people keeps (docs/design.md ADM-1, PAY-35):
- * the standings, the types, the days the first line was due or a preset of them, whether a contact was
+ * the statuses, the types, the days the first line was due or a preset of them, whether a contact was
  * logged and whether a hold is in force, each optional, as the list and a case's place in it both read them.
  */
 trait RecoveryCaseListFields
@@ -32,7 +32,7 @@ trait RecoveryCaseListFields
         $type = '(?:'.implode('|', array_map(static fn (InvoiceLineType $type): string => $type->value, InvoiceLineType::cases())).')';
 
         return [
-            'standing' => ListRecoveryCasesRequest::standingRules(),
+            'status' => ListRecoveryCasesRequest::statusRules(),
             'type' => ['sometimes', 'string', 'max:256', 'regex:/^'.$type.'(?:,'.$type.')*$/'],
             'from' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
             'until' => ['sometimes', 'string', LedgerFields::DAY_FORMAT],
@@ -62,7 +62,7 @@ trait RecoveryCaseListFields
         [$from, $until] = $this->rangeDays($ranges);
 
         return new RecoveryCaseFilter(
-            $this->named('standing', RecoveryCaseStanding::cases()),
+            $this->named('status', RecoveryCaseStatus::cases()),
             $this->named('type', InvoiceLineType::cases()),
             $from,
             $until,

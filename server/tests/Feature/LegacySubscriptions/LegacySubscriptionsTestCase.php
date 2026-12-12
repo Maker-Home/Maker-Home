@@ -120,7 +120,7 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
      */
     protected function subscription(string $subscriptionKey): LegacySubscription
     {
-        return $this->stored(LegacySubscription::class)->where('plugin_id', $this->plugin->recordId)->where('company_reference', $subscriptionKey)->sole();
+        return $this->stored(LegacySubscription::class)->where('plugin_id', $this->plugin->recordId)->where('provider_reference', $subscriptionKey)->sole();
     }
 
     /**

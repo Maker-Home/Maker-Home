@@ -72,7 +72,7 @@ final class RecurringItemMomentsTest extends RecurringItemsTestCase
         $this->announce();
 
         $this->assertSame(1, $this->hooksOfHolding('recurringItem.expired', $holding->public_id), 'The hook is still announced.');
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'recurringItem.expired')->whereRaw("ids->>'recurringItemId' = ?", [$holding->public_id])->whereRaw("(facts->>'donation')::boolean = true")->count(), 'The hook says it is a donation\'s.');
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'recurringItem.expired')->whereRaw("ids->>'recurringItemId' = ?", [$holding->public_id])->whereRaw("(details->>'donation')::boolean = true")->count(), 'The hook says it is a donation\'s.');
         $this->assertSame([], $this->queued($holding->public_id), 'The donor is sent no notice that it expired.');
         $forAdmins = array_values(array_filter(RecurringItemNotices::entries(), static fn (NotificationEntry $entry): bool => $entry->key === RecurringItemNotices::EXPIRED_FOR_ADMINS))[0];
         $this->assertFalse($forAdmins->isFor(['recurringItemId' => $holding->public_id, 'donation' => true]), 'No admin is told of a donation that expired.');

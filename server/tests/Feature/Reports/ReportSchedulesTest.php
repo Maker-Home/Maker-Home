@@ -23,7 +23,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Reports sent on a schedule (docs/design.md REP-5, REP-7, SLK-10): made with a reauthentication, to a role whose
- * holders are worked out when it is sent, or to a shared place, through the whole API layer.
+ * holders are worked out when it is sent, or to a destination, through the whole API layer.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -127,13 +127,13 @@ final class ReportSchedulesTest extends ReportsTestCase
     {
         $plugin = $this->transport();
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $place = ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel'];
+        $destination = ['pluginId' => $plugin->id->value, 'destination' => 'placeholderChannel'];
 
-        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'place' => $place], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
+        $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value, 'destination' => $destination], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['roleId']]]);
         $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'roleId' => $this->ids->next()->value], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'place' => $place], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'frequency' => 'weekly', 'destination' => $destination], [...$manager, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', (string) $made->json('id'))->firstOrFail();
         $this->travel(3)->days();
         $this->runScheduled(SendReportSchedules::class);
@@ -158,7 +158,7 @@ final class ReportSchedulesTest extends ReportsTestCase
     public function test_making_a_schedule_asks_a_recent_reauthentication_and_a_key(): void
     {
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
-        $body = ['reportKey' => 'peopleList', 'frequency' => ReportScheduleFrequency::Monthly->value, 'place' => ['pluginId' => $this->transport()->id->value, 'place' => 'placeholderChannel']];
+        $body = ['reportKey' => 'peopleList', 'frequency' => ReportScheduleFrequency::Monthly->value, 'destination' => ['pluginId' => $this->transport()->id->value, 'destination' => 'placeholderChannel']];
 
         $this->callOperation('POST', '/api/v1/reportSchedules', $body, $manager)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->reauthentications->given = false;

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Integrations\MessageChannel;
 use Illuminate\Contracts\Config\Repository;
@@ -39,7 +39,7 @@ final class SesEmailSandboxTest extends TestCase
     public function test_its_own_test_passes_with_the_sandbox_s_settings(): void
     {
         $outcome = $this->transport()->selfTest();
-        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
+        $this->assertInstanceOf(SelfTestResult::class, $outcome);
 
         $this->assertTrue($outcome->passed, $outcome->detail);
     }

@@ -15,11 +15,11 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\DirectorySyncWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
@@ -115,8 +115,8 @@ final readonly class ShowCertification
      */
     public function __invoke(Request $request, string $certificationId): Response|RedirectResponse
     {
-        $fromList = array_filter(array_intersect_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
-        $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]);
+        $fromList = array_filter(array_intersect_key($request->query->all(), [ListUrl::FIELD => true, Stepping::AT => true]), 'is_string');
+        $asked = array_diff_key($request->query->all(), [ListUrl::FIELD => true, Stepping::AT => true]);
         $list = $this->lists->named(CertificationHoldingList::ROUTE, CertificationHoldingList::OPERATION);
         $query = null;
         $bar = null;

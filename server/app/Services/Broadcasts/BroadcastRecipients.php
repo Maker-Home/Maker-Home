@@ -17,7 +17,7 @@ use Psr\Clock\ClockInterface;
  * A send's recipients as they were worked out when it started (docs/design.md MSG-4, D154, D226): the
  * working table `broadcast_recipients`, and its one writer and reader.
  *
- * One row for each channel and each address, number or shared place, so a recipient worked out twice is
+ * One row for each channel and each address, number or destination, so a recipient worked out twice is
  * one row: the unique key on the broadcast, the channel and the destination holds that, whoever writes. A row
  * names the message recorded for it once the run that paces the send reaches it, and the link to manage
  * subscriptions its email carried, so an unsubscribe from that link is told to the broadcast. What was handed

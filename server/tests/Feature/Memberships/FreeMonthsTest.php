@@ -71,9 +71,9 @@ final class FreeMonthsTest extends LedgerTestCase
 
         $given->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('membershipId', $membership->public_id)->assertJsonPath('months', 2)->assertJsonPath('reason', self::REASON)
-            ->assertJsonPath('monthsUsed', 0)->assertJsonPath('takenBackAt', null)->assertJsonPath('givenBy.id', $admin->public_id);
+            ->assertJsonPath('monthsUsed', 0)->assertJsonPath('takenBackAt', null)->assertJsonPath('grantedBy.id', $admin->public_id);
         $grant = $this->stored(FreeMonthGrant::class)->where('public_id', $given->json('id'))->sole();
-        $this->assertSame([$admin->id, null, null], [$grant->given_by_person_id, $grant->given_by_integration_key_id, $grant->source_record]);
+        $this->assertSame([$admin->id, null, null], [$grant->granted_by_person_id, $grant->granted_by_integration_key_id, $grant->source_record]);
         $entry = DB::table('audit_entries')->where('record_public_id', $grant->public_id)->sole();
         $this->assertSame(['created', $admin->public_id, 'giveFreeMonths'], [$entry->action, $entry->actor_person_id, $entry->operation_id]);
         $this->read($membership, $as)->assertJsonPath('freeMonthsLeft', 2);
@@ -193,9 +193,9 @@ final class FreeMonthsTest extends LedgerTestCase
         $listed = $this->list($family, $asPayer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $this->assertSame([$second, $first], array_column($listed->json('items'), 'id'));
-        $listed->assertJsonPath('items.0.months', 3)->assertJsonPath('items.0.reason', self::REASON)->assertJsonMissingPath('items.0.givenBy');
+        $listed->assertJsonPath('items.0.months', 3)->assertJsonPath('items.0.reason', self::REASON)->assertJsonMissingPath('items.0.grantedBy');
         $this->list($family, $asAdult)->assertStatus(200)->assertJsonPath('items.1.id', $first);
-        $this->list($family, $as)->assertJsonPath('items.0.givenBy.id', $admin->public_id)->assertJsonPath('items.0.givenByIntegrationKey', null);
+        $this->list($family, $as)->assertJsonPath('items.0.grantedBy.id', $admin->public_id)->assertJsonPath('items.0.grantedByIntegrationKey', null);
         $this->list($family, $stranger)->assertStatus(403);
         $paged = $this->callOperation('GET', $this->path($family).'?limit=1', headers: $as)->assertStatus(200)->assertJsonPath('items.0.id', $second);
         $this->callOperation('GET', $this->path($family).'?limit=1&cursor='.rawurlencode((string) $paged->json('nextCursor')), headers: $as)->assertJsonPath('items.0.id', $first);
@@ -286,11 +286,11 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertInstanceOf(FreeMonthGrant::class, $elsewhere);
         $this->assertSame([$first->public_id, $first->public_id], [$again->public_id, $elsewhere->public_id], 'A repeat names the first grant.');
         $this->assertSame(1, $this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$membership->id, $other->id])->count());
-        $this->assertSame([null, null], [$first->given_by_person_id, $first->given_by_integration_key_id]);
+        $this->assertSame([null, null], [$first->granted_by_person_id, $first->granted_by_integration_key_id]);
         $this->assertSame([1, 0], array_values($door->getMonthsLeftByMembership([$membership, $other])));
         $this->assertSame([], $this->freeMonthNoticesQueued($membership, $other), 'What the system gives for a record is told by the part that owns the record.');
         [, $as] = $this->signedIn(self::ADMIN);
-        $this->list($membership, $as)->assertJsonPath('items.0.givenBy', null)->assertJsonPath('items.0.givenByIntegrationKey', null);
+        $this->list($membership, $as)->assertJsonPath('items.0.grantedBy', null)->assertJsonPath('items.0.grantedByIntegrationKey', null);
     }
 
     public function test_a_key_gives_and_takes_back_and_each_act_names_the_key_and_a_personal_token_its_person(): void
@@ -299,13 +299,13 @@ final class FreeMonthsTest extends LedgerTestCase
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
         [, $seeing] = $this->signedIn([...self::ADMIN, Permission::SystemIntegrationKeyView]);
 
-        $grantId = (string) $this->giveMonths($membership, 1, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('givenBy', null)->json('id');
+        $grantId = (string) $this->giveMonths($membership, 1, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('grantedBy', null)->json('id');
         $this->callOperation('DELETE', $this->grantPath($grantId), null, [...KeysAlone::headers($made), 'If-Match' => $this->tagOf($membership, $grantId, KeysAlone::headers($made))])->assertStatus(200);
 
         $row = $this->stored(FreeMonthGrant::class)->where('public_id', $grantId)->sole();
-        $this->assertSame([null, $made->key->id, null, $made->key->id], [$row->given_by_person_id, $row->given_by_integration_key_id, $row->taken_back_by_person_id, $row->taken_back_by_integration_key_id]);
+        $this->assertSame([null, $made->key->id, null, $made->key->id], [$row->granted_by_person_id, $row->granted_by_integration_key_id, $row->taken_back_by_person_id, $row->taken_back_by_integration_key_id]);
         $this->assertActorIsTheKey($grantId, $made);
-        $this->list($membership, $seeing)->assertJsonPath('items.0.givenByIntegrationKey.id', $made->key->public_id)->assertJsonPath('items.0.takenBackByIntegrationKey.id', $made->key->public_id);
+        $this->list($membership, $seeing)->assertJsonPath('items.0.grantedByIntegrationKey.id', $made->key->public_id)->assertJsonPath('items.0.takenBackByIntegrationKey.id', $made->key->public_id);
         $this->assertSame([$grantId], $this->freeMonthNoticesQueued($membership), 'A key\'s giving tells the payer, as an admin\'s does.');
 
         $person = $this->people->withSignIn();
@@ -314,7 +314,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
         [, $token] = $this->signedInWithPersonalToken(self::ADMIN, $person);
         $byToken = (string) $this->giveMonths($membership, 1, $token)->assertStatus(201)->json('id');
-        $this->assertSame([$person->id, null], [$this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->given_by_person_id, $this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->given_by_integration_key_id]);
+        $this->assertSame([$person->id, null], [$this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->granted_by_person_id, $this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->granted_by_integration_key_id]);
     }
 
     public function test_the_statements_of_a_memberships_read_and_of_a_page_of_memberships_do_not_grow_with_their_grants(): void

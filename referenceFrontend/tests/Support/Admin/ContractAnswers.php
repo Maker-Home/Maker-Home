@@ -62,16 +62,16 @@ final class ContractAnswers
      *
      * @param  string  $personId  Whose it is.
      * @param  string  $signInSessionId  Its sign-in session.
-     * @param  list<string>  $permissionsHeld  The permission keys the person holds.
+     * @param  list<string>  $grantedPermissions  The permission keys the person holds.
      * @param  string  $name  The person's name.
      * @param  ?string  $signInAddress  The address they sign in with.
      * @return array<string, mixed>
      */
-    public static function currentToken(string $personId, string $signInSessionId, array $permissionsHeld = [], string $name = 'Sample Person', ?string $signInAddress = 'sample.person@example.org'): array
+    public static function currentToken(string $personId, string $signInSessionId, array $grantedPermissions = [], string $name = 'Sample Person', ?string $signInAddress = 'sample.person@example.org'): array
     {
         return [
             'etag' => '"r47c0d66199f4af8b686320d2c52e67c2"',
-            'person' => ['id' => $personId, 'etag' => '"rf9990e272ca6b314b8bf7419e423ec96"', 'name' => $name], 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => $personId, 'etag' => '"rf9990e272ca6b314b8bf7419e423ec96"', 'name' => $name], 'signInAddress' => $signInAddress, 'grantedPermissions' => $grantedPermissions, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
             'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ];
@@ -86,7 +86,7 @@ final class ContractAnswers
      */
     public static function organization(string $timeZone = 'UTC', ?array $logo = null): array
     {
-        return ['etag' => '"rb36256bb19f2b1e77cf3bdcec0b07999"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization', ...($logo === null ? [] : ['logo' => $logo])];
+        return ['etag' => '"rb36256bb19f2b1e77cf3bdcec0b07999"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization', ...($logo === null ? [] : ['logo' => $logo])];
     }
 
     /**
@@ -107,7 +107,7 @@ final class ContractAnswers
      */
     public static function personPermission(string $permission): array
     {
-        return ['etag' => '"rb227aead50e0b8003a5f9e98cf2afb3e"', 'permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => false];
+        return ['etag' => '"rb227aead50e0b8003a5f9e98cf2afb3e"', 'permission' => $permission, 'roles' => [self::roleSummary('systemAdmin', 'System admin')], 'certifications' => [], 'limitedTo' => [], 'grantedInGoodStanding' => false];
     }
 
     /**
@@ -178,13 +178,13 @@ final class ContractAnswers
      *
      * @return array<string, mixed>
      */
-    public static function givenRole(string $word, string $personWord, string $personName, string $roleWord, string $roleName, ?string $endsAt = null, ?string $lastUsedAt = null): array
+    public static function roleGrant(string $word, string $personWord, string $personName, string $roleWord, string $roleName, ?string $endsAt = null, ?string $lastUsedAt = null): array
     {
         return [
             'id' => self::id($word),
             'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'person' => self::personSummary($personWord, $personName), 'role' => self::roleSummary($roleWord, $roleName),
-            'givenByPersonId' => self::id('giver'), 'givenAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'status' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
-            'givenBy' => null, 'stopsOnCertifications' => [],
+            'grantedByPersonId' => self::id('giver'), 'grantedAt' => self::MOMENT, 'endsAt' => $endsAt, 'lastUsedAt' => $lastUsedAt, 'limit' => null, 'status' => 'counting', 'unmetNeeds' => [], 'stopsOn' => null,
+            'grantedBy' => null, 'stopsOnCertifications' => [],
         ];
     }
 
@@ -210,7 +210,7 @@ final class ContractAnswers
     public static function agreement(string $word, int $version, array $fields = []): array
     {
         return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'title' => 'Liability waiver', 'version' => $version, 'changedAt' => self::MOMENT, 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false],
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false],
             'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null, 'files' => [], ...$fields];
     }
 
@@ -227,7 +227,7 @@ final class ContractAnswers
      */
     public static function agreementVersion(string $word, int $number, string $body, string $bodyFormat = 'plain', array $fields = []): array
     {
-        return ['etag' => '"rfd08f59e6c8662997f6e5e79d1ee00fe"', 'documentId' => self::id($word), 'number' => $number, 'title' => 'Liability waiver', 'body' => $body, 'bodyFormat' => $bodyFormat, 'linkAddress' => null, 'pdf' => null, 'files' => [],
+        return ['etag' => '"rfd08f59e6c8662997f6e5e79d1ee00fe"', 'documentId' => self::id($word), 'number' => $number, 'title' => 'Liability waiver', 'body' => $body, 'bodyFormat' => $bodyFormat, 'linkUrl' => null, 'pdf' => null, 'files' => [],
             'signAgainBy' => null, 'createdAt' => self::MOMENT, ...$fields];
     }
 
@@ -245,7 +245,7 @@ final class ContractAnswers
             'madeBy' => ['id' => self::id('maker'), 'etag' => '"rbc7728fec6d4bcc124382497d8cb5c91"', 'name' => 'Sample Maker'], 'createdAt' => self::MOMENT, 'lastUsedAt' => null, 'heartbeatIntervalSeconds' => null,
             'quiet' => $quiet, 'revokedAt' => $revokedAt, 'state' => $revokedAt === null ? 'working' : 'revoked',
             'type' => $permissions === ['system.callerAddress.state'] ? 'frontend' : 'general',
-            'permissionsHeld' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'unusualUses' => [],
+            'grantedPermissions' => $revokedAt === null ? $permissions : [], 'outlivesMaker' => false, 'unusualUses' => [],
             'firstParty' => false, 'clientId' => null, 'clientName' => null, 'clientVersion' => null, 'allowedNetworks' => null, 'hardware' => null,
         ];
     }
@@ -258,7 +258,7 @@ final class ContractAnswers
      */
     public static function client(string $word, string $name, array $returnUrls = ['https://app.example.org/signedIn']): array
     {
-        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'returnAddresses' => $returnUrls, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
+        return ['id' => self::id($word), 'etag' => '"rbe701ba0d5e06b83a2dac5f435fad6dd"', 'name' => $name, 'redirectUris' => $returnUrls, 'createdAt' => self::MOMENT, 'updatedAt' => self::MOMENT];
     }
 
     /**

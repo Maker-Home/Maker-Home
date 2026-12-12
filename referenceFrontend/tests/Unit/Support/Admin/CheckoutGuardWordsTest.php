@@ -6,9 +6,9 @@ namespace Tests\Unit\Support\Admin;
 
 use App\ApiClient\CheckoutAlert;
 use App\ApiClient\CheckoutGuardPauseCause;
-use App\ApiClient\CheckoutGuardReach;
 use App\ApiClient\CheckoutGuardSource;
 use App\ApiClient\CheckoutGuardState;
+use App\ApiClient\CheckoutGuardThreshold;
 use App\ApiClient\CheckoutState;
 use App\Enums\Tone;
 use App\Support\Admin\CheckoutGuardWords;
@@ -30,16 +30,16 @@ final class CheckoutGuardWordsTest extends TestCase
         foreach (CheckoutGuardSource::cases() as $source) {
             $this->assertNotSame($source->value, CheckoutGuardWords::source($source));
         }
-        foreach (CheckoutGuardReach::cases() as $reached) {
-            $this->assertNotSame($reached->value, CheckoutGuardWords::reached($reached));
+        foreach (CheckoutGuardThreshold::cases() as $reached) {
+            $this->assertNotSame($reached->value, CheckoutGuardWords::threshold($reached));
         }
         $this->assertSame('Challenge', CheckoutGuardWords::state(CheckoutGuardState::Challenged));
         $this->assertSame('All public forms', CheckoutGuardWords::source(CheckoutGuardSource::AllTogether));
-        $this->assertSame('Pause limit', CheckoutGuardWords::reached(CheckoutGuardReach::PauseNumber));
+        $this->assertSame('Pause limit', CheckoutGuardWords::threshold(CheckoutGuardThreshold::PauseNumber));
         $this->assertSame('Held back', CheckoutGuardWords::state('heldBack'));
         $this->assertSame(Tone::Neutral, CheckoutGuardWords::stateTone('heldBack'));
         $this->assertSame('Phone number', CheckoutGuardWords::source('phoneNumber'));
-        $this->assertSame('Night number', CheckoutGuardWords::reached('nightNumber'));
+        $this->assertSame('Night number', CheckoutGuardWords::threshold('nightNumber'));
     }
 
     public function test_why_names_the_cause_of_a_pause_and_otherwise_what_the_state_means(): void
@@ -72,6 +72,6 @@ final class CheckoutGuardWordsTest extends TestCase
     {
         $at = new \DateTimeImmutable('@0');
 
-        return new CheckoutAlert('"r1098884cfe16d47b984f895a7e8b4d88"', $source, null, null, 0, 1, 1, CheckoutGuardReach::OwnNumber, $at, $at);
+        return new CheckoutAlert('"r1098884cfe16d47b984f895a7e8b4d88"', $source, null, null, 0, 1, 1, CheckoutGuardThreshold::OwnNumber, $at, $at);
     }
 }

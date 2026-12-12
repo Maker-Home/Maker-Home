@@ -196,7 +196,7 @@ final class MembershipTest extends PortalTestCase
 
     public function test_a_person_with_none_is_offered_to_become_a_member(): void
     {
-        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
+        $this->signInAsMember(['status' => null, 'plan' => null, 'paidThrough' => null], []);
 
         $this->get('/portal/payments')->assertOk()->assertSeeText('You have no membership.')->assertSee('data-testid="membershipJoin">Become a member</a>', false);
     }

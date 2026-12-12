@@ -9,7 +9,7 @@
     `shown` is what the component draws, `row` the row.
 --}}
 @props(['shown', 'row'])
-@use('App\Support\Admin\Permissions\Given')
+@use('App\Support\Admin\Permissions\GrantCoverage')
 @php
     $rowGiven = $shown->givenOfRow($row);
     $bodyId = $shown->id.'-'.$row->name.'-body';
@@ -19,7 +19,7 @@
     <div class="mh-perms__line">
         <span class="mh-perms__lead">
             @if ($shown->mode->sets())
-                <input type="checkbox" class="form-check-input" data-mh-perms-row-tick data-mh-perms-state="{{ $rowGiven->value }}" aria-label="View, Create, Edit and Delete of {{ $row->title }}" @checked($rowGiven === Given::All) disabled>
+                <input type="checkbox" class="form-check-input" data-mh-perms-row-tick data-mh-perms-state="{{ $rowGiven->value }}" aria-label="View, Create, Edit and Delete of {{ $row->title }}" @checked($rowGiven === GrantCoverage::All) disabled>
             @else
                 <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === \App\Support\Admin\Permissions\PermissionsMode::Catalogue ? 'neutral' : $rowGiven->value }}" role="img" aria-label="{{ $row->title }}: {{ $shown->markWords($rowGiven) }}"></span>
             @endif

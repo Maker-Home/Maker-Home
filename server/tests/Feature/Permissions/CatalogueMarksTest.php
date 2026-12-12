@@ -54,7 +54,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
             if (isset($item['relationshipsUnder18'])) {
                 $under18[$item['key']] = $item['relationshipsUnder18'];
             }
-            if (($item['heldInGoodStanding'] ?? false) === true) {
+            if (($item['grantedInGoodStanding'] ?? false) === true) {
                 $standing[] = $item['key'];
             }
         }
@@ -72,7 +72,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
 
         $under18 = array_filter(array_map(static fn (array $entry): mixed => $entry['relationshipsUnder18'] ?? null, $catalogue));
         ksort($under18);
-        $standing = array_keys(array_filter($catalogue, static fn (array $entry): bool => ($entry['heldInGoodStanding'] ?? false) === true));
+        $standing = array_keys(array_filter($catalogue, static fn (array $entry): bool => ($entry['grantedInGoodStanding'] ?? false) === true));
         sort($standing);
 
         $this->assertSame(self::UNDER_18, $under18);

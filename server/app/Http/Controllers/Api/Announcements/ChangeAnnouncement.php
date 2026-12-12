@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * its broadcast's send has not started is carried into the broadcast not yet sent: a new title, body or start
  * rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the
  * permission to send to every list and have confirmed it is them a little while ago, as a broadcast's send
- * asks. What was sent by email, by text or to a shared place stays as it was sent, and nothing is sent again.
+ * asks. What was sent by email, by text or to a destination stays as it was sent, and nothing is sent again.
  * Where it goes was fixed at posting. An announcement that has ended is changed no more. It takes the version
  * tag the form was drawn from, and answers the announcement with its new tag.
  */

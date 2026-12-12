@@ -28,7 +28,7 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class EventPublisherInterfaceConformance extends TestCase
 {
-    use FactCases;
+    use DetailCases;
 
     /**
      * The plugin under test, for what it says of itself.

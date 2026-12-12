@@ -134,7 +134,7 @@ final readonly class RoleAnnouncements
         return [
             'personId' => $person->public_id,
             'roleId' => $role->public_id,
-            'givenRoleId' => $grant->public_id,
+            'roleGrantId' => $grant->public_id,
             'carriesGlobalAdmin' => in_array(Permission::SystemGlobalAdmin, $this->grants->listGrantedPermissions($role), true),
         ];
     }

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignIns;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -52,6 +52,6 @@ final readonly class SignOutPage extends SignInPageController
     {
         $this->signIns->signOut($form);
 
-        return $this->onTo(SignInPagesAddresses::SIGN_OUT);
+        return $this->onTo(SignInPagesUrls::SIGN_OUT);
     }
 }

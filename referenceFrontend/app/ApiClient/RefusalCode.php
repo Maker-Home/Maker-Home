@@ -26,7 +26,7 @@ enum RefusalCode: string
     case Unexpected = 'unexpected';
     case Unavailable = 'unavailable';
     case NoReauthenticationAsked = 'noReauthenticationAsked';
-    case ReturnAddressRefused = 'returnAddressRefused';
+    case RedirectUriRefused = 'redirectUriRefused';
     case UnknownReference = 'unknownReference';
     case InChargeElsewhere = 'inChargeElsewhere';
     case SameRecord = 'sameRecord';
@@ -217,7 +217,7 @@ enum RefusalCode: string
     case NeedsPerson = 'needsPerson';
     case GoneThere = 'goneThere';
     case PostingStateRefused = 'postingStateRefused';
-    case StillThere = 'stillThere';
+    case AlreadyExists = 'alreadyExists';
     case NotRunnable = 'notRunnable';
     case AddressNotAllowed = 'addressNotAllowed';
     case HttpsRequired = 'httpsRequired';

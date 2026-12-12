@@ -12,8 +12,8 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -73,7 +73,7 @@ final class ImportedTermsTest extends ImportsTestCase
             [$this->firstOf(2), $this->endOf(2)],
             [$this->firstOf(1), $this->endOf(1)],
         ], $this->termsOf($membership, PeriodSource::Invoices), 'Each invoice gives the term after its own day, and the newest ends on the last paid day.');
-        $this->assertSame(Standing::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'Standing reads the terms whatever marked them.');
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'Standing reads the terms whatever marked them.');
         $this->assertContains([ImportedTerms::INVOICE_TERMS, 3, 3], $this->comparison($run));
         $this->assertContains([ImportedTerms::INVOICES_APART, 0, 0], $this->comparison($run));
     }
@@ -93,7 +93,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $membership = $this->linkedMembership($source, 'b1:level');
         $floating = [$old, $this->offset((new \DateTimeImmutable($old))->modify('+1 month')->format('Y-m-d'), -1)];
         $this->assertSame([$floating, [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices));
-        $this->assertNotSame(Standing::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'The days between are not claimed as paid.');
+        $this->assertNotSame(MembershipStatus::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'The days between are not claimed as paid.');
     }
 
     public function test_an_unpaid_an_other_amount_and_an_overlapping_invoice_give_no_term_and_are_listed_by_the_payer(): void
@@ -161,7 +161,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $membership = $this->linkedMembership($source, 'e1:level');
         $this->assertSame([[$this->firstOf(0), $this->endOf(0)]], $this->termsOf($membership, PeriodSource::Invoices));
         $this->assertSame([[$this->day(0), $this->endOf(0)]], $this->termsOf($membership, PeriodSource::Import), 'The span seen from the day of the run stays beside it.');
-        $this->assertSame(Standing::Good, $this->getStatusOn($membership, $this->firstOf(0)), 'The term reaches back before the first run.');
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($membership, $this->firstOf(0)), 'The term reaches back before the first run.');
     }
 
     public function test_a_legacy_subscribers_terms_come_from_the_payment_companys_record_of_its_payments(): void
@@ -179,7 +179,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $membership = $this->linkedMembership($source, 'f1:level');
-        $this->assertSame([[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::CompanyPayments));
+        $this->assertSame([[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::ProviderPayments));
         $this->assertSame([], $this->termsOf($membership, PeriodSource::Invoices));
         $this->assertContains([ImportedTerms::PROVIDER_TERMS, 2, 2], $this->comparison($run));
         $this->assertNotSame([], $this->provider->subscriptionPaymentsAsked, 'The plugin is asked.');
@@ -217,7 +217,7 @@ final class ImportedTermsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'k1:level'), PeriodSource::CompanyPayments));
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'k1:level'), PeriodSource::ProviderPayments));
         $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.'], $this->notPlacedLines($run));
     }
 
@@ -230,7 +230,7 @@ final class ImportedTermsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'g1:level'), PeriodSource::CompanyPayments));
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'g1:level'), PeriodSource::ProviderPayments));
         $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: its payment plugin cannot read the payments the payment company took.'], $this->notPlacedLines($run));
         $this->assertSame([], $this->provider->subscriptionPaymentsAsked);
     }
@@ -245,7 +245,7 @@ final class ImportedTermsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'h1:level'), PeriodSource::CompanyPayments));
+        $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'h1:level'), PeriodSource::ProviderPayments));
         $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: the payment company could not be read: Let the plugin search the account\'s transactions in the company\'s settings.'], $this->notPlacedLines($run));
         $this->assertNull($this->reread($run)->failure, 'The run goes on.');
     }
@@ -456,7 +456,7 @@ final class ImportedTermsTest extends ImportsTestCase
      * @param  Membership  $membership  The membership.
      * @param  string  $day  The day, `Y-m-d`.
      */
-    private function getStatusOn(Membership $membership, string $day): Standing
+    private function getStatusOn(Membership $membership, string $day): MembershipStatus
     {
         return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, $this->noonOf($day));
     }

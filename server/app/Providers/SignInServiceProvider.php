@@ -20,9 +20,9 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\People\PersonInclude;
 use App\Http\Controllers\Api\Clients\ReadClient;
 use App\Http\Middleware\RateLimit;
-use App\Http\Middleware\SignIn\ActAtTokenAddress;
+use App\Http\Middleware\SignIn\ActAtTokenEndpoint;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
-use App\Http\Middleware\SignIn\LimitTokenAddress;
+use App\Http\Middleware\SignIn\LimitTokenEndpoint;
 use App\Http\Middleware\SignIn\RequireS256Challenge;
 use App\Http\Middleware\SignIn\RespondInOAuthTerms;
 use App\Http\Middleware\SignInPages\StartPagesSession;
@@ -54,7 +54,7 @@ use App\Services\SignIn\SignInSessionPathResolver;
 use App\Services\SignIn\SignInSessionProvider;
 use App\Services\SignIn\SignInSessionService;
 use App\Services\SignIn\SignInSessionsInclude;
-use App\Services\SignIn\TokenAddressLimiter;
+use App\Services\SignIn\TokenEndpointLimiter;
 use App\Services\SignIn\TokenScopeSubjectResolver;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
@@ -72,10 +72,10 @@ use App\Support\SignIn\NoConsentScreen;
 use App\Support\SignIn\PassportWithoutCommands;
 use App\Support\SignIn\PendingReauthenticationUses;
 use App\Support\SignIn\ReauthenticationSwitch;
-use App\Support\SignIn\ReturnAddress;
-use App\Support\SignIn\SignInPageAddresses;
+use App\Support\SignIn\RedirectUri;
+use App\Support\SignIn\SignInPageUrls;
 use App\Support\SignIn\SignInSettings;
-use App\Support\SignIn\TokenAddressCall;
+use App\Support\SignIn\TokenEndpointCall;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Auth\AuthManager;
 use Illuminate\Console\Scheduling\Schedule;
@@ -155,7 +155,7 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(SignInSessionRepository::class, SignInSessionService::class);
         $this->app->singleton(SignInSessionService::class);
         $this->app->singleton(PendingReauthenticationUses::class);
-        $this->app->singleton(TokenAddressCall::class);
+        $this->app->singleton(TokenEndpointCall::class);
         $this->app->singleton(ReauthenticationService::class);
         $this->app->singleton(ReauthenticationRepository::class, ReauthenticationService::class);
         $this->app->singleton(ReauthenticationVerifier::class, ReauthenticationService::class);
@@ -164,7 +164,7 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(PersonalTokenService::class);
         $this->app->singleton(PersonalTokenScopesColumn::class);
         $this->app->scoped(PersonalTokenScopes::class);
-        $this->app->singleton(SignInPageAddresses::class, static fn (): SignInPageAddresses => new SignInPageAddresses((string) config('app.url')));
+        $this->app->singleton(SignInPageUrls::class, static fn (): SignInPageUrls => new SignInPageUrls((string) config('app.url')));
         $this->app->singleton(SigningKeys::class, fn (): SigningKeys => new SigningKeys($this->app->make(Keyring::class), storage_path(self::SIGNING_KEYS_FILE)));
         $this->app->singleton(AuthorizationViewResponse::class, NoConsentScreen::class);
         $this->app->bind(AuthCodeRepository::class, ReuseRefusingAuthCodeRepository::class);
@@ -179,12 +179,12 @@ final class SignInServiceProvider extends ServiceProvider
         $this->app->singleton(PersonalTokenPathResolver::class);
         $this->app->singleton(PersonalTokensInclude::class);
         $this->app->singleton(ReauthenticationSwitch::class);
-        $this->app->singleton(ReturnAddress::class);
+        $this->app->singleton(RedirectUri::class);
         $this->app->singleton(SignInReferenceHolder::class);
         $this->app->singleton(SignInSessionPathResolver::class);
         $this->app->singleton(SignInSessionProvider::class);
         $this->app->singleton(SignInSessionsInclude::class);
-        $this->app->singleton(TokenAddressLimiter::class);
+        $this->app->singleton(TokenEndpointLimiter::class);
         $this->app->singleton(TokenScopeSubjectResolver::class);
     }
 
@@ -285,7 +285,7 @@ final class SignInServiceProvider extends ServiceProvider
             if ($handler instanceof Handler) {
                 $handler->dontReport(OAuthServerException::class);
                 $handler->renderable(static fn (AuthenticationException $exception, Request $request): ?RedirectResponse => $request->is('oauth/authorize')
-                    ? redirect()->guest(SignInPageAddresses::SIGN_IN_PATH)
+                    ? redirect()->guest(SignInPageUrls::SIGN_IN_PATH)
                     : null);
             }
         });
@@ -295,7 +295,7 @@ final class SignInServiceProvider extends ServiceProvider
      * The two OAuth addresses, outside the API's group, under OAuth's names (API-14), each limited under
      * the sign-in class before anything else is done (SEC-7): the authorization address by the browser's
      * address, before a browser session is opened for it; the token address by the address of the browser
-     * a frontend's key states, or else the connection's ({@see LimitTokenAddress}), and then in one
+     * a frontend's key states, or else the connection's ({@see LimitTokenEndpoint}), and then in one
      * transaction, as the system. Both answer in OAuth's
      * terms through the global step that comes first ({@see RespondInOAuthTerms}).
      */
@@ -305,7 +305,7 @@ final class SignInServiceProvider extends ServiceProvider
             ->middleware([RateLimit::using(RateLimitClass::SignIn), StartPagesSession::class, RequireS256Challenge::class])
             ->name('passport.authorizations.authorize');
         Route::post(self::TOKEN_URL, [AccessTokenController::class, 'issueToken'])
-            ->middleware([LimitTokenAddress::class, ActAtTokenAddress::class, IssueInOneTransaction::class])
+            ->middleware([LimitTokenEndpoint::class, ActAtTokenEndpoint::class, IssueInOneTransaction::class])
             ->name('passport.token');
     }
 }

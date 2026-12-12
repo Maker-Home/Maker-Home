@@ -211,7 +211,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
         }
 
         // A record the world holds none of is added, naming the world's first parent.
-        $directorySync = $this->write('directory_syncs', ['public_id' => $public(), 'plugin_id' => $plugin, 'place' => 'C0CENSUS', 'channel_name' => 'census', 'channel_private' => false, 'people_set' => 'goodStanding']);
+        $directorySync = $this->write('directory_syncs', ['public_id' => $public(), 'plugin_id' => $plugin, 'channel_reference' => 'C0CENSUS', 'channel_name' => 'census', 'channel_private' => false, 'people_set' => 'goodStanding']);
         $importRun = $this->write('import_runs', ['public_id' => $public(), 'plugin_id' => $plugin, 'person_id' => $id, 'dry_run' => false, 'state' => 'finished', 'type' => 'full', 'made_count' => 0, 'changed_count' => 0, 'unchanged_count' => 0, 'unplaced_count' => 0, 'refused_count' => 0, 'possible_duplicate_count' => 0]);
         $purchase = $this->write('purchases', ['public_id' => $public(), 'type' => 'item', 'secret_fingerprint' => $fingerprint('purchase'), 'subject_type' => 'item', 'subject_reference' => 'census', 'subject_name' => 'Census item', 'quantity' => 1, 'address_digest' => $fingerprint('address'), 'saves_method' => false, 'currency' => 'USD', 'total_amount' => 0, 'credit_applied' => 0, 'expires_at' => $later, 'canceled_at' => $at, 'buyer_person_id' => $id, 'started_by_person_id' => $id]);
         $document = $first('documents');
@@ -226,7 +226,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'billing_run_rows' => ['public_id' => $public(), 'on_day' => $day, 'payer_person_id' => $id, 'outcome' => 'charged', 'words' => 'Charged.', 'written_at' => $at],
             'broadcast_recipients' => ['public_id' => $public(), 'broadcast_id' => $first('broadcasts'), 'person_id' => $id, 'channel' => 'email', 'destination' => 'census.holder@example.org', 'created_at' => $at],
             'calendar_feeds' => ['public_id' => $public(), 'person_id' => $id, 'fingerprint' => $fingerprint('calendar')],
-            'chat_accounts' => ['public_id' => $public(), 'person_id' => $id, 'plugin_id' => $plugin, 'account' => 'UCENSUS1', 'tied_by' => 'hand'],
+            'chat_accounts' => ['public_id' => $public(), 'person_id' => $id, 'plugin_id' => $plugin, 'account' => 'UCENSUS1', 'linked_by' => 'hand'],
             'checkouts' => ['public_id' => $public(), 'person_id' => $id, 'started_by_person_id' => $id, 'plugin_id' => $plugin, 'purpose' => 'savedMethod', 'charge_reference' => 'census', 'amount' => 0, 'currency' => 'USD', 'description' => 'Save a card', 'method_saving' => 'save', 'secret_fingerprint' => $fingerprint('checkout'), 'attempt_address' => '192.0.2.1', 'attempt_signed_in' => true],
             'class_request_messages' => ['public_id' => $public(), 'class_request_id' => $first('class_requests'), 'written_by_person_id' => $id, 'written_as' => 'admin', 'text' => 'Which shop?'],
             'credit_payouts' => ['public_id' => $public(), 'credit_payout_order_id' => $first('credit_payout_orders'), 'confirmed_by_person_id' => $id],
@@ -244,7 +244,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'imported_member_notices' => ['person_id' => $id, 'notification_key' => 'census', 'number' => 1, 'sent_at' => $at],
             'log_entries' => ['public_id' => $public(), 'at' => $at, 'level' => 'info', 'message' => 'census', 'person_id' => $person->public_id, 'context' => '{}'],
             'messages' => ['public_id' => $public(), 'person_id' => $id, 'channel' => 'email', 'address' => 'census.holder@example.org', 'state' => 'sent', 'state_changed_at' => $at, 'parameters' => '{}', 'dedupe_key' => 'census', 'test' => false],
-            'outside_sales' => ['public_id' => $public(), 'plugin_id' => $plugin, 'person_id' => $id, 'company_reference' => 'census', 'sold_at' => $at, 'sold_on' => $day, 'currency' => 'USD', 'amount' => 100, 'channel' => 'register'],
+            'external_sales' => ['public_id' => $public(), 'plugin_id' => $plugin, 'person_id' => $id, 'provider_reference' => 'census', 'sold_at' => $at, 'sold_on' => $day, 'currency' => 'USD', 'amount' => 100, 'channel' => 'register'],
             'passkeys' => ['public_id' => $public(), 'person_id' => $id, 'name' => 'Phone', 'credential_id' => 'census', 'credential' => ['type' => 'public-key'], 'origin' => 'https://server.localhost'],
             'person_gravatars' => ['public_id' => $public(), 'person_id' => $id, 'address_hash' => $fingerprint('gravatar'), 'checked_at' => $at],
             'person_notes' => ['public_id' => $public(), 'person_id' => $id, 'text' => 'Census.'],
@@ -263,7 +263,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'source_roll_writes' => ['plugin_id' => $plugin, 'person_id' => $id, 'membership_id' => $first('memberships'), 'wanted' => 'active', 'outcome' => 'written', 'recorded_at' => $at],
             'text_consents' => ['public_id' => $public(), 'person_id' => $id, 'phone' => '+18135550100', 'wording' => 'Texts from the space.', 'wording_version' => '1', 'place' => 'portal', 'given_at' => $at],
             'unit_releases' => ['public_id' => $public(), 'item_unit_id' => $first('item_units'), 'recurring_item_id' => $first('recurring_items'), 'confirmed_at' => $at, 'confirmed_by_person_id' => $id],
-            'untied_chat_accounts' => ['public_id' => $public(), 'person_id' => $id, 'plugin_id' => $plugin, 'account' => 'UCENSUS2'],
+            'unlinked_chat_accounts' => ['public_id' => $public(), 'person_id' => $id, 'plugin_id' => $plugin, 'account' => 'UCENSUS2'],
         ];
         foreach ($rows as $table => $values) {
             $this->write($table, $values);

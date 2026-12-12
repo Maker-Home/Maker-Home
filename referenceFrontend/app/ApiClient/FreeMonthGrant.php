@@ -20,10 +20,10 @@ final readonly class FreeMonthGrant
      * @param  int  $months  How many free months it gives, 1 to 12.
      * @param  string  $reason  Why, written for the member, whose invoice shows it.
      * @param  int  $monthsUsed  How many of its months renewals have used, worked out now: the months a membership's renewals use are counted against its grants not taken back, the oldest first. Always 0 for one taken back.
-     * @param  \DateTimeImmutable  $givenAt  When it was given.
+     * @param  \DateTimeImmutable  $grantedAt  When it was given.
      * @param  \DateTimeImmutable|null  $takenBackAt  When an admin took it back, which they do only while none of its months is used; null while it stands. One taken back gives no month.
-     * @param  PersonReference|null  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
-     * @param  Reference|null  $givenByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
+     * @param  PersonReference|null  $grantedBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
+     * @param  Reference|null  $grantedByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
      * @param  PersonReference|null  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
      * @param  Reference|null  $takenBackByIntegrationKey  The integration key that took it back, where a key did; null otherwise.
      */
@@ -34,10 +34,10 @@ final readonly class FreeMonthGrant
         public int $months,
         public string $reason,
         public int $monthsUsed,
-        public \DateTimeImmutable $givenAt,
+        public \DateTimeImmutable $grantedAt,
         public ?\DateTimeImmutable $takenBackAt,
-        public ?PersonReference $givenBy,
-        public ?Reference $givenByIntegrationKey,
+        public ?PersonReference $grantedBy,
+        public ?Reference $grantedByIntegrationKey,
         public ?PersonReference $takenBackBy,
         public ?Reference $takenBackByIntegrationKey,
     ) {}
@@ -58,10 +58,10 @@ final readonly class FreeMonthGrant
             months: Decode::asInt(Decode::field($data, 'months')),
             reason: Decode::asString(Decode::field($data, 'reason')),
             monthsUsed: Decode::asInt(Decode::field($data, 'monthsUsed')),
-            givenAt: Decode::asMoment(Decode::field($data, 'givenAt')),
+            grantedAt: Decode::asMoment(Decode::field($data, 'grantedAt')),
             takenBackAt: (Decode::field($data, 'takenBackAt')) === null ? null : Decode::asMoment(Decode::field($data, 'takenBackAt')),
-            givenBy: ($data['givenBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['givenBy'] ?? null)),
-            givenByIntegrationKey: ($data['givenByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['givenByIntegrationKey'] ?? null)),
+            grantedBy: ($data['grantedBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['grantedBy'] ?? null)),
+            grantedByIntegrationKey: ($data['grantedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['grantedByIntegrationKey'] ?? null)),
             takenBackBy: ($data['takenBackBy'] ?? null) === null ? null : PersonReference::fromArray(Decode::asObject($data['takenBackBy'] ?? null)),
             takenBackByIntegrationKey: ($data['takenBackByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['takenBackByIntegrationKey'] ?? null)),
         );
@@ -81,10 +81,10 @@ final readonly class FreeMonthGrant
         $fields['months'] = $this->months;
         $fields['reason'] = $this->reason;
         $fields['monthsUsed'] = $this->monthsUsed;
-        $fields['givenAt'] = Decode::moment($this->givenAt);
+        $fields['grantedAt'] = Decode::moment($this->grantedAt);
         $fields['takenBackAt'] = $this->takenBackAt === null ? null : Decode::moment($this->takenBackAt);
-        $fields['givenBy'] = $this->givenBy === null ? null : $this->givenBy->toArray();
-        $fields['givenByIntegrationKey'] = $this->givenByIntegrationKey === null ? null : $this->givenByIntegrationKey->toArray();
+        $fields['grantedBy'] = $this->grantedBy === null ? null : $this->grantedBy->toArray();
+        $fields['grantedByIntegrationKey'] = $this->grantedByIntegrationKey === null ? null : $this->grantedByIntegrationKey->toArray();
         $fields['takenBackBy'] = $this->takenBackBy === null ? null : $this->takenBackBy->toArray();
         $fields['takenBackByIntegrationKey'] = $this->takenBackByIntegrationKey === null ? null : $this->takenBackByIntegrationKey->toArray();
 

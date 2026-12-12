@@ -67,7 +67,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $query['code'],
             'code_verifier' => $verifier,
         ]);
@@ -130,7 +130,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
     /**
      * The authorization address a client sends a browser to, with the scope it asks for.
      *
-     * @param  array{client: Client, secret: string, returnAddress: string}  $client  The client.
+     * @param  array{client: Client, secret: string, redirectUri: string}  $client  The client.
      * @param  string  $challenge  The PKCE challenge.
      * @param  string  $scope  The scope asked for, scopes apart by a space.
      * @param  ?string  $state  The client's state; null for a fresh one.
@@ -140,7 +140,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
         return '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => $challenge,
             'code_challenge_method' => 'S256',
             'state' => $state ?? 'state-'.Str::random(16),

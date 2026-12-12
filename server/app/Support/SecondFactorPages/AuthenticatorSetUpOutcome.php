@@ -59,7 +59,7 @@ final readonly class AuthenticatorSetUpOutcome
      */
     public static function confirmed(Authenticator $authenticator, FactorSetUp $setUp, bool $firstFactor): self
     {
-        return new self($authenticator, $setUp, SecondFactorPagesAddresses::RECOVERY_CODES, false, false, false, $firstFactor, null, 0);
+        return new self($authenticator, $setUp, SecondFactorPagesUrls::RECOVERY_CODES, false, false, false, $firstFactor, null, 0);
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class AuthenticatorSetUpOutcome
      */
     public static function pressedAgain(Authenticator $authenticator): self
     {
-        return new self($authenticator, null, SecondFactorPagesAddresses::RECOVERY_CODES, false, false, true, false, null, 0);
+        return new self($authenticator, null, SecondFactorPagesUrls::RECOVERY_CODES, false, false, true, false, null, 0);
     }
 
     /**
@@ -93,7 +93,7 @@ final readonly class AuthenticatorSetUpOutcome
      */
     public static function factorFirst(Refusal $refusal): self
     {
-        return new self($refusal, null, SecondFactorPagesAddresses::AUTHENTICATOR, false, true, false, false, null, 0);
+        return new self($refusal, null, SecondFactorPagesUrls::AUTHENTICATOR, false, true, false, false, null, 0);
     }
 
     /**
@@ -104,6 +104,6 @@ final readonly class AuthenticatorSetUpOutcome
      */
     public static function wrong(Refusal $refusal, int $waitSeconds): self
     {
-        return new self($refusal, null, SecondFactorPagesAddresses::AUTHENTICATOR, true, false, false, false, null, $waitSeconds);
+        return new self($refusal, null, SecondFactorPagesUrls::AUTHENTICATOR, true, false, false, false, null, $waitSeconds);
     }
 }

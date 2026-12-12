@@ -488,7 +488,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'id' => $checkoutId,
             'etag' => '"r6ddddb4ef6231aed03b3b59f2a9685d7"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(12500), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
-            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'url' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 

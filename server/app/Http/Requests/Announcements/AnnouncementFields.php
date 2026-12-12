@@ -14,7 +14,7 @@ use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Broadcasts\BroadcastWriting;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -26,7 +26,7 @@ use Illuminate\Validation\Validator;
  * are written, and its website choice, each read from the request as a typed value; and, under a prefix
  * (`''` for posting one, `'announcement.'` for a closure's), the fields an announcement is posted with, their
  * checks beyond the rules, and the announcement they write. Every class that uses it uses the broadcasts'
- * fields too ({@see BroadcastFields}), whose most shared places it takes.
+ * fields too ({@see BroadcastFields}), whose most destinations it takes.
  */
 trait AnnouncementFields
 {
@@ -113,7 +113,7 @@ trait AnnouncementFields
 
     /**
      * The rules of the fields an announcement is posted with, under a prefix: its title, its body, its
-     * website choice, the channels it is sent by, and the shared and persistent places it goes to. Its start
+     * website choice, the channels it is sent by, and the shared and pinned destinations it goes to. Its start
      * and end are the request's own, and stand after the body.
      *
      * @param  string  $prefix  `''`, or the name of the object the fields are in, ending in a dot.
@@ -129,21 +129,21 @@ trait AnnouncementFields
             $prefix.'websiteVisibility' => self::visibilityRules('required'),
             $prefix.'channels' => ['sometimes', 'list', 'max:2'],
             $prefix.'channels.*' => ['distinct', Rule::enum(AnnouncementChannel::class)],
-            $prefix.'sharedPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],
-            $prefix.'sharedPlaces.*' => ['array'],
-            $prefix.'sharedPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
-            $prefix.'sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
-            $prefix.'persistentPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],
-            $prefix.'persistentPlaces.*' => ['array'],
-            $prefix.'persistentPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
-            $prefix.'persistentPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
+            $prefix.'destinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            $prefix.'destinations.*' => ['array'],
+            $prefix.'destinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
+            $prefix.'destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
+            $prefix.'pinnedDestinations' => ['sometimes', 'list', 'max:'.self::MOST_DESTINATIONS],
+            $prefix.'pinnedDestinations.*' => ['array'],
+            $prefix.'pinnedDestinations.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
+            $prefix.'pinnedDestinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
 
     /**
      * The checks the rules cannot state of the fields an announcement is posted with, under a prefix: where
      * a text or a post is ticked, the title and the body together fit in the short version a text and a post
-     * carry; and each persistent place is named once.
+     * carry; and each pinned destination is named once.
      *
      * @param  string  $prefix  `''`, or the name of the object the fields are in, ending in a dot.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -154,9 +154,9 @@ trait AnnouncementFields
         $body = $this->input($prefix.'body');
         $channels = $this->input($prefix.'channels');
         $channels = is_array($channels) ? $channels : [];
-        $places = $this->input($prefix.'sharedPlaces');
-        $short = in_array(BroadcastChannel::Text->value, $channels, true) || (is_array($places) && $places !== []);
-        $persistent = $this->input($prefix.'persistentPlaces');
+        $destinations = $this->input($prefix.'destinations');
+        $short = in_array(BroadcastChannel::Text->value, $channels, true) || (is_array($destinations) && $destinations !== []);
+        $persistent = $this->input($prefix.'pinnedDestinations');
         $persistent = is_array($persistent) ? $persistent : [];
 
         return [
@@ -165,15 +165,15 @@ trait AnnouncementFields
                     $validator->errors()->add($prefix.'body', AnnouncementText::SHORT_TOO_LONG);
                 }
             },
-            $prefix.'persistentPlaces' => static function (Validator $validator) use ($prefix, $persistent): void {
+            $prefix.'pinnedDestinations' => static function (Validator $validator) use ($prefix, $persistent): void {
                 $seen = [];
-                foreach ($persistent as $index => $place) {
-                    if (! is_array($place) || ! is_string($place['pluginId'] ?? null) || ! is_string($place['place'] ?? null)) {
+                foreach ($persistent as $index => $destination) {
+                    if (! is_array($destination) || ! is_string($destination['pluginId'] ?? null) || ! is_string($destination['destination'] ?? null)) {
                         continue;
                     }
-                    $key = $place['pluginId'].' '.$place['place'];
+                    $key = $destination['pluginId'].' '.$destination['destination'];
                     if (isset($seen[$key])) {
-                        $validator->errors()->add("{$prefix}persistentPlaces.{$index}.place", 'This place is chosen twice. Choose each place once.');
+                        $validator->errors()->add("{$prefix}pinnedDestinations.{$index}.destination", 'This destination is chosen twice. Choose each destination once.');
                     }
                     $seen[$key] = true;
                 }
@@ -203,30 +203,30 @@ trait AnnouncementFields
             $endsAt,
             is_string($visibility) ? AnnouncementWebsiteVisibility::from($visibility) : throw new \LogicException('The website choice is read once the input has been checked.'),
             array_values(array_filter(BroadcastChannel::cases(), static fn (BroadcastChannel $channel): bool => in_array($channel->value, $named, true))),
-            $this->announcementPlaces($prefix.'sharedPlaces'),
-            $this->announcementPlaces($prefix.'persistentPlaces'),
+            $this->announcementDestinations($prefix.'destinations'),
+            $this->announcementDestinations($prefix.'pinnedDestinations'),
         );
     }
 
     /**
-     * The places sent in one field, checked; none where it was left out.
+     * The destinations sent in one field, checked; none where it was left out.
      *
      * @param  string  $field  The field, its prefix included.
-     * @return list<SharedPlace>
+     * @return list<TransportDestination>
      *
      * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
      */
-    private function announcementPlaces(string $field): array
+    private function announcementDestinations(string $field): array
     {
-        $places = $this->validated($field);
+        $destinations = $this->validated($field);
         $read = [];
-        foreach (is_array($places) ? $places : [] as $place) {
-            $place = (array) $place;
-            $pluginId = PublicId::fromText((string) $place['pluginId']);
+        foreach (is_array($destinations) ? $destinations : [] as $destination) {
+            $destination = (array) $destination;
+            $pluginId = PublicId::fromText((string) $destination['pluginId']);
             if ($pluginId instanceof Refusal) {
-                throw new \LogicException('A place\'s plugin id is checked by the rules.');
+                throw new \LogicException('A destination\'s plugin id is checked by the rules.');
             }
-            $read[] = new SharedPlace($pluginId, (string) $place['place']);
+            $read[] = new TransportDestination($pluginId, (string) $destination['destination']);
         }
 
         return $read;

@@ -6,8 +6,8 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Feedback\ShowFeedbackReport;
 use App\Http\Middleware\RespondToModal;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
+use App\Support\Admin\Lists\ListUrl;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -74,7 +74,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Feedback', 'Sys Settings');
         $page->assertSeeInOrder(['Message', 'Type', 'Status', 'Page', 'Sender', 'Received', 'Save does &lt;b&gt;nothing&lt;/b&gt;. Second line.', 'Bug', 'New', 'Events', 'Sample Sender'], false);
         $this->assertSame(['status' => 'new', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/feedbackReports')[0]['query']);
-        $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('first')).'?'.ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new'), (string) $page->getContent(), 'A row leads to its report with the list\'s address.');
+        $this->assertStringContainsString('href="'.url('/admin/feedback/reports/'.A::id('first')).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new'), (string) $page->getContent(), 'A row leads to its report with the list\'s address.');
         $bar = InPlace::part((string) $page->getContent(), ListBar::PART);
         foreach (['type', 'status', 'page', 'senderId'] as $field) {
             $this->assertStringContainsString('data-testid="pill-'.$field.'"', $bar);
@@ -156,7 +156,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first'));
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first').'/neighbors', 200, self::neighbors());
         $sender = A::id('sender');
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=events&senderId='.$sender);
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?type=bug&status=new&page=events&senderId='.$sender);
 
         $head = InPlace::part((string) $this->get('/admin/feedback/reports/'.A::id('first').'?'.$kept)->assertOk()->getContent(), 'reportHead');
 
@@ -171,7 +171,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_done_declined_and_reopen_act_in_place_and_delete_goes_on_to_where_the_page_was_opened_from(): void
     {
         $this->signInHolding(self::WORKING);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
         $this->api->respond('POST', '/api/v1/feedbackReports/'.A::id('first').'/close', 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
         $this->api->respond('GET', '/api/v1/feedbackReports/'.A::id('first'), 200, self::report('first', ['status' => 'done', 'closedAt' => A::MOMENT]));
@@ -185,7 +185,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
         $this->call('POST', $page.'/reopen?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowFeedbackReport::PARTS, $page.'?'.$kept))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page.'?'.$kept);
         $this->call('DELETE', $page.'?'.$kept, ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports?status=new'));
-        $this->call('DELETE', $page.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/people'), ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports'));
+        $this->call('DELETE', $page.'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/people'), ['etag' => '"rFeedback0000000000000000000000000"'])->assertRedirect(url('/admin/feedback/reports'));
 
         $close = $this->api->callsTo('POST', '/api/v1/feedbackReports/'.A::id('first').'/close')[0];
         $this->assertSame(['status' => 'done'], $close['body']);
@@ -203,7 +203,7 @@ final class FeedbackScreensTest extends AdminScreenTestCase
     public function test_a_refused_delete_goes_back_to_the_report_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::WORKING);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/feedback/reports?status=new');
         $page = url('/admin/feedback/reports/'.A::id('first'));
         $this->api->respond('DELETE', '/api/v1/feedbackReports/'.A::id('first'), 412, A::refusal('changedSinceRead', 'Someone changed this report since you opened it.'));
 

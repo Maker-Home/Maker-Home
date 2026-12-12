@@ -15,7 +15,7 @@ A changed environment file reaches a service only when it is made again (`--forc
    It commits a batch at a time: a run that fails keeps what it committed, and is simply run again. A value no key decrypts, or one not in the encrypted form, is listed with its store and id and left as it was, and the run fails; put back the key it names. Only where that key is lost for good, remove the value:
 
    ```
-   ./mh oneoff remove-unreadable-value <keptApartValue or keptAnswer> <id> --key-lost=<the version it names> --dry-run=no --for=<the admin's person id>
+   ./mh oneoff remove-unreadable-value <keptApartValue or storedResponse> <id> --key-lost=<the version it names> --dry-run=no --for=<the admin's person id>
    ```
 
    Every run lists each worker and scheduler heard from, by its container, with the master key it says, and fails while one is on the old key or while no scheduler or no worker was heard from on the new one. A worker's row stays until it ages out (four minutes, and an hour and two minutes for `mh-long-worker`), so a service made again in step 2 can be listed once more under its old container until then. Compare the list with `docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env ps`: every server service of step 2 that is running is listed on the new key. Then list again: `./mh oneoff reencrypt-secrets <new version>` must list nothing and say that the retired version can leave `MH_ENCRYPTION_KEY_PREVIOUS`. Only a run that ends saying so counts.

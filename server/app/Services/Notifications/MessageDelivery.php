@@ -43,7 +43,7 @@ use Psr\Log\LoggerInterface;
  * A message alike in every way to one the same address had today is a repeat, and is not sent at all,
  * but for a link a person asked for on the sign-in pages, which answers their own press and carries a
  * new link each time (SEC-20), a link that works for days among them, and for a message a person wrote,
- * which is sent each time it is written (NTF-7); a shared place is not an address a person reads, and is posted each cause once, as the parts that
+ * which is sent each time it is written (NTF-7); a destination is not an address a person reads, and is posted each cause once, as the parts that
  * post there send it (a task list's new items each have one).
  * Every message carries its values whole, to an address known to be the person's and to one not known
  * alike; a test send carries only made-up values, and keeps them. The wording is filled in for the transport, and filled in a
@@ -375,11 +375,11 @@ final readonly class MessageDelivery
             if ($notification->isTest) {
                 return;
             }
-            if ($recipient->place !== null) {
+            if ($recipient->destination !== null) {
                 // An admin channel's post that is not sent is lost for good, and nothing else says so there.
                 // A post its sender hands over on a schedule, as a task list's are, is no item of the system
-                // faults task list: posting it there would be refused at the same place and log again.
-                $this->log->error('A post to a shared place failed and is not sent again', [
+                // faults task list: posting it there would be refused at the same destination and log again.
+                $this->log->error('A post to a destination failed and is not sent again', [
                     'notificationKey' => $notification->entry->key,
                     'channel' => $failed->value,
                     AlertHandler::ABOUT => 'notification '.$notification->entry->key,
@@ -402,6 +402,6 @@ final readonly class MessageDelivery
      */
     private static function recipientOf(Destination $destination): MessageRecipient
     {
-        return $destination->place !== null ? MessageRecipient::destination($destination->place) : MessageRecipient::person((string) $destination->address);
+        return $destination->destination !== null ? MessageRecipient::destination($destination->destination) : MessageRecipient::person((string) $destination->address);
     }
 }

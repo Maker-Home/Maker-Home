@@ -162,7 +162,7 @@ final readonly class AttachedDocumentResources
         $current = $this->versions->currentOf(array_values($every));
         // A link given whole to whoever sets the list is asked too, so its address goes only to a caller who may read it.
         foreach ($every as $id => $document) {
-            if ($current[$id]->link_address !== null) {
+            if ($current[$id]->link_url !== null) {
                 $asked[$id] = $document;
             }
         }

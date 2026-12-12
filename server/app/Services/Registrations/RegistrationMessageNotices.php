@@ -183,7 +183,7 @@ final readonly class RegistrationMessageNotices
      */
     private function link(string $path): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $frontend === '' ? '' : $frontend.$path;
     }

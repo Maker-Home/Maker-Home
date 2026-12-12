@@ -76,7 +76,7 @@ final class PeopleAdminServiceProvider extends ServiceProvider
                 'membersInGrace',
                 static fn (Metric $grace): string => self::inGrace($grace),
                 'admin.people.index',
-                static fn (Metric $metric): array => ['standing' => 'good'],
+                static fn (Metric $metric): array => ['status' => 'good'],
             ));
         });
     }

@@ -33,7 +33,7 @@ use App\Listeners\Notifications\SendInsteadOfBounced;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
 use App\Models\Notifications\TextConsent;
-use App\Models\Notifications\UntiedChatAccount;
+use App\Models\Notifications\UnlinkedChatAccount;
 use App\Services\Activity\ActivitySources;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
@@ -74,12 +74,12 @@ use App\Services\Notifications\PhoneConfirmationReferenceHolder;
 use App\Services\Notifications\PhoneConfirmations;
 use App\Services\Notifications\PostDestinations;
 use App\Services\Notifications\QueuedJobTries;
+use App\Services\Notifications\Receivers\EntryDestinations;
 use App\Services\Notifications\Receivers\KeyMakerOfHook;
 use App\Services\Notifications\Receivers\MergeReceivers;
 use App\Services\Notifications\Receivers\MessageAddressChangeReceivers;
 use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
-use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Notifications\Receivers\SignInAddressChangeReceivers;
 use App\Services\Notifications\RecordedNotificationPreferences;
 use App\Services\Notifications\Sequences;
@@ -218,7 +218,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         $this->app->singleton(RoleHoldersOfEntry::class);
         $this->app->singleton(SequenceStepSends::class);
         $this->app->singleton(Sequences::class);
-        $this->app->singleton(SharedPlacesOfEntry::class);
+        $this->app->singleton(EntryDestinations::class);
         $this->app->singleton(SignInAddressChangeReceivers::class);
         $this->app->singleton(TestRecipients::class);
         $this->app->singleton(TextConsentRepository::class);
@@ -288,7 +288,7 @@ final class NotificationsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NotificationReferenceHolder::class));
-        $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class, UntiedChatAccount::class);
+        $this->app->make(PersonFieldRecords::class)->add(Message::class, ChatAccount::class, UnlinkedChatAccount::class);
         // The transport email goes by still serves sign-in links and every notice (INT-13, INT-15): the one
         // the setting names, or, while it names none, the one transport in use that carries email.
         $this->app->make(PluginDependents::class)->namedBySetting(

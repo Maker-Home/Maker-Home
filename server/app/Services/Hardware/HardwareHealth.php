@@ -95,7 +95,7 @@ final readonly class HardwareHealth
         }
         $address = null;
         if ($hookPort !== null) {
-            if ($piece->typeOf()->pointsAtAnEvent()) {
+            if ($piece->typeOf()->isPointedAtEvent()) {
                 return new Refusal(RefusalCode::InvalidArgument, 'Hardware that is a browser takes no hooks.', 'hookPort is sent by hardware that listens, never by a check-in tablet (HW-7).', ['hookPort' => 'Hardware that is a browser takes no hooks.']);
             }
             $address = $from === null ? null : CheckedBuildingHttp::urlOf($from, $hookPort);

@@ -30,7 +30,7 @@ use App\Services\Notifications\MessageTransports;
 use App\Services\Notifications\QueuedJobTries;
 use App\Services\Notifications\TextHours;
 use App\Services\SignIn\SinglePurposeLinkService;
-use App\Support\Broadcasts\OneClickAddresses;
+use App\Support\Broadcasts\OneClickUrls;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\KeptContent;
 use App\Support\Notifications\MessageNotYetSent;
@@ -68,7 +68,7 @@ final readonly class BroadcastHandOver
      * @param  BroadcastRecipients  $recipients  The row the link an email carried is named on.
      * @param  SubscriptionLinks  $subscriptionLinks  Makes the link to manage subscriptions.
      * @param  SinglePurposeLinkService  $links  The id of the link made.
-     * @param  OneClickAddresses  $oneClick  The one-click unsubscribe address.
+     * @param  OneClickUrls  $oneClick  The one-click unsubscribe address.
      * @param  ListSubscriptions  $subscriptions  Whether an address is still sent a list.
      * @param  MailingListRecipients  $listRecipients  Whether an address's person is in a computed list's set now.
      * @param  SuppressionList  $doNotSend  The addresses nothing goes to.
@@ -86,7 +86,7 @@ final readonly class BroadcastHandOver
         private BroadcastRecipients $recipients,
         private SubscriptionLinks $subscriptionLinks,
         private SinglePurposeLinkService $links,
-        private OneClickAddresses $oneClick,
+        private OneClickUrls $oneClick,
         private ListSubscriptions $subscriptions,
         private MailingListRecipients $listRecipients,
         private SuppressionList $doNotSend,
@@ -183,7 +183,7 @@ final readonly class BroadcastHandOver
                 return new Refusal(RefusalCode::ChannelUnsupported, 'This message is not to be sent.', $reason);
             }
         }
-        $destination = new Destination($message->address, $message->place, $message->channel->carriedAs() === MessageChannel::Chat ? $message->plugin_id : null);
+        $destination = new Destination($message->address, $message->destination, $message->channel->carriedAs() === MessageChannel::Chat ? $message->plugin_id : null);
         $handed = $this->transports->for($message->channel, $destination);
         if ($handed === null) {
             if ($test) {
@@ -225,7 +225,7 @@ final readonly class BroadcastHandOver
         // link to manage their subscriptions, which is built from their single-purpose secret (MSG-5, MSG-8).
         $keptText = $this->words->message($channel ?? BroadcastChannel::ChatChannel, $version->hasSubject() ? $broadcast->subject : null, $body, null);
         $kept = new KeptContent($keptText->subject, $keptText->text);
-        $recipient = $message->place !== null ? MessageRecipient::destination($message->place) : MessageRecipient::person((string) $message->address);
+        $recipient = $message->destination !== null ? MessageRecipient::destination($message->destination) : MessageRecipient::person((string) $message->address);
         $sent = $handed->transport->send(new OutgoingMessage($message->public_id, $message->channel->carriedAs(), $recipient, $text->subject, $text->text, null, $unsubscribe));
         $recordId = (int) $handed->plugin->recordId;
         if ($sent instanceof Refusal) {

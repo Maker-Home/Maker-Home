@@ -109,7 +109,7 @@ final readonly class SecurityScreensFixture
     /**
      * A role held by a person, until it is ended.
      *
-     * @return array{role: Role, person: Person, givenRole: RoleGrant}
+     * @return array{role: Role, person: Person, roleGrant: RoleGrant}
      *
      * @throws \LogicException When the role is not given.
      */
@@ -122,7 +122,7 @@ final readonly class SecurityScreensFixture
             throw new \LogicException('The fixture\'s role was not given: '.$given->devMessage);
         }
 
-        return ['role' => $role, 'person' => $person, 'givenRole' => $given];
+        return ['role' => $role, 'person' => $person, 'roleGrant' => $given];
     }
 
     /**

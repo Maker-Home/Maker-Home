@@ -15,15 +15,15 @@ final readonly class CreateReportScheduleRequest
      * @param  string  $reportKey  The key of the report it sends, one the caller may run.
      * @param  ReportScheduleFrequency  $frequency  How often it is sent.
      * @param  string|Omitted  $savedViewId  A saved view of the report that is the caller's own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.
-     * @param  string|Omitted  $roleId  The role whose holders, as they are when it is sent, are each given the run; given where no place is.
-     * @param  CreateReportScheduleRequestPlace|Omitted  $place  The shared place it is posted to, where only the report's name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.
+     * @param  string|Omitted  $roleId  The role whose holders, as they are when it is sent, are each given the run; given where no destination is.
+     * @param  CreateReportScheduleRequestDestination|Omitted  $destination  The destination it is posted to, where only the report's name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.
      */
     public function __construct(
         public string $reportKey,
         public ReportScheduleFrequency $frequency,
         public string|Omitted $savedViewId = Omitted::Field,
         public string|Omitted $roleId = Omitted::Field,
-        public CreateReportScheduleRequestPlace|Omitted $place = Omitted::Field,
+        public CreateReportScheduleRequestDestination|Omitted $destination = Omitted::Field,
     ) {}
 
     /**
@@ -40,7 +40,7 @@ final readonly class CreateReportScheduleRequest
             frequency: Decode::case(ReportScheduleFrequency::class, Decode::asString(Decode::field($data, 'frequency'))),
             savedViewId: array_key_exists('savedViewId', $data) ? (Decode::asString($data['savedViewId'])) : Omitted::Field,
             roleId: array_key_exists('roleId', $data) ? (Decode::asString($data['roleId'])) : Omitted::Field,
-            place: array_key_exists('place', $data) ? (CreateReportScheduleRequestPlace::fromArray(Decode::asObject($data['place']))) : Omitted::Field,
+            destination: array_key_exists('destination', $data) ? (CreateReportScheduleRequestDestination::fromArray(Decode::asObject($data['destination']))) : Omitted::Field,
         );
     }
 
@@ -60,8 +60,8 @@ final readonly class CreateReportScheduleRequest
         if ($this->roleId !== Omitted::Field) {
             $fields['roleId'] = $this->roleId;
         }
-        if ($this->place !== Omitted::Field) {
-            $fields['place'] = $this->place->toArray();
+        if ($this->destination !== Omitted::Field) {
+            $fields['destination'] = $this->destination->toArray();
         }
 
         return $fields;

@@ -6,8 +6,8 @@ namespace Tests\Feature\Tasks;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\TaskListKey;
-use App\Enums\Notifications\TiedBy;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\Notifications\LinkedBy;
+use App\Enums\People\SuppressionReason;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\SuppressionListService;
@@ -83,7 +83,7 @@ final class TaskListReadCostTest extends TasksTestCase
         $this->giveTaskList(TaskListKey::Unreachable, [$worker['role']], $manager['headers']);
         $chat = $this->transport(['carriesChat']);
         $this->unreachable();
-        $tie = fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->unreachable(), $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $tie = fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->unreachable(), $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), LinkedBy::Hand));
         $tie();
         $this->minorWithoutGuardian(13);
         $read = function () use ($worker): void {
@@ -138,7 +138,7 @@ final class TaskListReadCostTest extends TasksTestCase
     {
         $person = $this->people->person();
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, SuppressionReason::Bounced, null)));
 
         return $person;
     }

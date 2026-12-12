@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  * applied waits for the treasurer's decision, and the page offers its two ways out: refund it to the
  * card from its credit, or keep it as credit the payer can spend ({@see ReleaseCredit}). A payment made
  * through the payment company is refunded in two steps ({@see ShowRefundForm}); money given back outside
- * the system is recorded ({@see ShowOutsideRefundForm}). A payment whose dispute is open or lost offers
+ * the system is recorded ({@see ShowExternalRefundForm}). A payment whose dispute is open or lost offers
  * no refund, and says why (PAY-11). A payment the import brought is refunded here once its charge's id
  * at the payment company is given and matches ({@see SetProviderReference}); until then the page asks for
  * the id, and where the server refuses one, offers to refund it at the company and record that here. It

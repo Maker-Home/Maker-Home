@@ -194,7 +194,7 @@
     <x-kit.element element="themeDatagrid">
         <div class="datagrid">
             <div class="datagrid-item"><div class="datagrid-title">Plan</div><div class="datagrid-content">First plan</div></div>
-            <div class="datagrid-item"><div class="datagrid-title">Standing</div><div class="datagrid-content"><span class="status status-green">Current</span></div></div>
+            <div class="datagrid-item"><div class="datagrid-title">Status</div><div class="datagrid-content"><span class="status status-green">Current</span></div></div>
             <div class="datagrid-item"><div class="datagrid-title">Seats</div><div class="datagrid-content">3 of 8 left</div></div>
         </div>
     </x-kit.element>
@@ -533,7 +533,7 @@
         <div class="card">
             <div class="table-responsive">
                 <table class="table table-vcenter table-striped table-hover card-table">
-                    <thead><tr><th>Name</th><th>Plan</th><th>Standing</th></tr></thead>
+                    <thead><tr><th>Name</th><th>Plan</th><th>Status</th></tr></thead>
                     <tbody>
                         <tr><td>Sample Person</td><td>First plan</td><td><span class="badge bg-green-lt">Current</span></td></tr>
                         <tr><td>Another Sample</td><td>Second plan</td><td><span class="badge bg-red-lt">Lapsed</span></td></tr>

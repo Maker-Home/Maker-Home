@@ -8,7 +8,7 @@ use App\Contracts\Certifications\GrantedCertifications;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Memberships\TermPlans;
 use App\Enums\Items\IncludedUnitType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Certifications\Certification;
 use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
@@ -280,7 +280,7 @@ final readonly class IncludedUnits
             return false;
         }
         $status = $this->statuses->getStatusOnDate($view->holder, $day);
-        if ($status->standing !== Standing::Grace || $status->membership === null) {
+        if ($status->status !== MembershipStatus::Grace || $status->membership === null) {
             return false;
         }
         $plan = $this->plans->getPlan($status->membership, $day);
@@ -300,7 +300,7 @@ final readonly class IncludedUnits
     private function planCover(Item $item, Person $holder, string $day): ?IncludedCover
     {
         $status = $this->statuses->getStatusOnDate($holder, $day);
-        if ($status->standing !== Standing::Good || $status->membership === null) {
+        if ($status->status !== MembershipStatus::Good || $status->membership === null) {
             return null;
         }
         $plan = $this->plans->getPlan($status->membership, $day);

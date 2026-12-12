@@ -9,8 +9,8 @@ use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Models\Documents\Document;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -82,7 +82,7 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
         $note = 'Note '.$this->word('withheld');
         $invoice = $this->ledger()->raise(new NewInvoice($person, LedgerInvoiceType::ByHand, [new PricedLine(new DueItem(InvoiceLineType::Fee, $person->public_id, 'A fee', $this->rows()->money(1000)))], $this->rows()->day(7), reason: $reason));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $payment = $this->ledger()->recordOutsidePayment($invoice, $this->rows()->money(1000), LedgerOutsideMethod::Check, $this->rows()->day(0), $note, ActedBy::person($person));
+        $payment = $this->ledger()->recordExternalPayment($invoice, $this->rows()->money(1000), LedgerExternalMethod::Check, $this->rows()->day(0), $note, ActedBy::person($person));
         $this->assertInstanceOf(Payment::class, $payment);
         $document = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Census page', 'Made by a person.'), null, true, ActedBy::person($person));
         $this->assertInstanceOf(Document::class, $document);

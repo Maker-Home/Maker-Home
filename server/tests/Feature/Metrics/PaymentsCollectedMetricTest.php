@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Metrics;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\Ledger\Refund;
@@ -86,7 +86,7 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         // At the next month's first moment an admin records 400 handed back on the month's last day: it
         // takes the credit first, and counts on the day the admin gave.
         $this->at($next.' 00:00:00');
-        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $last, 'Cash handed back.', null, ActedBy::system()));
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(400), $last, 'Cash handed back.', null, ActedBy::system()));
         // And 300 more of the credit goes back then, counted then.
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Credit back.', [], fromCredit: 300)));
 
@@ -131,7 +131,7 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $onLast = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Credit back.', [], fromCredit: 300));
         // Recorded at the next month's first moment: one with the last day an admin gave, one with no day.
         $this->at($next.' 00:00:00');
-        $byHand = $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $last, 'Cash handed back.', null, ActedBy::system());
+        $byHand = $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(400), $last, 'Cash handed back.', null, ActedBy::system());
         $onNext = $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'More credit back.', [], fromCredit: 200));
         $this->at($next.' 01:00:00');
         $this->assertInstanceOf(RefundOrder::class, DB::transaction(fn (): RefundOrder|Refusal => $this->app->make(RefundWorker::class)->settleByHand($this->fresh($order), 'fake-re-'.$this->unknownId()->value, $last)));
@@ -169,7 +169,7 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         // of the fee and keeps 1000 as what nothing could take.
         $this->assertSame(1000, $this->ledger()->spendCredit($this->ledgerRows->invoice($payer, [1000])));
 
-        $refund = $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(6000), $first, 'All of it back.', null, ActedBy::system());
+        $refund = $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(6000), $first, 'All of it back.', null, ActedBy::system());
 
         $this->assertInstanceOf(Refund::class, $refund);
         $this->assertSame(1000, $refund->unapplied_amount);
@@ -186,7 +186,7 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $admin = $this->people->person();
 
         $this->at($last.' 23:59:59');
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->at($next.' 00:00:00');
         $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
@@ -222,14 +222,14 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         $this->assertSame(1500, $this->ledger()->spendCredit($this->ledgerRows->invoice($payer, [1500])));
         $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Half back.', [new RefundPart($taxed, 5300)], fromCredit: 100)));
         $admin = $this->people->person();
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
         // Recorded in the month after the next, 400 handed back on the next month's first day counts in that
         // month, and in neither of the others.
         $lastOfNext = CarbonImmutable::parse($next)->endOfMonth()->format('Y-m-d');
         $this->at(CarbonImmutable::parse($next)->addMonthNoOverflow()->format('Y-m-d').' 09:00:00');
-        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $next, 'Cash handed back.', null, ActedBy::system()));
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(400), $next, 'Cash handed back.', null, ActedBy::system()));
 
         foreach ([[$first, $last], [$next, $lastOfNext]] as [$from, $to]) {
             $net = array_values(array_filter($this->app->make(IncomeByTypeReport::class)->moneyTotals(new ReportQuery($from, $to, $this->app->make(MembershipDays::class)->momentOf($to)))['net'], static fn (Money $money): bool => $money->currency === self::CURRENCY));

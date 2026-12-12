@@ -15,13 +15,13 @@ final readonly class TaskViolationReview
      * The fields, as the contract names them.
      *
      * @param  int  $points  The person's points now.
-     * @param  ViolationThreshold|string  $thresholdReached  The threshold they reach.
+     * @param  ViolationThreshold|string  $threshold  The threshold they reach.
      * @param  Reference  $violationType  The newest counting violation's type.
      * @param  \DateTimeImmutable  $occurredAt  When that violation happened.
      */
     public function __construct(
         public int $points,
-        public ViolationThreshold|string $thresholdReached,
+        public ViolationThreshold|string $threshold,
         public Reference $violationType,
         public \DateTimeImmutable $occurredAt,
     ) {}
@@ -37,7 +37,7 @@ final readonly class TaskViolationReview
     {
         return new self(
             points: Decode::asInt(Decode::field($data, 'points')),
-            thresholdReached: Decode::caseOrValue(ViolationThreshold::class, Decode::asString(Decode::field($data, 'thresholdReached'))),
+            threshold: Decode::caseOrValue(ViolationThreshold::class, Decode::asString(Decode::field($data, 'threshold'))),
             violationType: Reference::fromArray(Decode::asObject(Decode::field($data, 'violationType'))),
             occurredAt: Decode::asMoment(Decode::field($data, 'occurredAt')),
         );
@@ -52,7 +52,7 @@ final readonly class TaskViolationReview
     {
         $fields = [];
         $fields['points'] = $this->points;
-        $fields['thresholdReached'] = ($this->thresholdReached instanceof ViolationThreshold ? $this->thresholdReached->value : $this->thresholdReached);
+        $fields['threshold'] = ($this->threshold instanceof ViolationThreshold ? $this->threshold->value : $this->threshold);
         $fields['violationType'] = $this->violationType->toArray();
         $fields['occurredAt'] = Decode::moment($this->occurredAt);
 

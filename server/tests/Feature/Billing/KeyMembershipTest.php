@@ -85,7 +85,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
         $holder = $this->people->person();
         $made = KeysAlone::make($this->app, $this->people, self::ASSIGNS);
 
-        $this->assign($holder, false, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('standing', 'pending')->assertJsonPath('assignment', null);
+        $this->assign($holder, false, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('status', 'pending')->assertJsonPath('assignment', null);
 
         $membership = $this->stored(Membership::class)->where('person_id', $holder->id)->sole();
         $this->assertSame([null, null], [$membership->assigned_by_person_id, $membership->assigned_by_integration_key_id]);
@@ -184,7 +184,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
             $this->assign($holder, true, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
                 ->assertJsonPath('error.message', "You can't assign sponsored memberships with an integration key until the update finishes.");
             $this->cancel($membership, KeysAlone::headers($made))->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-            $this->assign($other, false, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('standing', 'pending');
+            $this->assign($other, false, KeysAlone::headers($made))->assertStatus(201)->assertJsonPath('status', 'pending');
             $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $holder->id)->count());
             $this->assign($holder, true, $as)->assertStatus(201)->assertJsonPath('assignment.assignedByPersonId', $admin->public_id);
             $this->cancel($membership, $as)->assertStatus(200);

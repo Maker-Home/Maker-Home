@@ -10,7 +10,7 @@ use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\MessageState;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Models\People\Person;
 use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Log\LoggerInterface;
@@ -68,7 +68,7 @@ final readonly class DeliveryReportService implements DeliveryReports
                 ]);
             }
             if ($complained || $report->permanent) {
-                $listed = $this->doNotSend->add($message->address ?? $report->address, $complained ? NotWorkingReason::Complained : NotWorkingReason::Bounced, $message);
+                $listed = $this->doNotSend->add($message->address ?? $report->address, $complained ? SuppressionReason::Complained : SuppressionReason::Bounced, $message);
                 if ($listed) {
                     $this->log->info('Address put on the do-not-send list', ['messageId' => $message?->public_id, 'type' => $report->type->value]);
                 }

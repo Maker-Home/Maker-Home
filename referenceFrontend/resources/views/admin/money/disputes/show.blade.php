@@ -34,7 +34,7 @@
         </x-slot:line>
         @if ($dispute->paymentId !== null && MoneyWords::disputeStopsRefunds($dispute->state))
             <x-slot:act>
-                <x-button small variant="primary" :href="route('admin.payments.outsideRefund', ['paymentId' => $dispute->paymentId])" modal :target="\App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD" testid="recordChargeback" operation="recordOutsideRefund">Record a chargeback</x-button>
+                <x-button small variant="primary" :href="route('admin.payments.externalRefund', ['paymentId' => $dispute->paymentId])" modal :target="\App\Http\Controllers\Admin\Money\Disputes\ShowDispute::HEAD" testid="recordChargeback" operation="recordExternalRefund">Record a chargeback</x-button>
             </x-slot:act>
         @endif
     </x-record-head>

@@ -6,10 +6,10 @@ namespace App\Http\Controllers\Admin\Lists;
 
 use App\Enums\ListFilterType;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\RecordChoices;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -68,7 +68,7 @@ final readonly class ShowListChoices
         }
         $list = null;
         $filter = null;
-        foreach ($this->lists->allAt(FormInput::query($request, ListAddress::FIELD)) as $read) {
+        foreach ($this->lists->allAt(FormInput::query($request, ListUrl::FIELD)) as $read) {
             $found = in_array($field, $read->list->routeParameters, true) ? null : $read->list->filterOf($field);
             if ($found !== null && $found->type === ListFilterType::Record && $found->records !== null && $found->field === $field && $this->bars->shows($found)) {
                 [$list, $filter] = [$read, $found];

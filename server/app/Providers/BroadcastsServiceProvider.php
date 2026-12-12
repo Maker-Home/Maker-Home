@@ -30,7 +30,7 @@ use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
-use App\Support\Broadcasts\OneClickAddresses;
+use App\Support\Broadcasts\OneClickUrls;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Schedule;
@@ -38,7 +38,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The broadcasts part (docs/design.md MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to mailing lists, by
- * email, by text and to shared places, its preview, its test, its one send and what came of it.
+ * email, by text and to destinations, its preview, its test, its one send and what came of it.
  *
  * It gives the one-click unsubscribe address its server's address; resolves the path parameter `broadcastId`,
  * and answers a broadcast as its read gives it for the check of a write's `If-Match`; registers its references to people for a merge; and schedules the run that paces the sends each minute,
@@ -52,7 +52,7 @@ final class BroadcastsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(OneClickAddresses::class, static fn (): OneClickAddresses => new OneClickAddresses((string) config('app.url')));
+        $this->app->singleton(OneClickUrls::class, static fn (): OneClickUrls => new OneClickUrls((string) config('app.url')));
         $this->app->singleton(BroadcastResources::class);
         $this->app->singleton(BroadcastAudience::class);
         $this->app->singleton(BroadcastRepository::class);

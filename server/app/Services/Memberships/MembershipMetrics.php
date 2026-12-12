@@ -7,7 +7,7 @@ namespace App\Services\Memberships;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Metrics\MetricSource;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Metrics\MetricUnit;
 use App\Models\People\Person;
 use App\Support\Metrics\MetricDefinition;
@@ -82,8 +82,8 @@ final readonly class MembershipMetrics implements MetricSource
     #[\Override]
     public function read(array $keys, \DateTimeImmutable $now): array
     {
-        $candidates = $this->candidates->people(Standing::Good, $now);
-        $counted = [Standing::Good->value => 0, Standing::Grace->value => 0];
+        $candidates = $this->candidates->people(MembershipStatus::Good, $now);
+        $counted = [MembershipStatus::Good->value => 0, MembershipStatus::Grace->value => 0];
         $read = 0;
         $lastKey = 0;
         $more = false;
@@ -110,8 +110,8 @@ final readonly class MembershipMetrics implements MetricSource
         $values = [];
         foreach ($keys as $key) {
             $status = match ($key) {
-                self::GOOD => Standing::Good,
-                self::GRACE => Standing::Grace,
+                self::GOOD => MembershipStatus::Good,
+                self::GRACE => MembershipStatus::Grace,
                 default => null,
             };
             if ($status !== null) {

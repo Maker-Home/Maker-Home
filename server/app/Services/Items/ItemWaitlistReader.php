@@ -8,7 +8,7 @@ use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Items\ItemWaitlistEntryEnd;
 use App\Enums\Items\ItemWaitlistEntryState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Items\Item;
 use App\Models\Items\ItemUnit;
 use App\Models\Items\ItemWaitlistEntry;
@@ -196,7 +196,7 @@ final readonly class ItemWaitlistReader
         $people = array_values(Person::query()->whereIn('id', $personKeys)->orderBy('id')->get()->all());
         $good = [];
         foreach ($this->statuses->getStatusesNow($people) as $personKey => $status) {
-            if ($status === Standing::Good) {
+            if ($status === MembershipStatus::Good) {
                 $good[$personKey] = true;
             }
         }

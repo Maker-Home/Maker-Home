@@ -22,7 +22,7 @@ final class VerbCatalogueTest extends TestCase
             'replay', 'retry', 'connect', 'finishConnection', 'disconnect', 'repost', 'settleGoneRecord', 'confirm', 'releaseCredit', 'settle', 'pay',
             'recordHandedOverMethods', 'switchBiller', 'complete', 'save', 'quotePrice', 'pause', 'resume', 'subscribe', 'unsubscribe', 'exportPersonalData', 'confirmEmpty', 'previewTake',
             'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'installRelease', 'unlock', 'lock', 'takeOutOfService',
-            'returnToService', 'publish', 'repeat', 'message', 'markPosted', 'resetAddress', 'confirmAddress', 'acknowledgeNoShow', 'reissuePass', 'submitAttendance', 'approve',
+            'returnToService', 'publish', 'repeat', 'message', 'markPosted', 'resetUrl', 'confirmAddress', 'acknowledgeNoShow', 'reissuePass', 'submitAttendance', 'approve',
             'excuseNoShow', 'clearNoShowExcuse', 'lift', 'correct', 'start', 'void', 'rebuild', 'revoke', 'check', 'reopen', 'submit', 'batchChange', 'withdraw', 'review'], array_map(static fn (Verb $verb): string => $verb->value, Verb::cases()));
         foreach (Verb::cases() as $verb) {
             $this->assertSame(ucfirst($verb->value), $verb->name, 'A case\'s name is its value in UpperCamelCase.');

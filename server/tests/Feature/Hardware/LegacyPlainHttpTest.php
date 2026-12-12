@@ -185,7 +185,7 @@ final class LegacyPlainHttpTest extends AreasTestCase
         $key = DeviceKeys::make($this->app, $piece, $this->app->make(PersonFixture::class)->person()->publicId(), [Permission::AccessAccessCheck, Permission::AccessPresenceView])->text->text();
         PlainHttpSetting::set(false);
 
-        $this->current($key)->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.access.check']);
+        $this->current($key)->assertStatus(200)->assertJsonPath('grantedPermissions', ['access.access.check']);
         $this->callOperation('GET', '/api/v1/presences', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->checkWith($key, $this->app->make(AccessCardFixture::class)->newNumber())->assertStatus(200)->assertJsonPath('allowed', false);
     }

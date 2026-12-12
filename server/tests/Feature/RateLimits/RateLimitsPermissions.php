@@ -13,8 +13,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\RateLimits\SecurityEventFold;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the rate limits part's tests: the test says which permissions a person or
@@ -22,9 +22,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * is shown. A permission for a person only (PRM-14) is refused to a caller with no person, whatever the
  * test gave the key, as the permission function refuses it.
  */
-final class RateLimitsPermissions implements AnswersOneKey, Authorizer
+final class RateLimitsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's or a key's public id to what it holds. */
     private array $granted = [];

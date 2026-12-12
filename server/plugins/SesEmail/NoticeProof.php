@@ -109,7 +109,7 @@ final readonly class NoticeProof
         if (! is_string($message['Signature']) || ! in_array($message['SignatureVersion'], ['1', '2'], true)) {
             return WebhookVerification::refused('The notification\'s signature is not of the form Amazon gives.');
         }
-        $url = (string) $settings->signingCertificateAddress;
+        $url = (string) $settings->signingCertUrl;
         $named = $message['SigningCertURL'];
         if ($named !== $url) {
             if (is_string($named) && SigningCertificates::isAmazons($named)) {
@@ -192,7 +192,7 @@ final readonly class NoticeProof
      */
     public function certificateRefusal(SesSettings $settings, PluginContext $context): ?Refusal
     {
-        $certificate = $this->certificates->fetch((string) $settings->signingCertificateAddress, $context->cache, true);
+        $certificate = $this->certificates->fetch((string) $settings->signingCertUrl, $context->cache, true);
 
         return $certificate instanceof Refusal ? $certificate : null;
     }

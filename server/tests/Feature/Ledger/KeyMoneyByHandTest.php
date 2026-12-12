@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Requests\Refunds\RecordOutsideRefundRequest;
+use App\Http\Requests\Refunds\RecordExternalRefundRequest;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -203,7 +203,7 @@ final class KeyMoneyByHandTest extends LedgerTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        $this->app->forgetInstance(RecordOutsideRefundRequest::class);
+        $this->app->forgetInstance(RecordExternalRefundRequest::class);
 
         return $response;
     }

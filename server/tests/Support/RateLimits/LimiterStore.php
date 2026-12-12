@@ -7,7 +7,7 @@ namespace Tests\Support\RateLimits;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SourceLimiter;
-use App\Services\SignIn\TokenAddressLimiter;
+use App\Services\SignIn\TokenEndpointLimiter;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
@@ -40,7 +40,7 @@ final class LimiterStore
         }
         $app->instance(RateLimiter::class, $limiter);
         RateLimiterFacade::clearResolvedInstance(RateLimiter::class);
-        foreach ([SourceLimiter::class, FailureLimit::class, TokenAddressLimiter::class, AuthorizationServer::class] as $made) {
+        foreach ([SourceLimiter::class, FailureLimit::class, TokenEndpointLimiter::class, AuthorizationServer::class] as $made) {
             $app->forgetInstance($made);
         }
     }

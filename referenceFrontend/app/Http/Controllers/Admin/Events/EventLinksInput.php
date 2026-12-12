@@ -34,7 +34,7 @@ final readonly class EventLinksInput
      * that names a link by its place is drawn at that row.
      *
      * @param  Request  $request  The form's request.
-     * @return ?list<array{title: string, address: string, position: string}> Null where there is nothing to send.
+     * @return ?list<array{title: string, url: string, position: string}> Null where there is nothing to send.
      */
     public static function toSet(Request $request): ?array
     {
@@ -54,7 +54,7 @@ final readonly class EventLinksInput
     /**
      * The call's body: the list whole, and the range chosen where it is not This event.
      *
-     * @param  list<array{title: string, address: string, position: string}>  $rows  The rows to send ({@see toSet()}).
+     * @param  list<array{title: string, url: string, position: string}>  $rows  The rows to send ({@see toSet()}).
      * @param  EventRange|Omitted  $range  The range the page's choice of Which events names; Omitted for an event of no run.
      */
     public static function toRequest(array $rows, EventRange|Omitted $range): SetEventLinksRequest
@@ -71,7 +71,7 @@ final readonly class EventLinksInput
      *
      * @param  Request  $request  The request for the form, with what the last sending of it left.
      * @param  CalendarEvent  $event  The event as readEvent answered it.
-     * @return array{rows: array<int, array{title: string, address: string, position: string}>, drawn: string}
+     * @return array{rows: array<int, array{title: string, url: string, position: string}>, drawn: string}
      */
     public static function drawn(Request $request, CalendarEvent $event): array
     {

@@ -12,7 +12,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -145,7 +145,7 @@ final class LedgerLockOrderTest extends BillingTestCase
         $this->assertInstanceOf(Invoice::class, $invoice);
 
         $this->assertInOrder(function () use ($invoice): void {
-            $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, new Money(1000, self::CURRENCY), LedgerOutsideMethod::Cash, $this->billingToday(), null, ActedBy::system()));
+            $this->assertInstanceOf(Payment::class, $this->ledger()->recordExternalPayment($invoice, new Money(1000, self::CURRENCY), LedgerExternalMethod::Cash, $this->billingToday(), null, ActedBy::system()));
         });
     }
 

@@ -18,7 +18,7 @@ use App\Http\Controllers\Admin\Imports\LinkImportedRecord;
 use App\Http\Controllers\Admin\Memberships\ChangeMembershipPlan;
 use App\Http\Controllers\Admin\People\AddGuardian;
 use App\Http\Controllers\Admin\People\AttachScan;
-use App\Http\Controllers\Admin\Roles\GiveRole;
+use App\Http\Controllers\Admin\Roles\GrantRole;
 use App\Services\Admin\AdminResponses;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\Home\HomeShortcuts;
@@ -61,7 +61,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'app/Services/Admin/PermissionCatalogue.php',
         'app/Services/Admin/CurrentPerson.php',
         'app/Support/Kit/PermissionSamples.php',
-        'app/Http/Controllers/Admin/Roles/ListGivenRoles.php',
+        'app/Http/Controllers/Admin/Roles/ListRoleGrants.php',
         'app/Http/Controllers/Admin/Keys/ShowNewIntegrationKey.php',
         'app/Http/Controllers/Admin/Hardware/HardwareActivity.php',
     ];
@@ -109,7 +109,7 @@ final class ControlsFollowOperationsTest extends TestCase
         'admin/memberships/show.blade.php#changePlanLink' => ChangeMembershipPlan::class,
         'admin/people/agreementsCard.blade.php#attachScan' => AttachScan::class,
         'admin/people/guardiansCard.blade.php#addGuardian' => AddGuardian::class,
-        'admin/roles/index.blade.php#giveARole' => GiveRole::class,
+        'admin/roles/index.blade.php#giveARole' => GrantRole::class,
     ];
 
     /**

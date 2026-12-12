@@ -22,8 +22,8 @@ use App\Support\Contract\NamedInput;
 #[Describes('Whether the method entered is saved, to be charged later; where the caller reaches the invoices through a pay link, it replaces the saved one. Left out, it is not saved.', field: 'saveMethod')]
 #[NamedInput('redirect', 'checkoutRedirectInput')]
 #[Describes('The two addresses a payer sent away comes back to and the value that names the checkout on the way back. A plugin that sends the payer to its company\'s own page needs them, and its checkout is refused without them. A plugin that shows its own fields is given them too where they are sent, since its company\'s script may send the whole page away and bring the payer back.', field: 'redirect')]
-#[Describes('Where the payer comes back after going through with it: exactly an address a registered client holds.', field: 'redirect.returnAddress')]
-#[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelAddress')]
+#[Describes('Where the payer comes back after going through with it: exactly an address a registered client holds.', field: 'redirect.returnUrl')]
+#[Describes('Where the payer comes back after turning back: exactly an address a registered client holds.', field: 'redirect.cancelUrl')]
 #[Describes('The value that names the checkout on the way back from the payment company\'s page, 16 to 200 letters, digits, dashes and underscores.', field: 'redirect.state')]
 #[Describes('The answer to the checkout guard\'s challenge: the challenge\'s id, a full stop, and the response. Sent only where checkoutState asks one.', field: 'challengeAnswer')]
 #[InputDefault('saveMethod', false)]
@@ -68,8 +68,8 @@ final class StartCheckoutRequest extends ApiRequest
     {
         return [
             'redirect' => ['sometimes', 'array', 'min:1'],
-            'redirect.returnAddress' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
-            'redirect.cancelAddress' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
+            'redirect.returnUrl' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
+            'redirect.cancelUrl' => ['required_with:redirect', 'string', 'max:'.self::URL_MAX_LENGTH],
             'redirect.state' => ['required_with:redirect', 'string', 'regex:/^[A-Za-z0-9_-]{'.PaymentCheckoutRequest::STATE_MIN_LENGTH.','.PaymentCheckoutRequest::STATE_MAX_LENGTH.'}$/'],
         ];
     }
@@ -103,9 +103,9 @@ final class StartCheckoutRequest extends ApiRequest
     /**
      * A redirect's return address; null where none is given.
      */
-    public function returnAddress(): ?string
+    public function returnUrl(): ?string
     {
-        $value = $this->validated('redirect.returnAddress');
+        $value = $this->validated('redirect.returnUrl');
 
         return is_string($value) ? $value : null;
     }
@@ -113,9 +113,9 @@ final class StartCheckoutRequest extends ApiRequest
     /**
      * A redirect's cancel address; null where none is given.
      */
-    public function cancelAddress(): ?string
+    public function cancelUrl(): ?string
     {
-        $value = $this->validated('redirect.cancelAddress');
+        $value = $this->validated('redirect.cancelUrl');
 
         return is_string($value) ? $value : null;
     }

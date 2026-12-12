@@ -60,7 +60,7 @@ abstract class AdminTestCase extends TestCase
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
@@ -116,7 +116,7 @@ abstract class AdminTestCase extends TestCase
             'etag' => '"r6d73549a04af20d32ca36d82f949f66a"',
             'person' => ['id' => self::ME, 'etag' => '"re789d222ee5440625781c88b160cb32a"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
-            'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
+            'grantedPermissions' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'ClientClientClientCli01',
             'personalTokenId' => null,
             'scopes' => ['everything'],
@@ -130,7 +130,7 @@ abstract class AdminTestCase extends TestCase
             'schedulesClasses' => false,
             'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
     }
 
     /**
@@ -241,7 +241,7 @@ abstract class AdminTestCase extends TestCase
             'phone' => '+15555550100',
             'postalAddress' => null,
             'emergencyContact' => null,
-            'contactPoints' => [['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null]],
+            'contactPoints' => [['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => true, 'suppressionReason' => null, 'linkedBy' => null]],
             'guardians' => [],
             'guardianOf' => [],
             'inChargeElsewhere' => false,
@@ -306,7 +306,7 @@ abstract class AdminTestCase extends TestCase
             'paidThrough' => self::on('+20 days'),
             'endsOn' => null,
             'canceledAt' => null,
-            'standing' => 'good',
+            'status' => 'good',
             'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,

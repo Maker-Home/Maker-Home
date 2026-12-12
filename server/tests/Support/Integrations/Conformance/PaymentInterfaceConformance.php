@@ -36,9 +36,9 @@ use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PaymentCardDigits;
@@ -102,7 +102,7 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class PaymentInterfaceConformance extends TestCase
 {
-    use FactCases;
+    use DetailCases;
 
     /**
      * The plugin under test, for what it says of itself.
@@ -144,21 +144,21 @@ abstract class PaymentInterfaceConformance extends TestCase
      * script, or its own page, gives for that checkout.
      *
      * @param  PaymentCheckout  $start  How the checkout began.
-     * @param  PaymentOutcome  $outcome  How its charge is to end.
+     * @param  PaymentStatus  $outcome  How its charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
-    abstract protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array;
+    abstract protected function entryFor(PaymentCheckout $start, PaymentStatus $outcome, ?PaymentFailureReason $reason = null): array;
 
     /**
      * What the payer's entry adds, at the checkout of a charge or the saving of a method, so a refund of
      * that charge, or of a later charge to that method, ends with an outcome.
      *
-     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  PaymentStatus  $outcome  How the refund is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
-    abstract protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array;
+    abstract protected function refundsEnd(PaymentStatus $outcome, ?PaymentFailureReason $reason): array;
 
     /**
      * How many times its outside system took money, or held it, under a reference, whatever it answered.
@@ -276,7 +276,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('complete'), 2500, true);
-        $completion = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
+        $completion = $this->completion($plugin, $request, PaymentStatus::Succeeded);
 
         $first = $plugin->completeCheckout($completion);
         $again = $plugin->completeCheckout($completion);
@@ -284,7 +284,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
         $this->assertNotNull($first->charge);
-        $this->assertSame([PaymentOutcome::Succeeded, true, $request->referenceId, 2500, self::CURRENCY], [$first->charge->outcome, $first->charge->captured, $first->charge->referenceId, $first->charge->amount->amount, $first->charge->amount->currency], 'A checkout\'s charge is taken, never only held.');
+        $this->assertSame([PaymentStatus::Succeeded, true, $request->referenceId, 2500, self::CURRENCY], [$first->charge->outcome, $first->charge->captured, $first->charge->referenceId, $first->charge->amount->amount, $first->charge->amount->currency], 'A checkout\'s charge is taken, never only held.');
         $this->assertSame($first->charge->providerReference, $again->charge?->providerReference);
         $this->assertSame(1, $this->timesTaken($request->referenceId));
         $this->assertNotNull($first->savedMethod, 'A checkout asked to save its method saves it.');
@@ -303,8 +303,8 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertInstanceOf(PaymentCheckout::class, $dearStart);
         $neverBegun = $this->checkout($this->reference('never-begun'), 5000);
 
-        $crossed = $plugin->completeCheckout(new PaymentCheckoutCompletion($dear->referenceId, $dear->idempotencyKey, $dear->amount, false, $dear->description, $this->entryFor($cheapStart, PaymentOutcome::Succeeded), $dearStart->providerReference));
-        $unbegun = $plugin->completeCheckout(new PaymentCheckoutCompletion($neverBegun->referenceId, $neverBegun->idempotencyKey, $neverBegun->amount, false, $neverBegun->description, $this->entryFor($dearStart, PaymentOutcome::Succeeded), $dearStart->providerReference));
+        $crossed = $plugin->completeCheckout(new PaymentCheckoutCompletion($dear->referenceId, $dear->idempotencyKey, $dear->amount, false, $dear->description, $this->entryFor($cheapStart, PaymentStatus::Succeeded), $dearStart->providerReference));
+        $unbegun = $plugin->completeCheckout(new PaymentCheckoutCompletion($neverBegun->referenceId, $neverBegun->idempotencyKey, $neverBegun->amount, false, $neverBegun->description, $this->entryFor($dearStart, PaymentStatus::Succeeded), $dearStart->providerReference));
 
         foreach ([$crossed, $unbegun] as $refused) {
             $this->assertInstanceOf(Refusal::class, $refused);
@@ -323,15 +323,15 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertInstanceOf(PaymentCheckout::class, $cheapStart);
         $this->assertInstanceOf(PaymentCheckout::class, $unsavedStart);
 
-        $dearer = $plugin->completeCheckout(new PaymentCheckoutCompletion($cheap->referenceId, $cheap->idempotencyKey, new Money(5000, self::CURRENCY), false, $cheap->description, $this->entryFor($cheapStart, PaymentOutcome::Succeeded), $cheapStart->providerReference));
-        $saving = $plugin->completeCheckout(new PaymentCheckoutCompletion($unsaved->referenceId, $unsaved->idempotencyKey, $unsaved->amount, true, $unsaved->description, $this->entryFor($unsavedStart, PaymentOutcome::Succeeded), $unsavedStart->providerReference));
+        $dearer = $plugin->completeCheckout(new PaymentCheckoutCompletion($cheap->referenceId, $cheap->idempotencyKey, new Money(5000, self::CURRENCY), false, $cheap->description, $this->entryFor($cheapStart, PaymentStatus::Succeeded), $cheapStart->providerReference));
+        $saving = $plugin->completeCheckout(new PaymentCheckoutCompletion($unsaved->referenceId, $unsaved->idempotencyKey, $unsaved->amount, true, $unsaved->description, $this->entryFor($unsavedStart, PaymentStatus::Succeeded), $unsavedStart->providerReference));
 
         foreach (['for another amount' => $dearer, 'saving a method it was begun without' => $saving] as $how => $refused) {
             $this->assertInstanceOf(Refusal::class, $refused, "A checkout completed {$how} is refused.");
             $this->assertSame(RefusalCode::InvalidArgument, $refused->code);
         }
         $this->assertSame([0, 0], [$this->timesTaken($cheap->referenceId), $this->timesTaken($unsaved->referenceId)], 'A checkout completed otherwise than it was begun takes nothing.');
-        $asBegun = $plugin->completeCheckout(new PaymentCheckoutCompletion($unsaved->referenceId, $unsaved->idempotencyKey, $unsaved->amount, false, $unsaved->description, $this->entryFor($unsavedStart, PaymentOutcome::Succeeded), $unsavedStart->providerReference));
+        $asBegun = $plugin->completeCheckout(new PaymentCheckoutCompletion($unsaved->referenceId, $unsaved->idempotencyKey, $unsaved->amount, false, $unsaved->description, $this->entryFor($unsavedStart, PaymentStatus::Succeeded), $unsavedStart->providerReference));
         $this->assertInstanceOf(PaymentCheckoutResult::class, $asBegun);
         $this->assertNull($asBegun->savedMethod, 'The refused completion saved nothing, and the one as begun saves nothing either.');
         $this->assertSame(1, $this->timesTaken($unsaved->referenceId));
@@ -341,7 +341,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('removed-then-repeated'), 0, true);
-        $completion = $this->completion($plugin, $request, PaymentOutcome::Succeeded);
+        $completion = $this->completion($plugin, $request, PaymentStatus::Succeeded);
 
         $first = $plugin->completeCheckout($completion);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
@@ -363,7 +363,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
         $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest($this->reference('after-repeat'), $this->reference('key-after-repeat'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
         $this->assertInstanceOf(PaymentCharge::class, $charge);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason], 'A method removed stays removed when its completion is repeated: it fails for good.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$charge->outcome, $charge->failureReason], 'A method removed stays removed when its completion is repeated: it fails for good.');
         $this->assertSame(0, $this->timesTaken($charge->referenceId));
     }
 
@@ -375,12 +375,12 @@ abstract class PaymentInterfaceConformance extends TestCase
 
             return;
         }
-        $checkout = $this->completion($plugin, $this->checkout($this->reference('unanswered-checkout'), self::CHARGED), PaymentOutcome::Succeeded);
+        $checkout = $this->completion($plugin, $this->checkout($this->reference('unanswered-checkout'), self::CHARGED), PaymentStatus::Succeeded);
         $this->assertNull($this->resultOrThrow(fn (): mixed => $plugin->completeCheckout($checkout)), 'A completed checkout whose answer never came throws, and never answers a refusal.');
         $calls = ['completeCheckout' => [$checkout->referenceId, fn (): mixed => $plugin->completeCheckout($checkout)]];
         if (in_array(PaymentAbility::ChargesPaymentMethods, $this->abilities(), true)) {
             $reference = $this->reference('unanswered-charge');
-            $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($plugin, PaymentOutcome::Succeeded, null), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
+            $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($plugin, PaymentStatus::Succeeded, null), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
             $this->assertTrue($this->losesNextResponse('chargePaymentMethod'));
             $this->assertNull($this->resultOrThrow(fn (): mixed => $plugin->chargePaymentMethod($request)), 'A charge whose answer never came throws, and never answers a refusal.');
             $calls['chargePaymentMethod'] = [$reference, fn (): mixed => $plugin->chargePaymentMethod($request)];
@@ -389,18 +389,18 @@ abstract class PaymentInterfaceConformance extends TestCase
         foreach ($calls as $call => [$reference, $send]) {
             $found = $plugin->getCharge($reference);
             $this->assertInstanceOf(PaymentCharge::class, $found, "The charge of {$call} whose answer never came is found by the system's own id.");
-            $this->assertSame([PaymentOutcome::Succeeded, self::CHARGED, true], [$found->outcome, $found->amount->amount, $found->captured]);
+            $this->assertSame([PaymentStatus::Succeeded, self::CHARGED, true], [$found->outcome, $found->amount->amount, $found->captured]);
             $repeated = $send();
             $this->assertNotInstanceOf(Refusal::class, $repeated, "The same {$call} sent again answers what was done.");
             $this->assertSame(1, $this->timesTaken($reference), "The same {$call} sent again after its answer never came takes nothing more.");
         }
 
-        $refund = $this->refundOf($this->charge($plugin, 'byCheckout', $this->reference('unanswered-refunded'), PaymentOutcome::Succeeded), 'unanswered', self::CHARGED);
+        $refund = $this->refundOf($this->charge($plugin, 'byCheckout', $this->reference('unanswered-refunded'), PaymentStatus::Succeeded), 'unanswered', self::CHARGED);
         $this->assertTrue($this->losesNextResponse('refund'));
         $this->assertNull($this->resultOrThrow(fn (): mixed => $plugin->refund($refund)), 'A refund whose answer never came throws, and never answers a refusal.');
         $again = $plugin->refund($refund);
         $this->assertInstanceOf(PaymentRefund::class, $again, 'The same refund sent again answers the refund as it stands.');
-        $this->assertSame([PaymentOutcome::Succeeded, self::CHARGED], [$again->outcome, $again->amount->amount]);
+        $this->assertSame([PaymentStatus::Succeeded, self::CHARGED], [$again->outcome, $again->amount->amount]);
         $this->assertSame(1, $this->timesGivenBack($refund->referenceId), 'The same refund sent again after its answer never came gives back nothing more.');
     }
 
@@ -409,13 +409,13 @@ abstract class PaymentInterfaceConformance extends TestCase
         $plugin = $this->plugin();
         foreach ($this->ways() as $way) {
             $reference = $this->reference('lost-'.$way);
-            $this->charge($plugin, $way, $reference, PaymentOutcome::Succeeded);
+            $this->charge($plugin, $way, $reference, PaymentStatus::Succeeded);
 
             $found = $plugin->getCharge($reference);
             $never = $plugin->getCharge($this->reference('never'));
 
             $this->assertInstanceOf(PaymentCharge::class, $found, "The answer was lost; the charge {$way} is found by the system's own id alone.");
-            $this->assertSame([$reference, PaymentOutcome::Succeeded, self::CHARGED, true], [$found->referenceId, $found->outcome, $found->amount->amount, $found->captured]);
+            $this->assertSame([$reference, PaymentStatus::Succeeded, self::CHARGED, true], [$found->referenceId, $found->outcome, $found->amount->amount, $found->captured]);
             $this->assertNotNull($found->providerReference);
             $this->assertNull($never, 'A reference nothing was charged under is not found.');
         }
@@ -426,12 +426,12 @@ abstract class PaymentInterfaceConformance extends TestCase
         $plugin = $this->plugin();
         foreach ($this->ways() as $way) {
             $reference = $this->reference('repeat-'.$way);
-            $send = $this->sender($plugin, $way, $reference, PaymentOutcome::Succeeded);
+            $send = $this->sender($plugin, $way, $reference, PaymentStatus::Succeeded);
 
             $first = $send();
             $repeated = $send();
 
-            $this->assertSame([PaymentOutcome::Succeeded, PaymentOutcome::Succeeded], [$first->outcome, $repeated->outcome]);
+            $this->assertSame([PaymentStatus::Succeeded, PaymentStatus::Succeeded], [$first->outcome, $repeated->outcome]);
             $this->assertSame($first->providerReference, $repeated->providerReference);
             $this->assertSame(1, $this->timesTaken($reference), "The same request {$way} sent again takes nothing more.");
         }
@@ -444,12 +444,12 @@ abstract class PaymentInterfaceConformance extends TestCase
             foreach (PaymentFailureReason::cases() as $reason) {
                 $reference = $this->reference($reason->value.'-'.$way);
 
-                $charge = $this->charge($plugin, $way, $reference, PaymentOutcome::Failed, $reason);
+                $charge = $this->charge($plugin, $way, $reference, PaymentStatus::Failed, $reason);
                 $read = $plugin->getCharge($reference);
 
-                $this->assertSame([PaymentOutcome::Failed, $reason], [$charge->outcome, $charge->failureReason], "It reports {$reason->value} {$way} as itself.");
+                $this->assertSame([PaymentStatus::Failed, $reason], [$charge->outcome, $charge->failureReason], "It reports {$reason->value} {$way} as itself.");
                 $this->assertSame(0, $this->timesTaken($reference));
-                $this->assertTrue($read === null || ($read instanceof PaymentCharge && $read->outcome === PaymentOutcome::Failed), 'A failed charge is never read back as taken.');
+                $this->assertTrue($read === null || ($read instanceof PaymentCharge && $read->outcome === PaymentStatus::Failed), 'A failed charge is never read back as taken.');
             }
         }
     }
@@ -460,19 +460,19 @@ abstract class PaymentInterfaceConformance extends TestCase
         foreach ($this->ways() as $way) {
             $reference = $this->reference('pending-'.$way);
 
-            $charge = $this->charge($plugin, $way, $reference, PaymentOutcome::Pending);
+            $charge = $this->charge($plugin, $way, $reference, PaymentStatus::Pending);
             $read = $plugin->getCharge($reference);
 
-            $this->assertSame(PaymentOutcome::Pending, $charge->outcome, "A pending charge {$way} is reported as pending.");
+            $this->assertSame(PaymentStatus::Pending, $charge->outcome, "A pending charge {$way} is reported as pending.");
             $this->assertInstanceOf(PaymentCharge::class, $read);
-            $this->assertSame(PaymentOutcome::Pending, $read->outcome);
+            $this->assertSame(PaymentStatus::Pending, $read->outcome);
         }
     }
 
     public function test_a_method_removed_or_never_saved_is_charged_nothing_and_fails_for_good(): void
     {
         $plugin = $this->plugin();
-        $token = $this->savedMethod($plugin, PaymentOutcome::Succeeded, null);
+        $token = $this->savedMethod($plugin, PaymentStatus::Succeeded, null);
 
         $this->assertTrue($plugin->deletePaymentMethod($token));
         $this->assertTrue($plugin->deletePaymentMethod($token), 'Removing it again answers the same.');
@@ -487,7 +487,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
             foreach ([$charged, $again] as $result) {
                 $this->assertInstanceOf(PaymentCharge::class, $result, "A charge to a method {$stem} is a failed charge, never a refusal.");
-                $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$result->outcome, $result->failureReason]);
+                $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$result->outcome, $result->failureReason]);
             }
             $this->assertSame(0, $this->timesTaken($request->referenceId), "A method {$stem} is charged nothing.");
         }
@@ -500,7 +500,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         if (! in_array(PaymentAbility::ChargesPaymentMethods, $this->abilities(), true)) {
             return;
         }
-        $token = $this->savedMethod($plugin, PaymentOutcome::Succeeded, null);
+        $token = $this->savedMethod($plugin, PaymentStatus::Succeeded, null);
         $once = new PaymentChargeRequest($this->reference('once'), $this->reference('key-once'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance');
         $recurring = new PaymentChargeRequest($this->reference('recurring'), $this->reference('key-recurring'), $token, new Money(self::CHARGED, self::CURRENCY), 'Conformance', true);
 
@@ -510,7 +510,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
             foreach ([$charged, $again] as $result) {
                 $this->assertInstanceOf(PaymentCharge::class, $result);
-                $this->assertSame([PaymentOutcome::Succeeded, $request->referenceId, self::CHARGED], [$result->outcome, $result->referenceId, $result->amount->amount]);
+                $this->assertSame([PaymentStatus::Succeeded, $request->referenceId, self::CHARGED], [$result->outcome, $result->referenceId, $result->amount->amount]);
             }
             $this->assertSame(1, $this->timesTaken($request->referenceId));
         }
@@ -520,7 +520,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     {
         $plugin = $this->plugin();
         foreach ($this->ways() as $way) {
-            $charge = $this->charge($plugin, $way, $this->reference('refunded-'.$way), PaymentOutcome::Succeeded);
+            $charge = $this->charge($plugin, $way, $this->reference('refunded-'.$way), PaymentStatus::Succeeded);
             $whole = $this->refundOf($charge, 'whole', self::CHARGED);
 
             $first = $plugin->refund($whole);
@@ -528,7 +528,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
             $this->assertInstanceOf(PaymentRefund::class, $first);
             $this->assertInstanceOf(PaymentRefund::class, $again);
-            $this->assertSame([$whole->referenceId, PaymentOutcome::Succeeded, self::CHARGED], [$first->referenceId, $first->outcome, $first->amount->amount]);
+            $this->assertSame([$whole->referenceId, PaymentStatus::Succeeded, self::CHARGED], [$first->referenceId, $first->outcome, $first->amount->amount]);
             $this->assertSame($first->providerReference, $again->providerReference);
             $this->assertSame(1, $this->timesGivenBack($whole->referenceId), "A refund {$way} asked twice under one reference gives back once.");
         }
@@ -537,8 +537,8 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_a_refund_of_a_charge_it_did_not_take_is_not_found_and_gives_nothing_back(): void
     {
         $plugin = $this->plugin();
-        $one = $this->charge($plugin, 'byCheckout', $this->reference('refunded-one'), PaymentOutcome::Succeeded);
-        $other = $this->charge($plugin, 'byCheckout', $this->reference('refunded-other'), PaymentOutcome::Succeeded);
+        $one = $this->charge($plugin, 'byCheckout', $this->reference('refunded-one'), PaymentStatus::Succeeded);
+        $other = $this->charge($plugin, 'byCheckout', $this->reference('refunded-other'), PaymentStatus::Succeeded);
         $this->assertNotNull($other->providerReference);
         $crossed = $this->reference('refund-crossed');
         $neverGiven = $this->reference('refund-never-given');
@@ -575,11 +575,11 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         $this->assertInstanceOf(PaymentRefund::class, $first);
         $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame([$reference, PaymentOutcome::Succeeded, self::CHARGED], [$first->referenceId, $first->outcome, $first->amount->amount]);
+        $this->assertSame([$reference, PaymentStatus::Succeeded, self::CHARGED], [$first->referenceId, $first->outcome, $first->amount->amount]);
         $this->assertSame($first->providerReference, $again->providerReference);
         $this->assertSame(1, $this->timesGivenBack($reference), 'A charge made elsewhere asked twice under one reference gives back once.');
 
-        $own = $this->charge($plugin, 'byCheckout', $this->reference('refunded-own'), PaymentOutcome::Succeeded);
+        $own = $this->charge($plugin, 'byCheckout', $this->reference('refunded-own'), PaymentStatus::Succeeded);
         $this->assertNotNull($own->providerReference);
         $crossed = $this->reference('refund-own-as-elsewhere');
         $result = $plugin->refund(new PaymentRefundRequest($crossed, 'key-'.$crossed, $this->reference('import-payment'), $own->providerReference, $whole, $own->amount, externalCharge: true));
@@ -602,12 +602,12 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertNotNull($providerReference);
 
         $read = $plugin->getExternalCharge($providerReference);
-        $own = $this->charge($plugin, 'byCheckout', $this->reference('read-own'), PaymentOutcome::Succeeded);
+        $own = $this->charge($plugin, 'byCheckout', $this->reference('read-own'), PaymentStatus::Succeeded);
         $this->assertNotNull($own->providerReference);
         $ownRead = $plugin->getExternalCharge($own->providerReference);
 
         $this->assertInstanceOf(ExternalCharge::class, $read);
-        $this->assertSame([$providerReference, self::CHARGED, self::CURRENCY, PaymentOutcome::Succeeded, false, false], [$read->providerReference, $read->amount->amount, $read->amount->currency, $read->outcome, $read->voided, $read->madeHere]);
+        $this->assertSame([$providerReference, self::CHARGED, self::CURRENCY, PaymentStatus::Succeeded, false, false], [$read->providerReference, $read->amount->amount, $read->amount->currency, $read->outcome, $read->voided, $read->madeHere]);
         $this->assertInstanceOf(ExternalCharge::class, $ownRead);
         $this->assertTrue($ownRead->madeHere, 'A charge the system made carries one of its ids.');
         $this->assertNull($plugin->getExternalCharge($this->unknownProviderReference()), 'An id the company has no charge of reads as none.');
@@ -643,7 +643,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_a_part_refund_is_made_only_where_it_is_declared(): void
     {
         $plugin = $this->plugin();
-        $charge = $this->charge($plugin, 'byCheckout', $this->reference('part-refunded'), PaymentOutcome::Succeeded);
+        $charge = $this->charge($plugin, 'byCheckout', $this->reference('part-refunded'), PaymentStatus::Succeeded);
 
         $request = $this->refundOf($charge, 'part', 500);
 
@@ -651,7 +651,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         if (in_array(PaymentAbility::RefundsInPart, $this->abilities(), true)) {
             $this->assertInstanceOf(PaymentRefund::class, $part);
-            $this->assertSame([PaymentOutcome::Succeeded, 500], [$part->outcome, $part->amount->amount]);
+            $this->assertSame([PaymentStatus::Succeeded, 500], [$part->outcome, $part->amount->amount]);
             $this->assertSame(1, $this->timesGivenBack($part->referenceId));
         } else {
             $this->assertInstanceOf(Refusal::class, $part, 'A plugin that does not refund in part refuses a part refund.');
@@ -662,11 +662,11 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_a_refund_of_more_than_is_left_fails_for_good_and_gives_nothing_back(): void
     {
         $plugin = $this->plugin();
-        $charge = $this->charge($plugin, 'byCheckout', $this->reference('over-refunded'), PaymentOutcome::Succeeded);
+        $charge = $this->charge($plugin, 'byCheckout', $this->reference('over-refunded'), PaymentStatus::Succeeded);
         $inPart = in_array(PaymentAbility::RefundsInPart, $this->abilities(), true);
         $first = $plugin->refund($this->refundOf($charge, 'first', $inPart ? 1000 : self::CHARGED));
         $this->assertInstanceOf(PaymentRefund::class, $first);
-        $this->assertSame(PaymentOutcome::Succeeded, $first->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $first->outcome);
         $beyond = $this->refundOf($charge, 'beyond', $inPart ? 1000 : self::CHARGED);
 
         $refused = $plugin->refund($beyond);
@@ -674,7 +674,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         foreach ([$refused, $again] as $result) {
             $this->assertInstanceOf(PaymentRefund::class, $result, 'A refund past what is left is a failed refund, never a refusal.');
-            $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$result->outcome, $result->failureReason]);
+            $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$result->outcome, $result->failureReason]);
         }
         $this->assertSame(0, $this->timesGivenBack($beyond->referenceId), 'Nothing past what is left of the charge is given back.');
     }
@@ -682,8 +682,8 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_a_refund_that_pends_or_fails_says_so_and_is_answered_as_it_stands_when_asked_again(): void
     {
         $plugin = $this->plugin();
-        foreach ([[PaymentOutcome::Pending, null], [PaymentOutcome::Failed, PaymentFailureReason::TryAgainLater]] as [$outcome, $reason]) {
-            $charge = $this->charge($plugin, 'byCheckout', $this->reference('refund-'.$outcome->value), PaymentOutcome::Succeeded, null, $this->refundsEnd($outcome, $reason));
+        foreach ([[PaymentStatus::Pending, null], [PaymentStatus::Failed, PaymentFailureReason::TryAgainLater]] as [$outcome, $reason]) {
+            $charge = $this->charge($plugin, 'byCheckout', $this->reference('refund-'.$outcome->value), PaymentStatus::Succeeded, null, $this->refundsEnd($outcome, $reason));
             $request = $this->refundOf($charge, $outcome->value, self::CHARGED);
 
             $first = $plugin->refund($request);
@@ -693,7 +693,7 @@ abstract class PaymentInterfaceConformance extends TestCase
                 $this->assertInstanceOf(PaymentRefund::class, $result);
                 $this->assertSame([$request->referenceId, $outcome, $reason], [$result->referenceId, $result->outcome, $result->failureReason], "A refund that is {$outcome->value} says so, and so does its repeat.");
             }
-            $this->assertSame($outcome === PaymentOutcome::Failed ? 0 : 1, $this->timesGivenBack($request->referenceId));
+            $this->assertSame($outcome === PaymentStatus::Failed ? 0 : 1, $this->timesGivenBack($request->referenceId));
         }
     }
 
@@ -713,7 +713,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         foreach ([$held, $heldAgain, $read] as $result) {
             $this->assertInstanceOf(PaymentCharge::class, $result);
-            $this->assertSame([PaymentOutcome::Succeeded, false], [$result->outcome, $result->captured], 'A hold succeeds and is not taken.');
+            $this->assertSame([PaymentStatus::Succeeded, false], [$result->outcome, $result->captured], 'A hold succeeds and is not taken.');
         }
         $this->assertInstanceOf(PaymentCharge::class, $held);
         $this->assertNotNull($held->providerReference);
@@ -732,7 +732,7 @@ abstract class PaymentInterfaceConformance extends TestCase
 
         foreach ([$taken, $takenAgain] as $result) {
             $this->assertInstanceOf(PaymentCharge::class, $result);
-            $this->assertSame([PaymentOutcome::Succeeded, true, 1500], [$result->outcome, $result->captured, $result->amount->amount]);
+            $this->assertSame([PaymentStatus::Succeeded, true, 1500], [$result->outcome, $result->captured, $result->amount->amount]);
         }
         $this->assertSame(1, $this->timesCaptured($hold->referenceId), 'A capture asked twice takes once.');
         $this->assertInstanceOf(Refusal::class, $release, 'A hold that was taken is never let go.');
@@ -770,7 +770,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertSame([1, 0], [$this->timesTaken($hold->referenceId), $this->timesCaptured($hold->referenceId)]);
         $neverSaved = $plugin->authorize(new PaymentChargeRequest($this->reference('hold-unsaved'), $this->reference('key-hold-unsaved'), 'never-saved-'.self::randomPart(random_bytes(8)), new Money(self::CHARGED, self::CURRENCY), 'Conformance'));
         $this->assertInstanceOf(PaymentCharge::class, $neverSaved);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$neverSaved->outcome, $neverSaved->failureReason], 'A hold on a method it does not hold fails for good.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$neverSaved->outcome, $neverSaved->failureReason], 'A hold on a method it does not hold fails for good.');
     }
 
     public function test_a_subscription_ended_twice_answers_the_same(): void
@@ -862,7 +862,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_a_report_proven_and_processed_twice_is_named_alike_and_answers_the_same_report_at_the_charge_s_time(): void
     {
         $plugin = $this->plugin();
-        $charge = $this->charge($plugin, 'byCheckout', $this->reference('reported'), PaymentOutcome::Succeeded);
+        $charge = $this->charge($plugin, 'byCheckout', $this->reference('reported'), PaymentStatus::Succeeded);
         $at = $charge->at->modify('+1 hour');
         $call = $this->chargeCall($charge, 'call-'.$charge->referenceId, $at);
         if ($call === null) {
@@ -889,7 +889,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertEquals($processed[0]->reports, $processed[1]->reports, 'Processing it again answers the same report, which the core takes once.');
         $report = $processed[0]->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([$charge->referenceId, $charge->providerReference, PaymentOutcome::Succeeded], [$report->referenceId, $report->providerReference, $report->outcome]);
+        $this->assertSame([$charge->referenceId, $charge->providerReference, PaymentStatus::Succeeded], [$report->referenceId, $report->providerReference, $report->outcome]);
         $this->assertSame($charge->at->getTimestamp(), $report->at->getTimestamp(), 'A report carries the payment company\'s own time for the charge, never the call\'s arrival, so reports are ordered as they happened.');
         $this->assertNotSame($at->getTimestamp(), $report->at->getTimestamp());
         $this->assertSame([self::CHARGED, self::CURRENCY], [$report->amount?->amount, $report->amount?->currency]);
@@ -898,7 +898,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     public function test_what_is_kept_of_a_call_reporting_a_charge_holds_nothing_of_its_card_but_the_hints_and_reports_the_charge(): void
     {
         $plugin = $this->plugin();
-        $charge = $this->charge($plugin, 'byCheckout', $this->reference('kept'), PaymentOutcome::Succeeded);
+        $charge = $this->charge($plugin, 'byCheckout', $this->reference('kept'), PaymentStatus::Succeeded);
         $call = $this->chargeCall($charge, 'call-'.$charge->referenceId, $charge->at->modify('+1 hour'));
         if ($call === null) {
             $this->assertSame([], $this->neverKept(), 'A plugin that receives no calls keeps nothing of one.');
@@ -921,7 +921,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([$charge->referenceId, $charge->providerReference, PaymentOutcome::Succeeded, self::CHARGED], [$report->referenceId, $report->providerReference, $report->outcome, $report->amount?->amount], 'What is kept of a call reports the charge.');
+        $this->assertSame([$charge->referenceId, $charge->providerReference, PaymentStatus::Succeeded, self::CHARGED], [$report->referenceId, $report->providerReference, $report->outcome, $report->amount?->amount], 'What is kept of a call reports the charge.');
     }
 
     public function test_what_is_kept_of_each_other_type_of_call_holds_nothing_of_a_card_but_the_hints_and_is_reported(): void
@@ -1081,11 +1081,11 @@ abstract class PaymentInterfaceConformance extends TestCase
      *
      * @param  PaymentInterface  $plugin  The plugin.
      * @param  PaymentCheckoutRequest  $request  The checkout.
-     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  PaymentStatus  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @param  array<string, mixed>  $extra  What the entry adds.
      */
-    protected function completion(PaymentInterface $plugin, PaymentCheckoutRequest $request, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null, array $extra = []): PaymentCheckoutCompletion
+    protected function completion(PaymentInterface $plugin, PaymentCheckoutRequest $request, PaymentStatus $outcome, ?PaymentFailureReason $reason = null, array $extra = []): PaymentCheckoutCompletion
     {
         $start = $plugin->createCheckout($request);
         $this->assertInstanceOf(PaymentCheckout::class, $start);
@@ -1109,11 +1109,11 @@ abstract class PaymentInterfaceConformance extends TestCase
      * @param  PaymentInterface  $plugin  The plugin.
      * @param  string  $way  How: `byCheckout` or `bySavedMethod`.
      * @param  string  $reference  The charge's reference.
-     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  PaymentStatus  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @param  array<string, mixed>  $extra  What the payer's entry adds.
      */
-    private function charge(PaymentInterface $plugin, string $way, string $reference, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null, array $extra = []): PaymentCharge
+    private function charge(PaymentInterface $plugin, string $way, string $reference, PaymentStatus $outcome, ?PaymentFailureReason $reason = null, array $extra = []): PaymentCharge
     {
         return $this->sender($plugin, $way, $reference, $outcome, $reason, $extra)();
     }
@@ -1125,12 +1125,12 @@ abstract class PaymentInterfaceConformance extends TestCase
      * @param  PaymentInterface  $plugin  The plugin.
      * @param  string  $way  How: `byCheckout` or `bySavedMethod`.
      * @param  string  $reference  The charge's reference.
-     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  PaymentStatus  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @param  array<string, mixed>  $extra  What the payer's entry adds.
      * @return \Closure(): PaymentCharge
      */
-    private function sender(PaymentInterface $plugin, string $way, string $reference, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null, array $extra = []): \Closure
+    private function sender(PaymentInterface $plugin, string $way, string $reference, PaymentStatus $outcome, ?PaymentFailureReason $reason = null, array $extra = []): \Closure
     {
         if ($way === 'bySavedMethod') {
             $request = new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($plugin, $outcome, $reason, $extra), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
@@ -1157,14 +1157,14 @@ abstract class PaymentInterfaceConformance extends TestCase
      * The token of a method saved so that a charge to it ends with an outcome.
      *
      * @param  PaymentInterface  $plugin  The plugin.
-     * @param  PaymentOutcome  $outcome  How a charge to it is to end.
+     * @param  PaymentStatus  $outcome  How a charge to it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @param  array<string, mixed>  $extra  What the payer's entry adds.
      */
-    private function savedMethod(PaymentInterface $plugin, PaymentOutcome $outcome, ?PaymentFailureReason $reason, array $extra = []): string
+    private function savedMethod(PaymentInterface $plugin, PaymentStatus $outcome, ?PaymentFailureReason $reason, array $extra = []): string
     {
         $request = $this->checkout($this->reference('method'), 0, true);
-        $saved = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded, null, [...$this->chargesLater($outcome, $reason), ...$extra]));
+        $saved = $plugin->completeCheckout($this->completion($plugin, $request, PaymentStatus::Succeeded, null, [...$this->chargesLater($outcome, $reason), ...$extra]));
         $this->assertInstanceOf(PaymentCheckoutResult::class, $saved);
         $this->assertNull($saved->charge, 'A checkout that charges nothing makes no charge.');
         $this->assertNotNull($saved->savedMethod);
@@ -1181,7 +1181,7 @@ abstract class PaymentInterfaceConformance extends TestCase
     {
         $reference = $this->reference('hold');
 
-        return new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($plugin, PaymentOutcome::Succeeded, null), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
+        return new PaymentChargeRequest($reference, 'key-'.$reference, $this->savedMethod($plugin, PaymentStatus::Succeeded, null), new Money(self::CHARGED, self::CURRENCY), 'Conformance');
     }
 
     /**
@@ -1271,11 +1271,11 @@ abstract class PaymentInterfaceConformance extends TestCase
      * What the payer's entry adds, at saving, so later charges to the method end with an outcome. A
      * plugin whose saved methods take their later outcome from somewhere else answers nothing.
      *
-     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  PaymentStatus  $outcome  How a later charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
-    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function chargesLater(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         return [];
     }

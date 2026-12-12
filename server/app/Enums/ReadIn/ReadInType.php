@@ -14,7 +14,7 @@ enum ReadInType: string
     case Payouts = 'payouts';
 
     /** The payments taken at it outside this system, such as at its own register (PAY-61). */
-    case OutsidePayments = 'outsidePayments';
+    case ExternalPayments = 'externalPayments';
 
     /** The charges and refunds it made, one by one, set beside the ledger payment by payment (PAY-14). */
     case Transactions = 'transactions';

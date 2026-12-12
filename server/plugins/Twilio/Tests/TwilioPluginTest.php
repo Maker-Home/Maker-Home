@@ -98,7 +98,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertSame([], $manifest->webhookHeaders, 'No header is needed after the door.');
         $this->assertTrue(PluginFolders::hasExternalServices($manifest), 'It reaches an outside system, so a developer\'s machine holds it back.');
-        foreach (['apiKeySecret' => true, 'signingSecret' => true, 'accountSid' => false, 'apiKeySid' => false, 'messagingServiceSid' => false, 'callAddress' => false, 'signingKeyId' => false, 'validitySeconds' => false] as $key => $secret) {
+        foreach (['apiKeySecret' => true, 'signingSecret' => true, 'accountSid' => false, 'apiKeySid' => false, 'messagingServiceSid' => false, 'webhookUrl' => false, 'signingKeyId' => false, 'validitySeconds' => false] as $key => $secret) {
             $this->assertSame($secret, $manifest->setting($key)?->secret, $key);
             $this->assertNotSame('', $manifest->setting($key)->description, $key);
         }
@@ -141,7 +141,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * A number not in its full form another channel a shared place or a long text is refused before any call.
+     * A number not in its full form another channel a destination or a long text is refused before any call.
      */
     public function test_a_number_not_in_its_full_form_another_channel_a_shared_place_or_a_long_text_is_refused_before_any_call(): void
     {
@@ -297,7 +297,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
      */
     public function test_settings_that_are_not_complete_are_unavailable_and_nothing_is_called(): void
     {
-        foreach (['accountSid' => null, 'apiKeySecret' => null, 'messagingServiceSid' => 'PN0123456789abcdef0123456789abcdef', 'callAddress' => 'http://server.example.org/calls', 'validitySeconds' => 36001] as $key => $value) {
+        foreach (['accountSid' => null, 'apiKeySecret' => null, 'messagingServiceSid' => 'PN0123456789abcdef0123456789abcdef', 'webhookUrl' => 'http://server.example.org/calls', 'validitySeconds' => 36001] as $key => $value) {
             $refusal = $this->harness->plugin([$key => $value])->send(new OutgoingMessage('m-1', MessageChannel::Text, MessageRecipient::person(RecordedTwilio::MOBILE), null, 'Words.'));
 
             $this->assertInstanceOf(Refusal::class, $refusal);

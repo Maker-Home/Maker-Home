@@ -18,7 +18,7 @@ final readonly class DirectorySync
     /**
      * @param  PublicId  $id  The directory sync's id.
      * @param  Reference  $plugin  The chat transport's id.
-     * @param  string  $place  The chat service's own id for the channel.
+     * @param  string  $channelId  The chat service's own id for the channel.
      * @param  string  $channelName  The channel's name, as the chat service gave it.
      * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
      * @param  DirectorySyncPeopleSet  $peopleSet  The set of people it follows.
@@ -30,7 +30,7 @@ final readonly class DirectorySync
     public function __construct(
         public PublicId $id,
         #[References('plugin')] public Reference $plugin,
-        public string $place,
+        public string $channelId,
         public string $channelName,
         public bool $channelPrivate,
         public DirectorySyncPeopleSet $peopleSet,

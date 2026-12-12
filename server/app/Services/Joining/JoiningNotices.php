@@ -10,8 +10,8 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\Timing;
 use App\Services\Notifications\NoticeValues;
+use App\Services\Notifications\Receivers\EntryDestinations;
 use App\Services\Notifications\Receivers\PersonOfHook;
-use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 use App\Support\Permissions\StartingRoles;
@@ -20,7 +20,7 @@ use App\Support\Permissions\StartingRoles;
  * The notices a membership's start sends (docs/design.md MSG-2, SLK-5, MEM-5, SLK-3): the welcome to the
  * new member, which says the one thing still ahead of them, an orientation, after which they are given
  * their access card; a new member's welcome posted to the channels an admin chose, which names nobody,
- * since nothing personal goes to a shared place; and, sent by {@see ChatInvitations} where a new member has
+ * since nothing personal goes to a destination; and, sent by {@see ChatInvitations} where a new member has
  * no account at a chat transport in use, the notice that asks the membership role to invite them by hand.
  */
 final readonly class JoiningNotices
@@ -62,7 +62,7 @@ final readonly class JoiningNotices
             new NotificationEntry(
                 key: self::WELCOME_TO_CHANNEL,
                 hook: HookName::MembershipJoined,
-                receivers: SharedPlacesOfEntry::class,
+                receivers: EntryDestinations::class,
                 audience: Audience::Channel,
                 channels: [Channel::ChatChannel],
                 canBeTurnedOff: false,

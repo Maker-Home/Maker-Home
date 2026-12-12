@@ -34,7 +34,7 @@ abstract class EventWalkInCodesTestCase extends AttendanceTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
     }
 
     /**

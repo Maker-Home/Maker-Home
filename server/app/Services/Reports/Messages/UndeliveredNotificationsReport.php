@@ -104,7 +104,7 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
             new ReportNumber('Key', 'The notification\'s key, which names it where the catalogue no longer has it.'),
             new ReportNumber('Channel', 'The channel the message went by, or was to.'),
             new ReportNumber('Messages', 'The messages whose state became bounced or failed in the period. Bounced is a message the transport reported could not be delivered; failed is one no transport took. Neither changes again.'),
-            new ReportNumber('People', 'The different people those messages were for. A post to a shared place is for nobody.'),
+            new ReportNumber('People', 'The different people those messages were for. A post to a destination is for nobody.'),
         ];
     }
 

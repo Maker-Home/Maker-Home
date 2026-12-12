@@ -8,7 +8,7 @@ use App\Http\Requests\Tasks\ChangeTaskListRequest;
 use App\Http\Resources\Tasks\TaskList;
 use App\Services\Tasks\TaskListSettings;
 use App\Services\Tasks\Tasks;
-use App\Services\Tasks\TasksGiven;
+use App\Services\Tasks\VisibleTasks;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskListInPath;
@@ -23,12 +23,12 @@ final readonly class ChangeTaskList
     /**
      * @param  TaskListSettings  $settings  What is set on the task list.
      * @param  Tasks  $items  Counts its tasks.
-     * @param  TasksGiven  $shown  Which tasks the caller is given.
+     * @param  VisibleTasks  $shown  Which tasks the caller is given.
      */
     public function __construct(
         private TaskListSettings $settings,
         private Tasks $items,
-        private TasksGiven $shown,
+        private VisibleTasks $shown,
     ) {}
 
     /**

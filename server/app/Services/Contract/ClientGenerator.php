@@ -73,8 +73,8 @@ final class ClientGenerator
      * type that holds a latch (HW-16, HW-17).
      */
     private const array MARKS = [
-        'permissions' => ['heldInGoodStanding'],
-        'hardwareTypes' => ['takesReleases', 'plainHttp', 'holdsLatch'],
+        'permissions' => ['grantedInGoodStanding'],
+        'hardwareTypes' => ['takesReleases', 'plainHttp', 'hasLatch'],
     ];
 
     /**

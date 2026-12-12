@@ -8,7 +8,7 @@ use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\AddressRequest;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\SignInFlows;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Response;
@@ -55,6 +55,6 @@ final readonly class ResetPage extends SignInPageController
     {
         $this->flows->askLink($form, $form->address(), LinkType::Reset, $this->landings->sentFrom($form));
 
-        return $this->onTo(SignInPagesAddresses::LINK_SENT);
+        return $this->onTo(SignInPagesUrls::LINK_SENT);
     }
 }

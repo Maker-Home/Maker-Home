@@ -76,7 +76,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
      */
     private static function listing(string $id, string $name, string $status, array $fields = []): array
     {
-        return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'address' => null, 'postedAt' => null,
+        return ['publisher' => ['id' => $id, 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => $name], 'posted' => true, 'status' => $status, 'due' => null, 'url' => null, 'postedAt' => null,
             'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null, ...$fields];
     }
 
@@ -133,7 +133,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
      * @param  ?string  $generalTicked  The general event's tick, '1' for ticked; null for not.
      * @return array<string, mixed>
      */
-    private static function sentPlace(bool $class, bool $general, ?string $generalTicked): array
+    private static function sentDestination(bool $class, bool $general, ?string $generalTicked): array
     {
         return ['shown' => ['generalEvent' => '1', 'class' => '1'], 'default' => ['class' => $class ? '1' : '0', 'generalEvent' => $general ? '1' : '0'],
             'posted' => $generalTicked === null ? ['class' => '1'] : ['generalEvent' => $generalTicked, 'class' => '1']];
@@ -177,9 +177,9 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events', 201, self::managed());
 
         $this->post('/admin/events', self::created([
-            self::CHANNEL => self::sentPlace(true, false, '1'),
-            self::CALENDAR => self::sentPlace(false, true, null),
-            self::BOARD => self::sentPlace(true, true, '1'),
+            self::CHANNEL => self::sentDestination(true, false, '1'),
+            self::CALENDAR => self::sentDestination(false, true, null),
+            self::BOARD => self::sentDestination(true, true, '1'),
         ]))->assertRedirect(self::PAGE);
 
         $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
@@ -263,7 +263,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView, PermissionKey::EventsEventPublisherView, PermissionKey::EventsEventCancel, PermissionKey::EventsEventCreate, PermissionKey::EventsEventEdit, PermissionKey::EventsEventEdit, PermissionKey::EventsEventPublish, PermissionKey::EventsEventRepeat, PermissionKey::EventsEventAreaView, PermissionKey::EventsEventChangeRequestListView, PermissionKey::EventsEventPublisherEdit);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour'), 'listings' => [
-            self::listing(A::id('posted'), 'Posted place', 'posted', ['address' => 'https://example.org/listing/1', 'postedAt' => self::at('-1 hour')]),
+            self::listing(A::id('posted'), 'Posted place', 'posted', ['url' => 'https://example.org/listing/1', 'postedAt' => self::at('-1 hour')]),
             self::listing(A::id('pending'), 'Sending place', 'pending', ['due' => 'post']),
             self::listing(A::id('failed'), 'Failed place', 'failed', ['due' => 'post', 'failure' => 'The place did not answer.']),
             self::listing(A::id('canceled'), 'Canceled place', 'canceled'),
@@ -346,15 +346,15 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->respond('POST', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/markPosted', 200, $marked);
 
         $form = $this->get(self::PAGE.'/listings/'.self::CALENDAR.'/posting')->assertOk();
-        $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'url' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::LISTINGS))->assertOk()->getContent();
-        $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ''])->assertRedirect(self::PAGE);
+        $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'url' => ''])->assertRedirect(self::PAGE);
 
         $form->assertSee('Mark as changed')->assertSee(ListingWords::URL)->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::EVENT_TAG).'"', false);
         InPlace::part($read, ShowEvent::LISTINGS);
         $this->assertStringNotContainsString('data-testid="done"', $read);
-        $this->assertSame([['address' => 'https://example.org/listing/2'], []], array_column($this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/markPosted'), 'body'));
+        $this->assertSame([['url' => 'https://example.org/listing/2'], []], array_column($this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/markPosted'), 'body'));
     }
 
     public function test_a_mark_sends_the_events_tag_and_a_change_since_is_drawn_in_its_form_in_the_servers_words(): void
@@ -367,7 +367,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->respond('POST', $posting, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
         $form = self::PAGE.'/listings/'.self::CALENDAR.'/posting';
 
-        $this->from($form)->put($form, ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => 'https://example.org/listing/3'])->assertRedirect($form);
+        $this->from($form)->put($form, ['etag' => self::EVENT_TAG, 'due' => 'change', 'url' => 'https://example.org/listing/3'])->assertRedirect($form);
         $again = (string) $this->get($form)->assertOk()->getContent();
 
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('POST', $posting)[0]['headers']['If-Match'] ?? null);

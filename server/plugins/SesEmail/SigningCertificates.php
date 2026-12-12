@@ -110,7 +110,7 @@ final class SigningCertificates
             return $this->fetched[$url] = $known;
         }
         if (! self::isAmazons($url)) {
-            return new Refusal(RefusalCode::AddressRefused, 'The signing certificate\'s address is not one of Amazon\'s.', 'The address in the settings is not an Amazon signing certificate\'s.', ['signingCertificateAddress' => 'Not an Amazon signing certificate\'s address.']);
+            return new Refusal(RefusalCode::AddressRefused, 'The signing certificate\'s address is not one of Amazon\'s.', 'The address in the settings is not an Amazon signing certificate\'s.', ['signingCertUrl' => 'Not an Amazon signing certificate\'s address.']);
         }
         $failed = $kept->get('failed:'.$key);
         if ($failed !== null) {

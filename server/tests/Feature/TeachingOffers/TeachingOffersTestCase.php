@@ -172,7 +172,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
     {
         $found = [];
         foreach (DB::table('hook_outbox')->where('name', $name->value)->whereRaw('ids->>? = ?', [$field, $value])->orderBy('id')->get() as $row) {
-            $found[] = [...(array) json_decode((string) $row->ids, true, 8, JSON_THROW_ON_ERROR), ...(array) json_decode((string) $row->facts, true, 8, JSON_THROW_ON_ERROR)];
+            $found[] = [...(array) json_decode((string) $row->ids, true, 8, JSON_THROW_ON_ERROR), ...(array) json_decode((string) $row->details, true, 8, JSON_THROW_ON_ERROR)];
         }
 
         return $found;

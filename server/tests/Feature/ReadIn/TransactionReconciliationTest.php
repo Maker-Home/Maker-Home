@@ -16,7 +16,7 @@ use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\ReadIn\ReadInType;
-use App\Jobs\ReadIn\ReadCompanyTransactions;
+use App\Jobs\ReadIn\ReadProviderTransactions;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Payments\Charge;
@@ -28,8 +28,8 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
-use App\Services\ReadIn\CompanyTransactions;
 use App\Services\ReadIn\PayoutReconciliationReport;
+use App\Services\ReadIn\ProviderTransactions;
 use App\Services\ReadIn\ReadInMarks;
 use App\Services\ReadIn\Reconciliation;
 use App\Services\ReadIn\ReconciliationDifferencesReport;
@@ -116,9 +116,9 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->work();
         $order = $this->fresh($order);
         $this->assertSame(PaymentReportsRefundState::Succeeded, $order->state);
-        $this->assertNotNull($order->company_reference);
+        $this->assertNotNull($order->provider_reference);
         $this->list($this->plugin, PaymentTransactionType::Charge, $this->getProviderReference($taken['charge']), 1900);
-        $this->list($this->plugin, PaymentTransactionType::Refund, $order->company_reference, 900, charge: $this->getProviderReference($taken['charge']));
+        $this->list($this->plugin, PaymentTransactionType::Refund, $order->provider_reference, 900, charge: $this->getProviderReference($taken['charge']));
 
         $rows = $this->rows();
 
@@ -128,7 +128,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
             $byReference[$this->text($row, 'providerReference')] = $row;
         }
         $charge = $byReference[$this->getProviderReference($taken['charge'])];
-        $refund = $byReference[$order->company_reference];
+        $refund = $byReference[$order->provider_reference];
         $this->assertEquals([new Money(1800, 'USD'), new Money(1900, 'USD')], [$charge->cells['ledgerAmount'], $charge->cells['reportedAmount']]);
         $this->assertEquals([new Money(1000, 'USD'), new Money(900, 'USD')], [$refund->cells['ledgerAmount'], $refund->cells['reportedAmount']]);
         foreach ([$charge, $refund] as $row) {
@@ -175,12 +175,12 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $rows = $this->rows();
 
         $this->assertSame(['notListed'], $this->types($rows), 'The order awaiting confirmation gave nothing back.');
-        $this->assertSame([$succeeded->company_reference, $taken['payment']->public_id, $taken['payer']->display_name], [$rows[0]->cells['providerReference'], $rows[0]->cells['payment'], $rows[0]->cells['payer']]);
+        $this->assertSame([$succeeded->provider_reference, $taken['payment']->public_id, $taken['payer']->display_name], [$rows[0]->cells['providerReference'], $rows[0]->cells['payment'], $rows[0]->cells['payer']]);
         $this->assertEquals(new Money(500, 'USD'), $rows[0]->cells['ledgerAmount']);
         $this->assertSame($succeeded->given_back_on, $rows[0]->cells['day']);
 
-        $this->assertNotNull($succeeded->company_reference);
-        $this->list($this->plugin, PaymentTransactionType::Refund, $succeeded->company_reference, 500, charge: $this->getProviderReference($taken['charge']));
+        $this->assertNotNull($succeeded->provider_reference);
+        $this->list($this->plugin, PaymentTransactionType::Refund, $succeeded->provider_reference, 500, charge: $this->getProviderReference($taken['charge']));
         $this->assertSame([], $this->types($this->rows()), 'Listed, the refund is no difference.');
     }
 
@@ -376,7 +376,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->some(2, 0);
         $few = $this->statements();
         $this->some(5, 2);
-        $tables = ['payments', 'refunds', 'credits', 'refund_orders', 'company_transactions', 'read_in_marks', 'audit_entries'];
+        $tables = ['payments', 'refunds', 'credits', 'refund_orders', 'provider_transactions', 'read_in_marks', 'audit_entries'];
         $counts = array_map(static fn (string $table): int => DB::table($table)->count(), $tables);
 
         $many = $this->statements();
@@ -584,8 +584,8 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
     private function list(InstalledPlugin $plugin, PaymentTransactionType $type, string $reference, int $amount, ?\DateTimeImmutable $at = null, ?string $charge = null): void
     {
         $transaction = new PaymentTransaction($reference, $type, $charge, new Money($amount, 'USD'), $at ?? Carbon::now()->toDateTimeImmutable());
-        $written = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:'.ReadCompanyTransactions::key()),
-            fn (): int => $this->app->make(CompanyTransactions::class)->recordAll($this->recordId($plugin), [$transaction]));
+        $written = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::job('queuedJob:'.ReadProviderTransactions::key()),
+            fn (): int => $this->app->make(ProviderTransactions::class)->recordAll($this->recordId($plugin), [$transaction]));
         $this->assertSame(1, $written);
     }
 
@@ -687,9 +687,9 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
      */
     private function getProviderReference(Charge $charge): string
     {
-        $this->assertNotNull($charge->company_reference);
+        $this->assertNotNull($charge->provider_reference);
 
-        return $charge->company_reference;
+        return $charge->provider_reference;
     }
 
     /**
@@ -710,7 +710,7 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

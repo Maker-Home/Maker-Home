@@ -28,6 +28,6 @@ final readonly class ChangeClient
      */
     public function __invoke(ChangeClientRequest $request, ClientRecord $clientId): Client
     {
-        return Client::of($this->clients->change($clientId, $request->name(), $request->returnAddresses()));
+        return Client::of($this->clients->change($clientId, $request->name(), $request->redirectUris()));
     }
 }

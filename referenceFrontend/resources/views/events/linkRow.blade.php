@@ -6,25 +6,25 @@
     fields open. Web address is a field of plain text, so the server's words on it are what the person
     reads. Its field Position (data-mh-order-position) sets the order with script off;
     public/assets/orderRows.js hides it and draws Move up and Move down. $place is the row's place, or
-    App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values (`title`, `address`,
+    App\Support\Kit\Repeater::PLACE in the template of an empty row; $row its values (`title`, `url`,
     `position`); $form the form's name, whose refusal of a field of the row is drawn under it ($faults).
 --}}
 @use('App\Support\Events\EventLinkRows')
 @php
     $prefix = EventLinkRows::FIELD.'.'.$place.'.';
     $titleFault = $faults->fieldFor($form, $prefix.'title');
-    $addressFault = $faults->fieldFor($form, $prefix.'address');
+    $addressFault = $faults->fieldFor($form, $prefix.'url');
     $id = $form.'-'.$place;
-    $shown = $row['title'] !== '' && $row['address'] !== '' && $titleFault === null && $addressFault === null;
+    $shown = $row['title'] !== '' && $row['url'] !== '' && $titleFault === null && $addressFault === null;
 @endphp
 <div data-testid="classLink">
     @if ($shown)
-        <p class="mb-1" data-testid="classLinkShown"><x-external-link :title="$row['title']" :address="$row['address']" testid="classLinkTitle" /></p>
+        <p class="mb-1" data-testid="classLinkShown"><x-external-link :title="$row['title']" :address="$row['url']" testid="classLinkTitle" /></p>
     @endif
     <details class="mb-1" @if (! $shown) open @endif data-testid="classLinkEdit">
         <summary @class(['btn', 'btn-sm', 'btn-outline-secondary', 'mb-2', 'd-none' => ! $shown])>Edit<span class="visually-hidden"> {{ $row['title'] }}</span></summary>
         <x-field :field="$prefix.'title'" :id="$id.'-title'" label="Title" width="long" :value="$row['title']" :error="$titleFault" autocomplete="off" data-mh-order-title-field testid="classLinkTitleField" />
-        <x-field :field="$prefix.'address'" :id="$id.'-address'" label="Web address" width="long" :value="$row['address']" :error="$addressFault" autocomplete="off" inputmode="url" spellcheck="false" testid="classLinkAddressField" />
+        <x-field :field="$prefix.'url'" :id="$id.'-address'" label="Web address" width="long" :value="$row['url']" :error="$addressFault" autocomplete="off" inputmode="url" spellcheck="false" testid="classLinkAddressField" />
     </details>
     <span class="mh-order-row__position" data-mh-order-position>
         <label class="form-label mb-0" for="{{ $id }}-position">Position<span class="visually-hidden"> of {{ $row['title'] }}</span></label>

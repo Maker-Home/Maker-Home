@@ -9,7 +9,7 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Tasks\TaskListReader;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Memberships\Membership;
 use App\Models\People\Guardianship;
@@ -150,13 +150,13 @@ final readonly class GuardianMissing implements TaskListReader
 
         return array_values(array_filter($people, function (Person $person) use ($statuses): bool {
             $status = $statuses[$person->id] ?? null;
-            if ($status === Standing::Suspended) {
+            if ($status === MembershipStatus::Suspended) {
                 $membership = $this->statuses->getStatusNow($person)->membership;
 
-                return $membership !== null && $this->statuses->getMembershipStatusAt($membership, $this->clock->now()) !== Standing::Ended;
+                return $membership !== null && $this->statuses->getMembershipStatusAt($membership, $this->clock->now()) !== MembershipStatus::Ended;
             }
 
-            return $status !== null && $status !== Standing::Ended;
+            return $status !== null && $status !== MembershipStatus::Ended;
         }));
     }
 

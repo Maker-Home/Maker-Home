@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Writes each backup, already encrypted, to a folder on another disk or a network drive, and gives it back for a restore test. Getting a copy off the premises is left to how that folder is set up: a drive that is taken away, or a share kept in another building. The folder is used only when it holds the marker file .mh-backup-folder, placed there once on the drive itself, so a drive that is not mounted is refused; a folder inside the application's own folders is refused too.",
   "capability": "backupDestinationInterface",
-  "contractVersion": "2",
+  "contractVersion": "3",
   "class": "Plugins\\FolderBackup\\FolderBackupDestination",
   "abilities": ["downloads", "lists", "removes"],
   "settings": [

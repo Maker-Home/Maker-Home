@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventSeatsStanding;
+use App\Enums\Events\EventSeatsStatus;
 use App\Enums\Registrations\PrerequisiteCancelReason;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -172,7 +172,7 @@ final readonly class PrerequisiteWindows
         $open = [];
         foreach ($events as $event) {
             $own = $meetings[$event->id] ?? [];
-            if ($own === [] || $this->events->hasStarted($own) || $seats[$event->id]->standing === EventSeatsStanding::Full) {
+            if ($own === [] || $this->events->hasStarted($own) || $seats[$event->id]->status === EventSeatsStatus::Full) {
                 continue;
             }
             $closesAt = $this->terms->termsOf($event, $own)->closesAt;

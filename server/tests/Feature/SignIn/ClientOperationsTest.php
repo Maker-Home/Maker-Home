@@ -25,13 +25,13 @@ final class ClientOperationsTest extends SignInTestCase
     public function test_registering_a_client_asks_a_standing_reauthentication_and_shows_the_secret_once(): void
     {
         $admin = $this->admin();
-        $body = ['name' => 'Sample frontend', 'returnAddresses' => ['https://frontend.example.org/signedIn']];
+        $body = ['name' => 'Sample frontend', 'redirectUris' => ['https://frontend.example.org/signedIn']];
         $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers'])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($admin, 'registerClient', []);
 
         $response = $this->callOperation('POST', '/api/v1/clients', $body, $admin['headers']);
 
-        $response->assertStatus(201)->assertJsonPath('client.name', 'Sample frontend')->assertJsonPath('client.returnAddresses', ['https://frontend.example.org/signedIn']);
+        $response->assertStatus(201)->assertJsonPath('client.name', 'Sample frontend')->assertJsonPath('client.redirectUris', ['https://frontend.example.org/signedIn']);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $secret = (string) $response->json('secret');
         $stored = (new Client)->newQuery()->where('public_id', $response->json('client.id'))->firstOrFail();
@@ -61,7 +61,7 @@ final class ClientOperationsTest extends SignInTestCase
 
         $this->assertContains($client['client']->public_id, $ids);
         $this->assertNotContains($personalClient->public_id, $ids);
-        $read->assertStatus(200)->assertJsonPath('id', $client['client']->public_id)->assertJsonPath('returnAddresses', [$client['returnAddress']]);
+        $read->assertStatus(200)->assertJsonPath('id', $client['client']->public_id)->assertJsonPath('redirectUris', [$client['redirectUri']]);
         $this->assertArrayNotHasKey('secret', (array) $read->json());
         $this->callOperation('GET', '/api/v1/clients/'.$personalClient->public_id, headers: $viewer['headers'])->assertStatus(404);
     }
@@ -75,9 +75,9 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $this->withTagOf($path, $admin['headers']))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->prove($admin, 'changeClient', ['clientId' => $other['client']->public_id]);
 
-        $response = $this->callOperation('PATCH', $path, ['returnAddresses' => ['https://elsewhere.example.org/back']], $this->withTagOf($path, $admin['headers']));
+        $response = $this->callOperation('PATCH', $path, ['redirectUris' => ['https://elsewhere.example.org/back']], $this->withTagOf($path, $admin['headers']));
 
-        $response->assertStatus(200)->assertJsonPath('returnAddresses', ['https://elsewhere.example.org/back'])->assertJsonPath('name', $client['client']->name);
+        $response->assertStatus(200)->assertJsonPath('redirectUris', ['https://elsewhere.example.org/back'])->assertJsonPath('name', $client['client']->name);
         $this->assertSame(1, $this->entries('client', $client['client']->public_id, 'updated'));
     }
 
@@ -111,9 +111,9 @@ final class ClientOperationsTest extends SignInTestCase
         $this->callOperation('GET', '/api/v1/clients?name=x', headers: $admin['headers'])->assertStatus(400);
         $this->callOperation('GET', $path.'?full=1', headers: $admin['headers'])->assertStatus(400);
         $this->callOperation('DELETE', $path.'?now=1', headers: $admin['headers'])->assertStatus(400);
-        $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'returnAddresses' => ['https://x.example.org/'], 'secret' => 'mine'], $admin['headers'])
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'redirectUris' => ['https://x.example.org/'], 'secret' => 'mine'], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
-        $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'returnAddresses' => ['not an address']], $admin['headers'])->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'X', 'redirectUris' => ['not an address']], $admin['headers'])->assertStatus(400);
         $this->callOperation('PATCH', $path, [], $this->withTagOf($path, $admin['headers']))->assertStatus(400);
         $this->callOperation('PATCH', $path, ['name' => 'X', 'grantTypes' => ['password']], $this->withTagOf($path, $admin['headers']))->assertStatus(400);
         $this->callOperation('GET', $path, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('name', $client['client']->name);
@@ -137,16 +137,16 @@ final class ClientOperationsTest extends SignInTestCase
 
         foreach ($refused as $url) {
             $this->prove($admin, 'registerClient', []);
-            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'returnAddresses' => [$url]], $admin['headers'])
-                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
+            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Refused', 'redirectUris' => [$url]], $admin['headers'])
+                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['redirectUris.0']]]);
             $this->prove($admin, 'changeClient', ['clientId' => $client['client']->public_id]);
-            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['returnAddresses' => [$url]], $this->withTagOf('/api/v1/clients/'.$client['client']->public_id, $admin['headers']))
-                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddresses.0']]]);
+            $this->callOperation('PATCH', '/api/v1/clients/'.$client['client']->public_id, ['redirectUris' => [$url]], $this->withTagOf('/api/v1/clients/'.$client['client']->public_id, $admin['headers']))
+                ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['redirectUris.0']]]);
         }
         $this->prove($admin, 'registerClient', []);
-        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Development frontend', 'returnAddresses' => ['https://frontend.localhost:8191/signIn/return']], $admin['headers'])
-            ->assertStatus(201)->assertJsonPath('client.returnAddresses', ['https://frontend.localhost:8191/signIn/return']);
-        $this->assertSame([$client['returnAddress']], (new Client)->newQuery()->whereKey($client['client']->public_id)->firstOrFail()->redirect_uris);
+        $this->callOperation('POST', '/api/v1/clients', ['name' => 'Development frontend', 'redirectUris' => ['https://frontend.localhost:8191/signIn/return']], $admin['headers'])
+            ->assertStatus(201)->assertJsonPath('client.redirectUris', ['https://frontend.localhost:8191/signIn/return']);
+        $this->assertSame([$client['redirectUri']], (new Client)->newQuery()->whereKey($client['client']->public_id)->firstOrFail()->redirect_uris);
     }
 
     public function test_the_authorization_address_refuses_a_registered_address_at_another_port(): void
@@ -217,7 +217,7 @@ final class ClientOperationsTest extends SignInTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
-            'returnAddress' => $caller['client']->redirect_uris[0],
+            'redirectUri' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);

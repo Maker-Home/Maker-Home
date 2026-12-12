@@ -12,7 +12,7 @@ use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\AdminMenu;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\AdminMenuGroup;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use App\Support\Kit\Pills;
 use App\Support\SignIn\TokenGrant;
@@ -512,7 +512,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('Safety class one')->assertSee('Make and take class');
         $page->assertSee('<td data-label="A member\'s price">Free</td>', false)->assertSee('<td data-label="A nonmember\'s price">Not set</td>', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('$15.00')->assertSee('2 hours')->assertSee('1 hour 30 minutes');
-        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'?'.e(http_build_query([ListAddress::FIELD => '/admin/courses'])).'" data-testid="courseLink"', false);
+        $page->assertSee('href="http://localhost/admin/courses/'.A::id('members').'?'.e(http_build_query([ListUrl::FIELD => '/admin/courses'])).'" data-testid="courseLink"', false);
         $page->assertSee('href="http://localhost/admin/courses/new" data-testid="newCourse">New course</a>', false);
         $page->assertSee('href="http://localhost/admin/courses?cursor=coursesNext"', false);
         $page->assertDontSee('minor units')->assertDontSee('notAtAll');
@@ -791,17 +791,17 @@ final class CoursesScreensTest extends AdminScreenTestCase
         ]);
         $from = '/admin/courses?search=safety&needsTeacher=yes&sort=-name&cursor=pageTwo';
 
-        $html = (string) $this->get('/admin/courses/'.A::id('members').'?'.ListAddress::FIELD.'='.rawurlencode($from))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/courses/'.A::id('members').'?'.ListUrl::FIELD.'='.rawurlencode($from))->assertOk()->getContent();
         $direct = (string) $this->get('/admin/courses/'.A::id('members'))->assertOk()->getContent();
 
         $this->assertSame([['search' => 'safety', 'needsTeacher' => 'true', 'sort' => '-name']], array_column($this->api->callsTo('GET', $path), 'query'), 'The neighbors are asked with the list\'s search, filters and order, and no page; a page opened directly asks nothing.');
         $steps = self::between(InPlace::part($html, 'courseHead'), 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('href="'.e($from).'" title="Back to the list" data-testid="back"', $steps, 'Back to the list as it stands.');
-        $this->assertStringContainsString('href="http://localhost/admin/courses/'.A::id('before').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" rel="prev"', $steps);
+        $this->assertStringContainsString('href="http://localhost/admin/courses/'.A::id('before').'?'.ListUrl::FIELD.'='.rawurlencode($from).'" rel="prev"', $steps);
         $this->assertStringContainsString('Previous result: Lathe basics', $steps);
         $this->assertStringContainsString('<span class="btn btn-outline-secondary disabled" aria-disabled="true" title="Next result" data-testid="next">', $steps, 'At the end Next is drawn disabled.');
         $this->assertStringContainsString('data-testid="place">12 of 143</span>', $steps);
-        $this->assertStringContainsString('action="http://localhost/admin/courses/'.A::id('members').'?'.ListAddress::FIELD.'='.rawurlencode($from).'" enctype="multipart/form-data"', $html, 'A save keeps the place in the list.');
+        $this->assertStringContainsString('action="http://localhost/admin/courses/'.A::id('members').'?'.ListUrl::FIELD.'='.rawurlencode($from).'" enctype="multipart/form-data"', $html, 'A save keeps the place in the list.');
         $alone = self::between(InPlace::part($direct, 'courseHead'), 'data-testid="stepping"', '</nav>');
         $this->assertStringContainsString('href="http://localhost/admin/courses" title="Back to the list" data-testid="back"', $alone);
         $this->assertStringNotContainsString('data-testid="previous"', $alone);

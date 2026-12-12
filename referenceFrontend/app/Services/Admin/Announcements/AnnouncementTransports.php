@@ -9,7 +9,7 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\MessageTransport;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
+use App\Http\Controllers\Admin\Announcements\AnnouncementDestination;
 use App\Http\Controllers\Admin\Announcements\AnnouncementTransport;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
@@ -17,10 +17,10 @@ use App\Support\Api\ShownRefusal;
 /**
  * The message transports as a form of an announcement's fields draws them (docs/design.md MSG-12): each
  * transport that is on, by its name, as `listMessageTransports` answers, with a tick for email and for
- * text under the first transport that carries each, and for one that posts to shared places a tick for
- * each place `listSharedPlaces` lists now and, under Persistent places, a tick for each of those it lists
- * with a `persistentMost` ({@see AnnouncementTransport}). Where one transport's places cannot be read, it
- * says so in the server's words in their place. The New announcement form and the closure's forms read
+ * text under the first transport that carries each, and for one that posts to destinations a tick for
+ * each destination `listDestinations` lists now and, under Pinned destinations, a tick for each of those it lists
+ * with a `pinMaxLength` ({@see AnnouncementTransport}). Where one transport's destinations cannot be read, it
+ * says so in the server's words in their destination. The New announcement form and the closure's forms read
  * them here.
  */
 final readonly class AnnouncementTransports
@@ -41,7 +41,7 @@ final readonly class AnnouncementTransports
      * The transports, read now.
      *
      * @return list<AnnouncementTransport>|ShownRefusal The transports as the form draws them; the refusal
-     *                                                  to list them, which the form shows in their place.
+     *                                                  to list them, which the form shows in their destination.
      */
     public function read(): array|ShownRefusal
     {
@@ -52,7 +52,7 @@ final readonly class AnnouncementTransports
 
     /**
      * Each transport as the form draws it: email and text under the first transport that carries each,
-     * and the places of one that posts to them, read now, with those it lists as persistent.
+     * and the destinations of one that posts to them, read now, with those it lists as persistent.
      *
      * @param  list<MessageTransport>  $listed  The transports `listMessageTransports` answered.
      * @return list<AnnouncementTransport>
@@ -69,26 +69,26 @@ final readonly class AnnouncementTransports
                     $offered[] = $channel;
                 }
             }
-            $places = null;
+            $destinations = null;
             $refused = null;
             $persistent = [];
             if (in_array(BroadcastChannel::ChatChannel, $transport->channels, true)) {
-                $listedPlaces = $this->pool->listSharedPlaces($transport->pluginId)->answer();
-                if ($listedPlaces instanceof Refusal) {
-                    $refused = $this->refusals->forPerson($listedPlaces, 'listSharedPlaces');
+                $listedDestinations = $this->pool->listDestinations($transport->pluginId)->answer();
+                if ($listedDestinations instanceof Refusal) {
+                    $refused = $this->refusals->forPerson($listedDestinations, 'listDestinations');
                 } else {
-                    $places = [];
-                    foreach ($listedPlaces->items as $listedPlace) {
-                        $place = new AnnouncementPlace($transport->pluginId, $listedPlace->place, $listedPlace->name, $transport->name);
-                        $places[] = $place;
-                        if ($listedPlace->persistentMost !== null) {
-                            $persistent[] = ['place' => $place, 'most' => $listedPlace->persistentMost];
+                    $destinations = [];
+                    foreach ($listedDestinations->items as $listedDestination) {
+                        $destination = new AnnouncementDestination($transport->pluginId, $listedDestination->destination, $listedDestination->name, $transport->name);
+                        $destinations[] = $destination;
+                        if ($listedDestination->pinMaxLength !== null) {
+                            $persistent[] = ['destination' => $destination, 'most' => $listedDestination->pinMaxLength];
                         }
                     }
                 }
             }
-            if ($channels !== [] || $places !== null || $refused !== null) {
-                $drawn[] = new AnnouncementTransport($transport->name, $channels, $places, $refused, $persistent);
+            if ($channels !== [] || $destinations !== null || $refused !== null) {
+                $drawn[] = new AnnouncementTransport($transport->name, $channels, $destinations, $refused, $persistent);
             }
         }
 

@@ -30,7 +30,7 @@ use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
 use App\Http\Resources\Memberships\Plan as PlanResource;
-use App\Jobs\Memberships\AnnounceStandingChanges;
+use App\Jobs\Memberships\AnnounceStatusChanges;
 use App\Jobs\Memberships\ApplyScheduledPlanChanges;
 use App\Jobs\Memberships\StartFirstTerms;
 use App\Listeners\Memberships\StartFirstTermOnCourseCompleted;
@@ -267,12 +267,12 @@ final class MembershipsServiceProvider extends ServiceProvider
             $catalogue->declare($entry);
         }
 
-        $this->app->make(SchedulableJobs::class)->register(AnnounceStandingChanges::class);
+        $this->app->make(SchedulableJobs::class)->register(AnnounceStatusChanges::class);
         $this->app->make(SchedulableJobs::class)->register(ApplyScheduledPlanChanges::class);
         $this->app->make(SchedulableJobs::class)->register(StartFirstTerms::class);
         $this->callAfterResolving(Schedule::class, function (Schedule $schedule): void {
             $zone = $this->app->make(ScheduledJobEvents::class)->organizationTimeZone();
-            $schedule->job(AnnounceStandingChanges::class)->name(AnnounceStandingChanges::key())->daily()->timezone($zone);
+            $schedule->job(AnnounceStatusChanges::class)->name(AnnounceStatusChanges::key())->daily()->timezone($zone);
             $schedule->job(ApplyScheduledPlanChanges::class)->name(ApplyScheduledPlanChanges::key())->daily()->timezone($zone);
             $schedule->job(StartFirstTerms::class)->name(StartFirstTerms::key())->daily()->timezone($zone);
         });

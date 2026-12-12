@@ -11,10 +11,10 @@ use App\Http\Requests\SignInPages\PageRequest;
 use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SecondFactorPages\SignInPresses;
 use App\Services\SecondFactorPages\StepFlows;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\StepOutcome;
 use App\Support\SignInPages\SignInInProgress;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -72,7 +72,7 @@ final readonly class SignInStepPage extends StepPageController
             return $this->goOn($request, $begun);
         }
 
-        return $this->offeredPage($begun, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesAddresses::SIGN_IN_STEP, startAgain: true);
+        return $this->offeredPage($begun, 'Your second factor', 'You have given your password or sign-in link. Now give your second factor to finish signing in.', SecondFactorPagesUrls::SIGN_IN_STEP, startAgain: true);
     }
 
     /**
@@ -85,7 +85,7 @@ final readonly class SignInStepPage extends StepPageController
     {
         SignInInProgress::forget($form->session());
 
-        return $this->onTo(SignInPagesAddresses::SIGN_IN);
+        return $this->onTo(SignInPagesUrls::SIGN_IN);
     }
 
     /**

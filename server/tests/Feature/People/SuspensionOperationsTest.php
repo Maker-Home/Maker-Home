@@ -39,7 +39,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $hooks = $this->announced(HookName::MembershipSuspended);
         $this->assertSame($person->public_id, end($hooks)['personId'] ?? null);
         $this->assertContains(EndSessionsOnSuspension::class, $this->app->make(HookListeners::class)->of(HookName::MembershipSuspended));
-        ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split((array) end($hooks));
+        ['ids' => $ids, 'details' => $facts] = HookAnnouncement::split((array) end($hooks));
         $this->asSomeone(function () use ($ids, $facts): void {
             $this->app->make(EndSessionsOnSuspension::class)->handle(new HookAnnouncement($this->ids->next(), HookName::MembershipSuspended, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], $facts, null, null, null));
         });

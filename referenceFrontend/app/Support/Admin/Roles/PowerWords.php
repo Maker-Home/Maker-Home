@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\GivenWithin;
+use App\ApiClient\GrantedWithin;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Permissions\PermissionGrid;
 
@@ -45,16 +45,16 @@ final class PowerWords
      * Where a certification's permissions reach, as the end of its sentence: "everywhere", "within its
      * area", "within its course"; for a reach the server no longer knows, that it gives nothing.
      *
-     * @param  GivenWithin|string|null  $within  The reach, as answered.
+     * @param  GrantedWithin|string|null  $within  The reach, as answered.
      */
-    public static function within(GivenWithin|string|null $within): string
+    public static function within(GrantedWithin|string|null $within): string
     {
-        $known = $within instanceof GivenWithin ? $within : GivenWithin::tryFrom($within ?? '');
+        $known = $within instanceof GrantedWithin ? $within : GrantedWithin::tryFrom($within ?? '');
 
         return match ($known) {
-            GivenWithin::Everywhere => 'everywhere',
-            GivenWithin::Area => 'within its area',
-            GivenWithin::Course => 'within its course',
+            GrantedWithin::Everywhere => 'everywhere',
+            GrantedWithin::Area => 'within its area',
+            GrantedWithin::Course => 'within its course',
             null => 'nowhere until a system admin sets where they reach',
         };
     }
@@ -65,9 +65,9 @@ final class PowerWords
      *
      * @param  PermissionGrid  $grid  The grid the counts are of.
      * @param  list<string>  $keys  The permissions it carries.
-     * @param  GivenWithin|string|null  $within  Where they reach.
+     * @param  GrantedWithin|string|null  $within  Where they reach.
      */
-    public static function certification(PermissionGrid $grid, array $keys, GivenWithin|string|null $within): string
+    public static function certification(PermissionGrid $grid, array $keys, GrantedWithin|string|null $within): string
     {
         $powers = self::of($grid, $keys);
 
@@ -124,12 +124,12 @@ final class PowerWords
      * Where a certification gives a permission, as a holder's line adds it: nothing for everywhere,
      * "within its area" or "within its course".
      *
-     * @param  GivenWithin|string  $within  Where, as answered.
+     * @param  GrantedWithin|string  $within  Where, as answered.
      */
-    public static function givenWithin(GivenWithin|string $within): string
+    public static function givenWithin(GrantedWithin|string $within): string
     {
-        $known = $within instanceof GivenWithin ? $within : GivenWithin::tryFrom($within);
+        $known = $within instanceof GrantedWithin ? $within : GrantedWithin::tryFrom($within);
 
-        return $known === GivenWithin::Everywhere ? '' : self::within($known);
+        return $known === GrantedWithin::Everywhere ? '' : self::within($known);
     }
 }

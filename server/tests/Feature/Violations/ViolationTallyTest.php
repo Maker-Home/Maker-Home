@@ -87,7 +87,7 @@ final class ViolationTallyTest extends ViolationsTestCase
         $this->violationOf($person, $this->violationType(2, 365));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MembersViolationView])))
-            ->assertStatus(200)->assertJsonPath('violations', ['counting' => 1, 'points' => 2, 'thresholdReached' => 'suspend']);
+            ->assertStatus(200)->assertJsonPath('violations', ['counting' => 1, 'points' => 2, 'threshold' => 'suspend']);
         $without = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($this->staff([Permission::MembersPersonView])))->assertStatus(200);
         $this->assertArrayHasKey('displayName', (array) $without->json());
         $without->assertJsonMissingPath('violations');

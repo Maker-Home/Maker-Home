@@ -11,7 +11,7 @@ use App\ApiClient\HookName;
 use App\ApiClient\Refusal;
 use App\Services\Admin\IntegrationScreenResponses;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\ReauthenticationFor;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -53,7 +53,7 @@ final readonly class AddWebhookSubscription
      */
     public function __invoke(Request $request): View|RedirectResponse
     {
-        $url = FormInput::sent($request, 'address') ?? '';
+        $url = FormInput::sent($request, 'url') ?? '';
         $hookNames = FormInput::values($request, 'hooks');
 
         return self::respond(
@@ -62,7 +62,7 @@ final readonly class AddWebhookSubscription
             $this->views,
             $this->urls,
             new ReauthenticationFor([], $request),
-            ['address' => $url, 'hooks' => $hookNames],
+            ['url' => $url, 'hooks' => $hookNames],
         );
     }
 
@@ -101,7 +101,7 @@ final readonly class AddWebhookSubscription
                 'again' => self::AGAIN,
                 'copied' => $urls->route('admin.webhooks.show', [
                     'webhookSubscriptionId' => $result->webhookSubscription->id,
-                    ListAddress::FIELD => $urls->route(WebhookSubscriptionList::ROUTE, [], false),
+                    ListUrl::FIELD => $urls->route(WebhookSubscriptionList::ROUTE, [], false),
                 ]),
             ]);
         }

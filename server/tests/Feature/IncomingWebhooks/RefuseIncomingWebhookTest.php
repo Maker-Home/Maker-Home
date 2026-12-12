@@ -67,7 +67,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$id->value.'/replay', headers: $as)->assertStatus(202);
         $this->workCalls($plugin->id);
 
-        $read->assertStatus(200)->assertJsonPath('body', (string) json_encode($data))->assertJsonPath('proven', true)->assertJsonPath('mayBeGivenUp', false);
+        $read->assertStatus(200)->assertJsonPath('body', (string) json_encode($data))->assertJsonPath('proven', true)->assertJsonPath('mayRefuse', false);
         $this->assertSame('processed', $this->rows($plugin)[0]->state, 'The call was kept whole, so the replay works it.');
         $this->assertSame(['large'], $this->script->processed[$plugin->name()] ?? []);
     }
@@ -105,7 +105,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r6', 'id' => 'stranded'])->assertStatus(204);
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
-        file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '9']));
+        file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '99']));
         $this->placePlugin();
         $this->enable($plugin->name(), PluginState::Off);
         $id = $this->idOf($this->rows($plugin)[0]);

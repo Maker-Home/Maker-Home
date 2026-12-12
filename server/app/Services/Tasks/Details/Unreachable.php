@@ -8,7 +8,7 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Notifications\Channel;
 use App\Enums\Tasks\TaskRecordType;
-use App\Models\Notifications\DoNotSendAddress;
+use App\Models\Notifications\SuppressedAddress;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
@@ -73,7 +73,7 @@ final readonly class Unreachable implements TaskListReader
      */
     private function itemsOf(?PublicId $only): array
     {
-        $listed = DoNotSendAddress::query()->select('created_at')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)')->limit(1);
+        $listed = SuppressedAddress::query()->select('created_at')->whereRaw('lower(suppressed_addresses.address) = lower(contact_points.value)')->limit(1);
         $points = ContactPoint::query()
             ->select(['person_id', 'value'])
             ->selectSub($listed, 'listed_at')
@@ -82,7 +82,7 @@ final readonly class Unreachable implements TaskListReader
                 $marked->where('for_messages', true)->orWhere('for_sign_in', true);
             })
             ->whereExists(static function (Builder $list): void {
-                $list->selectRaw('1')->from('do_not_send_addresses')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)');
+                $list->selectRaw('1')->from('suppressed_addresses')->whereRaw('lower(suppressed_addresses.address) = lower(contact_points.value)');
             })
             ->when($only !== null, static function (EloquentBuilder $points) use ($only): void {
                 $points->whereIn('person_id', Person::query()->select('id')->where('public_id', $only?->value));

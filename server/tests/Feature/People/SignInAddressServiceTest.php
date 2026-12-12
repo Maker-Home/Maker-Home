@@ -86,7 +86,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
 
         $this->assertRefusedBy('contact_points_sign_in_address_unique', static function () use ($second, $address): void {
             (new ContactPoint(['person_id' => $second->id, 'type' => ContactPointType::Email, 'value' => strtoupper($address),
-                'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'not_working_reason' => null]))->save();
+                'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'suppression_reason' => null]))->save();
         });
     }
 
@@ -97,7 +97,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         $address = $this->address();
         $this->assertRefusedBy('contact_points_one_sign_in_per_person', static function () use ($person, $address): void {
             (new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'value' => $address,
-                'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'not_working_reason' => null]))->save();
+                'for_messages' => false, 'for_sign_in' => true, 'confirmed_at' => null, 'suppression_reason' => null]))->save();
         });
     }
 

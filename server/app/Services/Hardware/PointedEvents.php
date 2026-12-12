@@ -16,7 +16,7 @@ use Psr\Clock\ClockInterface;
 /**
  * The event each piece of hardware reaches now (docs/design.md HW-11, EVT-35): the one place it is worked
  * out, at each read and never stored. A piece reaches the event it is pointed at while it is of a type that
- * is pointed at an event ({@see HardwareType::pointsAtAnEvent()}), is not retired, and the event is not
+ * is pointed at an event ({@see HardwareType::isPointedAtEvent()}), is not retired, and the event is not
  * canceled and its window has not closed: up to, and not including, the end of its last meeting and its
  * `access_ends_after_seconds` after, the numbers a pass reads. So a move of the class moves the window, a
  * cancel ends it at once, and nothing is ended by hand. A piece that reaches none is idle.
@@ -49,7 +49,7 @@ final readonly class PointedEvents
      */
     public function reachedBy(array $hardware): array
     {
-        $pointed = array_values(array_filter($hardware, static fn (Hardware $piece): bool => $piece->pointed_event_id !== null && $piece->retired_at === null && $piece->typeOf()->pointsAtAnEvent()));
+        $pointed = array_values(array_filter($hardware, static fn (Hardware $piece): bool => $piece->pointed_event_id !== null && $piece->retired_at === null && $piece->typeOf()->isPointedAtEvent()));
         if ($pointed === []) {
             return [];
         }
@@ -127,7 +127,7 @@ final readonly class PointedEvents
      */
     private function reaching(array $hardwareKeys): array
     {
-        $types = array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->pointsAtAnEvent())));
+        $types = array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->isPointedAtEvent())));
         $now = CarbonImmutable::instance($this->clock->now())->utc()->format('Y-m-d H:i:s.uP');
         $reached = [];
         $rows = $this->connections->connection()->table('hardware')

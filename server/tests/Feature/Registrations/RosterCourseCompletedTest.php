@@ -7,7 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -66,7 +66,7 @@ final class RosterCourseCompletedTest extends AttendanceTestCase
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($event, $people, $as), 'Not by the class alone.');
         $course = $this->courseOf($event);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->sole()->instructor_certification_id)->sole();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::CertificationsCertificationHoldingView], GivenWithin::Course), ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::CertificationsCertificationHoldingView], GrantedWithin::Course), ActedBy::system()));
 
         $this->assertSame(['completed' => true, 'lacking' => false], $this->read($event, $people, $this->live($teacher)));
     }

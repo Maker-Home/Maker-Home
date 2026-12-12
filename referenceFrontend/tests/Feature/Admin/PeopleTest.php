@@ -38,9 +38,9 @@ final class PeopleTest extends AdminTestCase
         $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER, ['displayName' => 'Ada Sample', 'suspended' => true])], 'peopleNext'));
         $this->api->respond('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
 
-        $response = $this->get('/admin/people?search=ada&standing=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-displayName')->assertOk();
+        $response = $this->get('/admin/people?search=ada&status=grace&planId=PlanPlanPlanPlanPlan01&suspended=yes&hasSignIn=no&sort=-displayName')->assertOk();
 
-        $this->assertSame(['search' => 'ada', 'standing' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'ada', 'status' => 'grace', 'planId' => 'PlanPlanPlanPlanPlan01', 'suspended' => 'true', 'hasSignIn' => 'false', 'sort' => '-displayName', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $response->assertSee('Ada Sample')->assertSee('Suspended')->assertSee('Sample plan')->assertSee('New person');
         $response->assertSee('cursor=peopleNext', false)->assertSee('search=ada', false);
         self::assertNothingInline($response);
@@ -50,8 +50,8 @@ final class PeopleTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $this->api->respond('GET', self::PEOPLE, 200, self::page([
-            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'legalName' => 'Adaeze Sample-Legal', 'standing' => 'grace']),
-            self::person(self::THIRD, ['displayName' => 'Bo Sample', 'standing' => null, 'phone' => null]),
+            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'legalName' => 'Adaeze Sample-Legal', 'status' => 'grace']),
+            self::person(self::THIRD, ['displayName' => 'Bo Sample', 'status' => null, 'phone' => null]),
         ]));
         $this->api->respond('GET', self::PEOPLE, 200, self::page([['id' => self::OTHER, 'etag' => '"r7f2646f5cebe566c4648782b549daea1"', 'displayName' => 'Name Only']]));
 
@@ -63,13 +63,13 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('<th scope="col">Legal name</th>', $full);
         $this->assertStringContainsString('<td data-label="Legal name">Adaeze Sample-Legal</td>', $full, 'The legal name stands in its own column beside the display name.');
         $this->assertStringContainsString('>Ada Sample</a>', $full, 'The row leads with the display name.');
-        $this->assertStringContainsString('<th scope="col">Standing</th>', $full);
-        $this->assertMatchesRegularExpression('#<td data-label="Standing"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
+        $this->assertStringContainsString('<th scope="col">Status</th>', $full);
+        $this->assertMatchesRegularExpression('#<td data-label="Status"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
         $this->assertStringContainsString('<td data-break="" data-label="Email">sample@example.org</td>', $full, 'An email address may break inside it, so the table shrinks to fit its card between a phone and a wide desktop.');
         $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
         $this->assertStringContainsString('data-label="Created"', $full);
         $this->assertStringContainsString('Name Only', $bare);
-        foreach (['Legal name</th>', 'Standing</th>', 'Email</th>', 'Phone</th>', 'Created</th>'] as $absent) {
+        foreach (['Legal name</th>', 'Status</th>', 'Email</th>', 'Phone</th>', 'Created</th>'] as $absent) {
             $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
         }
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');
@@ -81,16 +81,16 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
         $paidThrough = (new \DateTimeImmutable('today'))->modify('+20 days');
         $this->api->respond('GET', self::PEOPLE, 200, self::page([
-            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r0fa8ebb926eb7fc0dfcf8403b0b06031"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough->format('Y-m-d')]),
-            self::person(self::THIRD, ['displayName' => 'Bo Sample', 'standing' => null, 'plan' => null, 'paidThrough' => null]),
+            self::person(self::OTHER, ['displayName' => 'Ada Sample', 'status' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"r0fa8ebb926eb7fc0dfcf8403b0b06031"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough->format('Y-m-d')]),
+            self::person(self::THIRD, ['displayName' => 'Bo Sample', 'status' => null, 'plan' => null, 'paidThrough' => null]),
         ]));
-        $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Bo Sample', 'standing' => null, 'plan' => null, 'paidThrough' => null])]));
+        $this->api->respond('GET', self::PEOPLE, 200, self::page([self::person(self::THIRD, ['displayName' => 'Bo Sample', 'status' => null, 'plan' => null, 'paidThrough' => null])]));
 
         $full = (string) $this->get('/admin/people')->assertOk()->getContent();
         $nobodyCovered = (string) $this->get('/admin/people')->assertOk()->getContent();
 
         $this->assertSame(1, preg_match('#<thead>.*?</thead>#s', $full, $head));
-        $this->assertMatchesRegularExpression('#Display name</th>\s*<th scope="col">Legal name</th>\s*<th scope="col">Plan</th>\s*<th scope="col">Paid through</th>\s*<th scope="col">Standing</th>#', $head[0] ?? '', 'The plan and the day stand between the name and the standing.');
+        $this->assertMatchesRegularExpression('#Display name</th>\s*<th scope="col">Legal name</th>\s*<th scope="col">Plan</th>\s*<th scope="col">Paid through</th>\s*<th scope="col">Status</th>#', $head[0] ?? '', 'The plan and the day stand between the name and the standing.');
         $this->assertStringContainsString('<td data-label="Plan">Sample plan</td>', $full);
         $this->assertStringContainsString('<td data-label="Paid through">'.$paidThrough->format('j M Y').'</td>', $full);
         $this->assertStringContainsString('<td data-label="Plan"></td>', $full, 'A person no membership covers has an empty plan.');
@@ -106,7 +106,7 @@ final class PeopleTest extends AdminTestCase
         $this->api->always('GET', self::PEOPLE, 200, self::page([]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
-        $matching = $this->get('/admin/people?standing=lapsed')->assertOk();
+        $matching = $this->get('/admin/people?status=lapsed')->assertOk();
         $none = $this->get('/admin/people')->assertOk();
 
         $matching->assertSee('data-testid="noPeople"', false)->assertSee('No results.')->assertSee('href="http://localhost/admin/people" data-mh-target="listBar listResults">Show everyone</a>', false);
@@ -244,7 +244,7 @@ final class PeopleTest extends AdminTestCase
     public function test_the_persons_page_leads_with_its_actions_and_a_refused_suspension_opens_its_box_again_with_the_reason(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate, PermissionKey::MembersSecondFactorReset, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
-        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Suspend', 'secondFactorSetUp' => true, 'standing' => 'good', 'memberships' => []]));
+        $this->api->always('GET', self::PEOPLE.'/'.self::OTHER, 200, self::person(self::OTHER, ['displayName' => 'To Suspend', 'secondFactorSetUp' => true, 'status' => 'good', 'memberships' => []]));
         $this->api->respond('POST', self::PEOPLE.'/'.self::OTHER.'/suspend', 400, self::refusal('invalidArgument', 'Some of what was entered needs another look.', ['reason' => 'Say why.']));
 
         $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
@@ -395,7 +395,7 @@ final class PeopleTest extends AdminTestCase
             'suspended' => true,
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::ME, 'etag' => '"r3d272cd999f2a4b7e108d67ca07e6228"', 'name' => 'Sample Admin']],
             'household' => ['id' => 'HouseHouseHouseHouse01', 'etag' => '"ref1ddca45c4cbfc8918b88d485b568e2"', 'payer' => ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer'], 'people' => [['id' => self::OTHER, 'etag' => '"r7f2646f5cebe566c4648782b549daea1"', 'name' => 'Sample Person'], ['id' => self::THIRD, 'etag' => '"rf79ca34e1874e6846b02670dff991fb9"', 'name' => 'The Payer']], 'plan' => null],
-            'roles' => [A::givenRole('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
+            'roles' => [A::roleGrant('holding', 'other', 'Sample Person', 'front', 'Sample front desk role')],
             'memberships' => [self::membership('MemberMemberMember0001')],
             'postalAddress' => ['lines' => ['1 Sample Street'], 'city' => 'Sampleton', 'region' => 'SR', 'postalCode' => '00000', 'country' => 'US'],
             'emergencyContact' => ['name' => 'Kin Sample', 'phone' => '+15555550199', 'relationship' => 'Sister'],
@@ -415,7 +415,7 @@ final class PeopleTest extends AdminTestCase
         $page->assertSee('Show ended memberships');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/households/HouseHouseHouseHouse01'), 'The household comes with the person\'s record.');
         $this->assertSame([], $this->api->callsTo('GET', $person.'/memberships'), 'So do the memberships not ended.');
-        $this->assertSame([], $this->api->callsTo('GET', $person.'/givenRoles'), 'So do the roles they hold.');
+        $this->assertSame([], $this->api->callsTo('GET', $person.'/roleGrants'), 'So do the roles they hold.');
         $this->assertSame(['include' => 'agreements,identityChecks,affiliations,messages,recurringItems,certificationHoldings,accessCards,badgeEnrollments,eventRegistrations,noShows'], $this->api->callsTo('GET', $person)[0]['query'], 'The messages come with the person, for the Messages section.');
         $page->assertSeeInOrder(['data-testid="sectionMessages"', 'data-testid="messages"', 'This could not be read just now.'], false)->assertDontSee('Contact details');
         self::assertNothingInline($page);

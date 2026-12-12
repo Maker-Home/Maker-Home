@@ -10,7 +10,7 @@ use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Imports\ImportLinkType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Requirements\RequirementType;
 use App\Enums\WorkingTable;
 use App\Models\Documents\Document;
@@ -165,7 +165,7 @@ final readonly class ImportedMembersAsked
     private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked, AgreementReaders $readers): int
     {
         $statuses = $this->statuses->getStatusesNow($people);
-        $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
+        $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [MembershipStatus::Good, MembershipStatus::Grace], true)));
         if ($members === []) {
             return 0;
         }
@@ -400,6 +400,6 @@ final readonly class ImportedMembersAsked
      */
     private function link(string $path): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').$path;
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').$path;
     }
 }

@@ -15,11 +15,11 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\ReplyReceived;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ChatChannelMemberChange;
@@ -48,37 +48,37 @@ use Psr\Clock\ClockInterface;
  */
 final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, PluginStatus
 {
-    /** The most characters a persistent part holds. */
+    /** The most characters a pin holds. */
     public const int DESCRIPTION_MOST = 250;
 
-    /** Its own account, a member of every place it creates or joins. */
+    /** Its own account, a member of every destination it creates or joins. */
     public const string OWN_ACCOUNT = 'fake-app';
 
-    /** @var array<string, array{name: string, private: bool, members: list<string>}> The places it keeps, by their ids. */
+    /** @var array<string, array{name: string, private: bool, members: list<string>}> The destinations it keeps, by their ids. */
     public array $chatChannels = [];
 
-    /** @var array<string, string> The text each place's persistent part holds, by the place's id; a place not here has none. */
-    public array $persistent = [];
+    /** @var array<string, string> The text each destination's pin holds, by the destination's id; a destination not here has none. */
+    public array $descriptions = [];
 
     /** @var list<string> The accounts it is not allowed to add or remove. */
     public array $notAllowed = [];
 
-    /** @var list<string> The names it is not allowed to create a place with. */
+    /** @var list<string> The names it is not allowed to create a destination with. */
     public array $namesNotAllowed = [];
 
-    /** Whether every call about places is answered as unavailable. */
+    /** Whether every call about destinations is answered as unavailable. */
     public bool $down = false;
 
-    /** Whether the first ask of its list of places, the third, the fifth and so on, are answered as unavailable, and the others as ever. */
+    /** Whether the first ask of its list of destinations, the third, the fifth and so on, are answered as unavailable, and the others as ever. */
     public bool $everyOtherChatChannelListDown = false;
 
-    /** How many times its list of places was asked for, answered or not. */
+    /** How many times its list of destinations was asked for, answered or not. */
     private int $chatChannelListsAsked = 0;
 
-    /** How many places a page of its list of places holds; null for every place on one page. */
+    /** How many destinations a page of its list of destinations holds; null for every destination on one page. */
     public ?int $chatChannelsPerPage = null;
 
-    /** How many pages of its list of places it was asked for. */
+    /** How many pages of its list of destinations it was asked for. */
     public int $chatChannelPagesRead = 0;
 
     /** @var list<array{message: OutgoingMessage, sent: SentMessage}> Every message it carried, in order. */
@@ -135,9 +135,9 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake transport is ready.');
+        return new SelfTestResult(true, 'The fake transport is ready.');
     }
 
     /**
@@ -173,7 +173,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     /**
      * The chat channels it keeps, every one on one page, or {@see placesPerPage} a page where a test sets it.
      *
-     * @param  ?string  $cursor  The place in its list the page starts at, as it gave it; null for the first page.
+     * @param  ?string  $cursor  The destination in its list the page starts at, as it gave it; null for the first page.
      */
     #[\Override]
     public function listChatChannels(?string $cursor): MessageDestinationPage|Refusal
@@ -186,17 +186,17 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($cursor !== null && ($this->chatChannelsPerPage === null || ! ctype_digit($cursor))) {
             return new Refusal(RefusalCode::InvalidArgument, 'The page asked for is not one the fake gave.', 'The fake gives its pages\' cursors alone.');
         }
-        $places = [];
-        foreach ($this->chatChannels as $id => $place) {
-            $places[] = new MessageDestination((string) $id, $place['name'], $place['private']);
+        $destinations = [];
+        foreach ($this->chatChannels as $id => $destination) {
+            $destinations[] = new MessageDestination((string) $id, $destination['name'], $destination['private']);
         }
         if ($this->chatChannelsPerPage === null) {
-            return new MessageDestinationPage($places, null);
+            return new MessageDestinationPage($destinations, null);
         }
         $from = (int) $cursor;
         $next = $from + $this->chatChannelsPerPage;
 
-        return new MessageDestinationPage(array_slice($places, $from, $this->chatChannelsPerPage), $next < count($places) ? (string) $next : null);
+        return new MessageDestinationPage(array_slice($destinations, $from, $this->chatChannelsPerPage), $next < count($destinations) ? (string) $next : null);
     }
 
     /**
@@ -210,12 +210,12 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($this->down) {
             return self::unavailable();
         }
-        $places = [];
-        foreach (array_slice($this->chatChannels, 0, self::MOST, true) as $id => $place) {
-            $places[] = new MessageDestination((string) $id, $place['name'], $place['private'], array_key_exists((string) $id, $this->persistent) ? self::DESCRIPTION_MOST : null);
+        $destinations = [];
+        foreach (array_slice($this->chatChannels, 0, self::MOST, true) as $id => $destination) {
+            $destinations[] = new MessageDestination((string) $id, $destination['name'], $destination['private'], array_key_exists((string) $id, $this->descriptions) ? self::DESCRIPTION_MOST : null);
         }
 
-        return $places;
+        return $destinations;
     }
 
     /**
@@ -230,7 +230,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
             return self::unavailable();
         }
 
-        return $this->persistent[$channelId] ?? self::noDescription('The fake keeps no description of this chat channel.');
+        return $this->descriptions[$channelId] ?? self::noDescription('The fake keeps no description of this chat channel.');
     }
 
     /**
@@ -245,13 +245,13 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($this->down) {
             return self::unavailable();
         }
-        if (! array_key_exists($channelId, $this->persistent)) {
+        if (! array_key_exists($channelId, $this->descriptions)) {
             return self::noDescription('The fake keeps no description of this chat channel.');
         }
         if (mb_strlen($text) > self::DESCRIPTION_MOST) {
             return self::noDescription('The text is longer than the fake\'s description holds.');
         }
-        $this->persistent[$channelId] = $text;
+        $this->descriptions[$channelId] = $text;
 
         return $text;
     }
@@ -274,7 +274,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if (in_array($name, $this->namesNotAllowed, true)) {
             return ChatChannelNotCreated::NotAllowed;
         }
-        $id = 'fake-place-'.(count($this->chatChannels) + 1);
+        $id = 'fake-destination-'.(count($this->chatChannels) + 1);
         $this->chatChannels[$id] = ['name' => $name, 'private' => $private, 'members' => [self::OWN_ACCOUNT]];
 
         return new MessageDestination($id, $name, $private);
@@ -356,20 +356,20 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     /**
      * Add or remove one account.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $destination  The destination's id.
      * @param  string  $account  The account.
      * @param  bool  $add  Whether to add it.
      */
-    private function change(string $place, string $account, bool $add): ChatChannelMemberChange|Refusal
+    private function change(string $destination, string $account, bool $add): ChatChannelMemberChange|Refusal
     {
         if ($this->down) {
             return self::unavailable();
         }
-        if (! isset($this->chatChannels[$place]) || in_array($account, $this->notAllowed, true)) {
+        if (! isset($this->chatChannels[$destination]) || in_array($account, $this->notAllowed, true)) {
             return ChatChannelMemberChange::NotAllowed;
         }
-        $members = array_values(array_diff($this->chatChannels[$place]['members'], [$account]));
-        $this->chatChannels[$place]['members'] = $add ? [...$members, $account] : $members;
+        $members = array_values(array_diff($this->chatChannels[$destination]['members'], [$account]));
+        $this->chatChannels[$destination]['members'] = $add ? [...$members, $account] : $members;
 
         return ChatChannelMemberChange::Done;
     }
@@ -395,12 +395,12 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake transport in memory')];
+        return [new PluginDetail('Type', 'A fake transport in memory')];
     }
 
     /**

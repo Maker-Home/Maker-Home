@@ -19,7 +19,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventRepository;
-use App\Services\InstructorPay\EarningFactsListener;
+use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\PayArrangementTables;
@@ -72,8 +72,8 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->assertSame('pay', $line['type']);
         $this->assertSame('waiting', $line['status']);
         $this->assertNull($line['corrects']);
-        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['facts']['terms']));
-        $this->assertSame([1, 7200, 7200, 0, 70], [$line['facts']['meetings'], $line['facts']['scheduledSeconds'], $line['facts']['taughtSeconds'], $line['facts']['headCount'], $line['facts']['percent']]);
+        $this->assertSame(['type' => 'flat', 'amount' => $this->amount(10001), 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null], ApiTestCase::withoutTags($line['details']['terms']));
+        $this->assertSame([1, 7200, 7200, 0, 70], [$line['details']['meetings'], $line['details']['scheduledSeconds'], $line['details']['taughtSeconds'], $line['details']['headCount'], $line['details']['percent']]);
         $this->assertSame($event->public_id, $line['event']['id']);
         $this->assertStringStartsWith('Safety class one', $line['event']['name']);
     }
@@ -319,7 +319,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
                 DB::statement('DROP TABLE reimbursement_receipts, reimbursement_requests, person_payment_voids, person_payment_lines, person_payments, person_earning_approvals, person_earnings');
             });
             $this->swap(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            foreach ([PersonEarnings::class, EarningsAtSubmission::class, EarningFactsListener::class] as $holder) {
+            foreach ([PersonEarnings::class, EarningsAtSubmission::class, EarningDetailsListener::class] as $holder) {
                 $this->app->forgetInstance($holder);
             }
 

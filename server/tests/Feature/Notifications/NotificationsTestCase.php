@@ -23,8 +23,8 @@ use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
+use App\Enums\Notifications\LinkedBy;
 use App\Enums\Notifications\NotificationGroup;
-use App\Enums\Notifications\TiedBy;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\SignInAddressResult;
 use App\Http\Requests\ChatAccounts\TieChatAccountRequest;
@@ -203,7 +203,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     }
 
     /**
-     * Place a message transport of the test's own and give it a state, as an admin would: in use unless
+     * Destination a message transport of the test's own and give it a state, as an admin would: in use unless
      * the test names another.
      *
      * @param  list<string>  $abilities  What it declares it carries.
@@ -251,7 +251,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     protected function tieChat(Person $person, InstalledPlugin $plugin): string
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $plugin, $account, TiedBy::Hand));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $plugin, $account, LinkedBy::Hand));
 
         return $account;
     }
@@ -299,7 +299,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     {
         $split = HookAnnouncement::split($about);
 
-        return new HookAnnouncement($this->ids->next(), $name, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], $changedFields, $split['facts'], null, $causedBy?->public_id, null);
+        return new HookAnnouncement($this->ids->next(), $name, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], $changedFields, $split['details'], null, $causedBy?->public_id, null);
     }
 
     /**

@@ -7,7 +7,7 @@
 import { runFixture } from '../helpers/fixtures.js';
 import { NARROWEST, openPage } from '../helpers/pages.js';
 import { expect, test } from '../helpers/watch.js';
-import { frontendAddress, PASSWORD } from './frontendSignInPages.js';
+import { frontendUrl, PASSWORD } from './frontendSignInPages.js';
 
 test('on a wide screen the two sides stand side by side with the line upright between them', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
@@ -40,7 +40,7 @@ test('at 360 pixels the guest\'s side is above the member\'s, and the link jumps
     const jump = panel.getByTestId('registerSampleJump');
     await expect(jump).toBeVisible();
     await jump.click();
-    await expect(page).toHaveURL(frontendAddress('/components/register#registerSampleMember'));
+    await expect(page).toHaveURL(frontendUrl('/components/register#registerSampleMember'));
     await expect(panel.getByTestId('registerSampleMember').getByLabel('Email address')).toBeInViewport();
 });
 
@@ -66,7 +66,7 @@ test.describe('with script off', () => {
         await member.getByLabel('Password').fill(PASSWORD);
         await member.getByRole('button', { name: 'Sign in' }).click();
 
-        await expect(page).toHaveURL(frontendAddress('/components/register#registerSample'));
+        await expect(page).toHaveURL(frontendUrl('/components/register#registerSample'));
         await expect(page.getByTestId('registerSample').getByRole('button', { name: 'Register and pay $160.00' })).toBeVisible();
     });
 });

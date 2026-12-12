@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * when one is open. A hook's notifications are sent in the worker that runs the notifications part's
  * listener, so a send that could not be made now is tried again with the listener's job. A notice that
  * goes everywhere is sent on each channel on its own, so one channel waiting holds up no other. A
- * notice to people never goes to a shared place, and a post to a shared place never to a person (SLK-9).
+ * notice to people never goes to a destination, and a post to a destination never to a person (SLK-9).
  *
  * The test send is the one exception to the transaction rule: an operation sends it, and the API layer
  * runs every operation in one transaction. A repeat with the same idempotency key is answered from the
@@ -74,7 +74,7 @@ final readonly class CatalogueNotifier implements Notifier
      * @param  string  $origin  The public id of what caused it.
      *
      * @throws \LogicException When no notification has the key, when a transaction is open, or when the
-     *                         recipient is a shared place for a notice to people or a person for a post.
+     *                         recipient is a destination for a notice to people or a person for a post.
      * @throws MessageNotYetSent When a transport could not take a message now, which waits to be tried
      *                           again with the same origin.
      */
@@ -129,9 +129,9 @@ final readonly class CatalogueNotifier implements Notifier
     /**
      * Send an admin one version of a notification's wording, filled with its made-up values (NTF-1, D201,
      * R81): to them and to nobody else, recorded as a test, by the first of the notification's channels
-     * that carries the version and reaches the admin. A shared place is never one, since a test goes to
+     * that carries the version and reaches the admin. A destination is never one, since a test goes to
      * the admin alone: where every channel of the notification that carries the version is a shared
-     * place, as for a post, the test goes by the first channel to a person that carries it, so a post's
+     * destination, as for a post, the test goes by the first channel to a person that carries it, so a post's
      * short version is tested by a direct message.
      *
      * @param  NotificationEntry  $entry  The notification.
@@ -196,8 +196,8 @@ final readonly class CatalogueNotifier implements Notifier
         if ($undeclared !== []) {
             throw new \LogicException("The notification {$key} is handed secrets it does not declare secret: ".implode(', ', $undeclared).'.');
         }
-        if (($target->recipient->place !== null) === $entry->audience->isPersonal()) {
-            throw new \LogicException("The notification {$key}: a notice to people never goes to a shared place, and a post to a shared place never to a person (SLK-9).");
+        if (($target->recipient->destination !== null) === $entry->audience->isPersonal()) {
+            throw new \LogicException("The notification {$key}: a notice to people never goes to a destination, and a post to a destination never to a person (SLK-9).");
         }
         $reason = $entry->reason === null ? null : $this->container->make($entry->reason);
         if (! $reason instanceof NotificationReason && $reason !== null) {

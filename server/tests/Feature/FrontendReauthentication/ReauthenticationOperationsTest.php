@@ -37,7 +37,7 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $this->assertSame(now()->utc()->addMinutes(10)->format('Y-m-d\TH:i'), substr((string) $begun->json('expiresAt'), 0, 16));
         $reauthentication = $this->reauthentication((string) $begun->json('id'));
         $this->assertSame($browser['session']->id, $reauthentication->sign_in_session_id);
-        $this->assertNull($reauthentication->return_address, 'Asked for a dialog, it has no address to come back to.');
+        $this->assertNull($reauthentication->redirect_uri, 'Asked for a dialog, it has no address to come back to.');
         $this->assertNull($reauthentication->state);
     }
 
@@ -100,8 +100,8 @@ final class ReauthenticationOperationsTest extends FrontendReauthenticationTestC
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser)->json('id');
 
-        $this->dialog($browser, '/frontendReauthentications', ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'returnAddress' => 'https://elsewhere.example.org/'])
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['returnAddress']]]);
+        $this->dialog($browser, '/frontendReauthentications', ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'redirectUri' => 'https://elsewhere.example.org/'])
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['redirectUri']]]);
         $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => self::PASSWORD, 'remember' => true])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['remember']]]);
         $this->dialog($browser, '/frontendReauthentications/openedLinks', ['secret' => 'x', 'reauthenticationId' => $reauthenticationId])

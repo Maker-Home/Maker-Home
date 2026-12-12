@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -27,9 +27,9 @@ use Psr\Clock\ClockInterface;
  * lines of a one-click unsubscribe where the message names its address, as an email transport writes
  * them as headers, and the text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
  * the folder is the developer's own and nothing here writes to the log. It writes a post to whatever
- * shared place it is handed.
+ * destination it is handed.
  *
- * It lists one place, a notice board, whose persistent part holds an announcement from its start to its
+ * It lists one destination, a notice board, whose pin holds an announcement from its start to its
  * end (MSG-12): the text of the file {@see self::BOARD_FILE} in the folder, the empty string where there is
  * none, which a developer reads and may change by hand, as a person changes a channel's description.
  */
@@ -38,16 +38,16 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
 
-    /** The id of its one place. */
+    /** The id of its one destination. */
     public const string BOARD = 'development-notice-board';
 
-    /** The name of its one place. */
+    /** The name of its one destination. */
     public const string BOARD_NAME = 'notice-board';
 
-    /** The most characters the place's persistent part holds. */
+    /** The most characters the destination's pin holds. */
     public const int BOARD_MOST = 250;
 
-    /** The file in the folder that holds the place's persistent part. */
+    /** The file in the folder that holds the destination's pin. */
     public const string BOARD_FILE = 'persistent-development-notice-board.txt';
 
     /** What every id it gives begins with. */
@@ -66,13 +66,13 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
      * Pass when the folder is set, exists and can be written.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $folder = $this->folder();
 
         return $folder === null
-            ? new SelfTestOutcome(false, 'The folder is not set, does not exist or cannot be written.')
-            : new SelfTestOutcome(true, 'Messages are written to the folder.');
+            ? new SelfTestResult(false, 'The folder is not set, does not exist or cannot be written.')
+            : new SelfTestResult(true, 'Messages are written to the folder.');
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
     }
 
     /**
-     * Its one place, the notice board, which keeps an announcement in its persistent part.
+     * Its one destination, the notice board, which keeps an announcement in its pin.
      *
      * @return list<MessageDestination>
      */
@@ -127,7 +127,7 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
      * The text the notice board's file holds; the empty string where there is none.
      *
      * @param  string  $channelId  The chat channel's id.
-     * @return string|Refusal A refusal with code `channelUnsupported` for any other place, and `unavailable` when the folder is not set.
+     * @return string|Refusal A refusal with code `channelUnsupported` for any other destination, and `unavailable` when the folder is not set.
      */
     #[\Override]
     public function getDescription(string $channelId): string|Refusal
@@ -145,7 +145,7 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
      *
      * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The whole text.
-     * @return string|Refusal A refusal with code `channelUnsupported` for any other place or a text over the
+     * @return string|Refusal A refusal with code `channelUnsupported` for any other destination or a text over the
      *                        most, and `unavailable` when the folder is not set or cannot be written.
      */
     #[\Override]
@@ -156,7 +156,7 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
             return $file;
         }
         if (mb_strlen($text) > self::BOARD_MOST) {
-            return new Refusal(RefusalCode::ChannelUnsupported, 'The notice board holds at most '.self::BOARD_MOST.' characters.', 'The text is longer than the place holds.');
+            return new Refusal(RefusalCode::ChannelUnsupported, 'The notice board holds at most '.self::BOARD_MOST.' characters.', 'The text is longer than the destination holds.');
         }
         if (file_put_contents($file, $text) === false) {
             return new Refusal(RefusalCode::Unavailable, 'The development transport could not write the notice board.', 'The folder of the DevelopmentMail plugin could not be written.');
@@ -168,12 +168,12 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
     /**
      * The notice board's file, for the notice board alone.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $destination  The destination's id.
      */
-    private function boardFile(string $place): string|Refusal
+    private function boardFile(string $destination): string|Refusal
     {
-        if ($place !== self::BOARD) {
-            return new Refusal(RefusalCode::ChannelUnsupported, 'The development transport keeps no such place.', 'It keeps the notice board alone.');
+        if ($destination !== self::BOARD) {
+            return new Refusal(RefusalCode::ChannelUnsupported, 'The development transport keeps no such destination.', 'It keeps the notice board alone.');
         }
         $folder = $this->folder();
         if ($folder === null) {
@@ -204,7 +204,7 @@ final readonly class DevelopmentMailTransport implements ChatChannelDescription,
     private static function contents(OutgoingMessage $message): string
     {
         return 'Channel: '.$message->channel->value."\n"
-            .($message->to->isDestination() ? 'To the shared place: '.$message->to->destination : 'To: '.$message->to->address)."\n"
+            .($message->to->isDestination() ? 'To the destination: '.$message->to->destination : 'To: '.$message->to->address)."\n"
             .'Subject: '.($message->subject ?? '')."\n"
             .($message->unsubscribeUrl === null ? '' : 'List-Unsubscribe: <'.$message->unsubscribeUrl.">\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\n")
             ."\n".$message->text."\n";

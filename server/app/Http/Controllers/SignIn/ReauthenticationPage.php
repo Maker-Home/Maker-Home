@@ -14,7 +14,7 @@ use App\Services\SignInPages\Reauthenticating;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Refusal;
 use App\Support\SignInPages\ReauthenticationOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -151,7 +151,7 @@ final readonly class ReauthenticationPage extends SignInPageController
      */
     private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {
-        $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
+        $next = $outcome->next ?? SignInPagesUrls::LINK_NOT_WORKING;
         $refusal = $outcome->result;
         if (! $outcome->back || ! $refusal instanceof Refusal) {
             return $this->onTo($next);

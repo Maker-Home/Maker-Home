@@ -40,7 +40,7 @@ final class PluginsWaitingCommandTest extends IntegrationsTestCase
     {
         $otherVersion = $this->enable($this->placePlugin());
         $namesTooMuch = $this->enable($this->placePlugin());
-        $this->updateManifest($otherVersion->name(), ['contractVersion' => '9']);
+        $this->updateManifest($otherVersion->name(), ['contractVersion' => '99']);
         $this->updateManifest($namesTooMuch->name(), ['services' => [ClockInterface::class, TextReplies::class]]);
 
         [$exit, $output] = $this->runCommand('mh:plugins:waiting');

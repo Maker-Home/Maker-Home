@@ -51,7 +51,7 @@ final class FirstTermBillingTest extends PortalTestCase
 
     public function test_after_the_press_the_page_says_each_amount_as_the_server_answered(): void
     {
-        $answered = Membership::fromArray(['standing' => 'ended', 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'heldAsCredit' => ['amount' => 500, 'currency' => 'USD']] + self::waiting());
+        $answered = Membership::fromArray(['status' => 'ended', 'givenBack' => ['amount' => 2000, 'currency' => 'USD'], 'heldAsCredit' => ['amount' => 500, 'currency' => 'USD']] + self::waiting());
 
         $this->assertSame('$20.00 is being refunded to the payment method you used. $5.00 was added to your credit. It shows on your Billing page.', CancelMembership::refundLine($answered));
         $this->assertNull(CancelMembership::refundLine(Membership::fromArray(self::membershipResponse('good'))));

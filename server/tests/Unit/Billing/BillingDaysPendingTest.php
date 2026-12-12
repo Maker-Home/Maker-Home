@@ -12,7 +12,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Billing\BillingDays;
 use App\Services\Memberships\MembershipDays;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\CarbonClock;
 use App\Support\People\PersonMerge;
 use App\Support\System\SystemSettings;
@@ -82,7 +82,7 @@ final class BillingDaysPendingTest extends TestCase
             $this->createStub(NamedLock::class),
             $this->createStub(MembershipRepository::class),
             $this->createStub(MembershipStatuses::class),
-            new StandingPeople($connections),
+            new UnmergedPeople($connections),
             new MembershipDays(new CarbonClock, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'Etc/UTC'])),
         );
     }

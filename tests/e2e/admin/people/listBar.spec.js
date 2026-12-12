@@ -29,9 +29,9 @@ for (const javaScriptEnabled of [true, false]) {
 
             await bar.getByTestId('views').locator('summary').click();
             await bar.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
-            await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&view=built-in-lapsed$/);
+            await expect(page).toHaveURL(/\/admin\/people\?status=lapsed&view=built-in-lapsed$/);
             await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Lapsed');
-            await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
+            await expect(page.getByTestId('pill-status').locator('summary')).toHaveText('Status: Lapsed');
             await checkNoSidewaysScroll(page);
             await checkAccessibility(page);
         });

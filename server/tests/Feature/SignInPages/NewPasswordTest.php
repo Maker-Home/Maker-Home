@@ -13,7 +13,7 @@ use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\LinkMessages;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInLinks;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
 use Database\Fixtures\CallerFixture;
@@ -114,7 +114,7 @@ final class NewPasswordTest extends SignInPagesTestCase
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-'.Str::random(16),
@@ -150,6 +150,6 @@ final class NewPasswordTest extends SignInPagesTestCase
 
         $set = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($set));
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($set));
     }
 }

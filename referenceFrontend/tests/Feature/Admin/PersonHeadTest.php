@@ -36,7 +36,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MoneyAccountView, PermissionKey::MoneyAccountMineView);
         $paidThrough = self::on('+20 days');
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'displayName' => 'Head Person', 'standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"rce40f2688104db14c5761fb6d3bfb607"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
+            'displayName' => 'Head Person', 'status' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"rce40f2688104db14c5761fb6d3bfb607"', 'name' => 'Sample plan'], 'paidThrough' => $paidThrough,
             'balance' => self::balance(4000, 1500),
         ]));
         $this->answerOtherSections(self::OTHER);
@@ -79,7 +79,7 @@ final class PersonHeadTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'suspended' => true, 'standing' => 'suspended',
+            'suspended' => true, 'status' => 'suspended',
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => null],
         ]));
 
@@ -95,11 +95,11 @@ final class PersonHeadTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'suspended' => true, 'standing' => 'suspended',
+            'suspended' => true, 'status' => 'suspended',
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'etag' => '"re16533db0b17b797e135cd59308dab44"', 'name' => 'Sample Admin']],
         ]));
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'suspended' => true, 'standing' => 'suspended',
+            'suspended' => true, 'status' => 'suspended',
             'suspension' => ['reason' => 'Left the door propped open', 'suspendedAt' => self::at('-3 days'), 'suspendedBy' => ['id' => self::THIRD, 'etag' => '"re16533db0b17b797e135cd59308dab44"', 'name' => 'Sample Admin']],
         ]));
 
@@ -238,7 +238,7 @@ final class PersonHeadTest extends AdminTestCase
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['secondFactorSetUp' => true, 'memberships' => []]));
         $this->api->respond('POST', self::PERSON.'/suspend', 200, self::person(self::OTHER, ['suspended' => true]));
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'etag' => self::NEWER, 'suspended' => true, 'standing' => 'suspended', 'secondFactorSetUp' => true, 'memberships' => [],
+            'etag' => self::NEWER, 'suspended' => true, 'status' => 'suspended', 'secondFactorSetUp' => true, 'memberships' => [],
             'suspension' => ['reason' => 'Left the door propped open.', 'suspendedAt' => self::at('-1 minute'), 'suspendedBy' => null],
         ]));
         $this->api->respond('POST', self::PERSON.'/suspend', 409, self::refusal('alreadySuspended', 'This person is already suspended.'));
@@ -274,11 +274,11 @@ final class PersonHeadTest extends AdminTestCase
         $neighbors = ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => ['id' => self::THIRD, 'etag' => '"r020f457ef5f3f1572b688b4c589e09ed"', 'name' => 'Before Sample'],
             'next' => ['id' => self::ME, 'etag' => '"r6d73549a04af20d32ca36d82f949f66a"', 'name' => 'After Sample'], 'place' => 3, 'totalSize' => 40, 'totalSizeIsMore' => false, 'inList' => true];
         $this->api->always('GET', self::PERSON.'/neighbors', 200, $neighbors);
-        $opened = 'http://localhost'.self::PAGE.'?from='.rawurlencode('/admin/people?standing=lapsed');
+        $opened = 'http://localhost'.self::PAGE.'?from='.rawurlencode('/admin/people?status=lapsed');
 
         $head = InPlace::part((string) $this->get($opened)->assertOk()->getContent(), 'personHead');
-        $this->assertMatchesRegularExpression('#action="'.preg_quote(e('http://localhost'.self::PAGE.'/suspension?from='.rawurlencode('/admin/people?standing=lapsed')), '#').'"#', $head, 'Suspend carries the list the page was opened from.');
-        $response = $this->call('POST', self::PAGE.'/suspension?from='.rawurlencode('/admin/people?standing=lapsed'), ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, $opened))
+        $this->assertMatchesRegularExpression('#action="'.preg_quote(e('http://localhost'.self::PAGE.'/suspension?from='.rawurlencode('/admin/people?status=lapsed')), '#').'"#', $head, 'Suspend carries the list the page was opened from.');
+        $response = $this->call('POST', self::PAGE.'/suspension?from='.rawurlencode('/admin/people?status=lapsed'), ['reason' => 'Left the door propped open.', 'etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, $opened))
             ->assertNoContent();
         $goes = (string) $response->headers->get(RespondToModal::GO_HEADER);
         $redrawn = InPlace::part((string) $this->get($goes, InPlace::read(ShowPerson::STANDING))->assertOk()->getContent(), 'personHead');
@@ -329,8 +329,8 @@ final class PersonHeadTest extends AdminTestCase
     public function test_reinstate_acts_in_place_redrawing_the_head(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate);
-        $this->api->respond('POST', self::PERSON.'/reinstate', 200, self::person(self::OTHER, ['standing' => 'good']));
-        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good']));
+        $this->api->respond('POST', self::PERSON.'/reinstate', 200, self::person(self::OTHER, ['status' => 'good']));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['status' => 'good']));
 
         $this->call('POST', self::PAGE.'/reinstatement', ['etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::STANDING, 'http://localhost'.self::PAGE))
             ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, 'http://localhost'.self::PAGE);

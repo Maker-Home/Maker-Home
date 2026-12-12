@@ -160,7 +160,7 @@ abstract class ImportsTestCase extends ApiTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', ...$moreAbilities],
             'settings' => [],
@@ -274,7 +274,7 @@ abstract class ImportsTestCase extends ApiTestCase
             ImportFields::PLAN_REFERENCE => $planRef,
             ImportFields::STARTS_ON => $startsOn,
             ImportFields::PAID_THROUGH => $paidThrough,
-            ImportFields::STANDING => $standing,
+            ImportFields::STATUS => $standing,
         ]);
     }
 

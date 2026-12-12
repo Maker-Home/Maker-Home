@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
@@ -60,7 +60,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             "inForce": "MembershipEnabled",
             "memberSince": "Member since",
             "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic", "falseValues": ["Manual"]},
-            "standing": {"from": "Status", "values": {"Active": "good", "PendingRenewal": "grace", "Lapsed": "lapsed", "PendingNew": "pending", "PendingUpgrade": "good"}}
+            "status": {"from": "Status", "values": {"Active": "good", "PendingRenewal": "grace", "Lapsed": "lapsed", "PendingNew": "pending", "PendingUpgrade": "good"}}
           },
           "invoices": {
             "personRef": "Contact.Id",
@@ -283,7 +283,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::IN_FORCE => true,
             ImportFields::MEMBER_SINCE => $this->clock->now()->modify('-900 days')->format('Y-m-d'),
             ImportFields::RENEWS_AUTOMATICALLY => true,
-            ImportFields::STANDING => 'good',
+            ImportFields::STATUS => 'good',
             ImportFields::PERSON_REFERENCE => '901',
         ], $this->recordOf($memberships, '901:9')->fields, 'The first day joined is memberSince, and no first day of a span is given.');
         $this->assertNull($this->recordOf($memberships, '901:9')->changedAt, 'A profile\'s last change says nothing of a membership.');
@@ -396,7 +396,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $memberships = $this->readAll($this->source(), ImportType::Memberships);
 
         $this->assertFalse($this->recordOf($memberships, '910:8')->fields[ImportFields::IN_FORCE], 'A membership switched off still gives its record, so it is never read as gone.');
-        $this->assertSame('lapsed', $this->recordOf($memberships, '910:8')->fields[ImportFields::STANDING]);
+        $this->assertSame('lapsed', $this->recordOf($memberships, '910:8')->fields[ImportFields::STATUS]);
         $this->assertTrue($this->recordOf($memberships, '911:8')->fields[ImportFields::IN_FORCE]);
         $off = $this->recordOf($people, '910')->fields;
         $this->assertArrayHasKey(ImportFields::HOUSEHOLD_REFERENCE, $off);
@@ -1491,7 +1491,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
      */
     private function getDetail(WildApricotImportSource $source, string $label): string
     {
-        $found = array_values(array_filter($source->details(), static fn (PluginFact $fact): bool => $fact->label === $label));
+        $found = array_values(array_filter($source->details(), static fn (PluginDetail $fact): bool => $fact->label === $label));
         $this->assertCount(1, $found);
 
         return $found[0]->value;

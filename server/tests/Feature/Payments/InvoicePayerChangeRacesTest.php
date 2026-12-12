@@ -155,7 +155,7 @@ final class InvoicePayerChangeRacesTest extends PaymentsTestCase
         $invoice = $this->ledger()->raise(new NewInvoice($former, LedgerInvoiceType::Renewal, [new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $family['membership']->public_id, 'Next term', $this->ledgerRows->money(2500), $term))], $this->ledgerRows->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
         $lines = array_values(array_filter($this->app->make(LedgerReader::class)->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
-        $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($former, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', false)));
+        $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($former, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', false)));
         $this->assertInstanceOf(Charge::class, $charge);
         DB::table('jobs')->where('queue', $this->queue)->where('payload', 'like', '%'.$charge->public_id.'%')->delete();
 

@@ -234,7 +234,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'paidThrough' => self::day('+20 days'),
             'endsOn' => null,
             'canceledAt' => null,
-            'standing' => $standing,
+            'status' => $standing,
             'firstTermStartsAfterCourse' => null, 'firstTermStartsBy' => null, 'assignedWithoutCharge' => false,
             'assignment' => null,
             'inChargeElsewhere' => false,

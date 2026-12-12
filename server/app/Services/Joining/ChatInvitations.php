@@ -185,7 +185,7 @@ final readonly class ChatInvitations
      */
     private function link(Person $person): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $url === '' ? '' : $url.self::PERSON_PAGE_PATH.$person->public_id;
     }

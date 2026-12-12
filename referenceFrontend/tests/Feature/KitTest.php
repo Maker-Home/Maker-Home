@@ -254,10 +254,10 @@ final class KitTest extends TestCase
 
     public function test_a_tabs_link_carries_the_query_given_for_its_route(): void
     {
-        $html = (string) $this->blade('<x-tabs label="Show" :tabs="[\'admin.payments.index\' => \'All payments\', \'admin.recoveryCases.index\' => \'To recover\']" :queries="[\'admin.recoveryCases.index\' => [\'standing\' => \'withAdmins\', \'view\' => \'built-in-with-admins\']]" current="admin.payments.index" />');
+        $html = (string) $this->blade('<x-tabs label="Show" :tabs="[\'admin.payments.index\' => \'All payments\', \'admin.recoveryCases.index\' => \'To recover\']" :queries="[\'admin.recoveryCases.index\' => [\'status\' => \'withAdmins\', \'view\' => \'built-in-with-admins\']]" current="admin.payments.index" />');
 
         $this->assertStringContainsString('<a href="'.route('admin.payments.index').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-payments-index"   aria-current="page" >All payments</a>', $html);
-        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?standing=withAdmins&amp;view=built-in-with-admins" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"  >To recover</a>', $html);
+        $this->assertStringContainsString('<a href="'.route('admin.recoveryCases.index').'?status=withAdmins&amp;view=built-in-with-admins" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab  id="tab-admin-recoveryCases-index"  >To recover</a>', $html);
     }
 
     public function test_tabs_flag_the_one_that_needs_attention(): void

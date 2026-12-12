@@ -26,9 +26,9 @@ final readonly class DocumentSummary
      * @param  DocumentBodyFormat  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one
      *                                          given as a PDF, whose file is read by readDocumentVersionPdf.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
-     * @param  ?string  $linkAddress  The web address of a document that is a link, written in ASCII, where the
-     *                                caller may read the document; null for every other document, and where the
-     *                                caller may not read it.
+     * @param  ?string  $linkUrl  The web address of a document that is a link, written in ASCII, where the
+     *                            caller may read the document; null for every other document, and where the
+     *                            caller may not read it.
      */
     public function __construct(
         public PublicId $id,
@@ -36,7 +36,7 @@ final readonly class DocumentSummary
         public int $version,
         public DocumentBodyFormat $bodyFormat,
         public bool $mustBeSigned,
-        public ?string $linkAddress,
+        public ?string $linkUrl,
     ) {}
 
     /**
@@ -48,6 +48,6 @@ final readonly class DocumentSummary
      */
     public static function of(DocumentRecord $document, DocumentVersion $current, bool $readable): self
     {
-        return new self($document->publicId(), $current->title, $current->number, $current->body_format, $document->mustBeSigned(), $readable ? $current->link_address : null);
+        return new self($document->publicId(), $current->title, $current->number, $current->body_format, $document->mustBeSigned(), $readable ? $current->link_url : null);
     }
 }

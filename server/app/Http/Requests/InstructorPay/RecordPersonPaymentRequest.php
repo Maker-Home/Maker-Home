@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\InstructorPay;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Services\Memberships\MembershipDays;
@@ -41,7 +41,7 @@ final class RecordPersonPaymentRequest extends ApiRequest
             'personId' => ['required', 'string', LedgerFields::ID_PATTERN],
             'earningIds' => ['required', 'list', 'min:1', 'max:'.self::MOST_LINES],
             'earningIds.*' => ['required', 'string', LedgerFields::ID_PATTERN, 'distinct'],
-            'method' => ['required', Rule::enum(LedgerOutsideMethod::class)],
+            'method' => ['required', Rule::enum(LedgerExternalMethod::class)],
             'reference' => ['sometimes', 'nullable', 'string', 'min:1', 'max:'.LedgerFields::MOST_WORDS],
             'paidOn' => ['required', 'string', LedgerFields::DAY_FORMAT],
             'note' => ['sometimes', 'nullable', 'string', 'max:'.LedgerFields::MOST_WORDS],
@@ -59,7 +59,7 @@ final class RecordPersonPaymentRequest extends ApiRequest
     {
         return [
             'reference' => function (Validator $validator): void {
-                if ($validator->errors()->isEmpty() && $this->input('method') !== LedgerOutsideMethod::Cash->value && ! is_string($this->input('reference'))) {
+                if ($validator->errors()->isEmpty() && $this->input('method') !== LedgerExternalMethod::Cash->value && ! is_string($this->input('reference'))) {
                     $validator->errors()->add('reference', 'A check and a transfer carry their reference.');
                 }
             },
@@ -92,9 +92,9 @@ final class RecordPersonPaymentRequest extends ApiRequest
     /**
      * How it was paid.
      */
-    public function howPaid(): LedgerOutsideMethod
+    public function howPaid(): LedgerExternalMethod
     {
-        return LedgerOutsideMethod::from((string) $this->validated('method'));
+        return LedgerExternalMethod::from((string) $this->validated('method'));
     }
 
     /**

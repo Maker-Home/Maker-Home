@@ -17,7 +17,7 @@ final readonly class MadeIntegrationKey
      * @param  IntegrationKey  $integrationKey  The key.
      * @param  string  $key  The key. At least 128 random bits, behind a fixed prefix and the public id. Shown this once and never again.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string  $serverAddress  The server's own address, with no slash at its end, which a program or a device calls with this key.
+     * @param  string  $serverUrl  The server's own address, with no slash at its end, which a program or a device calls with this key.
      * @param  string  $qrCode  An `<svg>` element: a QR code that holds the key, one space, and the server's address, for a device to read by its camera. Shown this once and never again.
      * @param  KeySend|null  $send  Whether the piece of hardware the key was sent to took it, where `sendTo` was given; null otherwise.
      */
@@ -25,7 +25,7 @@ final readonly class MadeIntegrationKey
         public IntegrationKey $integrationKey,
         public string $key,
         public string $etag,
-        public string $serverAddress,
+        public string $serverUrl,
         public string $qrCode,
         public ?KeySend $send,
     ) {}
@@ -43,7 +43,7 @@ final readonly class MadeIntegrationKey
             integrationKey: IntegrationKey::fromArray(Decode::asObject(Decode::field($data, 'integrationKey'))),
             key: Decode::asString(Decode::field($data, 'key')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            serverAddress: Decode::asString(Decode::field($data, 'serverAddress')),
+            serverUrl: Decode::asString(Decode::field($data, 'serverUrl')),
             qrCode: Decode::asString(Decode::field($data, 'qrCode')),
             send: (Decode::field($data, 'send')) === null ? null : KeySend::fromArray(Decode::asObject(Decode::field($data, 'send'))),
         );
@@ -60,7 +60,7 @@ final readonly class MadeIntegrationKey
         $fields['integrationKey'] = $this->integrationKey->toArray();
         $fields['key'] = $this->key;
         $fields['etag'] = $this->etag;
-        $fields['serverAddress'] = $this->serverAddress;
+        $fields['serverUrl'] = $this->serverUrl;
         $fields['qrCode'] = $this->qrCode;
         $fields['send'] = $this->send === null ? null : $this->send->toArray();
 

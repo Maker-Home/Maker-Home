@@ -10,7 +10,7 @@ use App\ApiClient\ListNeighbors;
 use App\ApiClient\SearchGroup;
 use App\Enums\SearchArea;
 use App\Support\Admin\FormInput;
-use App\Support\Search\SearchGroupAddress;
+use App\Support\Search\SearchGroupPath;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,7 +19,7 @@ use Illuminate\Routing\Router;
 
 /**
  * Stepping from a record's page to its neighbors in the list it was opened from (docs/design.md ADM-1,
- * R559): the page's query carries the list's address in one field ({@see ListAddress::FIELD}), which is
+ * R559): the page's query carries the list's address in one field ({@see ListUrl::FIELD}), which is
  * read only where it is the address of the record's own list, named by its route and its operation, since a
  * page may hold more than one list, and registered to step through ({@see ListRegistry::steppable()}), and then
  * by that list's reader, so a record's id is never sent to the read of another list's neighbors. The list's
@@ -97,7 +97,7 @@ final readonly class Stepping
      */
     public function ask(Request $request, string $listRoute, string $listOperation, string $recordId, string $routeName, string $parameter, array $parameters = []): ?AskedSteps
     {
-        $url = FormInput::query($request, ListAddress::FIELD);
+        $url = FormInput::query($request, ListUrl::FIELD);
         $search = $this->searchOf($url, $recordId, $routeName);
         if ($search !== null) {
             $at = FormInput::query($request, self::AT);
@@ -141,7 +141,7 @@ final readonly class Stepping
      */
     private function listSteps(AskedSteps $asked, ListNeighbors $neighbors): Steps
     {
-        $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListAddress::FIELD => $asked->url]);
+        $link = fn (string $id): string => $this->urls->route($asked->routeName, [...$asked->parameters, $asked->parameter => $id, ListUrl::FIELD => $asked->url]);
         $previous = $this->taken($asked, $neighbors->previous);
         $next = $this->taken($asked, $neighbors->next);
 
@@ -158,7 +158,7 @@ final readonly class Stepping
 
     /**
      * The group and the words of an address that is the admin's page of the lines of the record's own
-     * group, where that group steps: checked as a list's address is ({@see ListAddress::parts()}), with
+     * group, where that group steps: checked as a list's address is ({@see ListUrl::parts()}), with
      * words enough to search for.
      *
      * @param  ?string  $url  The address the record's page was given, which nothing trusts.
@@ -168,14 +168,14 @@ final readonly class Stepping
      */
     private function searchOf(?string $url, string $recordId, string $routeName): ?array
     {
-        $parts = ListAddress::parts($url);
+        $parts = ListUrl::parts($url);
         if ($parts === null) {
             return null;
         }
         $area = SearchArea::Admin;
         foreach (SearchGroup::cases() as $group) {
             if (! $area->steps($group) || ($area->lineRoute($group, $recordId)[0] ?? null) !== $routeName
-                || ($parts['path'] ?? '') !== $this->urls->route($area->groupRoute(), ['searchGroupKey' => SearchGroupAddress::of($group)], false)) {
+                || ($parts['path'] ?? '') !== $this->urls->route($area->groupRoute(), ['searchGroupKey' => SearchGroupPath::of($group)], false)) {
                 continue;
             }
             parse_str($parts['query'] ?? '', $query);
@@ -203,7 +203,7 @@ final readonly class Stepping
         $link = fn (string $id, int $place): string => $this->urls->route($asked->routeName, [
             ...$asked->parameters,
             $asked->parameter => $id,
-            ListAddress::FIELD => $asked->url,
+            ListUrl::FIELD => $asked->url,
             self::AT => max(1, min(self::DEEPEST, $place)),
         ]);
         $previous = $this->taken($asked, $neighbors->previous);

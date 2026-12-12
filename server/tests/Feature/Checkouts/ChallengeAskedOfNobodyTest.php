@@ -93,7 +93,7 @@ final class ChallengeAskedOfNobodyTest extends CheckoutsTestCase
         TestChallengePlugin::$refusing = false;
         $challenge = $this->folders->place([
             'capability' => Capability::ChallengeInterface->value,
-            'contractVersion' => '1',
+            'contractVersion' => '2',
             'class' => TestChallengePlugin::class,
             'abilities' => [],
             'settings' => [],

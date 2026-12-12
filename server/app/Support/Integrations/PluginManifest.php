@@ -25,7 +25,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  *       "name": "<the folder's name>",
  *       "version": "<the plugin's own version>",
  *       "capability": "messageTransportInterface",
- *       "contractVersion": "1",
+ *       "contractVersion": "2",
  *       "class": "Plugins\\<Name>\\<Class>",
  *       "abilities": ["carriesEmail"],
  *       "settings": [{"key": "apiKey", "type": "text", "secret": true, "needed": true, "description": "..."}],
@@ -57,7 +57,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
  * A setting marked `needed`, false when it is left out, must be set before the plugin is put in use.
  *
  * A plugin that declares {@see PluginOwnAbility::AddsAccessRule} gives the version of the
- * {@see AccessRule} contract it was built for beside it, `"accessRuleVersion": "1"`, and reading refuses
+ * {@see AccessRule} contract it was built for beside it, `"accessRuleVersion": "2"`, and reading refuses
  * one that gives either without the other (INT-10, INT-12). Such a plugin may leave `capability` out, and
  * `contractVersion` with it, when it brings only its rule; every other plugin names a capability and its
  * version, and reading refuses a `contractVersion` given with no capability.

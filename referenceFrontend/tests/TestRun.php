@@ -115,7 +115,7 @@ final class TestRun
             'MH_CLIENT_SECRET' => bin2hex(random_bytes(20)),
             'MH_SOURCE_URL' => 'https://source.mh.test/makerhome',
             'MH_FRONT_ADDRESS_HEADER' => '',
-            'MH_FRONTEND_ADDRESSES' => 'http://localhost',
+            'MH_FRONTEND_ORIGINS' => 'http://localhost',
             'LARAVEL_STORAGE_PATH' => $storage,
             'APP_SERVICES_CACHE' => $storage.'/bootstrapCache/services.php',
             'APP_PACKAGES_CACHE' => $storage.'/bootstrapCache/packages.php',

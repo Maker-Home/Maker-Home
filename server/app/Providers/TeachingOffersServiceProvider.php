@@ -17,7 +17,7 @@ use App\Services\TeachingOffers\InstructorOfTeachingOffer;
 use App\Services\TeachingOffers\InstructorsOfTeacherNeeded;
 use App\Services\TeachingOffers\NeedsTeacherTaskList;
 use App\Services\TeachingOffers\TeacherNeededAnnouncements;
-use App\Services\TeachingOffers\TeacherNeededPlaces;
+use App\Services\TeachingOffers\TeacherNeededDestinations;
 use App\Services\TeachingOffers\TeacherNeededValues;
 use App\Services\TeachingOffers\TeacherNeededWarning;
 use App\Services\TeachingOffers\TeacherNeeds;
@@ -69,7 +69,7 @@ final class TeachingOffersServiceProvider extends ServiceProvider
         $this->app->singleton(InstructorsOfTeacherNeeded::class);
         $this->app->singleton(NeedsTeacherTaskList::class);
         $this->app->singleton(TeacherNeededAnnouncements::class);
-        $this->app->singleton(TeacherNeededPlaces::class);
+        $this->app->singleton(TeacherNeededDestinations::class);
         $this->app->singleton(TeacherNeededValues::class);
         $this->app->singleton(TeacherNeededWarning::class);
         $this->app->singleton(TeacherNeeds::class);

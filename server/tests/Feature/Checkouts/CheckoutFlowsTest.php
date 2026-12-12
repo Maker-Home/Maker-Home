@@ -10,12 +10,12 @@ use App\Contracts\Payments\CheckoutAttempt;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Checkouts\CheckoutsState;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -142,7 +142,7 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $this->assertSame(PaymentsChargeState::Pending, $charge->state);
         $this->assertNull($charge->payment_method_id, 'The checkout saved no method.');
         $this->provider->settle($charge->public_id, new \DateTimeImmutable);
-        $report = new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY));
+        $report = new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentStatus::Succeeded, amount: new Money(1800, self::CURRENCY));
 
         $this->report($plugin, $report, $report);
         $this->assertSame(PaymentsChargeState::Pending, $charge->refresh()->state, 'The report is a prompt: nothing is settled in the call.');
@@ -220,9 +220,9 @@ final class CheckoutFlowsTest extends CheckoutsTestCase
         $this->assertNotSame($old->id, $now->id);
         $this->assertNotNull($this->stored(PaymentMethod::class)->whereKey($old->id)->sole()->ended_at);
         $reader = $this->app->make(RecoveryReader::class);
-        $this->assertSame(RecoveryCaseStanding::Recovered, $reader->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $reader->standing($case));
         $this->assertSame(0, $ledger->view($other)->owed(), 'The other open case is retried on the method saved now.');
-        $this->assertSame(RecoveryCaseStanding::Recovered, $reader->standing($otherCase));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $reader->standing($otherCase));
         $this->assertSame(1, $this->stored(Charge::class)->where('person_id', $payer->id)->where('state', PaymentsChargeState::Succeeded->value)->where('payment_method_id', $now->id)->whereNot('id', $this->chargeOf($this->checkoutOf($id))->id)->count(), 'The other case is charged once, of the new method.');
     }
 

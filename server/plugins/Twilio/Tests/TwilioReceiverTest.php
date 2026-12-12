@@ -386,7 +386,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $unsigned = new IncomingWebhook($call->body, $call->contentType, [], $call->receivedAt);
 
         foreach ([
-            $this->harness->plugin(['callAddress' => 'https://server.example.org/api/v1/incomingWebhooks/twilioPluginId'])->verify($call),
+            $this->harness->plugin(['webhookUrl' => 'https://server.example.org/api/v1/incomingWebhooks/twilioPluginId'])->verify($call),
             $this->harness->plugin(['signingSecret' => 'anotherSecretOfTheAccount'])->verify($call),
             $this->receiver()->verify($unsigned),
         ] as $proof) {
@@ -400,7 +400,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_the_fragment_of_the_address_is_not_signed(): void
     {
-        $proof = $this->harness->plugin(['callAddress' => 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=2'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->plugin(['webhookUrl' => 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=2'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
 
         $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
@@ -467,7 +467,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_without_the_settings_for_calls_nothing_can_be_told(): void
     {
-        foreach (['signingSecret' => null, 'callAddress' => 'https://server.example.org/calls?plugin=twilio', 'accountSid' => null] as $key => $value) {
+        foreach (['signingSecret' => null, 'webhookUrl' => 'https://server.example.org/calls?plugin=twilio', 'accountSid' => null] as $key => $value) {
             $proof = $this->harness->plugin([$key => $value])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
 
             $this->assertInstanceOf(Refusal::class, $proof, $key);

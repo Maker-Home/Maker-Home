@@ -1,6 +1,6 @@
 {{--
     The Directory sync page (App\Http\Controllers\Admin\DirectorySyncs\ListDirectorySyncs, SLK-4): $syncs is a
-    page of the API's list of directory syncs, or the refusal of its read, drawn in the list's place. Each
+    page of the API's list of directory syncs, or the refusal of its read, drawn in the list's channel. Each
     row names the part of the directory it follows (DirectorySyncWords, by the set's key, with $sets, what
     listPeopleSets gave, for a key the frontend does not know; empty where it was refused), its channel as
     "{chat service}: {channel}", the channel's name a link to the directory sync's page carrying the list's

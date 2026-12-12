@@ -36,6 +36,6 @@ final readonly class RoleDefinition
      */
     public function listGrantedPermissions(): array
     {
-        return GivenPermissions::listGrantedBy($this->permissions);
+        return GrantedPermissions::listGrantedBy($this->permissions);
     }
 }

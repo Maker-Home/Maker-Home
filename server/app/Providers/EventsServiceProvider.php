@@ -77,13 +77,13 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\ResourceFieldCatalogue;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
+use App\Support\Api\VisibleClasses;
 use App\Support\Events\EventsForMembers;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
 use App\Support\Events\SeatsTaken;
 use App\Support\Files\FilePurposes;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Registrations\RegistrationSettings;
@@ -185,7 +185,7 @@ final class EventsServiceProvider extends ServiceProvider
         // are asked, with what it has seen and the photos it read of its own.
         $this->app->singleton(PracticeWriter::class, static function (Application $app): PracticeWriter {
             $permissions = $app->make(PracticePermissions::class);
-            $seen = new SeenClasses;
+            $seen = new VisibleClasses;
 
             return new PracticeWriter(new ResponseWriter(
                 $permissions,
@@ -195,7 +195,7 @@ final class EventsServiceProvider extends ServiceProvider
                 $app->make(RecordTag::class),
                 null,
                 new PersonMentions($permissions, $seen),
-                new MentionPhotos($permissions, $seen, $app->make(PracticePhotoFiles::class), $app->make(PictureAddresses::class), $permissions),
+                new MentionPhotos($permissions, $seen, $app->make(PracticePhotoFiles::class), $app->make(PictureUrls::class), $permissions),
             ));
         });
         $this->app->singleton(PracticeAnswerer::class);

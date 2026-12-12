@@ -13,10 +13,10 @@ use App\Services\SignInPages\Reauthenticating;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Refusal;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SignInPages\ReauthenticationOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -73,10 +73,10 @@ final readonly class ReauthenticationStepPage extends StepPageController
         $reauthentication = $waiting->result;
         $person = $reauthentication instanceof Reauthentication ? $this->accounts->ofReauthentication($reauthentication) : null;
         if (! $reauthentication instanceof Reauthentication || $person === null) {
-            return $this->onTo($waiting->next ?? SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo($waiting->next ?? SignInPagesUrls::LINK_NOT_WORKING);
         }
         if (! $this->factors->isSetUp($person)) {
-            return $this->onTo(SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
+            return $this->onTo(SignInPagesUrls::REAUTHENTICATION.$reauthentication->public_id);
         }
 
         return $this->stepPage(
@@ -84,7 +84,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
             $person,
             'Confirm it is you',
             'Verify with your second factor to confirm you are about to do this:',
-            SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id,
+            SecondFactorPagesUrls::REAUTHENTICATION_STEP.$reauthentication->public_id,
             $this->words->action($reauthentication),
             $this->words->records($reauthentication),
         );
@@ -103,7 +103,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
     {
         $reauthenticationId = $form->route('reauthenticationId');
         if (! is_string($reauthenticationId)) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return $this->respond($this->reauthenticating->bySecondFactor($form, $reauthenticationId, $way, $answer, $ceremony));
@@ -126,7 +126,7 @@ final readonly class ReauthenticationStepPage extends StepPageController
      */
     private function respond(ReauthenticationOutcome $outcome): RedirectResponse
     {
-        $next = $outcome->next ?? SignInPagesAddresses::LINK_NOT_WORKING;
+        $next = $outcome->next ?? SignInPagesUrls::LINK_NOT_WORKING;
 
         return $outcome->back && $outcome->result instanceof Refusal ? $this->wrong($next, $outcome->result) : $this->onTo($next);
     }

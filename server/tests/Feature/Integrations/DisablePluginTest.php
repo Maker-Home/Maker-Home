@@ -46,14 +46,14 @@ final class DisablePluginTest extends IntegrationsTestCase
 
         $off = $this->callOperationFromRead('POST', '/api/v1/plugins/'.$plugin->id->value.'/disable', null, $as);
 
-        $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off')->assertJsonPath('sections.0.settings.incomingWebhookAddress', null);
+        $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off')->assertJsonPath('sections.0.settings.incomingWebhookUrl', null);
         $this->assertSame('no-store', $off->headers->get('Cache-Control'));
         $this->assertSame($before + 1, DB::table('audit_entries')->where('record_type', 'pluginRecord')->where('record_public_id', $plugin->id->value)->count());
     }
 
     public function test_a_plugin_built_for_another_version_is_disabled(): void
     {
-        $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
+        $plugin = $this->plugin($this->placePlugin(['contractVersion' => '99']));
         [$adminId, $as] = $this->person([Permission::SystemPluginDisable]);
         $this->permissions->authorize($adminId, $plugin->id);
 
@@ -67,7 +67,7 @@ final class DisablePluginTest extends IntegrationsTestCase
         $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, 'state-secret')])->assertStatus(204);
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fields = (array) json_decode((string) file_get_contents($manifest), true);
-        file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '9']));
+        file_put_contents($manifest, (string) json_encode([...$fields, 'contractVersion' => '99']));
         $this->placePlugin();
         $this->assertNotNull($this->plugin($plugin->name())->unfit);
 

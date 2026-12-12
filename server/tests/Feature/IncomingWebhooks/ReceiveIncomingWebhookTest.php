@@ -351,7 +351,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     {
         $off = $this->receiver(state: PluginState::Off);
         $noWebhook = $this->enable($this->placePlugin(['webhook' => null]));
-        $unfit = $this->plugin($this->placePlugin(['contractVersion' => '9']));
+        $unfit = $this->plugin($this->placePlugin(['contractVersion' => '99']));
         $body = (string) json_encode(['record' => 'r', 'id' => 'c']);
         $signature = [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)];
 

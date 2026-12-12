@@ -15,7 +15,7 @@
  * - MH_FRONT_SCHEME_HEADER: the header the front states the scheme a browser reached it by in, read only
  *   on the connector's own listener; a request it does not state came over HTTPS is sent to the https
  *   address (SEC-18). Empty, it is X-Forwarded-Proto.
- * - MH_FRONTEND_ADDRESSES: the frontend's own addresses, separated by commas, such as
+ * - MH_FRONTEND_ORIGINS: the frontend's own addresses, separated by commas, such as
  *   https://members.example.org. A call that only a first-party frontend may make states the one the
  *   browser used where it is on the list, and otherwise the first, never the Host of a request (API-17).
  * - MH_ASK_REAUTHENTICATION: true where the server asks a reauthentication of the operations that
@@ -64,7 +64,7 @@ return [
     'source_url' => $read('MH_SOURCE_URL'),
     'front_address_header' => $read('MH_FRONT_ADDRESS_HEADER'),
     'front_scheme_header' => $read('MH_FRONT_SCHEME_HEADER'),
-    'frontend_addresses' => $read('MH_FRONTEND_ADDRESSES'),
+    'frontend_origins' => $read('MH_FRONTEND_ORIGINS'),
     'ask_reauthentication' => filter_var(env('MH_ASK_REAUTHENTICATION', false), FILTER_VALIDATE_BOOL),
     'web_server_limit_seconds' => 60,
     'request_deadline_seconds' => 50,

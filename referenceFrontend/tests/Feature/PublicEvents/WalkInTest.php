@@ -121,7 +121,7 @@ final class WalkInTest extends PortalTestCase
         $now = CarbonImmutable::now('UTC');
 
         return [
-            'full' => [['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]],
+            'full' => [['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]],
             'closed' => [['terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => $now->subDay()->format('Y-m-d\TH:i:s\Z'), 'registrationClosesHoursBefore' => 0]]],
             'started' => [['starts' => $now->subHour()]],
             'over' => [['starts' => $now->subHours(3), 'over' => true]],
@@ -451,7 +451,7 @@ final class WalkInTest extends PortalTestCase
         $this->savedMethod();
         $this->keepCode();
         $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(3000), C::money(3500), null), 'guestLimit' => 2,
-            'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], 'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
+            'seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], 'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
         $this->scriptCode('open', ['price' => C::money(3000), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => [C::other($child, under18: true)]]]);
         $both = C::money(6500);
         $this->api->respond('POST', '/api/v1/quotePrice', 200, CreditAnswers::off($both, ['lines' => [], 'beforeTax' => $both, 'tax' => C::money(0), 'total' => $both]));
@@ -526,7 +526,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptEvent(['etag' => '"rffb60232699f992eb045845299ee03fb"', 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(3500), null),
-            'seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null],
             'yours' => self::yours(false, 'eventFull', 'This class is full.')]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null, 'toSign' => [], 'others' => []]]);
 
@@ -547,7 +547,7 @@ final class WalkInTest extends PortalTestCase
         $this->signInAsMember();
         $this->keepCode();
         $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'agreementsAsked' => true, 'priceFor' => 'member', 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(3500), null),
-            'documents' => [['id' => A::id('laserRules'), 'etag' => '"re35475ca82535ac4c89a64f3a3e88d78"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null]], 'yours' => self::yours(true)]);
+            'documents' => [['id' => A::id('laserRules'), 'etag' => '"re35475ca82535ac4c89a64f3a3e88d78"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null]], 'yours' => self::yours(true)]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null,
             'toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'others' => []]]);
 
@@ -615,7 +615,7 @@ final class WalkInTest extends PortalTestCase
     public function test_a_refusal_of_the_code_forgets_it_and_the_page_is_drawn_as_for_anybody_with_the_servers_words(): void
     {
         $this->keepCode();
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]]);
         $this->api->respond('POST', '/api/v1/events/'.$this->eventId.'/purchases', 422, A::refusal('walkInCodeRefused', 'This code no longer works. Ask the instructor for a new one.'));
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Person', 'email' => 'person@example.org', 'emailConfirmation' => 'person@example.org'])->assertStatus(303);

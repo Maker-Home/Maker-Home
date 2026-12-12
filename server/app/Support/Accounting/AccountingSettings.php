@@ -20,7 +20,7 @@ final readonly class AccountingSettings
     public const string FROM = 'accountingExportFrom';
 
     /** Whether a sale read in from a payment company's register or invoice is posted. */
-    public const string OUTSIDE_SALES = 'accountingExportOutsideSales';
+    public const string OUTSIDE_SALES = 'accountingExportExternalSales';
 
     /**
      * The declarations.

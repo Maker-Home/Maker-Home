@@ -39,8 +39,8 @@ final readonly class Person
      * @param  PrivatePhoto|null  $privatePhoto  The private photo on record: when it was taken and by whom; null where there is none.
      * @param  string|null  $householdId  The household the person is in.
      * @param  bool|null  $suspended  Whether the person is suspended now.
-     * @param  Standing|string|null  $standing  Where the person stands now: the best standing of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
-     * @param  Reference|null  $plan  The plan of the membership the standing comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
+     * @param  MembershipStatus|string|null  $status  Where the person stands now: the best status of the memberships that cover them, as holder or through their household, and suspended while they are. Null where no membership covers them. Derived (MEM-6).
+     * @param  Reference|null  $plan  The plan of the membership the status comes from. Null where no membership covers them. Derived (ADM-1, MEM-6).
      * @param  string|null  $paidThrough  The last day that membership is paid for, by its periods' latest corrections and its end. Null where no membership covers them, or none is paid for yet. Derived (MEM-6).
      * @param  \DateTimeImmutable|null  $registrationBlockedUntil  When the block from registering for missed classes that holds now ends, from which moment they can register again; null where none holds (EVT-21). Registrations they hold stay theirs. Derived.
      * @param  string|null  $referralCode  Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1).
@@ -49,13 +49,13 @@ final readonly class Person
      * @param  Suspension|null  $suspension  The suspension that holds now.
      * @param  \DateTimeImmutable|null  $createdAt  When the record was made.
      * @param  \DateTimeImmutable|null  $updatedAt  When it last changed.
-     * @param  list<UntiedChatAccount>|null  $untiedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
+     * @param  list<UnlinkedChatAccount>|null  $unlinkedChatAccounts  The chat accounts an admin untied from the person by hand, each by transport: the match by email never ties one to them again, and tying it by hand (tieChatAccount) clears that. Of the class of the record of their messages.
      * @param  list<ProfileFieldValue>|null  $profileFields  Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order.
      * @param  list<ProfileFieldValue>|null  $adminFields  Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order.
      * @param  bool|null  $mayBeTexted  Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read.
      * @param  Household|null  $household  The household they are in, with its payer, the people on it whom the caller may read and the plan its account is on, worked out at each read from the household and other people's records. Null where they are in none.
      * @param  list<Membership>|null  $memberships  The memberships that cover them and have not ended, as holder or through their household, the newest first. Every one they ever held is the list of their memberships (listPersonMemberships).
-     * @param  list<GivenRole>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records.
+     * @param  list<RoleGrant>|null  $roles  The roles they hold now, oldest first (PRM-4, PRM-8). A role's powers never work through a member's own token, which still sees them here. Worked out at each read from the person's role records.
      * @param  NoShowWarning|null  $noShowWarning  Their warning for a missed class: the first counted no-show of the no-show policy's ladder that they, or their guardian, have not acknowledged yet (acknowledgeNoShow). Null for none. It holds nothing back (EVT-21).
      * @param  ViolationTally|null  $violations  Their tally of violations: how many count now, their points and the threshold they reach, worked out at each read (VIO-3). Given only to a caller who reads violations.
      * @param  LedgerBalance|null  $balance  What they owe, what of it is overdue and what they have in credit, added up from the ledger when read (PAY-5, PAY-32). Worked out only for a caller who sees their money.
@@ -90,7 +90,7 @@ final readonly class Person
         public ?PrivatePhoto $privatePhoto,
         public ?string $householdId,
         public ?bool $suspended,
-        public Standing|string|null $standing,
+        public MembershipStatus|string|null $status,
         public ?Reference $plan,
         public ?string $paidThrough,
         public ?\DateTimeImmutable $registrationBlockedUntil,
@@ -100,7 +100,7 @@ final readonly class Person
         public ?Suspension $suspension,
         public ?\DateTimeImmutable $createdAt,
         public ?\DateTimeImmutable $updatedAt,
-        public ?array $untiedChatAccounts,
+        public ?array $unlinkedChatAccounts,
         public ?array $profileFields,
         public ?array $adminFields,
         public ?bool $mayBeTexted,
@@ -151,7 +151,7 @@ final readonly class Person
             privatePhoto: ($data['privatePhoto'] ?? null) === null ? null : PrivatePhoto::fromArray(Decode::asObject($data['privatePhoto'] ?? null)),
             householdId: ($data['householdId'] ?? null) === null ? null : Decode::asString($data['householdId'] ?? null),
             suspended: ($data['suspended'] ?? null) === null ? null : Decode::asBool($data['suspended'] ?? null),
-            standing: ($data['standing'] ?? null) === null ? null : Decode::caseOrValue(Standing::class, Decode::asString($data['standing'] ?? null)),
+            status: ($data['status'] ?? null) === null ? null : Decode::caseOrValue(MembershipStatus::class, Decode::asString($data['status'] ?? null)),
             plan: ($data['plan'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['plan'] ?? null)),
             paidThrough: ($data['paidThrough'] ?? null) === null ? null : Decode::asString($data['paidThrough'] ?? null),
             registrationBlockedUntil: ($data['registrationBlockedUntil'] ?? null) === null ? null : Decode::asMoment($data['registrationBlockedUntil'] ?? null),
@@ -161,13 +161,13 @@ final readonly class Person
             suspension: ($data['suspension'] ?? null) === null ? null : Suspension::fromArray(Decode::asObject($data['suspension'] ?? null)),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             updatedAt: ($data['updatedAt'] ?? null) === null ? null : Decode::asMoment($data['updatedAt'] ?? null),
-            untiedChatAccounts: ($data['untiedChatAccounts'] ?? null) === null ? null : array_map(static fn (mixed $item): UntiedChatAccount => UntiedChatAccount::fromArray(Decode::asObject($item)), Decode::asList($data['untiedChatAccounts'] ?? null)),
+            unlinkedChatAccounts: ($data['unlinkedChatAccounts'] ?? null) === null ? null : array_map(static fn (mixed $item): UnlinkedChatAccount => UnlinkedChatAccount::fromArray(Decode::asObject($item)), Decode::asList($data['unlinkedChatAccounts'] ?? null)),
             profileFields: ($data['profileFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['profileFields'] ?? null)),
             adminFields: ($data['adminFields'] ?? null) === null ? null : array_map(static fn (mixed $item): ProfileFieldValue => ProfileFieldValue::fromArray(Decode::asObject($item)), Decode::asList($data['adminFields'] ?? null)),
             mayBeTexted: ($data['mayBeTexted'] ?? null) === null ? null : Decode::asBool($data['mayBeTexted'] ?? null),
             household: ($data['household'] ?? null) === null ? null : Household::fromArray(Decode::asObject($data['household'] ?? null)),
             memberships: ($data['memberships'] ?? null) === null ? null : array_map(static fn (mixed $item): Membership => Membership::fromArray(Decode::asObject($item)), Decode::asList($data['memberships'] ?? null)),
-            roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): GivenRole => GivenRole::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
+            roles: ($data['roles'] ?? null) === null ? null : array_map(static fn (mixed $item): RoleGrant => RoleGrant::fromArray(Decode::asObject($item)), Decode::asList($data['roles'] ?? null)),
             noShowWarning: ($data['noShowWarning'] ?? null) === null ? null : NoShowWarning::fromArray(Decode::asObject($data['noShowWarning'] ?? null)),
             violations: ($data['violations'] ?? null) === null ? null : ViolationTally::fromArray(Decode::asObject($data['violations'] ?? null)),
             balance: ($data['balance'] ?? null) === null ? null : LedgerBalance::fromArray(Decode::asObject($data['balance'] ?? null)),
@@ -211,7 +211,7 @@ final readonly class Person
         $fields['privatePhoto'] = $this->privatePhoto === null ? null : $this->privatePhoto->toArray();
         $fields['householdId'] = $this->householdId;
         $fields['suspended'] = $this->suspended;
-        $fields['standing'] = $this->standing === null ? null : ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
+        $fields['status'] = $this->status === null ? null : ($this->status instanceof MembershipStatus ? $this->status->value : $this->status);
         $fields['plan'] = $this->plan === null ? null : $this->plan->toArray();
         $fields['paidThrough'] = $this->paidThrough;
         $fields['registrationBlockedUntil'] = $this->registrationBlockedUntil === null ? null : Decode::moment($this->registrationBlockedUntil);
@@ -221,13 +221,13 @@ final readonly class Person
         $fields['suspension'] = $this->suspension === null ? null : $this->suspension->toArray();
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['updatedAt'] = $this->updatedAt === null ? null : Decode::moment($this->updatedAt);
-        $fields['untiedChatAccounts'] = $this->untiedChatAccounts === null ? null : array_map(static fn (UntiedChatAccount $item): array => $item->toArray(), $this->untiedChatAccounts);
+        $fields['unlinkedChatAccounts'] = $this->unlinkedChatAccounts === null ? null : array_map(static fn (UnlinkedChatAccount $item): array => $item->toArray(), $this->unlinkedChatAccounts);
         $fields['profileFields'] = $this->profileFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->profileFields);
         $fields['adminFields'] = $this->adminFields === null ? null : array_map(static fn (ProfileFieldValue $item): array => $item->toArray(), $this->adminFields);
         $fields['mayBeTexted'] = $this->mayBeTexted;
         $fields['household'] = $this->household === null ? null : $this->household->toArray();
         $fields['memberships'] = $this->memberships === null ? null : array_map(static fn (Membership $item): array => $item->toArray(), $this->memberships);
-        $fields['roles'] = $this->roles === null ? null : array_map(static fn (GivenRole $item): array => $item->toArray(), $this->roles);
+        $fields['roles'] = $this->roles === null ? null : array_map(static fn (RoleGrant $item): array => $item->toArray(), $this->roles);
         $fields['noShowWarning'] = $this->noShowWarning === null ? null : $this->noShowWarning->toArray();
         $fields['violations'] = $this->violations === null ? null : $this->violations->toArray();
         $fields['balance'] = $this->balance === null ? null : $this->balance->toArray();

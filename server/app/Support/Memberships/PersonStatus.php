@@ -4,40 +4,40 @@ declare(strict_types=1);
 
 namespace App\Support\Memberships;
 
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
 
 /**
- * A person's standing at a moment (docs/design.md MEM-6, MEM-2, MEM-10): the best standing among the
+ * A person's status at a moment (docs/design.md MEM-6, MEM-2, MEM-10): the best status among the
  * memberships that cover them, as holder or as one of the household a family membership covers, and
  * suspended whenever the person is, whatever those say, with that membership's paid-through day. A
- * person no membership covers stands nowhere: their standing is none, and so are the membership and
- * the day. Beside it, each membership that covers them with its own standing for them, as the best is
+ * person no membership covers stands nowhere: their status is none, and so are the membership and
+ * the day. Beside it, each membership that covers them with its own status for them, as the best is
  * taken from, which the access decision reads to tell what each one's plan grants (ACC-2 step 4). Nothing
  * of it is stored (P6).
  */
 final readonly class PersonStatus
 {
     /**
-     * @param  ?Standing  $standing  The standing; null for none.
+     * @param  ?MembershipStatus  $status  The status; null for none.
      * @param  ?Membership  $membership  The membership it comes from; null for none, and for a suspended
      *                                   person no membership covers.
      * @param  ?string  $paidThrough  The last day that membership is paid for, `Y-m-d`, by its spans'
      *                                latest corrections and its end; null with no membership, or none
      *                                recorded.
-     * @param  list<array{membership: Membership, standing: Standing}>  $covering  Each membership that covers
-     *                                                                             the person, in the order of
-     *                                                                             its row key, with its standing
-     *                                                                             for them: its own, its
-     *                                                                             holder's suspension left out,
-     *                                                                             and pending where a standing
-     *                                                                             condition holds the person
-     *                                                                             for it. None for a person no
-     *                                                                             membership covers.
-     * @param  bool  $firstTermWaits  Whether the person stands pending only because a membership that covers them has a paid first term that waits for a course (MEM-24), no standing condition holding them for it.
+     * @param  list<array{membership: Membership, status: MembershipStatus}>  $covering  Each membership that covers
+     *                                                                                   the person, in the order of
+     *                                                                                   its row key, with its status
+     *                                                                                   for them: its own, its
+     *                                                                                   holder's suspension left out,
+     *                                                                                   and pending where a status
+     *                                                                                   condition holds the person
+     *                                                                                   for it. None for a person no
+     *                                                                                   membership covers.
+     * @param  bool  $firstTermWaits  Whether the person stands pending only because a membership that covers them has a paid first term that waits for a course (MEM-24), no status condition holding them for it.
      */
     public function __construct(
-        public ?Standing $standing,
+        public ?MembershipStatus $status,
         public ?Membership $membership,
         public ?string $paidThrough = null,
         public array $covering = [],
@@ -50,7 +50,7 @@ final readonly class PersonStatus
      */
     public function isEventMember(): bool
     {
-        return ($this->standing?->isMember() ?? false) || $this->firstTermWaits;
+        return ($this->status?->isMember() ?? false) || $this->firstTermWaits;
     }
 
     /**
@@ -58,6 +58,6 @@ final readonly class PersonStatus
      */
     public function isNone(): bool
     {
-        return $this->standing === null;
+        return $this->status === null;
     }
 }

@@ -18,7 +18,7 @@ use App\Services\SignIn\PersonalTokenScopes;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -57,7 +57,7 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($nothing, $this->carrying([]));
         $step = $this->app->make(SecondFactorPagesStep::class);
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $step->getSetUpStep($powers));
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $step->getSetUpStep($powers));
         $this->assertNull($step->getSetUpStep($nothing), 'A certification that carries nothing leads nobody there.');
     }
 

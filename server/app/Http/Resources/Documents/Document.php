@@ -50,9 +50,9 @@ final readonly class Document
      *                                retired or a plan no longer on record, so the document is shown to nobody
      *                                until its audience is changed. Given only to a caller who holds the
      *                                permission to read every document or to manage documents.
-     * @param  ?string  $linkAddress  The web address of a document that is a link, at the version it stands at:
-     *                                http or https, written in ASCII; null for every other document. Nothing
-     *                                fetches it.
+     * @param  ?string  $linkUrl  The web address of a document that is a link, at the version it stands at:
+     *                            http or https, written in ASCII; null for every other document. Nothing
+     *                            fetches it.
      * @param  DocumentBodyFormat  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as
      *                                          Markdown, which every text published now is, `marks`, with the marks
      *                                          of a page, `plain`, exactly as typed, as a version of an agreement
@@ -79,7 +79,7 @@ final readonly class Document
         public ?\DateTimeInterface $retiredAt,
         public DocumentYours $yours,
         #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
-        public ?string $linkAddress,
+        public ?string $linkUrl,
         public DocumentBodyFormat $bodyFormat,
         /** @var string Its body, in its format, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,

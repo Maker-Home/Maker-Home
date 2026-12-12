@@ -55,7 +55,7 @@ use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -69,7 +69,7 @@ use Tests\Support\StaticSettings;
  */
 abstract class PeopleOperationsTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [

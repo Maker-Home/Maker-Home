@@ -17,7 +17,7 @@ use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -89,7 +89,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame(['currency_code' => 'USD', 'value' => '25.00'], $created->data()['purchase_units'][0]['amount']);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $first);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
-        $this->assertSame([PaymentOutcome::Succeeded, $request->referenceId, 2500], [$first->charge?->outcome, $first->charge?->referenceId, $first->charge?->amount->amount]);
+        $this->assertSame([PaymentStatus::Succeeded, $request->referenceId, 2500], [$first->charge?->outcome, $first->charge?->referenceId, $first->charge?->amount->amount]);
         $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$orderId.'/capture'), 'The second completion reads the captured order and captures nothing.');
@@ -119,7 +119,7 @@ final class PayPalCheckoutTest extends TestCase
         $done = $this->harness->plugin()->completeCheckout($this->completion($request, $start, ['state' => self::STATE, 'token' => $orderId, 'PayerID' => 'LPLWNMTBWMFAY']));
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $done);
-        $this->assertSame(PaymentOutcome::Succeeded, $done->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $done->charge?->outcome);
     }
 
     /**
@@ -141,7 +141,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame($first->presentation->settings, $retry->presentation->settings);
         $this->assertCount(2, $this->harness->paypal->orders(), 'The button\'s order and the card fields\' twin, made once.');
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
-        $this->assertSame(PaymentOutcome::Succeeded, $paid->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $paid->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
@@ -180,7 +180,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $early, 'Nothing was declined: the payer can still approve.');
         $this->assertSame(RefusalCode::Unavailable, $early->code);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid, 'The same completion under the same key then captures.');
-        $this->assertSame(PaymentOutcome::Succeeded, $paid->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $paid->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
@@ -239,7 +239,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertCount(2, $this->harness->paypal->orders(), 'No order is made past the first checkout\'s two.');
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
         $this->assertInstanceOf(PaymentCharge::class, $read, 'The reference that took money is read as the charge it took.');
-        $this->assertSame([PaymentOutcome::Succeeded, $paid->charge?->providerReference], [$read->outcome, $read->providerReference]);
+        $this->assertSame([PaymentStatus::Succeeded, $paid->charge?->providerReference], [$read->outcome, $read->providerReference]);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
@@ -264,7 +264,7 @@ final class PayPalCheckoutTest extends TestCase
         $read = $plugin->getCharge($request->referenceId);
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $paid);
-        $this->assertSame(PaymentOutcome::Succeeded, $paid->charge?->outcome, 'It answers the capture the first order holds.');
+        $this->assertSame(PaymentStatus::Succeeded, $paid->charge?->outcome, 'It answers the capture the first order holds.');
         $this->assertSame([], $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/checkout/orders/'.$second->providerReference.'/capture'), 'The second order is never captured.');
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
         $this->assertInstanceOf(PaymentCharge::class, $read);
@@ -294,7 +294,7 @@ final class PayPalCheckoutTest extends TestCase
         $unshown = $plugin->refund($refund('ref-orders-second-0001'));
 
         $this->assertInstanceOf(PaymentRefund::class, $given, 'An order PayPal let run out holds nothing, so the order that shows the capture is enough.');
-        $this->assertSame(PaymentOutcome::Succeeded, $given->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $given->outcome);
         $this->assertInstanceOf(Refusal::class, $unshown, 'With no order showing the capture, whether it was given back cannot be read (R162).');
         $this->assertSame(RefusalCode::Unavailable, $unshown->code);
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/payments/captures/'.$capture.'/refund'), 'PayPal is asked for nothing on the request id alone.');
@@ -402,7 +402,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertSame([], $sent, 'PayPal failed at the access token the library asks for first, and nothing else was sent.');
         $this->assertNull($read, 'Nothing was taken, so the charge is not found.');
         $this->assertInstanceOf(PaymentCheckoutResult::class, $repeated);
-        $this->assertSame(PaymentOutcome::Succeeded, $repeated->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $repeated->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
     }
 
@@ -428,7 +428,7 @@ final class PayPalCheckoutTest extends TestCase
             $repeated = $plugin->completeCheckout($this->completion($request, $start, []));
 
             $this->assertInstanceOf(PaymentCheckoutResult::class, $repeated, $fault);
-            $this->assertSame(PaymentOutcome::Succeeded, $repeated->charge?->outcome, $fault);
+            $this->assertSame(PaymentStatus::Succeeded, $repeated->charge?->outcome, $fault);
             $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId), "The repeat after a capture that failed {$fault} takes once.");
         }
     }
@@ -460,7 +460,7 @@ final class PayPalCheckoutTest extends TestCase
             $outcome = $plugin->completeCheckout($this->completion($request, $start, []));
 
             $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, $case);
-            $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct], [$outcome->charge?->outcome, $outcome->charge?->failureReason], $case);
+            $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::PayerMustAct], [$outcome->charge?->outcome, $outcome->charge?->failureReason], $case);
             $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId), $case);
         }
     }
@@ -480,7 +480,7 @@ final class PayPalCheckoutTest extends TestCase
         $outcome = $plugin->completeCheckout($this->completion($request, $start, []));
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
-        $this->assertSame(PaymentOutcome::Succeeded, $outcome->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $outcome->charge?->outcome);
         $this->assertSame(1, $this->harness->paypal->timesTaken($request->referenceId));
 
         $unreadable = $this->checkout('chk-captured-unreadable-0001');
@@ -665,7 +665,7 @@ final class PayPalCheckoutTest extends TestCase
         $read = $this->harness->plugin()->getCharge($request->referenceId);
 
         $this->assertInstanceOf(PaymentCharge::class, $read);
-        $this->assertSame([PaymentOutcome::Pending, 'PENDING ECHECK'], [$read->outcome, $read->detail]);
+        $this->assertSame([PaymentStatus::Pending, 'PENDING ECHECK'], [$read->outcome, $read->detail]);
     }
 
     /**
@@ -730,7 +730,7 @@ final class PayPalCheckoutTest extends TestCase
 
         $this->assertInstanceOf(PaymentRefund::class, $first);
         $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame([PaymentOutcome::Succeeded, 1000], [$first->outcome, $first->amount->amount]);
+        $this->assertSame([PaymentStatus::Succeeded, 1000], [$first->outcome, $first->amount->amount]);
         $this->assertSame($first->providerReference, $again->providerReference);
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/payments/captures/'.$capture.'/refund'), 'The repeat found its refund on the order and asked for none.');
         $this->assertSame(1, $this->harness->paypal->timesGivenBack($refund->referenceId));
@@ -756,10 +756,10 @@ final class PayPalCheckoutTest extends TestCase
         $more = $this->harness->plugin()->refund($refund('ref-after-the-whole-0001', 100));
         $unknown = $this->harness->plugin()->refund(new PaymentRefundRequest('ref-unknown-capture-0001', 'key-ref-unknown-0001', 'chk-not-ours-0001', 'NOSUCHCAPTURE0001', new Money(100, 'USD'), new Money(100, 'USD')));
 
-        $this->assertSame([PaymentOutcome::Succeeded, PaymentOutcome::Succeeded], [$part instanceof PaymentRefund ? $part->outcome : null, $rest instanceof PaymentRefund ? $rest->outcome : null]);
+        $this->assertSame([PaymentStatus::Succeeded, PaymentStatus::Succeeded], [$part instanceof PaymentRefund ? $part->outcome : null, $rest instanceof PaymentRefund ? $rest->outcome : null]);
         foreach ([$past, $more] as $refused) {
             $this->assertInstanceOf(PaymentRefund::class, $refused);
-            $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refused->outcome, $refused->failureReason]);
+            $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$refused->outcome, $refused->failureReason]);
         }
         $this->assertSame([0, 0], [$this->harness->paypal->timesGivenBack('ref-past-what-is-left-0001'), $this->harness->paypal->timesGivenBack('ref-after-the-whole-0001')]);
         $this->assertInstanceOf(Refusal::class, $unknown);
@@ -815,11 +815,11 @@ final class PayPalCheckoutTest extends TestCase
         $again = $plugin->refund($refund('key-long-refund-0002'));
         $read = $plugin->getCharge($long);
 
-        $this->assertSame([PaymentOutcome::Succeeded, $long], [$paid->charge?->outcome, $paid->charge?->referenceId]);
+        $this->assertSame([PaymentStatus::Succeeded, $long], [$paid->charge?->outcome, $paid->charge?->referenceId]);
         $this->assertInstanceOf(PaymentCharge::class, $read);
         $this->assertSame($long, $read->referenceId);
         $this->assertInstanceOf(PaymentRefund::class, $first, 'PayPal takes 127 characters of a custom_id, so the refund is not turned away on every try.');
-        $this->assertSame([PaymentOutcome::Succeeded, $reference], [$first->outcome, $first->referenceId]);
+        $this->assertSame([PaymentStatus::Succeeded, $reference], [$first->outcome, $first->referenceId]);
         $this->assertInstanceOf(PaymentRefund::class, $again);
         $this->assertSame($first->providerReference, $again->providerReference, 'The repeat finds its refund under the digest.');
         $this->assertCount(1, $this->harness->paypal->requestsTo('POST', PayPalSettings::API['sandbox'].'/v2/payments/captures/'.$capture.'/refund'));
@@ -908,7 +908,7 @@ final class PayPalCheckoutTest extends TestCase
         $this->assertInstanceOf(Refusal::class, $begun);
         $this->assertSame(RefusalCode::InvalidArgument, $begun->code);
         $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$refund->outcome, $refund->failureReason]);
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal cannot take is sent to it.');
     }
 

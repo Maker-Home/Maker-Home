@@ -8,14 +8,14 @@ use App\ApiClient\Broadcast;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastChannelResults;
 use App\ApiClient\BroadcastStatus;
-use App\ApiClient\SharedPlaceState;
+use App\ApiClient\DestinationState;
 use App\ApiClient\WordingVersion;
 use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
  * A broadcast's facts as the admin's broadcast screens say them (docs/design.md MSG-4, MSG-5): its status, its
- * channels, the sums of its results, the versions its channels carry, where each shared place's post
+ * channels, the sums of its results, the versions its channels carry, where each destination's post
  * stands, and the sentence the window that sends it says first, of how many each channel reaches now.
  * Every figure is the server's: the sentence reads `recipientCounts` and adds nothing up, since one
  * person may be counted on two channels and a chat channel's count is of channels, not people. A value a
@@ -189,30 +189,30 @@ final class BroadcastWords
     }
 
     /**
-     * A shared place's state in words.
+     * A destination's state in words.
      *
-     * @param  SharedPlaceState|string  $state  The state, or the text of one this client does not know.
+     * @param  DestinationState|string  $state  The state, or the text of one this client does not know.
      */
-    public static function placeState(SharedPlaceState|string $state): string
+    public static function destinationState(DestinationState|string $state): string
     {
         return match ($state) {
-            SharedPlaceState::Waiting => 'Waiting',
-            SharedPlaceState::Sent => 'Sent',
-            SharedPlaceState::Failed => 'Failed',
+            DestinationState::Waiting => 'Waiting',
+            DestinationState::Sent => 'Sent',
+            DestinationState::Failed => 'Failed',
             default => Words::of($state),
         };
     }
 
     /**
-     * The tone of a shared place's state.
+     * The tone of a destination's state.
      *
-     * @param  SharedPlaceState|string  $state  The state.
+     * @param  DestinationState|string  $state  The state.
      */
-    public static function placeTone(SharedPlaceState|string $state): Tone
+    public static function destinationTone(DestinationState|string $state): Tone
     {
         return match ($state) {
-            SharedPlaceState::Sent => Tone::Success,
-            SharedPlaceState::Failed => Tone::Danger,
+            DestinationState::Sent => Tone::Success,
+            DestinationState::Failed => Tone::Danger,
             default => Tone::Neutral,
         };
     }

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\MailerFactory;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Enums\Catalogue\RefusalCode;
@@ -67,9 +67,9 @@ final readonly class ServiceTaker implements MessageTransportInterface
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'It took what it was given.');
+        return new SelfTestResult(true, 'It took what it was given.');
     }
 
     /**

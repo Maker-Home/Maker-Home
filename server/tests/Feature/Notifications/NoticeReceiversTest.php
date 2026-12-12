@@ -16,8 +16,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\People\NotWorkingReason;
 use App\Enums\People\SignInAddressResult;
+use App\Enums\People\SuppressionReason;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
@@ -25,8 +25,8 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NotificationWordings;
+use App\Services\Notifications\Receivers\EntryDestinations;
 use App\Services\Notifications\Receivers\RoleHoldersOfEntry;
-use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
 use App\Services\Notifications\SuppressionListService;
 use App\Services\Permissions\GrantsMemo;
 use App\Services\Permissions\RoleGrantReader;
@@ -39,7 +39,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\People\UpdateDetailsRequest;
 use App\Support\Permissions\RoleDefinition;
@@ -56,7 +56,7 @@ use PHPUnit\Framework\Attributes\Group;
  * key reaches its maker, never whoever caused the hook; a merge tells both sign-in addresses whichever is
  * kept; the board's role is told of a new system admin, a key that signs people in, a plugin's
  * settings changed and personal data sent to a new outside address; and a post
- * reaches the shared places an admin set, while a notice to people never reaches one.
+ * reaches the destinations an admin set, while a notice to people never reaches one.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -388,7 +388,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $entry = $this->entry('board.pluginSettingsChanged');
 
         $this->withOnly($admin, [$doer, $listed], function () use ($entry, $doer, $listed, $admin): void {
-            $this->assertTrue($this->app->make(SuppressionListService::class)->add($this->emailOf($listed), NotWorkingReason::Bounced, null));
+            $this->assertTrue($this->app->make(SuppressionListService::class)->add($this->emailOf($listed), SuppressionReason::Bounced, null));
             $told = $this->toldOf($entry, $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $doer));
 
             $this->assertSame([$listed->public_id, $admin->public_id], $told);
@@ -482,7 +482,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $entry = new NotificationEntry(
             key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: HookName::PersonUpdated,
-            receivers: SharedPlacesOfEntry::class,
+            receivers: EntryDestinations::class,
             audience: Audience::Channel,
             channels: [Channel::ChatChannel],
             canBeTurnedOff: false,
@@ -492,23 +492,23 @@ final class NoticeReceiversTest extends NotificationsTestCase
             samples: ['organization' => 'Organization name', 'when' => 'a moment'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
-        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
-        $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, [], [new SharedPlace($posting->id, $place)]));
+        $destination = 'placeholderChannel'.bin2hex(random_bytes(3));
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, [], [new TransportDestination($posting->id, $destination)]));
         $person = $this->people->person();
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id]));
 
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertTrue($posts[0]->to->isDestination());
         $this->assertStringStartsWith('Something changed at ', $posts[0]->text);
-        $this->assertSame(1, (new Message)->newQuery()->where('place', $place)->whereNull('person_id')->count(), 'The post is on record, as nobody\'s.');
+        $this->assertSame(1, (new Message)->newQuery()->where('destination', $destination)->whereNull('person_id')->count(), 'The post is on record, as nobody\'s.');
         $this->assertSame([], $this->messagesOf($person), 'Nothing of the person is sent.');
 
         $personal = $this->declareNotification();
         $this->expectException(\LogicException::class);
-        $this->asJob(function () use ($personal, $posting, $place): void {
-            $this->app->make(Notifier::class)->send($personal->key, new NotificationTarget(Recipient::place(new SharedPlace($posting->id, $place)), ['name' => 'x', 'link' => 'y']), $this->ids->next()->value);
+        $this->asJob(function () use ($personal, $posting, $destination): void {
+            $this->app->make(Notifier::class)->send($personal->key, new NotificationTarget(Recipient::destination(new TransportDestination($posting->id, $destination)), ['name' => 'x', 'link' => 'y']), $this->ids->next()->value);
         });
     }
 

@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An outgoing webhook subscription (docs/design.md INT-8): an outside address, the hooks it chose and
+ * An outgoing webhook subscription (docs/design.md INT-8): an outside URL, the hooks it chose and
  * the secret each delivery is signed with. Made, changed,
  * listed and removed only through {@see WebhookSubscriptions}.
  *
@@ -27,9 +27,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property ?string $address The outside address, an HTTPS URL as it was given; for a hardware's own
- *                            subscription, `http://{address}:{port}/hook` as its report placed it, null
- *                            until it reports a port.
+ * @property ?string $url The outside URL, an HTTPS URL as it was given; for a hardware's own
+ *                        subscription, `http://{address}:{port}/hook` as its report placed it, null
+ *                        until it reports a port.
  * @property ?int $hardware_id The piece of hardware whose own subscription it is (HW-7); null for one an admin made.
  * @property list<string> $hooks The names of the hooks it chose.
  * @property ?string $encrypted_signing_secret The signing secret, encrypted for the purpose `webhookSigning`;
@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('webhook_subscriptions')]
-#[Fillable(['address', 'hardware_id', 'hooks', 'encrypted_signing_secret', 'removed_at'])]
+#[Fillable(['url', 'hardware_id', 'hooks', 'encrypted_signing_secret', 'removed_at'])]
 final class WebhookSubscription extends Model implements AuditedRecord
 {
     use Audited;
@@ -70,7 +70,7 @@ final class WebhookSubscription extends Model implements AuditedRecord
     {
         return [
             'public_id' => AuditClass::Ordinary,
-            'address' => AuditClass::Ordinary,
+            'url' => AuditClass::Ordinary,
             'hardware_id' => AuditClass::Ordinary,
             'hooks' => AuditClass::Ordinary,
             'encrypted_signing_secret' => AuditClass::Secret,

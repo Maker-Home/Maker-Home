@@ -143,7 +143,7 @@ abstract class HooksTestCase extends ApiTestCase
     protected function subscribe(PublicId $adminId, array $as, array $hooks, ?string $address = null): array
     {
         $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', [
-            'address' => $address ?? $this->listener,
+            'url' => $address ?? $this->listener,
             'hooks' => array_map(static fn (HookName $hook): string => $hook->value, $hooks),
         ], $as)->assertStatus(201);
         $id = (string) $response->json('webhookSubscription.id');

@@ -35,7 +35,7 @@ final class PluginManifestTest extends TestCase
         $this->assertSame(['Mail', Capability::MessageTransportInterface, MessageTransportInterface::VERSION, '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
         $this->assertSame([MessageTransportAbility::CarriesEmail, WebhookReceiverAbility::VerifiesWithSender], $manifest->abilities);
         $this->assertTrue($manifest->declares(WebhookReceiverAbility::VerifiesWithSender));
-        $this->assertSame(PluginSettingType::Address, $manifest->setting('endpoint')?->type);
+        $this->assertSame(PluginSettingType::Url, $manifest->setting('endpoint')?->type);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
         $this->assertFalse($manifest->setting('signingSecret')->needed, 'A setting is not needed unless its manifest marks it.');
         $this->assertNull($manifest->setting('nothing'));

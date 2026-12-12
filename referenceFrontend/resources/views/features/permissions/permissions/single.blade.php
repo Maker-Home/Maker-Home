@@ -10,7 +10,7 @@
     or tick it is under, or null.
 --}}
 @props(['shown', 'permission', 'box' => null])
-@use('App\Support\Admin\Permissions\Given')
+@use('App\Support\Admin\Permissions\GrantCoverage')
 @use('App\Support\Admin\Permissions\PermissionsMode')
 @use('App\Support\Admin\Permissions\PermissionsShown')
 @php
@@ -28,7 +28,7 @@
             <input type="hidden" name="{{ $shown->name }}[]" value="{{ $permission->key }}" data-mh-perms-carried>
         @endif
     @else
-        <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === PermissionsMode::Catalogue ? 'neutral' : ($unusable ? 'unusable' : ($ticked ? 'all' : 'none')) }}" role="img" aria-label="{{ $shown->markWords($ticked ? Given::All : Given::None, $unusable) }}"></span>
+        <span class="mh-perms__mark mh-perms__mark--{{ $shown->mode === PermissionsMode::Catalogue ? 'neutral' : ($unusable ? 'unusable' : ($ticked ? 'all' : 'none')) }}" role="img" aria-label="{{ $shown->markWords($ticked ? GrantCoverage::All : GrantCoverage::None, $unusable) }}"></span>
     @endif
     <span class="mh-perms__words-line">
         @if ($shown->mode->sets())

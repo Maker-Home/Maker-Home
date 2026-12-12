@@ -25,14 +25,14 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\TransactionReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -166,20 +166,20 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = AffiniPaySettings::read($this->context->settings);
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         $response = $this->api->get('/v1/merchant', [], (string) $settings->secretKey);
         if ($response->status === 401) {
-            return new SelfTestOutcome(false, 'The payment gateway did not accept the secret key.');
+            return new SelfTestResult(false, 'The payment gateway did not accept the secret key.');
         }
         $merchant = $response->record();
         if (! $response->succeeded() || $merchant === null) {
-            return new SelfTestOutcome(false, 'The payment gateway answered the test with '.$response->describe().'.');
+            return new SelfTestResult(false, 'The payment gateway answered the test with '.$response->describe().'.');
         }
         $account = self::accountRefusal($merchant, $settings->accountId);
         $mode = match ($merchant['test_mode'] ?? null) {
@@ -188,12 +188,12 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
             default => ', and did not say whether the account is in live or test mode',
         };
         if ($account !== null) {
-            return new SelfTestOutcome(false, 'The payment gateway accepted the secret key for its merchant account'.$mode.'. '.$account);
+            return new SelfTestResult(false, 'The payment gateway accepted the secret key for its merchant account'.$mode.'. '.$account);
         }
         $fields = $settings->checkoutRefusal();
 
         // Giving back a payment needs the secret key alone; the card fields, which need the public key, are said and fail nothing.
-        return new SelfTestOutcome(true, 'The payment gateway accepted the secret key for its merchant account'.$mode.'.'.($fields === null ? '' : ' '.$fields->message));
+        return new SelfTestResult(true, 'The payment gateway accepted the secret key for its merchant account'.$mode.'.'.($fields === null ? '' : ' '.$fields->message));
     }
 
     /**
@@ -310,7 +310,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
 
             return $charge;
         }
-        if ($charge->outcome === PaymentOutcome::Failed) {
+        if ($charge->outcome === PaymentStatus::Failed) {
             if ($this->deletePaymentMethod($method->token) !== true) {
                 // The card would stay at the gateway with no record of it: a repeat finds it by the
                 // checkout's reference, reads the declined charge, and deletes it again.
@@ -466,7 +466,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         return new ExternalCharge(
             $providerReference,
             $standing['amount'],
-            $standing['captured'] ? $standing['outcome'] : PaymentOutcome::Pending,
+            $standing['captured'] ? $standing['outcome'] : PaymentStatus::Pending,
             ($charge['status'] ?? null) === 'VOIDED',
             $standing['at'],
             $number !== null && preg_match('/(\d{4})$/', $number, $match) === 1 ? $match[1] : null,
@@ -488,7 +488,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     {
         $standing = GatewayRecords::standing($charge, 'CHARGE', $now);
 
-        return ($charge['status'] ?? null) !== 'VOIDED' && $standing['outcome'] === PaymentOutcome::Succeeded && $standing['captured']
+        return ($charge['status'] ?? null) !== 'VOIDED' && $standing['outcome'] === PaymentStatus::Succeeded && $standing['captured']
             && $standing['amount']->amount === $request->charged->amount && $standing['amount']->currency === $request->charged->currency;
     }
 
@@ -762,7 +762,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         if ($decline !== null) {
             $this->log->info('Charge declined by the payment gateway', ['reference' => $reference, 'code' => $decline]);
 
-            return new PaymentCharge($reference, null, PaymentOutcome::Failed, GatewayRecords::reasonOf($decline), $amount, $now, true, $decline);
+            return new PaymentCharge($reference, null, PaymentStatus::Failed, GatewayRecords::reasonOf($decline), $amount, $now, true, $decline);
         }
         if ($response->hasCode(...self::SETUP_FAULT)) {
             return $this->setupFault('make the charge', $response);
@@ -1017,7 +1017,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
         }
 
         return $kept === null
-            ? new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, $reason, $request->amount, $this->clock->now())
+            ? new PaymentRefund($request->referenceId, null, PaymentStatus::Failed, $reason, $request->amount, $this->clock->now())
             : self::refundOf($kept, $request, $this->clock->now());
     }
 
@@ -1137,7 +1137,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
      */
     private static function neverWorks(string $reference, Money $amount, \DateTimeImmutable $at): PaymentCharge
     {
-        return new PaymentCharge($reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $at, true, 'no_payment_method');
+        return new PaymentCharge($reference, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $amount, $at, true, 'no_payment_method');
     }
 
     /**
@@ -1217,7 +1217,7 @@ final readonly class AffiniPayPlugin implements ExternalCharges, PaymentInterfac
     {
         return $completion->amount->amount === 0
             ? new PaymentCheckoutResult(null, null, $reason)
-            : new PaymentCheckoutResult(new PaymentCharge($completion->referenceId, null, PaymentOutcome::Failed, $reason, $completion->amount, $now));
+            : new PaymentCheckoutResult(new PaymentCharge($completion->referenceId, null, PaymentStatus::Failed, $reason, $completion->amount, $now));
     }
 
     /**

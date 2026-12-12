@@ -63,12 +63,12 @@ final class PermissionCatalogueTest extends TestCase
 
         $catalogues = $this->catalogue()->catalogues($operations);
 
-        $this->assertTrue($catalogues['permissions']['access.tool.view']['heldInGoodStanding']);
+        $this->assertTrue($catalogues['permissions']['access.tool.view']['grantedInGoodStanding']);
         $this->assertArrayNotHasKey('builtIn', $catalogues['permissions']['access.tool.view'], 'Good standing beside a role leaves the key one a role is given.');
         $this->assertSame(['goodStanding'], $catalogues['permissions']['members.referralCode.mine.view']['builtInFor'], 'Good standing named as a holder gives the mine key, as a relationship does.');
-        $this->assertArrayNotHasKey('heldInGoodStanding', $catalogues['permissions']['members.referralCode.view']);
-        $this->assertSame(['heldInGoodStanding' => true, 'builtIn' => true, 'builtInFor' => ['goodStanding']],
-            array_intersect_key($catalogues['permissions']['members.websiteDirectory.view'], ['heldInGoodStanding' => 1, 'builtIn' => 1, 'builtInFor' => 1, 'row' => 1]), 'Built in alone for good standing alone, the every-record key is built in and on no row.');
+        $this->assertArrayNotHasKey('grantedInGoodStanding', $catalogues['permissions']['members.referralCode.view']);
+        $this->assertSame(['grantedInGoodStanding' => true, 'builtIn' => true, 'builtInFor' => ['goodStanding']],
+            array_intersect_key($catalogues['permissions']['members.websiteDirectory.view'], ['grantedInGoodStanding' => 1, 'builtIn' => 1, 'builtInFor' => 1, 'row' => 1]), 'Built in alone for good standing alone, the every-record key is built in and on no row.');
         $this->assertSame(['people', 'signIn', 'memberships', 'events', 'tools'], array_column($catalogues['permissionRows'], 'name'));
         $this->assertSame(['name' => 'people', 'title' => 'People', 'area' => 'members', 'group' => 'people', 'cells' => ['view' => 'See people and their records.'],
             'ticks' => [['name' => 'merge', 'label' => 'Merge', 'permissions' => ['members.person.merge']], ['name' => 'suspend', 'label' => 'Suspend', 'permissions' => ['members.person.suspend', 'members.person.reinstate'], 'sentence' => 'Suspend a person and reinstate them.']]],
@@ -257,7 +257,7 @@ final class PermissionCatalogueTest extends TestCase
             ['POST', '/people/{personId}/reinstate', 'People\\ReinstatePerson', [CheckPermission::byPath()]],
             ['POST', '/people/{personId}/secondFactors/reset', 'People\\ResetSecondFactor', [CheckPermission::byPath()]],
             ['POST', '/people/{personId}/sendSetUpLink', 'Memberships\\SendMembershipPersonSetUpLink', [CheckPermission::byPath()]],
-            ['POST', '/people/{personId}/roles', 'Roles\\GiveRole', [CheckPermission::allPermissions()]],
+            ['POST', '/people/{personId}/roles', 'Roles\\GrantRole', [CheckPermission::allPermissions()]],
             ['GET', '/events/{eventId}', 'Events\\ReadEvent', [CheckPermission::byPath(onlyFor: [Relationship::Audience])]],
             ['POST', '/events/{eventId}/publish', 'Events\\PublishEvent', [CheckPermission::byPath()]],
             ['POST', '/events/{eventId}/sendTest', 'Events\\SendEventTest', [CheckPermission::byPath()]],

@@ -26,9 +26,9 @@ final readonly class PersonPermission implements PersonRecordResource
      * @param  Permission  $permission  The permission.
      * @param  list<Reference>  $roles  The roles of the person's that give it.
      * @param  list<PermissionCertification>  $certifications  The certifications of the person's that give it now, beside the roles.
-     * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
-     * @param  bool  $heldInGoodStanding  Whether the person holds it now by being in good standing or in
-     *                                    grace, with or without a role.
+     * @param  list<RoleGrantLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
+     * @param  bool  $grantedInGoodStanding  Whether the person holds it now by being in good standing or in
+     *                                       grace, with or without a role.
      * @param  PublicId  $personId  Whose it is; not a field of the answer.
      */
     public function __construct(
@@ -36,7 +36,7 @@ final readonly class PersonPermission implements PersonRecordResource
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] #[References('role')] public array $roles,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $certifications,
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public array $limitedTo,
-        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public bool $heldInGoodStanding,
+        #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[Derived] public bool $grantedInGoodStanding,
         private PublicId $personId,
     ) {}
 

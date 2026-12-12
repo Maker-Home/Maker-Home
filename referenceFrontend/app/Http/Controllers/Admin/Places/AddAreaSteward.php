@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\GivenRoleLimitInput;
-use App\ApiClient\GiveRoleRequest;
+use App\ApiClient\GrantRoleRequest;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\RoleGrantLimitInput;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /admin/areas/{placeId}/stewards`: make a person a steward of an area (docs/design.md ACC-29, PRM-5),
  * from Add of the form Add steward ({@see FindAreaSteward}): the role chosen, given to the person picked limited
- * to the area through the operation that gives any role (`giveRole`), which asks for a reauthentication each
+ * to the area through the operation that gives any role (`grantRole`), which asks for a reauthentication each
  * time. The person is the one a row's Add names, where the form was drawn with the people found, or else the
  * one the combobox picked; none picked is refused beside the field with nothing sent. A refusal sends the
  * browser back to the form, drawn again in the modal, in the server's words; done, the area's page draws its
@@ -66,9 +66,9 @@ final readonly class AddAreaSteward
         if ($personId === '') {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::InvalidArgument->value, 'Nothing was sent. Choose the person to make a steward.', [self::PERSON => 'Find the person and pick them.']), self::FORM, $backTo);
         }
-        $given = $this->api->giveRole($personId, new GiveRoleRequest(trim(FormInput::text($request, self::ROLE)), Omitted::Field, new GivenRoleLimitInput(HoldingLimitType::Area, $placeId)));
+        $given = $this->api->grantRole($personId, new GrantRoleRequest(trim(FormInput::text($request, self::ROLE)), Omitted::Field, new RoleGrantLimitInput(HoldingLimitType::Area, $placeId)));
         if ($given instanceof Refusal) {
-            return $this->outcome->refused($request, $given, 'giveRole', self::FORM, $backTo, ['personId' => $personId]);
+            return $this->outcome->refused($request, $given, 'grantRole', self::FORM, $backTo, ['personId' => $personId]);
         }
 
         return $this->outcome->shown($request, $this->urls->route('admin.areas.show', ['placeId' => $placeId]), ShowPlace::STEWARDS);

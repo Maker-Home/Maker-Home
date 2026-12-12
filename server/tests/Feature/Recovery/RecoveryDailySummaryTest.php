@@ -23,7 +23,7 @@ use App\Services\Tasks\TaskListSettings;
 use App\Services\Tasks\TaskListSummaries;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
@@ -38,7 +38,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * The daily summary of the task list Payments to recover (docs/design.md PAY-27, QUE-4, SLK-9, P6): for the
  * organization's day before, the cases opened, the cases that need a personal contact now, and the cases
  * recovered with their sum, each worked out when the post is made. It is posted in place of the task list's
- * plain line, once a day to each place the task list posts its summary to, and names nobody.
+ * plain line, once a day to each destination the task list posts its summary to, and names nobody.
  *
  * Each test moves to a day years ahead, a different one for each, so the cases opened and recovered on
  * the day before are the test's own; the cases that need a contact are counted by the task list, which other tests add to.
@@ -102,10 +102,10 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     public function test_the_summary_posts_once_a_day_in_place_of_the_plain_line_and_names_nobody(): void
     {
         $this->travel(1957)->days();
-        $place = 'placeholderChannel'.$this->unknownId()->value;
+        $destination = 'placeholderChannel'.$this->unknownId()->value;
         $outbox = $this->summariesThroughTheRealNotifier();
         $transport = $this->transport();
-        $this->postTo(new SharedPlace($transport->id, $place));
+        $this->postTo(new TransportDestination($transport->id, $destination));
         $payer = $this->people->person();
         $case = $this->openCase($this->ledgerRows->invoice($payer, [900], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
 
@@ -115,12 +115,12 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
         $this->travel(1)->hours();
         $this->runJob();
 
-        $posts = $outbox->to($place);
-        $this->assertCount(1, $posts, 'One post for the place and the day, however often the job runs.');
+        $posts = $outbox->to($destination);
+        $this->assertCount(1, $posts, 'One post for the destination and the day, however often the job runs.');
         $text = $posts[0]->text;
         $this->assertMatchesRegularExpression('#^Payments to recover, yesterday: 1 new, 0 recovered \(\$0\.00\)\. Need a personal contact now: \d+\. '.preg_quote(self::FRONTEND, '#').'/admin/taskLists/paymentsToRecover$#', $text);
         $origin = 'taskListSummary.'.TaskListKey::PaymentsToRecover->value.'.'.$this->app->make(MembershipDays::class)->today();
-        $recipient = Recipient::place(new SharedPlace($transport->id, $place));
+        $recipient = Recipient::destination(new TransportDestination($transport->id, $destination));
         $own = MessageDelivery::dedupeKey($origin, RecoveryDailySummary::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);
         $plain = MessageDelivery::dedupeKey($origin, TaskListSummaries::NOTIFICATION_KEY, $recipient, Channel::ChatChannel);
         $recorded = $this->app->make(MessageRecords::class)->findManyByDedupe([$own, $plain]);
@@ -167,7 +167,7 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     }
 
     /**
-     * Place a message transport of the test's own that posts to shared places, and put it in use.
+     * Destination a message transport of the test's own that posts to destinations, and put it in use.
      */
     private function transport(): InstalledPlugin
     {
@@ -180,16 +180,16 @@ final class RecoveryDailySummaryTest extends RecoveryTestCase
     }
 
     /**
-     * Set Payments to recover to post its daily summary to one place, and every other task list to post
+     * Set Payments to recover to post its daily summary to one destination, and every other task list to post
      * nothing.
      *
-     * @param  SharedPlace  $place  The place.
+     * @param  TransportDestination  $destination  The destination.
      */
-    private function postTo(SharedPlace $place): void
+    private function postTo(TransportDestination $destination): void
     {
         $settings = $this->app->make(TaskListSettings::class);
         foreach ($this->app->make(TaskListDeclarations::class)->all() as $declaration) {
-            $posting = $declaration->key === TaskListKey::PaymentsToRecover ? new TaskListPosting(PostingMode::DailySummary, [$place]) : TaskListPosting::none();
+            $posting = $declaration->key === TaskListKey::PaymentsToRecover ? new TaskListPosting(PostingMode::DailySummary, [$destination]) : TaskListPosting::none();
             $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
         }
     }

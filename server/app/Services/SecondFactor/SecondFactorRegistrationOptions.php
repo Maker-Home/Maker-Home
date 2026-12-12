@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SecondFactor;
 
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Laravel\Passkeys\Actions\GenerateRegistrationOptions;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use ParagonIE\ConstantTime\Base64UrlSafe;
@@ -18,15 +18,15 @@ use Webauthn\PublicKeyCredentialRpEntity;
  * requiring, user verification. Here a key always follows a first factor, so having it is the second
  * factor, and a plain security key with no room for a credential and no PIN can be registered too.
  *
- * The relying party is the address of the request in hand ({@see PasskeyAddress}), and the keys left out
+ * The relying party is the address of the request in hand ({@see PasskeyOrigin}), and the keys left out
  * are the person's keys of that address, the only ones an authenticator could make again there.
  */
 final class SecondFactorRegistrationOptions extends GenerateRegistrationOptions
 {
     /**
-     * @param  PasskeyAddress  $address  The address the passkey is made for.
+     * @param  PasskeyOrigin  $address  The address the passkey is made for.
      */
-    public function __construct(private readonly PasskeyAddress $address) {}
+    public function __construct(private readonly PasskeyOrigin $address) {}
 
     /**
      * Any authenticator, built in or carried, with a resident key discouraged and user verification

@@ -19,7 +19,7 @@ final readonly class RosterLine
      * @param  string  $name  The person's name.
      * @param  int  $guests  How many guests they bring.
      * @param  bool  $signed  Whether nothing is left for them to sign: `toSign` is empty.
-     * @param  ?string  $photo  The address their photo is drawn from, at the frontend's address for pictures (PictureAddress); null where the server gives none.
+     * @param  ?string  $photo  The address their photo is drawn from, at the frontend's address for pictures (PictureUrl); null where the server gives none.
      * @param  ?string  $checkInId  Their check-in at the meeting; null for none.
      * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in there; null while not, or while they wait to sign.
      * @param  bool  $late  Whether they came late.

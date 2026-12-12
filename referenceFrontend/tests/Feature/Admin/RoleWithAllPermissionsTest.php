@@ -111,7 +111,7 @@ final class RoleWithAllPermissionsTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles/'.$roleId, 200, A::role('admin', 'System admin', $permissions));
         $this->api->fallback('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
-        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list([]));
 
         return $roleId;
     }

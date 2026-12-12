@@ -94,7 +94,7 @@ final class SesHarness
             'fromAddress' => 'Notices <notices@example.org>',
             'configurationSet' => 'member-notices',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::URL,
+            'signingCertUrl' => SigningKey::URL,
         ];
     }
 

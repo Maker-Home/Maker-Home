@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Reports;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CreateReportScheduleRequest;
-use App\ApiClient\CreateReportScheduleRequestPlace;
+use App\ApiClient\CreateReportScheduleRequestDestination;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\ReportScheduleFrequency;
@@ -38,7 +38,7 @@ final readonly class CreateReportSchedule
     public const string TO_ROLE = 'role';
 
     /** The choice of posting to a chat channel. */
-    public const string TO_PLACE = 'place';
+    public const string TO_DESTINATION = 'destination';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -72,7 +72,7 @@ final readonly class CreateReportSchedule
     }
 
     /**
-     * The operation's body, as the form gives it: a role or a place by the choice, and a view only where
+     * The operation's body, as the form gives it: a role or a destination by the choice, and a view only where
      * one was chosen.
      *
      * @param  Request  $request  The form.
@@ -80,14 +80,14 @@ final readonly class CreateReportSchedule
      */
     public static function body(Request $request, ReportScheduleFrequency $frequency): CreateReportScheduleRequest
     {
-        $toPlace = FormInput::text($request, 'sendTo') === self::TO_PLACE;
+        $toDestination = FormInput::text($request, 'sendTo') === self::TO_DESTINATION;
 
         return new CreateReportScheduleRequest(
             FormInput::text($request, 'reportKey'),
             $frequency,
             FormInput::filled($request, 'savedViewId') ?? Omitted::Field,
-            $toPlace ? Omitted::Field : FormInput::text($request, 'roleId'),
-            $toPlace ? new CreateReportScheduleRequestPlace(FormInput::text($request, 'pluginId'), FormInput::text($request, 'place')) : Omitted::Field,
+            $toDestination ? Omitted::Field : FormInput::text($request, 'roleId'),
+            $toDestination ? new CreateReportScheduleRequestDestination(FormInput::text($request, 'pluginId'), FormInput::text($request, 'destination')) : Omitted::Field,
         );
     }
 }

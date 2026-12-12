@@ -55,7 +55,7 @@ final class HardwareOperationsTest extends HardwareTestCase
         $this->assertSame([$admin['personId'], 120, ['buildingNetwork' => true, 'ranges' => []]], [$record->made_by_person, $record->heartbeat_interval_seconds, $record->allowedNetworks()?->toStored()]);
         $this->callOperation('GET', '/api/v1/hardware', headers: $this->withKey($key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $current = $this->current($key)->assertStatus(200);
-        $this->assertSame(['access.access.check', 'access.toolSession.end'], $current->json('permissionsHeld'));
+        $this->assertSame(['access.access.check', 'access.toolSession.end'], $current->json('grantedPermissions'));
         $current->assertJsonPath('hardware.id', $added['id'])->assertJsonPath('hardware.state', 'online')->assertJsonPath('hardware.name', 'Front door')
             ->assertJsonPath('hardware.addedBy', null)->assertJsonPath('hardware.key', null)->assertJsonPath('hardware.screen.layout', '')->assertJsonPath('heartbeatIntervalSeconds', 120);
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $admin['headers'])->assertStatus(200);

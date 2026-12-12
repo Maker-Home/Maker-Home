@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ClassReviews;
 
 use App\Contracts\SettingsReader;
-use App\Enums\ClassReviews\ClassReviewPictureStanding;
+use App\Enums\ClassReviews\ClassReviewPictureStatus;
 use App\Enums\ClassReviews\ClassReviewState;
 use App\Models\ClassReviews\ClassReview;
 use App\Models\Courses\Course;
@@ -52,9 +52,9 @@ final readonly class ClassReviewReader
      * @param  ?bool  $quotable  Whether its words may be quoted; null for either.
      * @param  ?\DateTimeImmutable  $answeredFrom  The first moment of the span answered in; null for none.
      * @param  ?\DateTimeImmutable  $answeredBefore  The moment the span ends before; null for none.
-     * @param  ?ClassReviewPictureStanding  $pictures  Those with a picture waiting, or with one approved; null for any.
+     * @param  ?ClassReviewPictureStatus  $pictures  Those with a picture waiting, or with one approved; null for any.
      */
-    public function filter(?string $eventId, ?string $courseId, ?string $instructorId, ?ClassReviewState $state, ?bool $quotable, ?\DateTimeImmutable $answeredFrom, ?\DateTimeImmutable $answeredBefore, ?ClassReviewPictureStanding $pictures = null): ClassReviewFilter
+    public function filter(?string $eventId, ?string $courseId, ?string $instructorId, ?ClassReviewState $state, ?bool $quotable, ?\DateTimeImmutable $answeredFrom, ?\DateTimeImmutable $answeredBefore, ?ClassReviewPictureStatus $pictures = null): ClassReviewFilter
     {
         return new ClassReviewFilter(
             $eventId === null ? null : (int) (Event::query()->where('public_id', $eventId)->value('id') ?? 0),
@@ -115,7 +115,7 @@ final readonly class ClassReviewReader
             $query->where('answered_at', '<', $filter->answeredBefore);
         }
         if ($filter->pictures !== null) {
-            $approved = $filter->pictures === ClassReviewPictureStanding::Approved;
+            $approved = $filter->pictures === ClassReviewPictureStatus::Approved;
             $query->whereExists(static function (QueryBuilder $pictures) use ($approved): void {
                 $pictures->from('class_review_pictures')->whereColumn('class_review_pictures.class_review_id', 'class_reviews.id');
                 $approved ? $pictures->whereNotNull('class_review_pictures.approved_at') : $pictures->whereNull('class_review_pictures.approved_at');

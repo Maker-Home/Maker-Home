@@ -35,7 +35,7 @@ final class ReauthenticationRunAgainTest extends SignInTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'renameThing',
             'pathParameters' => (object) ['thingId' => $thingId],
-            'returnAddress' => $signedIn['client']->redirect_uris[0],
+            'redirectUri' => $signedIn['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $signedIn['headers'])->assertStatus(201);
         $reauthentication = (new ReauthenticationRecord)->newQuery()->where('public_id', $asked->json('id'))->firstOrFail();

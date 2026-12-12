@@ -10,7 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCaseInclude;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Resources\Memberships\MembershipGraceExtension;
 use App\Http\Resources\Memberships\Money;
@@ -52,7 +52,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
      * @param  PublicId  $forId  The thing: the membership, the holding, the donation.
      * @param  string  $words  What its first line says, which names what is affected.
      * @param  RecoveryCause  $cause  Why it opened, which picks what is done.
-     * @param  RecoveryCaseStanding  $standing  Where it stands now. Derived.
+     * @param  RecoveryCaseStatus  $status  Where it stands now. Derived.
      * @param  \DateTimeInterface  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together. Derived.
@@ -79,7 +79,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $forId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $words,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCause $cause,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public RecoveryCaseStanding $standing,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public RecoveryCaseStatus $status,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $openedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $owed,
@@ -137,7 +137,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
             $forId,
             $view->words,
             $case->cause,
-            $view->standing,
+            $view->status,
             $case->opened_at,
             $view->dueOn,
             new Money($view->owed(), $view->currency),

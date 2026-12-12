@@ -46,7 +46,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $made = [$member->public_id, $suspended->public_id, $signsIn->public_id];
         $filters = [
             'search' => [$member->display_name, [$member]],
-            'standing' => ['good', [$member]],
+            'status' => ['good', [$member]],
             'planId' => [$plan->public_id, [$member]],
             'suspended' => ['true', [$suspended]],
             'hasSignIn' => ['true', [$signsIn]],

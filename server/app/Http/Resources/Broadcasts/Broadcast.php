@@ -15,7 +15,7 @@ use App\Support\PublicId;
 /**
  * A broadcast, as the API gives it (docs/design.md MSG-4, MSG-7, MSG-8): one shape for its read, a row of its
  * list and every write to it. Its words are an admin's, plain text, to be shown as written. A row of the
- * list leaves out its lists and its shared places.
+ * list leaves out its lists and its destinations.
  */
 final readonly class Broadcast
 {
@@ -27,7 +27,7 @@ final readonly class Broadcast
      * @param  ?BroadcastLongVersion  $longVersion  The subject and body an email carries; null until written.
      * @param  ?BroadcastShortVersion  $shortVersion  The body a text and a post carry; null until written.
      * @param  ?list<Reference>  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
-     * @param  ?list<BroadcastSharedPlace>  $sharedPlaces  The shared places a post goes to, each with where its post stands. Given by the read alone.
+     * @param  ?list<BroadcastDestination>  $destinations  The destinations a post goes to, each with where its post stands. Given by the read alone.
      * @param  ?\DateTimeInterface  $sendAt  When its send is to start, or started; null while no send is ordered.
      * @param  ?Reference  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
      * @param  ?Reference  $sendOrderedByIntegrationKey  The integration key that ordered the send, where a key did; null while none is, or where a person did.
@@ -48,8 +48,8 @@ final readonly class Broadcast
         public ?BroadcastShortVersion $shortVersion,
         /** @var list<Reference>|null The mailing lists it goes to, in the order they were chosen. Given by the read alone. */
         #[ReadAlone] #[References('mailingList')] public ?array $lists,
-        /** @var list<BroadcastSharedPlace>|null The shared places a post goes to, each with where its post stands. Given by the read alone. */
-        #[ReadAlone] public ?array $sharedPlaces,
+        /** @var list<BroadcastDestination>|null The destinations a post goes to, each with where its post stands. Given by the read alone. */
+        #[ReadAlone] public ?array $destinations,
         public ?\DateTimeInterface $sendAt,
         #[References('person')] public ?Reference $sendOrderedBy,
         #[References('integrationKey')] public ?Reference $sendOrderedByIntegrationKey,

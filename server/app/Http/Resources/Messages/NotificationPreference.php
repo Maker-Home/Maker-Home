@@ -53,13 +53,13 @@ final readonly class NotificationPreference implements PersonRecordResource
      * @param  NotificationEntry  $entry  The notification.
      * @param  ?NotificationPreferenceRecord  $choice  Their choice; null where they made none.
      *
-     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     * @throws \LogicException For a notification to a destination, which nobody chooses for.
      */
     public static function of(PublicId $personId, NotificationEntry $entry, ?NotificationPreferenceRecord $choice): self
     {
         $chosenChannels = $choice === null ? $entry->channels : array_values(array_filter($choice->chosenChannels(), $entry->uses(...)));
 
-        $group = $entry->group ?? throw new \LogicException("The notification {$entry->key} is posted to a shared place, and nobody chooses for it.");
+        $group = $entry->group ?? throw new \LogicException("The notification {$entry->key} is posted to a destination, and nobody chooses for it.");
 
         return new self($personId, $entry->key, $group, $entry->channels, $entry->canBeTurnedOff, $entry->everywhere, $choice !== null, $choice === null || $choice->isWanted(), $chosenChannels);
     }

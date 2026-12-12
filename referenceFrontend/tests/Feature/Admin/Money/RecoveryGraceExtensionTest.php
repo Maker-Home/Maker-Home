@@ -34,7 +34,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
     private static function graceCase(array $fields = []): array
     {
         return B::recoveryCase('case', [
-            'standing' => 'withAdmins',
+            'status' => 'withAdmins',
             'nextStep' => null,
             'linkOpenedAt' => null,
             'lastMessageAt' => null,

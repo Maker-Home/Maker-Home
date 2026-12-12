@@ -16,7 +16,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Imports\UndoneLinks;
@@ -61,7 +61,7 @@ final readonly class HandLinks
     /**
      * @param  ImportLinks  $links  Makes and ends the links.
      * @param  ImportRuns  $runs  What the newest run listed, and whether one is under way.
-     * @param  StandingPeople  $standing  Holds the person's row, standing, for the write.
+     * @param  UnmergedPeople  $standing  Holds the person's row, standing, for the write.
      * @param  MembershipRepository  $memberships  Ends a membership's spans on a settlement.
      * @param  HouseholdRepository  $households  The household a person settled or undone is taken out of.
      * @param  ChatAccounts  $chatAccounts  Unties the chat account an undone record tied.
@@ -69,7 +69,7 @@ final readonly class HandLinks
     public function __construct(
         private ImportLinks $links,
         private ImportRuns $runs,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private MembershipRepository $memberships,
         private HouseholdRepository $households,
         private ChatAccounts $chatAccounts,
@@ -162,8 +162,8 @@ final readonly class HandLinks
             }
         }
         foreach ($undone as $link) {
-            if ($link->tied_chat_account !== null) {
-                $this->chatAccounts->unlinkImported($person, $link->tied_chat_account);
+            if ($link->linked_chat_account !== null) {
+                $this->chatAccounts->unlinkImported($person, $link->linked_chat_account);
             }
         }
         $household = $this->households->findForPerson($person);

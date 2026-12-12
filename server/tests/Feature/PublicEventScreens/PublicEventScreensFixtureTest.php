@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PublicEventScreens;
 
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Events\Event;
 use App\Services\Memberships\MembershipStatusService;
 use Carbon\CarbonImmutable;
@@ -40,7 +40,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $read = fn (Event $event, array $headers = []): array => (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $headers)->assertStatus(200)->json();
         $priced = $read($made['twoPriceClass']);
         $this->assertSame(['here', 2000, 3500, 1500], [$priced['registration'], $priced['pricingLevels'][0]['memberPrice']['amount'], $priced['pricingLevels'][0]['nonmemberPrice']['amount'], $priced['pricingLevels'][0]['materialsFee']['amount']]);
-        $this->assertSame(['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($priced['seats']));
+        $this->assertSame(['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($priced['seats']));
         $this->assertSame([0, 4000], [$read($made['freeForMembers'])['pricingLevels'][0]['memberPrice']['amount'], $read($made['freeForMembers'])['pricingLevels'][0]['nonmemberPrice']['amount']]);
         $this->assertSame('none', $read($made['openNight'])['registration']);
         $elsewhere = $read($made['elsewhere']);
@@ -68,7 +68,7 @@ final class PublicEventScreensFixtureTest extends EventsTestCase
         $fixture = $this->app->make(PublicEventScreensFixture::class);
         $member = $fixture->member(self::PASSWORD);
         $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
+        $this->assertSame(MembershipStatus::Good, $statuses[$member['membership']->id]);
 
         $first = $fixture->events();
         $second = $fixture->events();

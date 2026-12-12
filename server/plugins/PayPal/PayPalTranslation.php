@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 
 /**
@@ -73,7 +73,7 @@ final class PayPalTranslation
      * FATAL_COMMUNICATION_ERROR, RETRIABLE_COMMUNICATION_ERROR, SYSTEM_UNAVAILABLE, INTERNAL_SYSTEM_ERROR and
      * NETWORK_ERROR.
      */
-    public const array DECLINE_COMPANY_FAULT = ['0960', '8000', '8100', '8110', '8220', 'PPER', 'PPNT'];
+    public const array DECLINE_PROVIDER_FAULT = ['0960', '8000', '8100', '8110', '8220', 'PPER', 'PPNT'];
 
     /**
      * The codes the cardholder can put right: REFERRAL, CVV2_FAILURE_POSSIBLE_RETRY_WITH_CVV,
@@ -222,17 +222,17 @@ final class PayPalTranslation
      * Where a capture stands by its status, and why when it failed.
      *
      * @param  array<array-key, mixed>  $capture  The capture.
-     * @return array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     * @return array{0: PaymentStatus, 1: ?PaymentFailureReason}
      *
      * @throws PluginNonsense When its status is not one PayPal documents.
      */
     public static function captureOutcome(array $capture): array
     {
         return match ($capture['status'] ?? null) {
-            'COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED' => [PaymentOutcome::Succeeded, null],
-            'PENDING' => [PaymentOutcome::Pending, null],
-            'DECLINED' => [PaymentOutcome::Failed, self::declineReason($capture)],
-            'FAILED' => [PaymentOutcome::Failed, PaymentFailureReason::CompanyFault],
+            'COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED' => [PaymentStatus::Succeeded, null],
+            'PENDING' => [PaymentStatus::Pending, null],
+            'DECLINED' => [PaymentStatus::Failed, self::declineReason($capture)],
+            'FAILED' => [PaymentStatus::Failed, PaymentFailureReason::ProviderFault],
             default => throw new PluginNonsense('PayPal\'s capture has a status its documentation does not give.'),
         };
     }
@@ -275,7 +275,7 @@ final class PayPalTranslation
 
         return match (true) {
             in_array($code, self::DECLINE_TRY_AGAIN_LATER, true) => PaymentFailureReason::TryAgainLater,
-            in_array($code, self::DECLINE_COMPANY_FAULT, true) => PaymentFailureReason::CompanyFault,
+            in_array($code, self::DECLINE_PROVIDER_FAULT, true) => PaymentFailureReason::ProviderFault,
             in_array($code, self::DECLINE_PAYER_MUST_ACT, true) => PaymentFailureReason::PayerMustAct,
             default => PaymentFailureReason::NeverWorks,
         };
@@ -306,7 +306,7 @@ final class PayPalTranslation
      */
     public static function refusedCharge(string $reference, ?string $issue, Money $asked, \DateTimeImmutable $now): PaymentCharge
     {
-        return new PaymentCharge($reference, null, PaymentOutcome::Failed, self::reasonOf($issue), $asked, $now, true, $issue ?? 'UNPROCESSABLE');
+        return new PaymentCharge($reference, null, PaymentStatus::Failed, self::reasonOf($issue), $asked, $now, true, $issue ?? 'UNPROCESSABLE');
     }
 
     /**
@@ -320,7 +320,7 @@ final class PayPalTranslation
             in_array($issue, self::PAYER_MUST_ACT, true) => PaymentFailureReason::PayerMustAct,
             in_array($issue, self::NEVER_WORKS, true) => PaymentFailureReason::NeverWorks,
             in_array($issue, self::TRY_AGAIN_LATER, true) => PaymentFailureReason::TryAgainLater,
-            default => PaymentFailureReason::CompanyFault,
+            default => PaymentFailureReason::ProviderFault,
         };
     }
 
@@ -353,17 +353,17 @@ final class PayPalTranslation
      * Where a refund of a status stands, and why when it failed.
      *
      * @param  array<array-key, mixed>|scalar|null  $status  PayPal's status for the refund, as decoded.
-     * @return array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     * @return array{0: PaymentStatus, 1: ?PaymentFailureReason}
      *
      * @throws PluginNonsense When it is not a status PayPal documents.
      */
     public static function refundOutcome(mixed $status): array
     {
         return match ($status) {
-            'COMPLETED' => [PaymentOutcome::Succeeded, null],
-            'PENDING' => [PaymentOutcome::Pending, null],
-            'CANCELLED' => [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks],
-            'FAILED' => [PaymentOutcome::Failed, PaymentFailureReason::CompanyFault],
+            'COMPLETED' => [PaymentStatus::Succeeded, null],
+            'PENDING' => [PaymentStatus::Pending, null],
+            'CANCELLED' => [PaymentStatus::Failed, PaymentFailureReason::NeverWorks],
+            'FAILED' => [PaymentStatus::Failed, PaymentFailureReason::ProviderFault],
             default => throw new PluginNonsense('PayPal\'s refund has a status its documentation does not give.'),
         };
     }
@@ -381,10 +381,10 @@ final class PayPalTranslation
         $reason = match (true) {
             in_array($issue, self::REFUND_NEVER_WORKS, true) => PaymentFailureReason::NeverWorks,
             in_array($issue, self::REFUND_LATER, true) => PaymentFailureReason::TryAgainLater,
-            default => PaymentFailureReason::CompanyFault,
+            default => PaymentFailureReason::ProviderFault,
         };
 
-        return new PaymentRefund($reference, null, PaymentOutcome::Failed, $reason, $asked, $now);
+        return new PaymentRefund($reference, null, PaymentStatus::Failed, $reason, $asked, $now);
     }
 
     /**

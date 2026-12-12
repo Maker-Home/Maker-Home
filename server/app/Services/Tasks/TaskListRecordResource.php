@@ -26,13 +26,13 @@ final readonly class TaskListRecordResource implements PathRecordResource
     /**
      * @param  TaskListSettings  $settings  Holds the task list's record, and gives the task list as it then stands.
      * @param  Tasks  $items  Counts its tasks.
-     * @param  TasksGiven  $shown  Which tasks the caller is given.
+     * @param  VisibleTasks  $shown  Which tasks the caller is given.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */
     public function __construct(
         private TaskListSettings $settings,
         private Tasks $items,
-        private TasksGiven $shown,
+        private VisibleTasks $shown,
         private ReadPermission $reads,
     ) {}
 

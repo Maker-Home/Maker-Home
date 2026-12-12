@@ -12,7 +12,7 @@ A system admin of the records runs, on a terminal, as the service account in `/o
 ./mh client add-key --client=<the frontend's client id> --for=<their person id> --own-sign-in-pages
 ```
 
-The client's id is `MH_CLIENT_ID` in the environment file, `/etc/makerhome/makerhome.env`. The command lists the client's working frontend's keys and asks whether to revoke them in the same step: answer yes, and the old key stops as the new one is made. The frontend then serves nothing until it has the new key, so at once put it in the environment file as `MH_FRONTEND_KEY`, check `MH_FRONTEND_ADDRESSES` there, and run:
+The client's id is `MH_CLIENT_ID` in the environment file, `/etc/makerhome/makerhome.env`. The command lists the client's working frontend's keys and asks whether to revoke them in the same step: answer yes, and the old key stops as the new one is made. The frontend then serves nothing until it has the new key, so at once put it in the environment file as `MH_FRONTEND_KEY`, check `MH_FRONTEND_ORIGINS` there, and run:
 
 ```
 docker compose -f compose.yml -f production/compose.yml --env-file /etc/makerhome/makerhome.env up -d --force-recreate mh-frontend

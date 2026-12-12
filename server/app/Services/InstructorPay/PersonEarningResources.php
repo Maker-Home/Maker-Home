@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Enums\InstructorPay\PersonEarningStatus;
-use App\Http\Resources\InstructorPay\EarningFacts;
+use App\Http\Resources\InstructorPay\EarningDetails;
 use App\Http\Resources\InstructorPay\EarningPayment;
 use App\Http\Resources\InstructorPay\PersonEarning as PersonEarningResource;
 use App\Http\Resources\Memberships\Money;
@@ -115,7 +115,7 @@ final readonly class PersonEarningResources
                 $line->corrects_earning_id === null ? null : $corrected[$line->corrects_earning_id] ?? null,
                 $line->reason,
                 self::keyIdOf($line->madeByKey(), $keyIds),
-                $facts === null ? null : EarningFacts::of($facts, $line->currency),
+                $facts === null ? null : EarningDetails::of($facts, $line->currency),
                 $status,
                 self::keyIdOf($approvingKeys[$line->id] ?? null, $keyIds),
                 $payment === null ? null : new EarningPayment($payment->publicId(), $payment->paid_on),

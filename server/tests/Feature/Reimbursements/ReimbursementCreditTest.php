@@ -8,7 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -133,7 +133,7 @@ final class ReimbursementCreditTest extends ReimbursementRequestsTestCase
         [$treasurer, $as] = $this->treasurer();
         $this->approve($request, [], $as)->assertStatus(200);
         $ledger = $this->app->make(Ledger::class);
-        $order = $ledger->orderPayout($member, new Money(500, 'USD'), LedgerOutsideMethod::Check, null, ActedBy::person($treasurer));
+        $order = $ledger->orderPayout($member, new Money(500, 'USD'), LedgerExternalMethod::Check, null, ActedBy::person($treasurer));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $ledger->confirmPayout($order, ActedBy::person($treasurer));
 

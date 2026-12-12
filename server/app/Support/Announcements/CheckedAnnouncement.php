@@ -19,11 +19,11 @@ final readonly class CheckedAnnouncement
     /**
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.
      * @param  CarbonImmutable  $startsAt  Its start, in UTC: the one sent, or the moment it was checked.
-     * @param  list<array{plugin_id: int, place: string, name: string}>  $persistentRows  The ticks of its persistent places, each with the name listed and its transport's row key.
+     * @param  list<array{plugin_id: int, destination: string, name: string}>  $pinRows  The ticks of its pinned destinations, each with the name listed and its transport's row key.
      */
     public function __construct(
         public AnnouncementWriting $writing,
         public CarbonImmutable $startsAt,
-        public array $persistentRows,
+        public array $pinRows,
     ) {}
 }

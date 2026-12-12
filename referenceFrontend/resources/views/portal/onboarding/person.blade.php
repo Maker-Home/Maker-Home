@@ -78,8 +78,8 @@
             @if ($legalName !== null)
                 <p class="text-secondary mb-1" data-testid="onboardingLegalName">Legal name: {{ $legalName }}</p>
             @endif
-            @if ($person->standing !== null)
-                @include('admin.people.standing', ['standing' => $person->standing])
+            @if ($person->status !== null)
+                @include('admin.people.standing', ['standing' => $person->status])
             @else
                 <x-status tone="neutral" data-testid="standingBadge">No membership</x-status>
             @endif

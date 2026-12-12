@@ -154,7 +154,7 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
         $made = $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('linkedBy', 'admin')->assertJsonPath('person.id', $person->public_id)->assertJsonPath('amount.amount', 2000)->assertJsonPath('status', 'active');
         $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $headers)->assertStatus(201)->assertJsonPath('id', $made->json('id'));
-        $this->assertSame(1, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-MADE')->count());
+        $this->assertSame(1, $this->stored(LegacySubscription::class)->where('provider_reference', 'I-SUB-MADE')->count());
         $this->assertContains(['recent', 'createLegacySubscription'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
         $this->callOperationFromRead('POST', '/api/v1/legacySubscriptions', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadyAssigned');
 

@@ -32,7 +32,7 @@ final class ImportComparisonBilledHereTest extends ImportsTestCase
     private const string IN_FORCE_THERE = 'The source has it in force, and here its person does not stand good or in grace.';
 
     /** What a record switched off differs by, where the roll wants it in force there. */
-    private const string SWITCHED_OFF_THERE = 'The source has disabled it, and its standing here does not say so.';
+    private const string SWITCHED_OFF_THERE = 'The source has disabled it, and its status here does not say so.';
 
     public function test_a_record_switched_off_is_a_difference_only_where_the_roll_wants_it_in_force(): void
     {

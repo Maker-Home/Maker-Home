@@ -21,7 +21,7 @@ final readonly class CheckoutAlert
      * @param  int  $starts  The checkouts the guard let start from it, from 0; always 0 for a payment method, an event and every public form together, whose starts are not counted.
      * @param  int  $attempts  The outcomes noted, from 0.
      * @param  int  $declines  How many of them were declines, from 0.
-     * @param  CheckoutGuardReach|string  $reached  The highest number the count has reached.
+     * @param  CheckoutGuardThreshold|string  $threshold  The highest number the count has reached.
      * @param  \DateTimeImmutable  $firstAt  When the first of them was counted.
      * @param  \DateTimeImmutable  $lastAt  When the last of them was counted.
      */
@@ -33,7 +33,7 @@ final readonly class CheckoutAlert
         public int $starts,
         public int $attempts,
         public int $declines,
-        public CheckoutGuardReach|string $reached,
+        public CheckoutGuardThreshold|string $threshold,
         public \DateTimeImmutable $firstAt,
         public \DateTimeImmutable $lastAt,
     ) {}
@@ -55,7 +55,7 @@ final readonly class CheckoutAlert
             starts: Decode::asInt(Decode::field($data, 'starts')),
             attempts: Decode::asInt(Decode::field($data, 'attempts')),
             declines: Decode::asInt(Decode::field($data, 'declines')),
-            reached: Decode::caseOrValue(CheckoutGuardReach::class, Decode::asString(Decode::field($data, 'reached'))),
+            threshold: Decode::caseOrValue(CheckoutGuardThreshold::class, Decode::asString(Decode::field($data, 'threshold'))),
             firstAt: Decode::asMoment(Decode::field($data, 'firstAt')),
             lastAt: Decode::asMoment(Decode::field($data, 'lastAt')),
         );
@@ -76,7 +76,7 @@ final readonly class CheckoutAlert
         $fields['starts'] = $this->starts;
         $fields['attempts'] = $this->attempts;
         $fields['declines'] = $this->declines;
-        $fields['reached'] = ($this->reached instanceof CheckoutGuardReach ? $this->reached->value : $this->reached);
+        $fields['threshold'] = ($this->threshold instanceof CheckoutGuardThreshold ? $this->threshold->value : $this->threshold);
         $fields['firstAt'] = Decode::moment($this->firstAt);
         $fields['lastAt'] = Decode::moment($this->lastAt);
 

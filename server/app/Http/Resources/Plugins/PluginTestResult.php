@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 
 /**
  * What a plugin's own test found, as the API gives it (docs/design.md ADM-4).
@@ -23,9 +23,9 @@ final readonly class PluginTestResult
     /**
      * The answer for a test's outcome.
      *
-     * @param  SelfTestOutcome  $outcome  The outcome.
+     * @param  SelfTestResult  $outcome  The outcome.
      */
-    public static function of(SelfTestOutcome $outcome): self
+    public static function of(SelfTestResult $outcome): self
     {
         return new self($outcome->passed, $outcome->detail);
     }

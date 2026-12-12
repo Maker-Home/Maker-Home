@@ -9,7 +9,7 @@ use App\Http\Resources\Tasks\Task;
 use App\Models\People\Person;
 use App\Services\Permissions\PersonMentions;
 use App\Services\Tasks\Tasks;
-use App\Services\Tasks\TasksGiven;
+use App\Services\Tasks\VisibleTasks;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Refusal;
@@ -26,12 +26,12 @@ final readonly class SetTaskAssignee
 {
     /**
      * @param  Tasks  $items  The task list's tasks.
-     * @param  TasksGiven  $given  Which tasks, and which facts that lead to where one is worked, the caller is given.
+     * @param  VisibleTasks  $given  Which tasks, and which facts that lead to where one is worked, the caller is given.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      */
     public function __construct(
         private Tasks $items,
-        private TasksGiven $given,
+        private VisibleTasks $given,
         private PersonMentions $mentions,
     ) {}
 

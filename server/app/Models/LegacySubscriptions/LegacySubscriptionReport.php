@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $subscription_reference The payment company's own id for the subscription.
  * @property SubscriptionReportType $type
  * @property ?string $payment_reference The payment company's own id for the payment it is about.
- * @property ?string $company_status The payment company's own word for that payment's status.
+ * @property ?string $provider_status The payment company's own word for that payment's status.
  * @property ?string $refund_reference The payment company's own id for the refund it reports.
  * @property ?int $amount The amount it names, in minor units, as taken.
  * @property ?string $currency
@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('legacy_subscription_reports')]
-#[Fillable(['plugin_id', 'subscription_reference', 'type', 'payment_reference', 'company_status', 'refund_reference', 'amount', 'currency', 'interval_months', 'reported_at'])]
+#[Fillable(['plugin_id', 'subscription_reference', 'type', 'payment_reference', 'provider_status', 'refund_reference', 'amount', 'currency', 'interval_months', 'reported_at'])]
 final class LegacySubscriptionReport extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -67,7 +67,7 @@ final class LegacySubscriptionReport extends Model implements AuditedRecord
             'subscription_reference' => AuditClass::Ordinary,
             'type' => AuditClass::Ordinary,
             'payment_reference' => AuditClass::Ordinary,
-            'company_status' => AuditClass::Ordinary,
+            'provider_status' => AuditClass::Ordinary,
             'refund_reference' => AuditClass::Ordinary,
             'amount' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,

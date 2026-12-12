@@ -6,8 +6,8 @@ namespace App\Services\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\PaymentReports\CarryOutRefund;
@@ -191,12 +191,12 @@ final readonly class PaymentReportTaker implements PaymentReports
      * Whether a report's outcome contradicts a settled record: it says succeeded of one that was not taken
      * here, or failed of one that was. Pending, or no outcome, contradicts nothing.
      *
-     * @param  ?PaymentOutcome  $reported  What the report says.
+     * @param  ?PaymentStatus  $reported  What the report says.
      * @param  bool  $taken  Whether the record was settled here as having moved the money.
      */
-    private function contradicts(?PaymentOutcome $reported, bool $taken): bool
+    private function contradicts(?PaymentStatus $reported, bool $taken): bool
     {
-        return ($reported === PaymentOutcome::Succeeded && ! $taken) || ($reported === PaymentOutcome::Failed && $taken);
+        return ($reported === PaymentStatus::Succeeded && ! $taken) || ($reported === PaymentStatus::Failed && $taken);
     }
 
     /**
@@ -233,7 +233,7 @@ final readonly class PaymentReportTaker implements PaymentReports
         if (RefundOrder::query()->where('charge_id', $charge->id)->whereIn('state', $underWay)->exists()) {
             return false;
         }
-        if ($report->outcome !== PaymentOutcome::Succeeded) {
+        if ($report->outcome !== PaymentStatus::Succeeded) {
             return true;
         }
         $this->recordMadeAtProvider($plugin, $report, $payment);
@@ -312,7 +312,7 @@ final readonly class PaymentReportTaker implements PaymentReports
     {
         $charge = $reference === null ? null : Charge::query()->where('plugin_id', $plugin->recordId)->where('public_id', $reference)->first();
         if ($charge === null && $providerReference !== null) {
-            $charge = Charge::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->first();
+            $charge = Charge::query()->where('plugin_id', $plugin->recordId)->where('provider_reference', $providerReference)->first();
         }
 
         return $charge;
@@ -328,6 +328,6 @@ final readonly class PaymentReportTaker implements PaymentReports
     {
         $order = $report->referenceId === null ? null : RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('public_id', $report->referenceId)->first();
 
-        return $order ?? RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $report->providerReference)->first();
+        return $order ?? RefundOrder::query()->where('plugin_id', $plugin->recordId)->where('provider_reference', $report->providerReference)->first();
     }
 }

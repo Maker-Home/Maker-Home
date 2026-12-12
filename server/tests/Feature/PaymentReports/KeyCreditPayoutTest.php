@@ -6,7 +6,7 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -155,7 +155,7 @@ final class KeyCreditPayoutTest extends PaymentReportsTestCase
         $awaiting = $this->awaiting();
         $made = KeysAlone::make($this->app, $this->people, self::PAYS_OUT);
         [$admin, $as] = $this->signedIn(self::PAYS_OUT);
-        $order = $this->ledger()->orderPayout($payer, new Money(300, self::CURRENCY), LedgerOutsideMethod::Transfer, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($payer, new Money(300, self::CURRENCY), LedgerExternalMethod::Transfer, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $waiting = $order->public_id;
         DB::beginTransaction();

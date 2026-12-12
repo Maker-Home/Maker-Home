@@ -58,7 +58,7 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $this->assertSame($unknown->assertStatus(403)->getContent(), $badInput->getContent());
         $this->assertSame($unknown->getContent(), $untie->getContent());
         $this->assertSame(1, (new ChatAccount)->newQuery()->where('person_id', $person->id)->count(), 'The account is still tied.');
-        $this->assertSame(0, DB::table('untied_chat_accounts')->where('person_id', $person->id)->count(), 'Nothing is kept as untied by hand.');
+        $this->assertSame(0, DB::table('unlinked_chat_accounts')->where('person_id', $person->id)->count(), 'Nothing is kept as untied by hand.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_type', 'chatAccount')->count());
     }
 }

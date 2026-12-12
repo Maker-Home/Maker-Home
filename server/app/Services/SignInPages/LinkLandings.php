@@ -6,7 +6,7 @@ namespace App\Services\SignInPages;
 
 use App\Providers\SignInServiceProvider;
 use App\Support\FirstParty\FirstPartyLanding;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Http\Request;
 
 /**
@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
  * a scheduled job, or caused through no first-party frontend's key, lands on the first-party frontend on
  * file ({@see FrontendHome}), and on the server's own page only while no first-party frontend is
  * registered. Every link lands at the one path a frontend has for links,
- * {@see SignInPagesAddresses::FRONTEND_LINK}, and the frontend draws its page by its type.
+ * {@see SignInPagesUrls::FRONTEND_LINK}, and the frontend draws its page by its type.
  *
  * The origin a link was asked from may have been kept in a job's data until the worker sends the link, so
  * it is checked again when the landing is made: it counts only while it is still the origin of a return
@@ -43,15 +43,15 @@ final readonly class LinkLandings
      *                              that sent the browser to the server's pages where it was asked
      *                              ({@see sentFrom()}); null where nothing did: the command line, a
      *                              scheduled job, a call through no first-party frontend's key.
-     * @return ?string The landing on a frontend, as {@see SignInPagesAddresses::frontendLanding()} gives it,
-     *                 to put the link's secret on ({@see SignInPagesAddresses::landedAt()}); null for the
+     * @return ?string The landing on a frontend, as {@see SignInPagesUrls::frontendLanding()} gives it,
+     *                 to put the link's secret on ({@see SignInPagesUrls::landedAt()}); null for the
      *                 server's own page, while no first-party frontend is registered.
      */
     public function landing(?string $askedFrom): ?string
     {
         $origin = $askedFrom !== null && $this->home->isFirstParty($askedFrom) ? $askedFrom : $this->home->origin();
 
-        return $origin === null ? null : SignInPagesAddresses::frontendLanding($origin, SignInPagesAddresses::FRONTEND_LINK);
+        return $origin === null ? null : SignInPagesUrls::frontendLanding($origin, SignInPagesUrls::FRONTEND_LINK);
     }
 
     /**

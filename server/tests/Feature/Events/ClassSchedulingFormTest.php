@@ -80,7 +80,7 @@ final class ClassSchedulingFormTest extends ClassSchedulingTestCase
     public function test_the_events_role_is_told_of_a_class_scheduled_and_the_instructor_is_not(): void
     {
         $notifier = $this->recording();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $eventsAdmin = $this->eventsRoleHolder();
         $course = $this->course();
         $area = $this->ground->area('Wood shop');

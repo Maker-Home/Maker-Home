@@ -43,9 +43,9 @@
 @endphp
 <x-card title="Summary" id="summaryTitle" part="personSummary" testid="summary" :level="2">
     <dl class="mb-0">
-        @if ($person->standing !== null)
-            <dt>Standing</dt>
-            <dd data-testid="summaryStanding">@include('admin.people.standing', ['standing' => $person->standing])@if ($person->suspended === true) <x-status tone="danger">Suspended</x-status>@endif</dd>
+        @if ($person->status !== null)
+            <dt>Status</dt>
+            <dd data-testid="summaryStanding">@include('admin.people.standing', ['standing' => $person->status])@if ($person->suspended === true) <x-status tone="danger">Suspended</x-status>@endif</dd>
             <dt>Plan</dt><dd data-testid="summaryPlan">{{ $person->plan?->name ?? 'None' }}</dd>
             @php($waitingFirstTerm = $person->paidThrough === null ? array_find($person->memberships ?? [], static fn (\App\ApiClient\Membership $membership): bool => \App\Support\Portal\MembershipChoices::firstTermWaits($membership)) : null)
             <dt>Paid through</dt><dd data-testid="summaryPaidThrough" @if ($waitingFirstTerm !== null && MembershipWords::firstTermLatest($waitingFirstTerm) !== null) title="{{ MembershipWords::firstTermLatest($waitingFirstTerm) }}" @endif>{{ $waitingFirstTerm !== null ? MembershipWords::paidThrough($waitingFirstTerm) : MembershipWords::day($person->paidThrough, 'None') }}</dd>
@@ -91,7 +91,7 @@
             <dt>Certifications</dt><dd data-testid="summaryCertifications"><a href="{{ $access }}">{{ $count(count(array_filter($certificationItems, static fn (object $holding): bool => in_array($holding->state, [CertificationState::Current, CertificationState::DueForRenewal], true))), 'current', 'current') }}</a></dd>
         @endif
         @if ($person->violations !== null)
-            @php($violationThreshold = \App\Support\Admin\ViolationWords::threshold($person->violations->thresholdReached))
+            @php($violationThreshold = \App\Support\Admin\ViolationWords::threshold($person->violations->threshold))
             <dt>Violations</dt><dd data-testid="summaryViolations"><a href="#{{ PersonSections::VIOLATIONS }}" @class(['text-danger' => $violationThreshold !== null])>{{ $person->violations->counting === 0 ? 'None counting' : \App\Support\Admin\ViolationWords::points($person->violations->points).($violationThreshold !== null ? ', '.lcfirst($violationThreshold) : '') }}</a></dd>
         @endif
         @if ($phoneItems !== null)

@@ -238,6 +238,6 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
      */
     private static function alert(string $source, ?string $subject, ?array $payer, string $reached): array
     {
-        return ['etag' => '"rb1905f9b336ef856252317f5e03e7833"', 'source' => $source, 'subject' => $subject, 'payer' => $payer, 'starts' => 0, 'attempts' => 7, 'declines' => 6, 'reached' => $reached, 'firstAt' => A::MOMENT, 'lastAt' => A::MOMENT];
+        return ['etag' => '"rb1905f9b336ef856252317f5e03e7833"', 'source' => $source, 'subject' => $subject, 'payer' => $payer, 'starts' => 0, 'attempts' => 7, 'declines' => 6, 'threshold' => $reached, 'firstAt' => A::MOMENT, 'lastAt' => A::MOMENT];
     }
 }

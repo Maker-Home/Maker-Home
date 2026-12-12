@@ -145,7 +145,7 @@ final class AdminMenuSectionsTest extends TestCase
         $menu->add((new AdminMenuEntry('People', 'admin.people.index', 20, 'listPeople'))->in(AdminMenuGroup::People));
         $menu->add((new AdminMenuEntry('Notifications', 'admin.notifications', 50, 'listNotifications'))->in(AdminMenuGroup::ReportsAndRecords));
         $menu->add((new AdminMenuEntry('Plans', 'admin.plans.index', 31, 'createPlan'))->in(AdminMenuGroup::SetUp));
-        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, 'listGivenRoles', 'readCurrentToken'))->in(AdminMenuGroup::SetUp));
+        $menu->add((new AdminMenuEntry('Roles', 'admin.roles.index', 60, 'listRoleGrants', 'readCurrentToken'))->in(AdminMenuGroup::SetUp));
         $menu->add((new AdminMenuEntry('Settings', 'admin.settings', 70, 'readPaymentSettings'))->in(AdminMenuGroup::SetUp));
         $menu->add(new AdminMenuEntry('Later screen', 'admin.later', 1, 'listPlugins'));
         $menu->add(new AdminMenuEntry('Other later screen', 'admin.otherLater', 2, 'listPlugins'));

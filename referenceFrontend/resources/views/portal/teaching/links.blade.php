@@ -42,7 +42,7 @@
             <fieldset class="mb-3" data-testid="classLinksRows">
                 <legend class="form-label">Class links</legend>
                 <p class="form-hint mt-0">Slides, a video or a page to read, in this order.</p>
-                <x-repeater :name="SetClassLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'address' => '', 'position' => '']" row="events.linkRow"
+                <x-repeater :name="SetClassLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'url' => '', 'position' => '']" row="events.linkRow"
                             :with="['form' => $form, 'faults' => $faults]" testid="classLinkRow" :most="ShowClassLinks::MOST" :most-words="ShowClassLinks::MOST_WORDS" ordered />
                 @if ($faults->fieldFor($form, SetClassLinks::FIELD) !== null)
                     <div class="invalid-feedback d-block" data-testid="classLinksFault">{{ $faults->fieldFor($form, SetClassLinks::FIELD) }}</div>

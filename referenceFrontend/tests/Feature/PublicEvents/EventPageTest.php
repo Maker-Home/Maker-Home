@@ -132,7 +132,7 @@ final class EventPageTest extends PortalTestCase
         $this->scriptEvent([
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null, 'title' => 'Open night',
-            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
@@ -151,7 +151,7 @@ final class EventPageTest extends PortalTestCase
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null,
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
-            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(0), null),
         ]);
 
@@ -165,7 +165,7 @@ final class EventPageTest extends PortalTestCase
 
     public function test_an_online_event_says_online_and_a_class_with_no_limit_has_no_seats_fact(): void
     {
-        $this->scriptEvent(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'standing' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $this->scriptEvent(['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null], 'seats' => ['limit' => null, 'left' => null, 'status' => 'noLimit', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
 
         $details = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
@@ -195,14 +195,14 @@ final class EventPageTest extends PortalTestCase
 
     public function test_few_seats_left_are_drawn_amber(): void
     {
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $few = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">3 of 8 left</span>#', $few);
     }
 
     public function test_a_full_class_says_full(): void
     {
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $full = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventFacts');
         $this->assertMatchesRegularExpression('#mh-fact__value mh-fact__value--attention">\s*<span class="mh-fact__line">Full</span>#', $full);
     }
@@ -243,7 +243,7 @@ final class EventPageTest extends PortalTestCase
     public function test_a_seat_open_for_the_waiting_list_alone_says_until_when(): void
     {
         $until = (new \DateTimeImmutable('now +1 day', new \DateTimeZone('UTC')))->setTime(15, 30);
-        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]);
+        $this->scriptEvent(['seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until->format('Y-m-d\TH:i:s\Z')]]);
 
         $page = self::assertPublicEventPage($this->get($this->path()));
 
@@ -485,7 +485,7 @@ final class EventPageTest extends PortalTestCase
             'place' => ['type' => 'area', 'area' => ['id' => A::id('area'), 'etag' => '"r2333a69a7152af103834a4e005f9a5a5"', 'name' => 'Area one'], 'address' => null, 'words' => null],
             'meetings' => [self::meeting($starts, $starts->addHours(3))],
             'registration' => 'here',
-            'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'seats' => ['limit' => 8, 'left' => 8, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'pricingLevels' => PricingLevelAnswers::one(self::money(0), self::money(4000), null),
             'priceFor' => 'nonmember',
             'asks' => [],

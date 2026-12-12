@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Http\Controllers\Admin\NoShows\ShowBlock;
 use App\Http\Middleware\RespondToModal;
 use App\Services\SignIn\SessionSignInStore;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
@@ -643,7 +643,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/registrationBlocks', 200, A::list([self::block(), self::older()]));
         $this->api->respond('GET', self::API_BLOCK.'/neighbors', 200, self::neighbors('Sample Earlier, Laser basics', 'Sample Later, Welding basics'));
         $list = '/admin/noShows?status=pending';
-        $kept = ListAddress::FIELD.'='.rawurlencode($list);
+        $kept = ListUrl::FIELD.'='.rawurlencode($list);
 
         $this->get($list)->assertOk();
         $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
@@ -658,7 +658,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="'.url('/admin/noShows/'.A::id('after')).'?'.$kept.'" rel="next"', $head);
         $this->assertStringContainsString('Previous result: Sample Earlier, Laser basics', $head);
         $this->assertStringContainsString('data-testid="place">2 of 3</span>', $head);
-        $this->assertStringContainsString(e(ListAddress::FIELD.'='.rawurlencode($list)), InPlace::part($html, NoShowHistory::PART), 'The no-shows\' pager keeps the place the page was opened from.');
+        $this->assertStringContainsString(e(ListUrl::FIELD.'='.rawurlencode($list)), InPlace::part($html, NoShowHistory::PART), 'The no-shows\' pager keeps the place the page was opened from.');
         $alone = InPlace::part($direct, 'blockHead');
         $this->assertStringContainsString('href="http://localhost/admin/noShows" title="Back to No-shows" data-testid="back"', $alone);
         $this->assertStringNotContainsString('data-testid="place"', $alone);
@@ -670,7 +670,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $this->scriptBlock(self::block());
         $this->api->respond('GET', self::API_BLOCK.'/neighbors', 503, self::refused('unavailable', 'Try again in a moment.'));
 
-        $html = (string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/noShows'))->assertOk()->getContent();
+        $html = (string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows'))->assertOk()->getContent();
 
         $this->assertStringContainsString('href="/admin/noShows" title="Back to No-shows" data-testid="back"', InPlace::part($html, 'blockHead'));
         $this->assertStringContainsString('data-testid="blockFacts"', $html);
@@ -684,8 +684,8 @@ final class NoShowsScreensTest extends EventsScreenTestCase
         $person = '/admin/people/'.self::PERSON;
 
         $this->withHeader('referer', 'http://localhost'.$person)->get(self::PAGE)
-            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($person));
-        $html = (string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($person))->assertOk()->getContent();
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($person));
+        $html = (string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($person))->assertOk()->getContent();
 
         $this->assertStringContainsString('href="'.e($person).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', InPlace::part($html, 'blockHead'));
         $this->assertSame([], $this->api->callsTo('GET', self::API_BLOCK.'/neighbors'), 'An address that is no list of blocks asks no neighbors.');
@@ -727,7 +727,7 @@ final class NoShowsScreensTest extends EventsScreenTestCase
     public function test_each_press_of_a_block_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->holding(...self::EVERY);
-        $opened = 'http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/noShows?status=pending');
+        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows?status=pending');
         $this->api->fallback('POST', self::API_BLOCK.'/approve', 200, self::block('active'));
         $this->api->fallback('POST', self::API_BLOCK.'/decline', 200, self::block('declined'));
         $this->api->fallback('POST', self::API_BLOCK.'/end', 200, self::block('ended'));

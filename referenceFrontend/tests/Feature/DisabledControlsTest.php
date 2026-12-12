@@ -278,7 +278,7 @@ final class DisabledControlsTest extends TestCase
         self::assertIsArray($contract);
         $names = [];
         foreach ($contract['x-catalogues']['permissions'] as $key => $permission) {
-            if (($permission['builtIn'] ?? false) === true && ($permission['heldInGoodStanding'] ?? false) !== true) {
+            if (($permission['builtIn'] ?? false) === true && ($permission['grantedInGoodStanding'] ?? false) !== true) {
                 $names[PermissionKey::from((string) $key)->name] = (string) $key;
             }
         }

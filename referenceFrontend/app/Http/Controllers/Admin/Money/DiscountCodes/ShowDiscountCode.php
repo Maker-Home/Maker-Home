@@ -12,12 +12,12 @@ use App\Services\Admin\Money\OrganizationDays;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
@@ -153,7 +153,7 @@ final readonly class ShowDiscountCode
         $this->access->token();
         $fromList = self::fromList($request);
         // The list the page was opened from is the page's, not the claims': the claims' reader never sees it.
-        $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true]);
+        $asked = array_diff_key($request->query->all(), [ListUrl::FIELD => true]);
         $list = $this->lists->named(DiscountCodeClaimList::ROUTE, DiscountCodeClaimList::OPERATION);
         $code = [DiscountCodeClaimList::PARAMETER => $discountCodeId];
         $query = $this->bars->shownOnly($list, ListReader::read($list, $asked, $code));

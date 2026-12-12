@@ -19,7 +19,7 @@ final readonly class PersonActivityLine
      * @param  string  $what  What happened, as a value of the type's own list, which a client puts into plain words: a scan let in or turned away, an invoice raised. A client shows a value it does not know in words of its own, never raw.
      * @param  \DateTimeImmutable  $at  The moment as its record holds it.
      * @param  string  $recordId  The record the line is read from, of the type the line's type and what say.
-     * @param  array<string, string>  $facts  A few plain facts, by names of the type's own: a reason, a type of credential, a channel. Never a secret and never a value of a field of the person's record.
+     * @param  array<string, string>  $details  A few plain details, by names of the type's own: a reason, a type of credential, a channel. Never a secret and never a value of a field of the person's record.
      * @param  string|null  $place  Where it happened, the area, where its record knows it. Null otherwise.
      * @param  string|null  $byKey  The integration key that asked, where its record keeps one, as a scan keeps its reader's. Null otherwise.
      */
@@ -29,7 +29,7 @@ final readonly class PersonActivityLine
         public string $what,
         public \DateTimeImmutable $at,
         public string $recordId,
-        public array $facts,
+        public array $details,
         public ?string $place,
         public ?string $byKey,
     ) {}
@@ -49,7 +49,7 @@ final readonly class PersonActivityLine
             what: Decode::asString(Decode::field($data, 'what')),
             at: Decode::asMoment(Decode::field($data, 'at')),
             recordId: Decode::asString(Decode::field($data, 'recordId')),
-            facts: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'facts'))),
+            details: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asObject(Decode::field($data, 'details'))),
             place: (Decode::field($data, 'place')) === null ? null : Decode::asString(Decode::field($data, 'place')),
             byKey: (Decode::field($data, 'byKey')) === null ? null : Decode::asString(Decode::field($data, 'byKey')),
         );
@@ -68,7 +68,7 @@ final readonly class PersonActivityLine
         $fields['what'] = $this->what;
         $fields['at'] = Decode::moment($this->at);
         $fields['recordId'] = $this->recordId;
-        $fields['facts'] = $this->facts;
+        $fields['details'] = $this->details;
         $fields['place'] = $this->place;
         $fields['byKey'] = $this->byKey;
 

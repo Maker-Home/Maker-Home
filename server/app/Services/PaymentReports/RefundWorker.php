@@ -11,7 +11,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
@@ -216,7 +216,7 @@ final readonly class RefundWorker
         if ($providerReference !== null && $givenBackOn !== null) {
             $this->succeeded($fresh, $providerReference, $givenBackOn, self::BY_HAND_DETAIL);
         } else {
-            $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
+            $this->failed($fresh, PaymentFailureReason::ProviderFault, self::BY_HAND_DETAIL);
         }
 
         return $this->fresh($fresh);
@@ -278,9 +278,9 @@ final readonly class RefundWorker
                 return;
             }
             match ($result->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, (string) $result->providerReference, $this->days->dayOf($result->at), null),
-                PaymentOutcome::Pending => $this->pending($fresh, $result),
-                PaymentOutcome::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::CompanyFault, null),
+                PaymentStatus::Succeeded => $this->succeeded($fresh, (string) $result->providerReference, $this->days->dayOf($result->at), null),
+                PaymentStatus::Pending => $this->pending($fresh, $result),
+                PaymentStatus::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::ProviderFault, null),
             };
         });
     }
@@ -349,7 +349,7 @@ final readonly class RefundWorker
             return;
         }
         // A refund failed before and reported gone back after all keeps no reason it failed.
-        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'failure_reason' => null, 'company_reference' => $providerReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
+        $order->fill(['state' => PaymentReportsRefundState::Succeeded, 'failure_reason' => null, 'provider_reference' => $providerReference, 'given_back_on' => $day, 'detail' => $detail, 'settled_at' => $this->clock->now()]);
         $order->save();
         $this->log->info('Refund succeeded', ['refundOrderId' => $order->public_id]);
     }
@@ -362,7 +362,7 @@ final readonly class RefundWorker
      */
     private function pending(RefundOrder $order, PaymentRefund $result): void
     {
-        $order->fill(['state' => PaymentReportsRefundState::Pending, 'company_reference' => $result->providerReference ?? $order->company_reference]);
+        $order->fill(['state' => PaymentReportsRefundState::Pending, 'provider_reference' => $result->providerReference ?? $order->provider_reference]);
         $order->save();
         $this->log->info('Refund pending at its payment company', ['refundOrderId' => $order->public_id]);
     }
@@ -438,11 +438,11 @@ final readonly class RefundWorker
         if ($order->charge_id === null) {
             $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
-            return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $payment->public_id, (string) $order->charge_company_reference, new Money($order->amount, $order->currency), new Money($payment->amount, $payment->currency), externalCharge: true);
+            return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $payment->public_id, (string) $order->charge_provider_reference, new Money($order->amount, $order->currency), new Money($payment->amount, $payment->currency), externalCharge: true);
         }
         $charge = Charge::query()->whereKey($order->charge_id)->firstOrFail();
 
-        return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $charge->public_id, (string) $charge->company_reference, new Money($order->amount, $order->currency), new Money($charge->amount, $charge->currency));
+        return new PaymentRefundRequest($order->public_id, 'refund:'.$order->public_id, $charge->public_id, (string) $charge->provider_reference, new Money($order->amount, $order->currency), new Money($charge->amount, $charge->currency));
     }
 
     /**

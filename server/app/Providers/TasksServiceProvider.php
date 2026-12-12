@@ -28,8 +28,8 @@ use App\Services\Tasks\TaskListSummaries;
 use App\Services\Tasks\TaskPathResolver;
 use App\Services\Tasks\TaskRecordResource;
 use App\Services\Tasks\Tasks;
-use App\Services\Tasks\TasksGiven;
 use App\Services\Tasks\TasksReferenceHolder;
+use App\Services\Tasks\VisibleTasks;
 use App\Support\Api\PathRecords;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Integrations\InstalledPlugin;
@@ -85,7 +85,7 @@ final class TasksServiceProvider extends ServiceProvider
         $this->app->singleton(SystemFaults::class);
         $this->app->singleton(TaskListPathResolver::class);
         $this->app->singleton(TaskPathResolver::class);
-        $this->app->singleton(TasksGiven::class);
+        $this->app->singleton(VisibleTasks::class);
         $this->app->singleton(TasksReferenceHolder::class);
         $this->app->singleton(Unreachable::class);
         $this->app->singleton(TaskListRecordResource::class);
@@ -122,11 +122,11 @@ final class TasksServiceProvider extends ServiceProvider
             }
         });
 
-        // Each post goes to the places people set on a task list, new work their transport takes on (INT-15, R213).
+        // Each post goes to the destinations people set on a task list, new work their transport takes on (INT-15, R213).
         $this->app->make(PluginDependents::class)->add(function (InstalledPlugin $plugin): ?string {
             $taskLists = $plugin->recordId === null ? [] : $this->app->make(TaskListSettings::class)->postingAt($plugin->recordId);
 
-            return $taskLists === [] ? null : 'The task lists '.implode(', ', $taskLists).' post to places at it; change where they post first.';
+            return $taskLists === [] ? null : 'The task lists '.implode(', ', $taskLists).' post to destinations at it; change where they post first.';
         });
 
         $catalogue = $this->app->make(NotificationCatalogue::class);

@@ -57,13 +57,13 @@ final readonly class PersonPhotos
     /**
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
      * @param  PersonGravatars  $gravatars  The Gravatar given where no photo was.
      */
     public function __construct(
         private StoredFiles $files,
         private ConnectionResolverInterface $connections,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private PersonGravatars $gravatars,
     ) {}
 

@@ -7,7 +7,7 @@ namespace Tests\Feature\MailingLists;
 use App\Contracts\Notifications\SuppressionList;
 use App\Enums\Catalogue\HookName;
 use App\Enums\MailingLists\ListUnsubscribeWay;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscription;
 use App\Models\MailingLists\MailingList;
@@ -38,7 +38,7 @@ final class SignUpTest extends MailingListsTestCase
         $unsubscribed = $this->lists->address();
         $this->app->make(ListSubscriptions::class)->unsubscribe($unsubscribed, null, ListUnsubscribeWay::Link);
         $listed = $this->lists->newAddress();
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, SuppressionReason::Complained, null));
         $before = DB::table('list_subscriptions')->count();
 
         $responses = [];
@@ -85,7 +85,7 @@ final class SignUpTest extends MailingListsTestCase
         $this->assertStringNotContainsString($lower, $carried[0]->text);
         $message = DB::table('messages')->where('notification_key', MailingListNotices::CONFIRM_SUBSCRIPTION)->whereRaw('lower(address) = ?', [$lower])->sole();
         $this->assertNull($message->person_id, 'The message names no person.');
-        $this->assertNull($message->place);
+        $this->assertNull($message->destination);
         $this->assertSame('email', $message->channel);
         $this->assertStringNotContainsString('secret', (string) $message->parameters, 'The link is kept nowhere.');
         $this->assertSame(0, DB::table('list_subscriptions')->where('mailing_list_id', $list->id)->count(), 'Nobody is on the list yet.');
@@ -96,7 +96,7 @@ final class SignUpTest extends MailingListsTestCase
         $this->settings->set(NotificationSettings::UNCONFIRMED_PER_DAY, 2);
         $address = $this->lists->newAddress();
         $listed = $this->lists->newAddress();
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, NotWorkingReason::Complained, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($listed, SuppressionReason::Complained, null));
         $lists = [$this->lists->subscribed(), $this->lists->subscribed(), $this->lists->subscribed()];
 
         foreach ($lists as $list) {
@@ -107,7 +107,7 @@ final class SignUpTest extends MailingListsTestCase
 
         $this->assertCount(2, $this->outbox->to($address), 'An address nobody confirmed is sent its day\'s number and no more.');
         $this->assertSame([], $this->outbox->to($listed), 'Nothing goes to an address on the do-not-send list.');
-        $this->assertSame(NotWorkingReason::Complained, $this->app->make(SuppressionList::class)->getReason($listed));
+        $this->assertSame(SuppressionReason::Complained, $this->app->make(SuppressionList::class)->getReason($listed));
     }
 
     public function test_asking_again_the_same_day_sends_no_second_email_alike_and_makes_no_second_request(): void

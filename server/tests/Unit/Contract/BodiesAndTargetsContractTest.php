@@ -82,9 +82,9 @@ final class BodiesAndTargetsContractTest extends TestCase
         $this->assertSame(['by' => 'field', 'name' => 'secret'], $form['x-rateLimitTarget']);
         $this->assertSame(['by' => 'caller'], $put['x-rateLimitTarget']);
         $this->assertArrayNotHasKey('x-rateLimitTarget', $pay);
-        $this->assertTrue($put['x-countsMarkedAnswers'], 'A limit that counts marked answers says so.');
-        $this->assertArrayNotHasKey('x-countsMarkedAnswers', $pay);
-        $this->assertArrayNotHasKey('x-countsMarkedAnswers', $form);
+        $this->assertTrue($put['x-countsMarkedResponses'], 'A limit that counts marked answers says so.');
+        $this->assertArrayNotHasKey('x-countsMarkedResponses', $pay);
+        $this->assertArrayNotHasKey('x-countsMarkedResponses', $form);
         $this->assertSame(['name' => 'Idempotency-Key', 'in' => 'header', 'required' => true], array_intersect_key($pay['parameters'][0], ['name' => true, 'in' => true, 'required' => true]));
         $this->assertSame(KeepIdempotency::KEY_PATTERN, $pay['parameters'][0]['schema']['pattern']);
         $this->assertContains('idempotencyKeyNeeded', $pay['responses'][400]['x-refusalCodes']);

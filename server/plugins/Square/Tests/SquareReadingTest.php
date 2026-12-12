@@ -17,7 +17,7 @@ use App\Contracts\Capabilities\PaymentSettlementItem;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentSettlementItemType;
-use App\Enums\ReadIn\OutsideSaleChannel;
+use App\Enums\ReadIn\ExternalSaleChannel;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -65,11 +65,11 @@ final class SquareReadingTest extends TestCase
         $this->assertCount(4, $pages, 'Each location is read by the time payments were made and by the time they changed.');
         $this->assertSame([$sale, $walkIn], self::ids($pages[0]->payments));
         [$first, $second] = $pages[0]->payments;
-        $this->assertSame([2140, 140, 'Front desk', 'buyer@example.org', 'CUSTDESKBUYER', null, null, null], [$first->amount->amount, $first->tax?->amount, $first->place, $first->payerAddress, $first->providerCustomerReference, $first->referenceId, $first->givenBack, $first->givenBackTax]);
+        $this->assertSame([2140, 140, 'Front desk', 'buyer@example.org', 'CUSTDESKBUYER', null, null, null], [$first->amount->amount, $first->tax?->amount, $first->location, $first->payerAddress, $first->providerCustomerReference, $first->referenceId, $first->givenBack, $first->givenBackTax]);
         $this->assertSame([35, null, null, null], [$second->tax?->amount, $second->payerAddress, $second->providerCustomerReference, $second->referenceId], 'A sale with no customer belongs to nobody.');
         $this->assertSame([], $pages[1]->payments, 'Nothing made before the period changed in it.');
         $this->assertSame([$own[1], $untagged], self::ids($pages[2]->payments), 'A payment of its own whose reference Square kept only as its digest is left out, since it cannot be marked as its own; one of the application with no reference of the system\'s is read in.');
-        $this->assertSame([$own[0], 'Online', null], [$pages[2]->payments[0]->referenceId, $pages[2]->payments[0]->place, $pages[2]->payments[1]->referenceId], 'A payment the member system started carries its reference, so it is not read in again.');
+        $this->assertSame([$own[0], 'Online', null], [$pages[2]->payments[0]->referenceId, $pages[2]->payments[0]->location, $pages[2]->payments[1]->referenceId], 'A payment the member system started carries its reference, so it is not read in again.');
     }
 
     /**
@@ -84,8 +84,8 @@ final class SquareReadingTest extends TestCase
         $page = $this->readAll($this->period())[0];
 
         $this->assertSame([$sale, $invoice], self::ids($page->payments));
-        $this->assertSame([OutsideSaleChannel::Register, OutsideSaleChannel::Invoice], array_map(static fn (ExternalPayment $payment): OutsideSaleChannel => $payment->channel, $page->payments));
-        $this->assertSame([5350, 350, 'Front desk', null], [$page->payments[1]->amount->amount, $page->payments[1]->tax?->amount, $page->payments[1]->place, $page->payments[1]->referenceId], 'It is read as any other payment of the location, with its order\'s tax.');
+        $this->assertSame([ExternalSaleChannel::Register, ExternalSaleChannel::Invoice], array_map(static fn (ExternalPayment $payment): ExternalSaleChannel => $payment->channel, $page->payments));
+        $this->assertSame([5350, 350, 'Front desk', null], [$page->payments[1]->amount->amount, $page->payments[1]->tax?->amount, $page->payments[1]->location, $page->payments[1]->referenceId], 'It is read as any other payment of the location, with its order\'s tax.');
         $this->assertSame([], array_values(array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices'))), 'Nothing of the invoice is asked of Square.');
     }
 
@@ -100,7 +100,7 @@ final class SquareReadingTest extends TestCase
         $page = $this->readAll($this->period())[0];
 
         $this->assertSame([$sale], self::ids($page->payments));
-        $this->assertSame([OutsideSaleChannel::Register, 1070, 70], [$page->payments[0]->channel, $page->payments[0]->amount->amount, $page->payments[0]->tax?->amount]);
+        $this->assertSame([ExternalSaleChannel::Register, 1070, 70], [$page->payments[0]->channel, $page->payments[0]->amount->amount, $page->payments[0]->tax?->amount]);
     }
 
     /**

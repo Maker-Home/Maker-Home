@@ -7,7 +7,7 @@ namespace App\Services\Portal;
 use App\ApiClient\ApiPool;
 use App\ApiClient\PendingCall;
 use App\ApiClient\RecoveryCaseDetailList;
-use App\ApiClient\RecoveryCaseStanding;
+use App\ApiClient\RecoveryCaseStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\UnexpectedAnswer;
 use App\Contracts\PooledReader;
@@ -34,7 +34,7 @@ final class PaymentProblems implements PooledReader
     public const int SHOWN = 5;
 
     /** The standings of a case that is open, which the server keeps the list to. */
-    public const array OPEN = [RecoveryCaseStanding::Retrying, RecoveryCaseStanding::WaitingOnMember, RecoveryCaseStanding::WithAdmins];
+    public const array OPEN = [RecoveryCaseStatus::Retrying, RecoveryCaseStatus::WaitingOnMember, RecoveryCaseStatus::WithAdmins];
 
     /** @var ?PendingCall<RecoveryCaseDetailList> The cases asked for; null until they are, or for nobody signed in. */
     private ?PendingCall $cases = null;
@@ -58,7 +58,7 @@ final class PaymentProblems implements PooledReader
     {
         $personId = $this->current->id();
         if ($personId !== null) {
-            $this->cases ??= $this->pool->listPersonRecoveryCases($personId, limit: self::SHOWN, standing: self::standings());
+            $this->cases ??= $this->pool->listPersonRecoveryCases($personId, limit: self::SHOWN, status: self::standings());
         }
     }
 
@@ -90,6 +90,6 @@ final class PaymentProblems implements PooledReader
      */
     public static function standings(): string
     {
-        return implode(',', array_map(static fn (RecoveryCaseStanding $standing): string => $standing->value, self::OPEN));
+        return implode(',', array_map(static fn (RecoveryCaseStatus $standing): string => $standing->value, self::OPEN));
     }
 }

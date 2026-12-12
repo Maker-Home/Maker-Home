@@ -63,7 +63,7 @@ final class HardwareHookTest extends HardwareTestCase
 
         $subscription = $this->subscriptionOf($piece);
         $this->assertSame([HookName::HardwareChanged->value], $subscription->hooks);
-        $this->assertNull($subscription->address);
+        $this->assertNull($subscription->url);
         $subscriptions = $this->app->make(WebhookSubscriptions::class);
         $this->assertSame(HookSecretOfKey::of($made->text), $subscriptions->signingSecret($subscription));
         $this->assertSame([], $this->announced(HookName::WebhookSubscriptionChanged));
@@ -135,18 +135,18 @@ final class HardwareHookTest extends HardwareTestCase
         $piece = $this->pieceOf($reader['id']);
 
         $this->report($reader['key'], 8437)->assertStatus(204);
-        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->address);
+        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->url);
         $read = $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
-        $this->assertSame(['id' => $this->subscriptionOf($piece)->public_id, 'address' => 'http://['.$this->address.']:8437/hook', 'lastDeliveredAt' => null], self::withoutTags(array_intersect_key((array) $read->json('webhookSubscription'), ['id' => 1, 'address' => 1, 'lastDeliveredAt' => 1])));
+        $this->assertSame(['id' => $this->subscriptionOf($piece)->public_id, 'url' => 'http://['.$this->address.']:8437/hook', 'lastDeliveredAt' => null], self::withoutTags(array_intersect_key((array) $read->json('webhookSubscription'), ['id' => 1, 'url' => 1, 'lastDeliveredAt' => 1])));
 
         $this->report($reader['key'], null)->assertStatus(204);
-        $this->assertNull($this->subscriptionOf($piece)->address);
+        $this->assertNull($this->subscriptionOf($piece)->url);
 
         $this->report($reader['key'], 80)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->report($reader['key'], 8437)->assertStatus(204);
         $this->withServerVariables(['REMOTE_ADDR' => '127.0.0.1']);
         $this->report($reader['key'], 8437)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
-        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->address, 'Refused whole: nothing of it is kept.');
+        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->url, 'Refused whole: nothing of it is kept.');
     }
 
     public function test_a_delivery_is_signed_with_the_keys_secret_and_sent_into_the_building_while_the_piece_is_online(): void
@@ -177,7 +177,7 @@ final class HardwareHookTest extends HardwareTestCase
 
         $this->report($legacy['key'], 8437)->assertStatus(204);
 
-        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->address);
+        $this->assertSame('http://['.$this->address.']:8437/hook', $this->subscriptionOf($piece)->url);
         $delivery = $this->deliveryTo($piece);
         $this->assertNull($this->app->make(WebhookSender::class)->attempt($delivery, 1));
         $this->assertSame(['http://['.$this->address.']:8437/hook', 'delivered'], [$this->building->calls[0]['address'] ?? null, DB::table('hook_deliveries')->where('public_id', $delivery)->value('state')]);

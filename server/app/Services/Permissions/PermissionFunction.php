@@ -1190,7 +1190,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function inGoodStanding(Caller $caller, Permission $permission): bool
     {
-        if ((! $permission->heldInGoodStanding() && ! self::standingOwnAlone($permission)) || $caller->personId === null || ! self::cameWithToken($caller) || self::isAuthorizedForItsSubjectAlone($caller)) {
+        if ((! $permission->grantedInGoodStanding() && ! self::standingOwnAlone($permission)) || $caller->personId === null || ! self::cameWithToken($caller) || self::isAuthorizedForItsSubjectAlone($caller)) {
             return false;
         }
         $person = $this->callerPerson($caller);
@@ -1221,7 +1221,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
     #[\Override]
     public function listGrantedByStatus(Person $person): array
     {
-        $marked = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->heldInGoodStanding()));
+        $marked = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => $permission->grantedInGoodStanding()));
 
         return $marked === [] || ! $this->isMemberNow($person) ? [] : $marked;
     }
@@ -1260,7 +1260,7 @@ final readonly class PermissionFunction implements Authorizer, BatchVisibility, 
      */
     private function isMemberNow(Person $person): bool
     {
-        return $this->statuses->getStatusNow($person)->standing?->isMember() ?? false;
+        return $this->statuses->getStatusNow($person)->status?->isMember() ?? false;
     }
 
     /**

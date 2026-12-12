@@ -254,7 +254,7 @@ final readonly class AccountingExport
      *
      * @param  AccountingPostingRow  $posting  The posting.
      * @return AccountingPostingRow|Refusal The posting as it now stands; a refusal with code `postingStateRefused`
-     *                                      for one in another state, `stillThere` while the object is in the books.
+     *                                      for one in another state, `alreadyExists` while the object is in the books.
      */
     public function repost(AccountingPostingRow $posting): AccountingPostingRow|Refusal
     {
@@ -273,7 +273,7 @@ final readonly class AccountingExport
                 return $there;
             }
             if ($there) {
-                return new Refusal(RefusalCode::StillThere, 'It is still in the books, so it is not posted again. Delete it there first, or leave it.', 'The books still hold the object the posting made (QBO-5).');
+                return new Refusal(RefusalCode::AlreadyExists, 'It is still in the books, so it is not posted again. Delete it there first, or leave it.', 'The books still hold the object the posting made (QBO-5).');
             }
         }
 

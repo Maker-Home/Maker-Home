@@ -14,9 +14,9 @@ use App\Listeners\EventListings\ChangeListingsOfChangedEvent;
 use App\Listeners\EventListings\PostListingsOfPublishedEvent;
 use App\Services\EventListings\EventListingChoices;
 use App\Services\EventListings\EventListingContent;
+use App\Services\EventListings\EventListingDestinations;
 use App\Services\EventListings\EventListingNotices;
 use App\Services\EventListings\EventListingOptions;
-use App\Services\EventListings\EventListingPlaces;
 use App\Services\EventListings\EventListingReferenceHolder;
 use App\Services\EventListings\EventListingRepository;
 use App\Services\EventListings\EventListingResources;
@@ -44,7 +44,7 @@ use Illuminate\Support\ServiceProvider;
  * It keeps one answer of whether the table of the places' defaults is there yet, and hands the events'
  * answers where each event is posted at its first use, since what a listing says is itself built from the
  * events' answers. It resolves the path parameter `publisherId`, a place by its plugin's id; registers its holder of
- * references to people for a merge; declares the three posts of an event to a shared place and the events
+ * references to people for a merge; declares the three posts of an event to a destination and the events
  * role's task list of listings to post; and listens for an event published, changed and canceled. Its
  * operations are in `routes/api/eventListings.php`.
  */
@@ -64,7 +64,7 @@ final class EventListingsServiceProvider extends ServiceProvider
         $this->app->singleton(EventListingChoices::class);
         $this->app->singleton(EventListingContent::class);
         $this->app->singleton(EventListingOptions::class);
-        $this->app->singleton(EventListingPlaces::class);
+        $this->app->singleton(EventListingDestinations::class);
         $this->app->singleton(EventListingReferenceHolder::class);
         $this->app->singleton(EventListingRun::class);
         $this->app->singleton(EventPublisherDefaultRepository::class);

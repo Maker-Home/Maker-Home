@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Portal\Home;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
@@ -12,7 +13,6 @@ use App\ApiClient\PersonAgreementList;
 use App\ApiClient\PersonInclude;
 use App\ApiClient\Refusal;
 use App\ApiClient\Registration;
-use App\ApiClient\Standing;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Announcements\HomeAnnouncements;
@@ -166,7 +166,7 @@ final readonly class ShowHome
         $memberships = $person !== null ? $this->person->memberships() : null;
         $told = is_array($memberships) ? StatusWords::told($memberships) : null;
         // The record carries the memberships not ended; its standing says whether one has ended or none ever covered them.
-        $ended = $told === null && $person?->standing === Standing::Ended;
+        $ended = $told === null && $person?->status === MembershipStatus::Ended;
         $agreements = $person !== null ? $this->person->agreements() : null;
 
         return new Response($this->views->make('portal.home', [
@@ -175,9 +175,9 @@ final readonly class ShowHome
             'standing' => is_array($memberships) ? ($ended ? StatusWords::ENDED : StatusWords::sentence($told)) : null,
             'neverMember' => is_array($memberships) && $told === null && ! $ended,
             'lapsedOrEnded' => $ended || MembershipChoices::mayJoinAgain($told),
-            'endsOn' => $told !== null && $told->standing !== Standing::Ended ? self::dayInWords($told->endsOn) : null,
+            'endsOn' => $told !== null && $told->status !== MembershipStatus::Ended ? self::dayInWords($told->endsOn) : null,
             'toKeep' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,
-            'firstTermWaits' => $told !== null && $told->standing === Standing::Pending && MembershipChoices::firstTermWaits($told),
+            'firstTermWaits' => $told !== null && $told->status === MembershipStatus::Pending && MembershipChoices::firstTermWaits($told),
             'blockedUntil' => $person?->registrationBlockedUntil?->setTimezone($this->moments->zone())->format(self::DAY),
             'noShowWarning' => $person?->noShowWarning,
             'noShowMissedOn' => $person?->noShowWarning !== null ? self::dayNamed($person->noShowWarning->endsOn) : null,

@@ -9,7 +9,7 @@ use App\Support\Permissions\RoutePermission;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * Each operation asks the permission it declares, and that one alone (docs/design.md PRM-1, API-10): read from
@@ -32,7 +32,7 @@ use Tests\Support\Roles\GivesPermissions;
 #[Group('slow')]
 final class OperationPermissionTest extends HolderWorldTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /**
      * The permission each second ask asks beside its operation's, by asker, with the

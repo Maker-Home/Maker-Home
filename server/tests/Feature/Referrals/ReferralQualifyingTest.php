@@ -229,7 +229,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
              * Refuse every grant, as a giver refuses for a reason that settles nothing.
              */
             #[\Override]
-            public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): Refusal
+            public function grant(Membership $membership, int $months, string $reason, ActedBy $grantedBy, ?string $sourceRecord): Refusal
             {
                 return new Refusal(RefusalCode::OwnRecord, 'Refused.', 'Refused by the test.');
             }

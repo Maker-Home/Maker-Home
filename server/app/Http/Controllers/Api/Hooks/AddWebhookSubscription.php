@@ -38,7 +38,7 @@ final readonly class AddWebhookSubscription
      */
     public function __invoke(AddWebhookSubscriptionRequest $request): AddedWebhookSubscription|Refusal
     {
-        $address = $request->address();
+        $address = $request->webhookUrl();
         $checked = $this->http->check($address);
         if ($checked instanceof Refusal) {
             return $checked;

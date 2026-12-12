@@ -10,7 +10,7 @@ use App\Http\Requests\Certifications\ChangeCertificationRequest;
 use App\Http\Requests\Certifications\GrantCertificationRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Http\Requests\Roles\CreateRoleRequest;
-use App\Http\Requests\Roles\ListGivenRolesRequest;
+use App\Http\Requests\Roles\ListRoleGrantsRequest;
 use App\Http\Requests\Roles\PreviewRoleNeedsRequest;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
@@ -50,7 +50,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [CreateRoleRequest::class, ChangeRoleRequest::class, PreviewRoleNeedsRequest::class, ListGivenRolesRequest::class, ChangeCertificationRequest::class, GrantCertificationRequest::class];
+        return [CreateRoleRequest::class, ChangeRoleRequest::class, PreviewRoleNeedsRequest::class, ListRoleGrantsRequest::class, ChangeCertificationRequest::class, GrantCertificationRequest::class];
     }
 
     public function test_a_system_admin_sets_what_a_role_needs_whole_in_the_role_s_trail(): void
@@ -144,7 +144,7 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $stopping = $this->grantRoleTo($stopped, $role);
         $this->grantTo($counts, $needed);
         $this->revoke($this->grantTo($stopped, $needed));
-        $list = '/api/v1/givenRoles?roleId='.$role->public_id;
+        $list = '/api/v1/roleGrants?roleId='.$role->public_id;
         $today = new \DateTimeImmutable($this->app->make(MembershipDays::class)->today());
 
         $this->callOperation('GET', $list, headers: $as)->assertStatus(200)
@@ -167,10 +167,10 @@ final class RoleNeedsOperationsTest extends RoleNeedsTestCase
         $role = $this->roleNeeding([Permission::SystemGlobalAdmin], [$needed]);
         $this->grantRoleTo($holder, $role);
 
-        $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.status', 'counting')
             ->assertJsonPath('items.0.unmetNeeds', [['certificationId' => $needed->public_id, 'name' => $needed->name, 'since' => null, 'reason' => 'neverHeld']]);
-        $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id.'&status=stopped', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
+        $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id.'&status=stopped', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 
     public function test_a_holding_names_the_roles_of_its_holder_that_need_it(): void

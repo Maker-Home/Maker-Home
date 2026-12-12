@@ -176,7 +176,7 @@ final class OperationDeclarationsTest extends TestCase
         $this->assertSame([RateLimitClass::Integration, true], [$marked->rateLimitClass, $marked->countsMarkedResponses]);
         $this->assertSame([RateLimitClass::Integration, false], [$plain->rateLimitClass, $plain->countsMarkedResponses]);
         $this->assertSame([], array_values(array_filter($this->problems([...$rest, RateLimit::countingMarkedResponses(RateLimitClass::Integration)]), static fn (string $problem): bool => str_contains($problem, 'rate limit'))), 'The one second word it takes is no problem.');
-        $this->assertContains("declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedAnswers", $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration).',countsEverything']));
+        $this->assertContains("declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedResponses", $this->problems([...$rest, RateLimit::using(RateLimitClass::Integration).',countsEverything']));
         $this->assertContains('declares rate limit class with 3 values, where it takes one', $this->problems([...$rest, RateLimit::countingMarkedResponses(RateLimitClass::Integration).',again']));
     }
 

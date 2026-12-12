@@ -12,10 +12,10 @@ final readonly class MarkEventListingPostedRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string|Omitted  $address  The web address of the listing at the place, where there is one; left out to keep the address known.
+     * @param  string|Omitted  $url  The URL of the listing at the place, where there is one; left out to keep the URL known.
      */
     public function __construct(
-        public string|Omitted $address = Omitted::Field,
+        public string|Omitted $url = Omitted::Field,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class MarkEventListingPostedRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            address: array_key_exists('address', $data) ? (Decode::asString($data['address'])) : Omitted::Field,
+            url: array_key_exists('url', $data) ? (Decode::asString($data['url'])) : Omitted::Field,
         );
     }
 
@@ -40,8 +40,8 @@ final readonly class MarkEventListingPostedRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->address !== Omitted::Field) {
-            $fields['address'] = $this->address;
+        if ($this->url !== Omitted::Field) {
+            $fields['url'] = $this->url;
         }
 
         return $fields;

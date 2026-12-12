@@ -10,7 +10,7 @@
     <x-page-header :title="$heading" :back="route('admin.webhooks')" back-label="Outgoing webhooks" />
 
     <x-card title="The signing secret" id="secretTitle">
-        <x-alert tone="warning">This is the only time the secret is shown.@if ($again !== null) {{ $again }}@endif Copy it into the system at {{ $subscription->address }} now. That system uses it to check that each message really came from here.</x-alert>
+        <x-alert tone="warning">This is the only time the secret is shown.@if ($again !== null) {{ $again }}@endif Copy it into the system at {{ $subscription->url }} now. That system uses it to check that each message really came from here.</x-alert>
         <label class="form-label" for="signingSecret">Signing secret</label>
         <input type="text" class="form-control font-monospace mb-3" id="signingSecret" value="{{ $signingSecret }}" readonly autocomplete="off" spellcheck="false" data-testid="signingSecret">
         <x-button variant="primary" :href="$copied" testid="copiedSecret">I have copied it</x-button>

@@ -48,13 +48,13 @@ use App\Services\Integrations\PluginSettingValues;
 use App\Services\Integrations\PluginStores;
 use App\Services\Integrations\PluginsWaiting;
 use App\Services\Integrations\RollbackProofWrites;
-use App\Services\Integrations\SettingAddressCheck;
+use App\Services\Integrations\SettingUrlCheck;
 use App\Services\Integrations\UnfitPluginReports;
 use App\Support\Api\CursorPager;
 use App\Support\Api\PathRecords;
 use App\Support\Database\DatabaseCopies;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\Integrations\IncomingWebhookAddresses;
+use App\Support\Integrations\IncomingWebhookUrls;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\PickSettingValue;
 use App\Support\Integrations\PlainSettingValue;
@@ -182,7 +182,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
             return new CheckedOwnServiceHttp($app->make(Factory::class), $app->make(HostResolver::class), is_array($named) ? array_values(array_filter($named, is_string(...))) : []);
         });
         $this->app->singleton(MailerFactory::class, LaravelMailerFactory::class);
-        $this->app->singleton(IncomingWebhookAddresses::class, static fn (): IncomingWebhookAddresses => new IncomingWebhookAddresses((string) config('app.url')));
+        $this->app->singleton(IncomingWebhookUrls::class, static fn (): IncomingWebhookUrls => new IncomingWebhookUrls((string) config('app.url')));
         if (! $this->app->bound(DeliveryReports::class)) {
             $this->app->singleton(DeliveryReports::class, RefusingDeliveryReports::class);
         }
@@ -214,7 +214,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
         $this->app->singleton(RefusingPaymentReports::class);
         $this->app->singleton(RefusingSubscriptionReports::class);
         $this->app->singleton(RollbackProofWrites::class);
-        $this->app->singleton(SettingAddressCheck::class);
+        $this->app->singleton(SettingUrlCheck::class);
         $this->app->singleton(UnfitPluginReports::class);
         $this->app->singleton(PluginResources::class);
         $this->app->singleton(PluginListing::class);

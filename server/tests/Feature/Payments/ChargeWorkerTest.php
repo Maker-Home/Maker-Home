@@ -9,7 +9,7 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
@@ -215,7 +215,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->assertTrue($this->app->make(LedgerReader::class)->billedAtSource($invoice), 'The charger asks the ledger\'s one answer.');
         $jobs = $this->waiting();
 
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $this->app->make(LedgerReader::class)->linesOf($invoice), PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
+        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->app->make(LedgerReader::class)->linesOf($invoice), PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::InChargeElsewhere, $refused->code);
@@ -234,7 +234,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
         $jobs = $this->waiting();
 
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($merged, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
+        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($merged, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::NotFound, $refused->code);
@@ -418,7 +418,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
         DB::transaction(function () use ($payer, $lines): void {
             foreach ($lines as $line) {
-                $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, [$line], PaymentsChargeOrigin::Renewal, 'Dues', false));
+                $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($payer, [$line], PaymentsChargeOrigin::Renewal, 'Dues', false));
             }
         });
         DB::table('jobs')->where('queue', $this->queue)->delete();
@@ -488,7 +488,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $sent = [];
         foreach (PaymentsChargeOrigin::cases() as $origin) {
             $lines = $this->app->make(LedgerReader::class)->linesOf($this->ledgerRows->invoice($payer, [1200]));
-            $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $lines, $origin, 'Dues', false)));
+            $charge = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($payer, $lines, $origin, 'Dues', false)));
             $this->assertInstanceOf(Charge::class, $charge);
             $this->work();
             $sent[$origin->value] = $this->provider->recurring[$charge->public_id] ?? null;
@@ -506,7 +506,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [1400]));
         $this->work();
         $held = $this->provider->charges[$charge->public_id];
-        $this->provider->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentStatus::Succeeded, null, $held->amount, $held->at);
 
         $this->settle();
         $this->dispatchCharge($charge);
@@ -524,7 +524,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

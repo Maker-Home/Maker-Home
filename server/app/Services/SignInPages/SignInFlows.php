@@ -28,7 +28,7 @@ use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -247,13 +247,13 @@ final readonly class SignInFlows
         OpenedLink::keep($request->session(), $link->public_id, $openingId);
 
         return new LinkOpened($link->type, match ($link->type) {
-            LinkType::SignIn => SignInPagesAddresses::EMAILED_LINK,
-            LinkType::SetUp, LinkType::Reset, LinkType::TemporaryPassword => SignInPagesAddresses::NEW_PASSWORD,
-            LinkType::Reauthentication => SignInPagesAddresses::REAUTHENTICATION_LINK,
-            LinkType::SignInAddress => SignInPagesAddresses::CONFIRM_ADDRESS,
-            LinkType::SecurityReauthentication => SignInPagesAddresses::SECURITY_LINK,
-            LinkType::UndoSignInAddress => SignInPagesAddresses::UNDO_ADDRESS,
-            LinkType::MessageAddress => SignInPagesAddresses::CONFIRM_MESSAGE_ADDRESS,
+            LinkType::SignIn => SignInPagesUrls::EMAILED_LINK,
+            LinkType::SetUp, LinkType::Reset, LinkType::TemporaryPassword => SignInPagesUrls::NEW_PASSWORD,
+            LinkType::Reauthentication => SignInPagesUrls::REAUTHENTICATION_LINK,
+            LinkType::SignInAddress => SignInPagesUrls::CONFIRM_ADDRESS,
+            LinkType::SecurityReauthentication => SignInPagesUrls::SECURITY_LINK,
+            LinkType::UndoSignInAddress => SignInPagesUrls::UNDO_ADDRESS,
+            LinkType::MessageAddress => SignInPagesUrls::CONFIRM_MESSAGE_ADDRESS,
         }, $openingId);
     }
 
@@ -316,7 +316,7 @@ final readonly class SignInFlows
      */
     public function confirmSignInAddress(Request $request, ?string $openingId, ?string $statedOrigin): LinkActOutcome|Refusal
     {
-        return $this->act($request, $openingId, LinkType::SignInAddress, SignInPagesAddresses::ADDRESS_CONFIRMED,
+        return $this->act($request, $openingId, LinkType::SignInAddress, SignInPagesUrls::ADDRESS_CONFIRMED,
             fn (SignInLink $link, Session $session): bool => $this->addressRequests->confirm($link, $session, $statedOrigin));
     }
 
@@ -333,7 +333,7 @@ final readonly class SignInFlows
      */
     public function undoSignInAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
     {
-        return $this->act($request, $openingId, LinkType::UndoSignInAddress, SignInPagesAddresses::ADDRESS_UNDONE,
+        return $this->act($request, $openingId, LinkType::UndoSignInAddress, SignInPagesUrls::ADDRESS_UNDONE,
             fn (SignInLink $link, Session $session): bool => $this->undos->undo($link, $session));
     }
 
@@ -350,7 +350,7 @@ final readonly class SignInFlows
      */
     public function confirmMessageAddress(Request $request, ?string $openingId): LinkActOutcome|Refusal
     {
-        return $this->act($request, $openingId, LinkType::MessageAddress, SignInPagesAddresses::MESSAGE_ADDRESS_CONFIRMED,
+        return $this->act($request, $openingId, LinkType::MessageAddress, SignInPagesUrls::MESSAGE_ADDRESS_CONFIRMED,
             fn (SignInLink $link, Session $session): bool => $this->messageAddresses->confirm($link, $session));
     }
 
@@ -682,7 +682,7 @@ final readonly class SignInFlows
      */
     private function onwardUrl(SignInLink $link, Person $person, string $next): string
     {
-        return $link->type === LinkType::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->getSetUpStep($person) ?? $next : $next;
+        return $link->type === LinkType::SetUp && $next === SignInPagesUrls::SECURITY ? $this->secondFactor->getSetUpStep($person) ?? $next : $next;
     }
 
     /**
@@ -723,6 +723,6 @@ final readonly class SignInFlows
         $issued = $this->links->issue($person, LinkType::TemporaryPassword);
         OpenedLink::keep($request->session(), $issued->link->public_id, $this->ids->next()->value);
 
-        return new SignInOutcome(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
+        return new SignInOutcome(FrontendSignInState::NewPasswordNeeded, SignInPagesUrls::NEW_PASSWORD);
     }
 }

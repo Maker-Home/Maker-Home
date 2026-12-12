@@ -12,8 +12,8 @@ use App\ApiClient\NotificationShortVersionInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SharedPlace;
-use App\ApiClient\SharedPlaceInput;
+use App\ApiClient\TransportDestination;
+use App\ApiClient\TransportDestinationInput;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenResponses;
@@ -30,14 +30,14 @@ use Illuminate\Http\Response;
  * `POST /admin/notifications/{notificationKey}`: the Save of a notification's page, which is its form
  * ({@see ShowNotification}; docs/design.md NTF-1, SLK-5, SLK-9, D201), by `changeNotification`, which asks for a
  * recent reauthentication. The form carries the long version (a subject and a body) and the short version (a
- * body), each where the notification has it, and the shared places, with each as the page drew it
+ * body), each where the notification has it, and the destinations, with each as the page drew it
  * (`drawn[...]`). Only what the person changed from that is sent: each version whose subject or body differs,
- * alone, and the shared places when they differ; never what another admin changed since the page was drawn.
- * What the form drew no value for is compared with the notification as it stands, and shared places the form
+ * alone, and the destinations when they differ; never what another admin changed since the page was drawn.
+ * What the form drew no value for is compared with the notification as it stands, and destinations the form
  * did not show are not sent. With nothing changed nothing is sent. The form's fields of a version are named as
- * the API names them (`longVersion[body]`), so a field the API refuses is marked as it is named; a shared place
- * is named by its place in the list sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it
- * came from (`places.2.place`) before the page marks it. What is sent goes with the notification's version tag
+ * the API names them (`longVersion[body]`), so a field the API refuses is marked as it is named; a destination
+ * is named by its place in the list sent (`destinations.1.destination`), so it is renamed to the row of the form it
+ * came from (`destinations.2.destination`) before the page marks it. What is sent goes with the notification's version tag
  * the form was drawn with ({@see RecordTags}). A refusal comes back to the page in the server's words, with
  * what was typed and the tag it was sent with, or, for a reauthentication, as its dialog drawn over the page,
  * whose one answer sends the form again whole and whose Cancel puts what was typed back; saved, the page says
@@ -70,9 +70,9 @@ final readonly class ChangeNotification
      * Send what changed.
      *
      * @param  Request  $request  The form, with `longVersion[subject|body]`, `shortVersion[body]`,
-     *                            `places[<n>][pluginId|place]` and the same as drawn under
-     *                            `drawn[longVersion]`, `drawn[shortVersion]` and `drawn[places]`, with
-     *                            `drawn[placeCount]`, which says the places were drawn, none among them.
+     *                            `destinations[<n>][pluginId|destination]` and the same as drawn under
+     *                            `drawn[longVersion]`, `drawn[shortVersion]` and `drawn[destinations]`, with
+     *                            `drawn[placeCount]`, which says the destinations were drawn, none among them.
      * @param  string  $notificationKey  The notification's key in the catalogue.
      */
     public function __invoke(Request $request, string $notificationKey): RedirectResponse|Response
@@ -86,16 +86,16 @@ final readonly class ChangeNotification
         if ($rows !== null) {
             return $rows;
         }
-        $sentPlaces = FormInput::group($request, 'places');
+        $sentDestinations = FormInput::group($request, 'destinations');
         $wording = self::wordingSent($request->request->all());
-        $places = array_key_exists('places', $request->request->all()) ? self::placesSent($sentPlaces) : null;
+        $destinations = array_key_exists('destinations', $request->request->all()) ? self::destinationsSent($sentDestinations) : null;
         $drawn = FormInput::group($request, 'drawn');
         $body = self::changes(
             $notification,
             $wording,
-            $places,
+            $destinations,
             self::wordingSent($drawn),
-            isset($drawn['placeCount']) ? self::placesSent(is_array($drawn['places'] ?? null) ? $drawn['places'] : []) : null,
+            isset($drawn['placeCount']) ? self::destinationsSent(is_array($drawn['destinations'] ?? null) ? $drawn['destinations'] : []) : null,
         );
         if ($body === null) {
             return $this->outcome->done($request, $page, 'Nothing changed');
@@ -106,26 +106,26 @@ final readonly class ChangeNotification
         }
         $result = $this->api->changeNotification($notificationKey, $body, $etag);
         if ($result instanceof Refusal) {
-            return $this->outcome->refused($request, self::fieldsOfTheForm($result, array_keys(self::placeRows($sentPlaces))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
+            return $this->outcome->refused($request, self::fieldsOfTheForm($result, array_keys(self::destinationRows($sentDestinations))), 'changeNotification', self::FORM, $page, ['notificationKey' => $notificationKey]);
         }
 
         return $this->outcome->done($request, $page, 'Notification saved');
     }
 
     /**
-     * The refusal with each shared place it names by its place in the list sent renamed to the row of the
+     * The refusal with each destination it names by its place in the list sent renamed to the row of the
      * form it came from. A version's fields are named in the form as the API names them, and are kept.
      *
      * @param  Refusal  $refusal  The API's refusal.
-     * @param  list<int|string>  $rows  The form's row of each shared place sent, in the order sent.
+     * @param  list<int|string>  $rows  The form's row of each destination sent, in the order sent.
      */
     public static function fieldsOfTheForm(Refusal $refusal, array $rows): Refusal
     {
         $fields = [];
         foreach ($refusal->error->fields as $field => $message) {
             $field = (string) $field;
-            if (preg_match('/^sharedPlaces\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($rows[(int) $at[1]])) {
-                $field = 'places.'.$rows[(int) $at[1]].'.'.$at[2];
+            if (preg_match('/^destinations\.(\d+)\.(.+)$/', $field, $at) === 1 && isset($rows[(int) $at[1]])) {
+                $field = 'destinations.'.$rows[(int) $at[1]].'.'.$at[2];
             }
             $fields[$field] = $message;
         }
@@ -136,19 +136,19 @@ final readonly class ChangeNotification
 
     /**
      * The operation's body: each version whose wording differs from what the page drew, and the shared
-     * places when they differ from what it drew. Where the form drew a version or the places no value,
+     * destinations when they differ from what it drew. Where the form drew a version or the destinations no value,
      * they are compared with the notification as saved.
      *
      * @param  Notification  $notification  The notification as saved.
      * @param  array<string, array{subject: ?string, body: string}>  $wording  The wording sent, by the field of its version.
-     * @param  ?list<array{pluginId: string, place: string}>  $places  The shared places sent; null where
-     *                                                                 the form showed none.
+     * @param  ?list<array{pluginId: string, destination: string}>  $destinations  The destinations sent; null where
+     *                                                                             the form showed none.
      * @param  array<string, array{subject: ?string, body: string}>  $drawnWording  The wording the page drew, by the field of its version.
-     * @param  ?list<array{pluginId: string, place: string}>  $drawnPlaces  The shared places the page
-     *                                                                      drew; null where it drew none.
+     * @param  ?list<array{pluginId: string, destination: string}>  $drawnDestinations  The destinations the page
+     *                                                                                  drew; null where it drew none.
      * @return ?ChangeNotificationRequest Null when nothing differs.
      */
-    public static function changes(Notification $notification, array $wording, ?array $places, array $drawnWording = [], ?array $drawnPlaces = null): ?ChangeNotificationRequest
+    public static function changes(Notification $notification, array $wording, ?array $destinations, array $drawnWording = [], ?array $drawnDestinations = null): ?ChangeNotificationRequest
     {
         $saved = self::savedWording($notification);
         $long = NotificationVersions::field(WordingVersion::Long);
@@ -157,16 +157,16 @@ final readonly class ChangeNotification
         $shortSent = $wording[$short] ?? null;
         $longChanged = $longSent !== null && ($drawnWording[$long] ?? $saved[$long] ?? null) !== $longSent;
         $shortChanged = $shortSent !== null && ($drawnWording[$short] ?? $saved[$short] ?? null) !== $shortSent;
-        $savedPlaces = array_map(static fn (SharedPlace $place): array => ['pluginId' => $place->pluginId, 'place' => $place->place], $notification->sharedPlaces);
-        $placesChanged = $places !== null && $places !== ($drawnPlaces ?? $savedPlaces);
-        if (! $longChanged && ! $shortChanged && ! $placesChanged) {
+        $savedDestinations = array_map(static fn (TransportDestination $destination): array => ['pluginId' => $destination->pluginId, 'destination' => $destination->destination], $notification->destinations);
+        $destinationsChanged = $destinations !== null && $destinations !== ($drawnDestinations ?? $savedDestinations);
+        if (! $longChanged && ! $shortChanged && ! $destinationsChanged) {
             return null;
         }
 
         return new ChangeNotificationRequest(
             $longChanged ? new NotificationLongVersionInput((string) $longSent['subject'], $longSent['body']) : Omitted::Field,
             $shortChanged ? new NotificationShortVersionInput($shortSent['body']) : Omitted::Field,
-            $placesChanged ? array_map(static fn (array $place): SharedPlaceInput => new SharedPlaceInput($place['pluginId'], $place['place']), $places) : Omitted::Field,
+            $destinationsChanged ? array_map(static fn (array $destination): TransportDestinationInput => new TransportDestinationInput($destination['pluginId'], $destination['destination']), $destinations) : Omitted::Field,
         );
     }
 
@@ -225,37 +225,37 @@ final readonly class ChangeNotification
     }
 
     /**
-     * The shared places the form sent, in order: a row left empty is left out, a row half filled is sent
+     * The destinations the form sent, in order: a row left empty is left out, a row half filled is sent
      * as it is, for the API to say what is missing.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `pluginId` and `place` texts.
-     * @return list<array{pluginId: string, place: string}>
+     * @param  array<array-key, mixed>  $sent  The form's `destinations`: a list of `pluginId` and `destination` texts.
+     * @return list<array{pluginId: string, destination: string}>
      */
-    public static function placesSent(array $sent): array
+    public static function destinationsSent(array $sent): array
     {
-        return array_values(self::placeRows($sent));
+        return array_values(self::destinationRows($sent));
     }
 
     /**
-     * The shared places the form sent that are not left empty, each by its row of the form.
+     * The destinations the form sent that are not left empty, each by its row of the form.
      *
-     * @param  array<array-key, mixed>  $sent  The form's `places`: a list of `pluginId` and `place` texts.
-     * @return array<int|string, array{pluginId: string, place: string}>
+     * @param  array<array-key, mixed>  $sent  The form's `destinations`: a list of `pluginId` and `destination` texts.
+     * @return array<int|string, array{pluginId: string, destination: string}>
      */
-    private static function placeRows(array $sent): array
+    private static function destinationRows(array $sent): array
     {
-        $places = [];
+        $destinations = [];
         foreach ($sent as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $pluginId = is_string($row['pluginId'] ?? null) ? $row['pluginId'] : '';
-            $place = is_string($row['place'] ?? null) ? $row['place'] : '';
-            if ($pluginId !== '' || $place !== '') {
-                $places[$index] = ['pluginId' => $pluginId, 'place' => $place];
+            $destination = is_string($row['destination'] ?? null) ? $row['destination'] : '';
+            if ($pluginId !== '' || $destination !== '') {
+                $destinations[$index] = ['pluginId' => $pluginId, 'destination' => $destination];
             }
         }
 
-        return $places;
+        return $destinations;
     }
 }

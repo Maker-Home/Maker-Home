@@ -128,10 +128,10 @@ final class CatalogueAdditionsTest extends TestCase
 
         foreach (Permission::cases() as $permission) {
             $entry = $permissions[$permission->value];
-            $this->assertSame($permission->heldInGoodStanding(), $entry['heldInGoodStanding'] ?? false, $permission->value);
+            $this->assertSame($permission->grantedInGoodStanding(), $entry['grantedInGoodStanding'] ?? false, $permission->value);
             $this->assertSame(array_map(static fn (HoldingLimitType $type): string => $type->value, $permission->mayBeLimitedTo()), $entry['mayBeLimitedTo'] ?? [], $permission->value);
         }
-        $this->assertTrue($permissions[Permission::AccessToolView->value]['heldInGoodStanding'] ?? false);
+        $this->assertTrue($permissions[Permission::AccessToolView->value]['grantedInGoodStanding'] ?? false);
         $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
     }
 

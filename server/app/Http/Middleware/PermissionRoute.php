@@ -311,7 +311,7 @@ final readonly class PermissionRoute
     /**
      * Whether good standing gives the every-record key the route asks, beside the roles that are given it.
      */
-    public function heldInGoodStanding(): bool
+    public function grantedInGoodStanding(): bool
     {
         return $this->has(self::IN_GOOD_STANDING);
     }

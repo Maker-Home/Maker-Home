@@ -153,7 +153,7 @@ enum Permission: string
     case CertificationsCertificationHoldingView = 'certifications.certificationHolding.view';
 
     /** Reset their calendar feed's address. */
-    case EventsCalendarFeedMineResetAddress = 'events.calendarFeed.mine.resetAddress';
+    case EventsCalendarFeedMineResetUrl = 'events.calendarFeed.mine.resetUrl';
 
     /** Make a signature request at check-in. */
     case EventsCheckInSignatureRequestCreate = 'events.checkInSignatureRequest.create';
@@ -1076,7 +1076,7 @@ enum Permission: string
     /** View a person's messages. */
     case MessagesMessageView = 'messages.message.view';
 
-    /** View message transports and shared places. */
+    /** View message transports and destinations. */
     case MessagesMessageTransportView = 'messages.messageTransport.view';
 
     /** Edit notifications. */
@@ -1193,6 +1193,9 @@ enum Permission: string
     /** View disputes. */
     case MoneyDisputeView = 'money.dispute.view';
 
+    /** View the report of sales made outside. */
+    case MoneyExternalSaleView = 'money.externalSale.view';
+
     /** Clear an extension of grace. */
     case MoneyGraceExtensionDelete = 'money.graceExtension.delete';
 
@@ -1243,9 +1246,6 @@ enum Permission: string
 
     /** Set a membership to renew by invoice. */
     case MoneyMembershipRenewalEdit = 'money.membershipRenewal.edit';
-
-    /** View the report of sales made outside. */
-    case MoneyOutsideSaleView = 'money.outsideSale.view';
 
     /** Clear a class's own pay arrangement. */
     case MoneyPayArrangementDelete = 'money.payArrangement.delete';
@@ -1608,7 +1608,7 @@ enum Permission: string
     public const array NOT_RESOURCE_AND_ACTION = ['system.globalAdmin', 'system.callerAddress.state', 'system.signIn.pass'];
 
     /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
-    public const array HELD_IN_GOOD_STANDING = ['access.tool.view', 'events.eventArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
+    public const array GRANTED_IN_GOOD_STANDING = ['access.tool.view', 'events.eventArea.view', 'members.personReferral.mine.view', 'members.referralCode.mine.edit'];
 
     /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
     public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
@@ -1644,9 +1644,9 @@ enum Permission: string
      * Whether good standing gives this key: an every-record key beside a role, a mine key for one's own
      * record alone (DIR-2, REF-1).
      */
-    public function heldInGoodStanding(): bool
+    public function grantedInGoodStanding(): bool
     {
-        return in_array($this->value, self::HELD_IN_GOOD_STANDING, true);
+        return in_array($this->value, self::GRANTED_IN_GOOD_STANDING, true);
     }
 
     /**
@@ -1768,7 +1768,7 @@ enum Permission: string
             self::AccessBadgeEnrollmentMineDelete => ['own'],
             self::AccessBadgeEnrollmentMineView => ['own'],
             self::CertificationsCertificationHoldingMineView => ['householdAdult', 'own'],
-            self::EventsCalendarFeedMineResetAddress => ['own'],
+            self::EventsCalendarFeedMineResetUrl => ['own'],
             self::EventsCheckInSignatureRequestMineCreate => ['instructor'],
             self::EventsCheckInTabletMineCreate => ['instructor'],
             self::EventsCheckInTabletMineDelete => ['instructor'],

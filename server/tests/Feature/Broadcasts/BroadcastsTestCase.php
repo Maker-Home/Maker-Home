@@ -33,7 +33,7 @@ use App\Services\Notifications\TextConsentRepository;
 use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\People\UpdateDetailsRequest;
 use App\Support\Permissions\GrantLimit;
 use App\Support\System\SystemSettings;
@@ -53,7 +53,7 @@ use Tests\Support\Notifications\RecordingTransport;
  * The base of the broadcasts part's integration and operation tests, on the mailing lists part's base: real
  * callers, the real permission function over real roles, real lists and links, and the moment set to noon
  * in the decent hours. One message transport of the test's own carries email, text and posts to shared
- * places, and keeps what it carried in the outbox, so nothing leaves the machine. The organization's
+ * destinations, and keeps what it carried in the outbox, so nothing leaves the machine. The organization's
  * postal address is set.
  */
 abstract class BroadcastsTestCase extends MailingListsTestCase
@@ -105,7 +105,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     }
 
     /**
-     * Place a message transport of the test's own, alone in the folders read, and put it in use.
+     * Destination a message transport of the test's own, alone in the folders read, and put it in use.
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */
@@ -127,13 +127,13 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     }
 
     /**
-     * A shared place at the test's transport.
+     * A destination at the test's transport.
      *
-     * @param  string  $place  Its name.
+     * @param  string  $destination  Its name.
      */
-    protected function place(string $place = 'sample-channel'): SharedPlace
+    protected function destination(string $destination = 'sample-channel'): TransportDestination
     {
-        return new SharedPlace($this->transport->id, $place);
+        return new TransportDestination($this->transport->id, $destination);
     }
 
     /**

@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\SignIn\SignInTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * readSettingNeighbors (docs/design.md ADM-1, OPS-16): a setting's place in the list of settings, in name
@@ -33,7 +33,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class ReadSettingNeighborsTest extends SignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_the_settings_on_either_side_are_those_beside_it_on_the_lists_own_pages_and_none_carries_a_value(): void
     {

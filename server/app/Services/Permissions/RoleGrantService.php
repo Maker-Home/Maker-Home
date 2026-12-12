@@ -7,24 +7,24 @@ namespace App\Services\Permissions;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Permissions\GivenRoleStatus;
 use App\Enums\Permissions\GrantType;
+use App\Enums\Permissions\RoleGrantStatus;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
-use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantLimitRecords;
+use App\Support\Permissions\RoleGrantView;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -70,7 +70,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  CursorPager  $pager  Pages the lists.
      * @param  ClockInterface  $clock  The time a holding is ended at.
      * @param  GrantUses  $uses  When each holding was last used.
-     * @param  StandingPeople  $standing  Holds the person given a role, who must still stand.
+     * @param  UnmergedPeople  $standing  Holds the person given a role, who must still stand.
      * @param  RoleAnnouncements  $announcements  Announces a role given and a holding ended.
      * @param  GrantLimitRecords  $limitRecords  Whether a limit names a record that is there.
      * @param  ResponsiblePerson  $responsible  The person a change is made as: the person, or a key's maker.
@@ -86,7 +86,7 @@ final readonly class RoleGrantService implements SystemAdmins
         private CursorPager $pager,
         private ClockInterface $clock,
         private GrantUses $uses,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private RoleAnnouncements $announcements,
         private GrantLimitRecords $limitRecords,
         private ResponsiblePerson $responsible,
@@ -143,13 +143,13 @@ final readonly class RoleGrantService implements SystemAdmins
                 return self::sameEnd($held->ends_at, $end) ? $held : new Refusal(
                     RefusalCode::RoleAlreadyHeld,
                     'This person already has this role, until another time. Change when it ends instead.',
-                    'The person holds the role under the same limit with another end; changeGivenRole changes it.',
+                    'The person holds the role under the same limit with another end; changeRoleGrant changes it.',
                 );
             }
             $grant = new RoleGrant([
                 'person_id' => $person->id,
                 'role_id' => $role->id,
-                ...$this->keyColumns->columns($by, 'role_grants', 'given'),
+                ...$this->keyColumns->columns($by, 'role_grants', 'granted'),
                 'ends_at' => $end,
                 'limit_type' => $limit?->type->value,
                 'limit_record' => $limit?->recordId,
@@ -306,12 +306,12 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  ?Role  $role  Only holdings of this role.
      * @param  ?Person  $person  Only this person's holdings.
      * @param  ?\Closure(Person): bool  $shown  Whether the caller is given a mention of a holder; null for every one.
-     * @param  GivenRoleStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
-     * @return Page<GivenRoleView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     * @param  RoleGrantStatus  $status  The holdings that count, or those in date that a certification their role needs stops (PRM-7).
+     * @return Page<RoleGrantView>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, GivenRoleStatus $status = GivenRoleStatus::Counting): Page|Refusal
+    public function page(PageRequest $page, ?Role $role = null, ?Person $person = null, ?\Closure $shown = null, RoleGrantStatus $status = RoleGrantStatus::Counting): Page|Refusal
     {
-        $query = ($status === GivenRoleStatus::Stopped ? $this->roleGrants->stopped() : $this->roleGrants->current())->orderBy('id');
+        $query = ($status === RoleGrantStatus::Stopped ? $this->roleGrants->stopped() : $this->roleGrants->current())->orderBy('id');
         if ($role !== null) {
             $query->where('role_id', $role->id);
         }
@@ -339,7 +339,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * hold, which no rule lets grow past the roles there are, read in the same few statements however many.
      *
      * @param  Person  $person  The person.
-     * @return list<GivenRoleView>
+     * @return list<RoleGrantView>
      */
     public function listGrantedRoles(Person $person): array
     {
@@ -354,7 +354,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * certifications its role needs.
      *
      * @param  list<RoleGrant>  $grants  The holdings.
-     * @return list<GivenRoleView>
+     * @return list<RoleGrantView>
      *
      * @throws \LogicException When a holding names a role or a person that is not there, which the
      *                         foreign keys forbid.
@@ -365,23 +365,23 @@ final readonly class RoleGrantService implements SystemAdmins
         $personKeys = [];
         foreach ($grants as $grant) {
             $personKeys[] = $grant->person_id;
-            if ($grant->given_by_person_id !== null) {
-                $personKeys[] = $grant->given_by_person_id;
+            if ($grant->granted_by_person_id !== null) {
+                $personKeys[] = $grant->granted_by_person_id;
             }
         }
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id');
         $lastUsed = $this->uses->lastUsedAt(GrantType::RoleGrant, array_map(static fn (RoleGrant $grant): int => $grant->id, $grants));
-        $keyIds = $this->keys->referencesOf(array_map(static fn (RoleGrant $grant): ?int => $grant->given_by_integration_key_id, $grants));
+        $keyIds = $this->keys->referencesOf(array_map(static fn (RoleGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
         $lacking = $this->needs->lackingOf($grants);
         $views = [];
         foreach ($grants as $grant) {
             $role = $roles->get($grant->role_id);
             $person = $people->get($grant->person_id);
-            $givenBy = $grant->given_by_person_id === null ? null : $people->get($grant->given_by_person_id);
+            $grantedBy = $grant->granted_by_person_id === null ? null : $people->get($grant->granted_by_person_id);
             if (! $role instanceof Role || ! $person instanceof Person) {
                 throw new \LogicException('A holding names its role and its person.');
             }
-            $views[] = new GivenRoleView($grant, $role, $person, $givenBy instanceof Person ? $givenBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable(), $grant->given_by_integration_key_id === null ? null : ($keyIds[$grant->given_by_integration_key_id] ?? null), $lacking[$grant->id] ?? null);
+            $views[] = new RoleGrantView($grant, $role, $person, $grantedBy instanceof Person ? $grantedBy : null, ($lastUsed[$grant->id] ?? null)?->toDateTimeImmutable(), $grant->granted_by_integration_key_id === null ? null : ($keyIds[$grant->granted_by_integration_key_id] ?? null), $lacking[$grant->id] ?? null);
         }
 
         return $views;

@@ -78,7 +78,7 @@ How the reference reader is written, for the people who write it and the people 
 - A 200 to the access check is a decision. Only a 200 whose `allowed` is true switches the latch on.
 - The reader refuses an empty scan, or one over 512 characters, itself, and never sends it.
 - 401 is not set up. The latch stays off.
-- 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and reads who is calling until `access.access.check` is among `permissionsHeld` again. A read without that permission is the same.
+- 403 `permissionMissing` is out of order: the reader may not ask now. It sends no check, and reads who is calling until `access.access.check` is among `grantedPermissions` again. A read without that permission is the same.
 - 403 `addressBlocked` is out of order.
 - 403 `addressNotAllowed` is a call from outside the building's own network. The reader keeps its key, shows out of order with words that say to check its network, sends no check, and reads who is calling at its own pace until it is answered.
 - 429 `overLimit` refuses every scan and asks nothing until the seconds in `Retry-After` have passed.

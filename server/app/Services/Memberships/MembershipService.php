@@ -16,9 +16,9 @@ use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Http\Resources\Reference;
 use App\Jobs\Memberships\SendMembershipNotice;
 use App\Models\Courses\Course;
@@ -33,7 +33,7 @@ use App\Services\Billing\RenewalsByInvoice;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Ledger\Ledger;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -94,7 +94,7 @@ final readonly class MembershipService implements MembershipRepository
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who is acting, which tells the import apart.
-     * @param  StandingPeople  $people  Checks the people a write names still stand, under a lock.
+     * @param  UnmergedPeople  $people  Checks the people a write names still stand, under a lock.
      * @param  HouseholdRepository  $households  The household a person is in, and who is in one.
      * @param  MembershipStatusService  $statuses  Derives standing.
      * @param  MembershipDays  $days  Today, in the organization's days.
@@ -125,7 +125,7 @@ final readonly class MembershipService implements MembershipRepository
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ActorContext $actors,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private HouseholdRepository $households,
         private MembershipStatusService $statuses,
         private MembershipDays $days,
@@ -526,7 +526,7 @@ final readonly class MembershipService implements MembershipRepository
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($endedRefuses && $this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === Standing::Ended) {
+        if ($endedRefuses && $this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === MembershipStatus::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 'This membership has ended, so nobody is added to it now. To come back, join again.',
@@ -567,7 +567,7 @@ final readonly class MembershipService implements MembershipRepository
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === Standing::Ended) {
+        if ($this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false) === MembershipStatus::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 $canceling ? 'This membership has ended already, so there is nothing to cancel.' : 'This membership has ended, so it can no longer be kept. To come back, join again.',
@@ -631,7 +631,7 @@ final readonly class MembershipService implements MembershipRepository
             return StandardRefusals::invalidArgument(['paidThrough' => 'A span is paid through its first day or later.']);
         }
         $writer = $this->writerOf($writer);
-        if ($source !== null && ($writer !== MembershipWriter::Import || ! in_array($source, [PeriodSource::Invoices, PeriodSource::CompanyPayments], true))) {
+        if ($source !== null && ($writer !== MembershipWriter::Import || ! in_array($source, [PeriodSource::Invoices, PeriodSource::ProviderPayments], true))) {
             throw new \LogicException('Only the import names what it worked a span out from: its invoices or the payment company\'s record.');
         }
         $source ??= $writer->periodSource();
@@ -862,11 +862,11 @@ final readonly class MembershipService implements MembershipRepository
      * billed here, neither sponsored nor canceled, and not ended.
      *
      * @param  Membership  $membership  The membership.
-     * @param  Standing  $standing  Its standing now.
+     * @param  MembershipStatus  $standing  Its standing now.
      */
-    private function renews(Membership $membership, Standing $standing): bool
+    private function renews(Membership $membership, MembershipStatus $standing): bool
     {
-        return $membership->billed_by === MembershipBiller::Here && ! $membership->isSponsored() && $membership->canceled_at === null && $standing !== Standing::Ended;
+        return $membership->billed_by === MembershipBiller::Here && ! $membership->isSponsored() && $membership->canceled_at === null && $standing !== MembershipStatus::Ended;
     }
 
     /**
@@ -925,7 +925,7 @@ final readonly class MembershipService implements MembershipRepository
     private function listed(MembershipFilter $filter, ?array $shownHolders): Builder
     {
         $query = $this->listQuery($filter, $shownHolders);
-        $standing = $filter->standing;
+        $standing = $filter->status;
         if ($standing === null) {
             return $query;
         }
@@ -1032,7 +1032,7 @@ final readonly class MembershipService implements MembershipRepository
             }
         })->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))->orderByDesc('id')->get()->all();
 
-        return array_values(array_filter($this->views(array_values($memberships)), static fn (MembershipView $view): bool => $view->standing !== Standing::Ended));
+        return array_values(array_filter($this->views(array_values($memberships)), static fn (MembershipView $view): bool => $view->status !== MembershipStatus::Ended));
     }
 
     /**
@@ -1075,7 +1075,7 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * The people who stand behind an act, beside the person it is about, for {@see StandingPeople::hold()}:
+     * The people who stand behind an act, beside the person it is about, for {@see UnmergedPeople::hold()}:
      * the person who acts, and nobody for an integration key or the system.
      *
      * @param  ActedBy  $by  Who acts.

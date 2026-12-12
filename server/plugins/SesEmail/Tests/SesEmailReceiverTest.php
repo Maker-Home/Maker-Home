@@ -542,7 +542,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertIsArray($body);
         $body['SigningCertURL'] = $elsewhere;
 
-        $proof = $this->harness->transport(['signingCertificateAddress' => $elsewhere])->verify($this->notice((string) json_encode($body), $at));
+        $proof = $this->harness->transport(['signingCertUrl' => $elsewhere])->verify($this->notice((string) json_encode($body), $at));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);

@@ -15,13 +15,13 @@ use App\Support\Audit\RecordGone;
 
 /**
  * A person as their read gives them to the caller, built again under the locks every writer of the people part
- * takes ({@see StandingPeople}), for the check of a write's `If-Match` (docs/design.md API-26, MEM-14): what
+ * takes ({@see UnmergedPeople}), for the check of a write's `If-Match` (docs/design.md API-26, MEM-14): what
  * {@see ReadPerson} answers without includes, and nothing to a caller the read's permission does not reach for
  * that person ({@see ReadPermission}), who so drew no version.
  *
  * The check is the first act of the write's transaction, so it takes the rows the writer takes, in the same
  * order: the person written about, and the caller's own person, whom a writer names as who acted (a
- * suspension, a reinstatement), each through {@see StandingPeople::hold()}, in row-key order. The writer's own
+ * suspension, a reinstatement), each through {@see UnmergedPeople::hold()}, in row-key order. The writer's own
  * hold then asks for rows the transaction holds already, and no two writers wait on each other. A person
  * merged away is no record to answer, and is refused as the writer would refuse them.
  */
@@ -33,12 +33,12 @@ final readonly class PersonReadResource implements PathRecordResource
     /**
      * @param  PersonViews  $views  The read's view of the person.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares, for this person.
-     * @param  StandingPeople  $standing  The people part's one lock of people's rows, in their key order.
+     * @param  UnmergedPeople  $standing  The people part's one lock of people's rows, in their key order.
      */
     public function __construct(
         private PersonViews $views,
         private ReadPermission $reads,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
     ) {}
 
     /**

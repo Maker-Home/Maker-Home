@@ -25,8 +25,8 @@ use Illuminate\Http\Client\Response;
  */
 final class ScriptedApi implements ApiTransport
 {
-    use AnswersTogetherInTurn;
     use GivesIncludes;
+    use RespondsTogetherInTurn;
 
     /** @var list<array{method: string, path: string, query: array<string, string>, body: array<string, mixed>|string|null, headers: array<string, string>}> The calls made, in order. */
     public array $calls = [];

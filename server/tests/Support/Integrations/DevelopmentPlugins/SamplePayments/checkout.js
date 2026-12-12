@@ -13,14 +13,14 @@
         ['tryAgainLater', 'Declines: try again later'],
         ['neverWorks', 'Declines: this method will never work'],
         ['payerMustAct', 'Declines: the payer must act'],
-        ['companyFault', 'Fails at the payment company'],
+        ['providerFault', 'Fails at the payment company'],
     ];
 
     var REFUND_OUTCOMES = [
         ['succeeded', 'Gives back'],
         ['pending', 'Stays pending for a minute'],
         ['tryAgainLater', 'Fails: try again later'],
-        ['companyFault', 'Fails at the payment company'],
+        ['providerFault', 'Fails at the payment company'],
     ];
 
     var fields = null;

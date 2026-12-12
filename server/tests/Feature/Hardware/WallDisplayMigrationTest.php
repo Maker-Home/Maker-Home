@@ -51,7 +51,7 @@ final class WallDisplayMigrationTest extends HardwareTestCase
         $this->assertSame($readerBefore, $this->row($reader['id']), 'A reader is kept.');
         $this->assertSame(['createArea'], DB::table('idempotency_keys')->where('caller', $caller)->pluck('operation_id')->all(), 'The kept answers of adding hardware are forgotten, and no other.');
         $this->assertEquals($keysBefore, DB::table('integration_keys')->whereNotNull('hardware_id')->orderBy('id')->get(['id', 'permissions', 'revoked_at'])->all(), 'Every key stays as it was.');
-        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view']);
+        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('grantedPermissions', ['access.presence.view']);
         $this->callOperation('GET', '/api/v1/presences', headers: $this->withKey($screen['key']))->assertStatus(200);
         $updated = $this->hardwareEntries($screen['id'], 'updated');
 

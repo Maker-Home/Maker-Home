@@ -13,7 +13,7 @@
 @props(['line', 'group', 'area', 'from' => null, 'at' => null])
 @php
     $page = $area->lineRoute($group, $line->id);
-    $steps = $from !== null && $at !== null ? [\App\Support\Admin\Lists\ListAddress::FIELD => $from, \App\Support\Admin\Lists\Stepping::AT => $at] : [];
+    $steps = $from !== null && $at !== null ? [\App\Support\Admin\Lists\ListUrl::FIELD => $from, \App\Support\Admin\Lists\Stepping::AT => $at] : [];
     $href = $page === null ? null : route($page[0], $page[1] + $steps);
     $past = $line->past ? \App\Support\Search\SearchGroupWords::past($group) : null;
 @endphp

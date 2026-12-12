@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
 use App\Contracts\Capabilities\StoredObject;
@@ -32,9 +32,9 @@ final class FakeStoragePlugin implements PluginStatus, StorageInterface
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake store is ready.');
+        return new SelfTestResult(true, 'The fake store is ready.');
     }
 
     /**
@@ -156,12 +156,12 @@ final class FakeStoragePlugin implements PluginStatus, StorageInterface
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake store in memory')];
+        return [new PluginDetail('Type', 'A fake store in memory')];
     }
 
     /**

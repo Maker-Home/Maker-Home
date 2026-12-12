@@ -7,7 +7,7 @@
     `address`, is drawn by <x-external-link>. Any other is drawn as its slot, the link to the document's own
     page, or as its title where the slot is empty. `testid` names the link for the tests.
 
-        <x-document-link :title="$document->title" :address="$document->linkAddress" :pdf="VersionPdf::ofCurrent($document)" testid="pageLink"><a href="...">{{ $document->title }}</a></x-document-link>
+        <x-document-link :title="$document->title" :address="$document->linkUrl" :pdf="VersionPdf::ofCurrent($document)" testid="pageLink"><a href="...">{{ $document->title }}</a></x-document-link>
 --}}
 @props(['title', 'address' => null, 'pdf' => null, 'testid' => null])
 @if ($pdf !== null)

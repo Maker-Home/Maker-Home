@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * from (the system, an instructor, a student, an admin or a broadcast), who it is from, its subject, its
  * channel, when it was sent and its delivery state, kept to the sources, channels, states, span of moments,
  * person and words in the recipient's name asked, each filter a condition of the list's query. It never gives
- * a message's address, and its text is given by the message's read. A post to a shared place belongs to
+ * a message's address, and its text is given by the message's read. A post to a destination belongs to
  * nobody, and is read on its broadcast or its task list.
  */
 final readonly class ListMessages

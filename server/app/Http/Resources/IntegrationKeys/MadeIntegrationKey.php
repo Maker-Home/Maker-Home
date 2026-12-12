@@ -21,14 +21,14 @@ final readonly class MadeIntegrationKey
     /**
      * @param  IntegrationKey  $integrationKey  The key.
      * @param  string  $key  The key. At least 128 random bits, behind a fixed prefix and the public id. Shown this once and never again.
-     * @param  string  $serverAddress  The server's own address, with no slash at its end, which a program or a device calls with this key.
+     * @param  string  $serverUrl  The server's own address, with no slash at its end, which a program or a device calls with this key.
      * @param  string  $qrCode  An `<svg>` element: a QR code that holds the key, one space, and the server's address, for a device to read by its camera. Shown this once and never again.
      * @param  ?KeySend  $send  Whether the piece of hardware the key was sent to took it, where `sendTo` was given; null otherwise.
      */
     public function __construct(
         public IntegrationKey $integrationKey,
         #[\SensitiveParameter] public string $key,
-        public string $serverAddress,
+        public string $serverUrl,
         #[\SensitiveParameter] public string $qrCode,
         public ?KeySend $send = null,
     ) {}
@@ -38,13 +38,13 @@ final readonly class MadeIntegrationKey
      *
      * @param  MadeKey  $made  The key and its text.
      * @param  IntegrationKey  $answer  The key's answer.
-     * @param  string  $serverAddress  The server's own address, with no slash at its end.
+     * @param  string  $serverUrl  The server's own address, with no slash at its end.
      * @param  ?KeySend  $send  Whether the piece of hardware it was sent to took it; null where it was not sent.
      */
-    public static function of(MadeKey $made, IntegrationKey $answer, string $serverAddress, ?KeySend $send = null): self
+    public static function of(MadeKey $made, IntegrationKey $answer, string $serverUrl, ?KeySend $send = null): self
     {
         $key = $made->text->text();
 
-        return new self($answer, $key, $serverAddress, QrCodeSvg::of($key.' '.$serverAddress, self::QR_LABEL)->markup, $send);
+        return new self($answer, $key, $serverUrl, QrCodeSvg::of($key.' '.$serverUrl, self::QR_LABEL)->markup, $send);
     }
 }

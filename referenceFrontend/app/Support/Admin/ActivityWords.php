@@ -110,7 +110,7 @@ final readonly class ActivityWords
      */
     public static function sentence(PersonActivityLine $line, \DateTimeZone $zone): string
     {
-        $facts = $line->facts;
+        $facts = $line->details;
 
         $sentence = match (self::value($line->type)) {
             'scan' => self::scan($line),
@@ -141,7 +141,7 @@ final readonly class ActivityWords
      */
     public static function link(PersonActivityLine $line, CurrentPerson $caller): ?array
     {
-        $facts = $line->facts;
+        $facts = $line->details;
         $type = self::value($line->type);
         if ($type === 'invoice' && $line->what === 'raised') {
             return ['route' => 'admin.invoices.show', 'parameters' => ['invoiceId' => $line->recordId], 'label' => 'View invoice', 'operation' => 'readInvoice', 'relationships' => []];
@@ -186,7 +186,7 @@ final readonly class ActivityWords
      */
     private static function scan(PersonActivityLine $line): ?string
     {
-        $facts = $line->facts;
+        $facts = $line->details;
         $at = self::fact($facts, 'tool') ?? self::fact($facts, 'area') ?? self::NO_PLACE;
         $credential = AccessRecordWords::credentialType(self::fact($facts, 'credentialType'));
         $reason = AccessRecordWords::reason(self::fact($facts, 'reason'));
@@ -211,7 +211,7 @@ final readonly class ActivityWords
      */
     private static function toolSession(PersonActivityLine $line, \DateTimeZone $zone): ?string
     {
-        $facts = $line->facts;
+        $facts = $line->details;
         $tool = self::fact($facts, 'tool') ?? self::NO_TOOL;
         $length = self::sessionLength(self::fact($facts, 'seconds'));
         $length = $length === null ? null : lcfirst($length);
@@ -336,7 +336,7 @@ final readonly class ActivityWords
      */
     private static function change(PersonActivityLine $line): ?string
     {
-        $facts = $line->facts;
+        $facts = $line->details;
         $by = self::fact($facts, 'by');
         $by = $by !== null ? ' by '.$by : ($line->byKey !== null && self::fact($facts, 'byPersonId') === null ? ' by an integration key' : '');
 

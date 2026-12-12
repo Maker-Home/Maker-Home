@@ -15,8 +15,8 @@ use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PluginManifest;
@@ -119,7 +119,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         [$refunded, $disputed] = self::reports($plugin, $refundCall, $disputeCall);
 
         $this->assertSame([$paid, $paid], array_map(static fn (WebhookVerification|Refusal $proof): ?string => $proof instanceof WebhookVerification ? $proof->recordKey : null, $proofs));
-        $this->assertSame([PaymentReportType::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->type, $refunded->providerReference, $refunded->chargeProviderReference, $refunded->outcome, $refunded->amount?->amount]);
+        $this->assertSame([PaymentReportType::Refund, $paid.'_R1', $paid, PaymentStatus::Succeeded, 500], [$refunded->type, $refunded->providerReference, $refunded->chargeProviderReference, $refunded->outcome, $refunded->amount?->amount]);
         $this->assertSame([PaymentReportType::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->providerReference, $disputed->chargeProviderReference, $disputed->amount?->amount, $disputed->disputeStatus]);
         $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
     }
@@ -258,7 +258,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
 
         $report = self::reports($this->harness->plugin(), SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $failed, 'event-failed', $at), $at))[0];
 
-        $this->assertSame([PaymentReportType::Charge, 'reference-of-PAYDECLINED', PaymentOutcome::Failed, 'payerMustAct'], [$report->type, $report->referenceId, $report->outcome, $report->failureReason?->value]);
+        $this->assertSame([PaymentReportType::Charge, 'reference-of-PAYDECLINED', PaymentStatus::Failed, 'payerMustAct'], [$report->type, $report->referenceId, $report->outcome, $report->failureReason?->value]);
     }
 
     /**
@@ -271,7 +271,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
 
         $report = self::reports($this->harness->plugin(), SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $digested, 'event-digest', $at), $at))[0];
 
-        $this->assertSame([PaymentReportType::Charge, 'PAYDIGESTED', null, PaymentOutcome::Succeeded], [$report->type, $report->providerReference, $report->referenceId, $report->outcome], 'A digest is never taken for the system\'s own reference.');
+        $this->assertSame([PaymentReportType::Charge, 'PAYDIGESTED', null, PaymentStatus::Succeeded], [$report->type, $report->providerReference, $report->referenceId, $report->outcome], 'A digest is never taken for the system\'s own reference.');
     }
 
     /**

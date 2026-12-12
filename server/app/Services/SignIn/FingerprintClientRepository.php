@@ -17,7 +17,7 @@ use Laravel\Passport\ClientRepository as ClientModelRepository;
  * registered or is removed, a call that sends no secret, and a client whose kept value is not the
  * fingerprint of what was sent, one kept under the slow hash among them, are refused, and the library
  * answers `invalid_client`, which the token address counts as a refused credential
- * ({@see TokenAddressLimiter}). Outside development the development frontend's secret, which the
+ * ({@see TokenEndpointLimiter}). Outside development the development frontend's secret, which the
  * repository holds, is refused whatever the client's row keeps ({@see DevelopmentCredentials}). The
  * third of the overrides of Passport's internals, beside the two stores.
  */

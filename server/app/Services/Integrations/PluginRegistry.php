@@ -16,11 +16,11 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -427,10 +427,10 @@ final readonly class PluginRegistry
      * change an admin makes.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return SelfTestOutcome|Refusal A refusal with code `interfaceVersionMismatch` for one that does not
-     *                                 fit; `unavailable` for a fault; `addressRefused` from the plugin.
+     * @return SelfTestResult|Refusal A refusal with code `interfaceVersionMismatch` for one that does not
+     *                                fit; `unavailable` for a fault; `addressRefused` from the plugin.
      */
-    public function selfTest(InstalledPlugin $plugin): SelfTestOutcome|Refusal
+    public function selfTest(InstalledPlugin $plugin): SelfTestResult|Refusal
     {
         $made = $this->make($plugin, null, false);
         if (! $made instanceof PluginInterface) {
@@ -440,7 +440,7 @@ final readonly class PluginRegistry
             return $this->guardedPayments($plugin, $made)->selfTest();
         }
 
-        $test = fn (): SelfTestOutcome|Refusal => $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        $test = fn (): SelfTestResult|Refusal => $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestResult|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
         if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth) || $plugin->recordId === null) {
             return $test();
         }
@@ -459,11 +459,11 @@ final readonly class PluginRegistry
     /**
      * What a plugin says of itself for its page, in any state, guarded (R575): nothing from one that does
      * not declare {@see PluginOwnAbility::ReportsStatus}, that has no record yet, or that does not fit. An
-     * answer of more than {@see PluginFact::MOST_OWN} lines, or one that holds the value of a secret
+     * answer of more than {@see PluginDetail::MOST_OWN} lines, or one that holds the value of a secret
      * setting, is nonsense: a fault, and no line of it is shown.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return list<PluginFact>|Refusal A refusal with code `unavailable` for a fault.
+     * @return list<PluginDetail>|Refusal A refusal with code `unavailable` for a fault.
      */
     public function getOwnDetails(InstalledPlugin $plugin): array|Refusal
     {
@@ -618,11 +618,11 @@ final readonly class PluginRegistry
      */
     private static function hasAllowedDetails(array $answer, array $secrets): bool
     {
-        if (! array_is_list($answer) || count($answer) > PluginFact::MOST_OWN) {
+        if (! array_is_list($answer) || count($answer) > PluginDetail::MOST_OWN) {
             return false;
         }
         foreach ($answer as $fact) {
-            if (! $fact instanceof PluginFact) {
+            if (! $fact instanceof PluginDetail) {
                 return false;
             }
             foreach ($secrets as $secret) {

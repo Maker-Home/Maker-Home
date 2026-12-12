@@ -19,8 +19,8 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -240,7 +240,7 @@ final class PayPalSandboxTest extends TestCase
 
         $this->assertInstanceOf(PaymentCheckoutResult::class, $first, $first instanceof Refusal ? $first->message.' '.$first->devMessage : '');
         $this->assertInstanceOf(PaymentCheckoutResult::class, $again);
-        $this->assertSame([PaymentOutcome::Succeeded, 100], [$first->charge?->outcome, $first->charge?->amount->amount]);
+        $this->assertSame([PaymentStatus::Succeeded, 100], [$first->charge?->outcome, $first->charge?->amount->amount]);
         $this->assertSame($first->charge?->providerReference, $again->charge?->providerReference, 'A second completion makes no second capture.');
         $this->assertInstanceOf(PayPalResponse::class, $twin);
         $this->assertSame('PAYER_ACTION_REQUIRED', $twin->body['status'] ?? null, 'The button\'s order is left to run out.');
@@ -318,7 +318,7 @@ final class PayPalSandboxTest extends TestCase
             $outcome = $plugin->completeCheckout(new PaymentCheckoutCompletion($reference, 'capture-'.$reference, $request->amount, false, $request->description, ['checkout' => (string) $start->providerReference, 'orderId' => $card], $start->providerReference));
 
             $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, $name.($outcome instanceof Refusal ? ': '.$outcome->devMessage : ''));
-            $this->assertSame([PaymentOutcome::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], $name);
+            $this->assertSame([PaymentStatus::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], $name);
         }
     }
 
@@ -432,14 +432,14 @@ final class PayPalSandboxTest extends TestCase
         $charge = $plugin->chargePaymentMethod($again);
         $repeat = $plugin->chargePaymentMethod($again);
         $this->assertInstanceOf(PaymentCharge::class, $charge, $charge instanceof Refusal ? $charge->message : '');
-        $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$charge->outcome, $charge->detail], 'A saved card charged with the payer away, UNSCHEDULED: '.json_encode($charge));
+        $this->assertSame([PaymentStatus::Succeeded, 'COMPLETED'], [$charge->outcome, $charge->detail], 'A saved card charged with the payer away, UNSCHEDULED: '.json_encode($charge));
         $this->assertInstanceOf(PaymentCharge::class, $repeat);
         $this->assertSame($charge->providerReference, $repeat->providerReference, 'A charge sent again takes the money once.');
         $series = new PaymentChargeRequest('series-'.$reference, 'key-series-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox renewal with the payer away', true);
         $renewal = $plugin->chargePaymentMethod($series);
         $renewalAgain = $plugin->chargePaymentMethod($series);
         $this->assertInstanceOf(PaymentCharge::class, $renewal, $renewal instanceof Refusal ? $renewal->message : '');
-        $this->assertSame([PaymentOutcome::Succeeded, 'COMPLETED'], [$renewal->outcome, $renewal->detail], 'A saved card charged with the payer away, RECURRING: '.json_encode($renewal));
+        $this->assertSame([PaymentStatus::Succeeded, 'COMPLETED'], [$renewal->outcome, $renewal->detail], 'A saved card charged with the payer away, RECURRING: '.json_encode($renewal));
         $this->assertInstanceOf(PaymentCharge::class, $renewalAgain);
         $this->assertSame($renewal->providerReference, $renewalAgain->providerReference, 'A recurring charge sent again takes the money once.');
         $kept = $store->get('charge:'.$series->referenceId);
@@ -457,7 +457,7 @@ final class PayPalSandboxTest extends TestCase
         $this->assertTrue($gone->notFound() || ($gone->status === 204 && $gone->body === []), 'A deleted method is gone: '.json_encode([$gone->status, $gone->body]));
         $after = $plugin->chargePaymentMethod(new PaymentChargeRequest('after-'.$reference, 'key-after-'.$reference, $vaulted->token, new Money(150, 'USD'), 'A sandbox charge of a deleted method'));
         $this->assertInstanceOf(PaymentCharge::class, $after);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A deleted method is charged nothing and fails for good.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$after->outcome, $after->failureReason], 'A deleted method is charged nothing and fails for good.');
     }
 
     /**
@@ -689,7 +689,7 @@ final class PayPalSandboxTest extends TestCase
     private function refunded(PaymentRefund|Refusal $response): PaymentRefund
     {
         $this->assertInstanceOf(PaymentRefund::class, $response, $response instanceof Refusal ? $response->message : '');
-        $this->assertSame(PaymentOutcome::Succeeded, $response->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $response->outcome);
 
         return $response;
     }

@@ -76,9 +76,9 @@ final class ListRegistry
      * @param  ?string  $url  The text a record's page was given, which nothing trusts.
      * @param  string  $routeName  The named route of the list's page.
      * @param  string  $operation  The operation that answers the list.
-     * @return ?ListAddress Null for anything else.
+     * @return ?ListUrl Null for anything else.
      */
-    public function steppable(?string $url, string $routeName, string $operation): ?ListAddress
+    public function steppable(?string $url, string $routeName, string $operation): ?ListUrl
     {
         $read = $this->at($url, $routeName, $operation);
 
@@ -92,9 +92,9 @@ final class ListRegistry
      * @param  ?string  $url  The text a page was given, which nothing trusts.
      * @param  string  $routeName  The named route of the list's page.
      * @param  string  $operation  The operation that answers the list.
-     * @return ?ListAddress Null for anything else.
+     * @return ?ListUrl Null for anything else.
      */
-    public function at(?string $url, string $routeName, string $operation): ?ListAddress
+    public function at(?string $url, string $routeName, string $operation): ?ListUrl
     {
         foreach ($this->allAt($url) as $read) {
             if ($read->list->routeName === $routeName && $read->list->operation === $operation) {
@@ -107,17 +107,17 @@ final class ListRegistry
 
     /**
      * Every registered list an address names, each read: a path with no scheme and no host, of at most
-     * {@see ListAddress::LENGTH} characters, that the named route of a registered list matches, each parameter
+     * {@see ListUrl::LENGTH} characters, that the named route of a registered list matches, each parameter
      * held to the route's own pattern. Its query is then read by each list's reader, with the route's
      * parameters as the path holds them. A form of a list's bar carries its address so, and a record's page is
      * given it so. Most routes hold one list.
      *
      * @param  ?string  $url  The text a page or a form was given, which nothing trusts.
-     * @return list<ListAddress> None for anything else.
+     * @return list<ListUrl> None for anything else.
      */
     public function allAt(?string $url): array
     {
-        $parts = ListAddress::parts($url);
+        $parts = ListUrl::parts($url);
         if ($url === null || $parts === null) {
             return [];
         }
@@ -138,7 +138,7 @@ final class ListRegistry
                         $parameters[$name] = $value;
                     }
                 }
-                $read[] = new ListAddress($list, ListReader::read($list, $query, $parameters), $url, $parameters);
+                $read[] = new ListUrl($list, ListReader::read($list, $query, $parameters), $url, $parameters);
             }
 
             return $read;

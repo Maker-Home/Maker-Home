@@ -6,8 +6,8 @@ namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -32,7 +32,7 @@ final readonly class PaymentReport implements \JsonSerializable
      * @param  \DateTimeImmutable  $at  When it happened, by the payment company's time, which orders one report against another.
      * @param  ?string  $referenceId  The system's own id for the charge or the refund, where the call carries it.
      * @param  ?string  $chargeProviderReference  For a refund or a dispute, the payment company's own id for its charge.
-     * @param  ?PaymentOutcome  $outcome  Where a charge or a refund stands, as the call said; given for those two.
+     * @param  ?PaymentStatus  $outcome  Where a charge or a refund stands, as the call said; given for those two.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  ?Money  $amount  The amount the call names: charged, given back, or disputed.
      * @param  ?SavedPaymentMethod  $method  The method as it now is; given for a method the payment company updated.
@@ -46,7 +46,7 @@ final readonly class PaymentReport implements \JsonSerializable
         public \DateTimeImmutable $at,
         public ?string $referenceId = null,
         public ?string $chargeProviderReference = null,
-        public ?PaymentOutcome $outcome = null,
+        public ?PaymentStatus $outcome = null,
         public ?PaymentFailureReason $failureReason = null,
         public ?Money $amount = null,
         public ?SavedPaymentMethod $method = null,
@@ -64,7 +64,7 @@ final readonly class PaymentReport implements \JsonSerializable
             throw new PluginNonsense('A report\'s ids are of their shapes.');
         }
         $movesMoney = $type === PaymentReportType::Charge || $type === PaymentReportType::Refund;
-        if ($movesMoney !== ($outcome !== null) || (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null))) {
+        if ($movesMoney !== ($outcome !== null) || (($outcome === PaymentStatus::Failed) !== ($failureReason !== null))) {
             throw new PluginNonsense('A report of a charge or a refund says where it stands, with a reason when it failed, and no other report does.');
         }
         if (($type === PaymentReportType::Refund || $type === PaymentReportType::Dispute) && $chargeProviderReference === null) {

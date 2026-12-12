@@ -43,7 +43,7 @@ final class ImportedMoneyCensusTest extends TestCase
 
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static function (): bool {
             $row = new ImportedPaymentDetail;
-            $row->fill(['payment_id' => 0, 'company_reference' => null, 'card_last_digits' => '4111111111111111']);
+            $row->fill(['payment_id' => 0, 'provider_reference' => null, 'card_last_digits' => '4111111111111111']);
 
             return $row->save();
         }));

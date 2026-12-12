@@ -214,7 +214,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         }
         $this->worker->carryOut($charge->public_id);
         $settled = (new Charge)->newQuery()->whereKey($charge->id)->first();
-        if ($settled?->state !== PaymentsChargeState::Succeeded || $settled->company_reference === null) {
+        if ($settled?->state !== PaymentsChargeState::Succeeded || $settled->provider_reference === null) {
             return 1;
         }
         $at = CarbonImmutable::instance($context->now)->subDays($daysAgo)->toDateTimeImmutable();
@@ -222,7 +222,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
             PaymentReportType::Dispute,
             'sample-dp-'.$settled->public_id,
             $at,
-            chargeProviderReference: $settled->company_reference,
+            chargeProviderReference: $settled->provider_reference,
             amount: new Money($settled->amount, $settled->currency),
             disputeStatus: PaymentDisputeState::Opened,
         )));
@@ -251,7 +251,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         $this->ledger->lockToCharge($person->id);
         $invoice = self::accepted($this->ledger->raise(new NewInvoice($person, $what === 'seat' ? LedgerInvoiceType::ByHand : LedgerInvoiceType::Renewal, [new PricedLine($item)], $context->today())));
         $lines = array_values(array_filter($this->reader->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($person, $lines, PaymentsChargeOrigin::InvoicePayment, $item->words, false, self::originKey($person)));
+        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($person, $lines, PaymentsChargeOrigin::InvoicePayment, $item->words, false, self::originKey($person)));
         if ($charge instanceof Refusal && $charge->code === RefusalCode::TermEnded) {
             return null;
         }

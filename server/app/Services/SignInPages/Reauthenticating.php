@@ -21,11 +21,11 @@ use App\Services\SecondFactor\WrongAnswers;
 use App\Services\SecondFactorPages\SecondFactorPagesStep;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\ReauthenticationOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Request;
@@ -212,7 +212,7 @@ final readonly class Reauthenticating
         $countedAs = $this->security->countedAs($person);
         $checked = $this->passwords->check($request, $person, $countedAs, $password);
         if ($checked !== PasswordCheck::Right) {
-            return ReauthenticationOutcome::back($this->passwordRefused($request, $checked, 'password', $countedAs), SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
+            return ReauthenticationOutcome::back($this->passwordRefused($request, $checked, 'password', $countedAs), SignInPagesUrls::REAUTHENTICATION.$reauthentication->public_id);
         }
         $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
@@ -220,7 +220,7 @@ final readonly class Reauthenticating
         }
         $given = $this->reauthentications->grant($reauthentication, $browser, SignInFactor::Password);
         if ($given instanceof Refusal) {
-            return ReauthenticationOutcome::onTo($given, SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo($given, SignInPagesUrls::LINK_NOT_WORKING);
         }
         if ($this->isFirstParty($request) && $this->development->standsInForSecondFactor()) {
             $this->sessions->verifyFactor($browser, SignInFactor::DevelopmentSignIn);
@@ -257,7 +257,7 @@ final readonly class Reauthenticating
             return $found;
         }
         [$reauthentication, , $session] = $found;
-        $form = SecondFactorPagesAddresses::REAUTHENTICATION_STEP.$reauthentication->public_id;
+        $form = SecondFactorPagesUrls::REAUTHENTICATION_STEP.$reauthentication->public_id;
         if ($this->asksPasswordInUse($reauthentication)) {
             $refused = $this->passwordInUseRefused($request, $session, self::PASSWORD_IN_USE[$reauthentication->operation], $passwordInUse);
             if ($refused !== null) {
@@ -270,7 +270,7 @@ final readonly class Reauthenticating
         }
         $given = $this->step->finishReauthentication($reauthentication, $session, $way->signInFactor());
         if ($given instanceof Refusal) {
-            return ReauthenticationOutcome::onTo($given, SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo($given, SignInPagesUrls::LINK_NOT_WORKING);
         }
         $back = self::toClient($given);
         SecondPress::note($request->session(), self::STEP, $session->public_id.'|'.$reauthenticationId, $back, $this->now());
@@ -296,7 +296,7 @@ final readonly class Reauthenticating
         }
         [$reauthentication, $person] = $found;
         if (! $this->linkProves($reauthentication)) {
-            return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
+            return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesUrls::REAUTHENTICATION.$reauthentication->public_id);
         }
         $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
@@ -304,7 +304,7 @@ final readonly class Reauthenticating
         }
         $this->messages->sendReauthentication($person, $reauthentication, $this->linkLanding($request));
 
-        return ReauthenticationOutcome::waiting($reauthentication, SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
+        return ReauthenticationOutcome::waiting($reauthentication, SignInPagesUrls::REAUTHENTICATION.$reauthentication->public_id);
     }
 
     /**
@@ -322,7 +322,7 @@ final readonly class Reauthenticating
         if ($link === null || $link->type !== LinkType::Reauthentication) {
             OpenedLink::forget($request->session());
 
-            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         OpenedLink::keep($request->session(), $link->public_id);
 
@@ -362,7 +362,7 @@ final readonly class Reauthenticating
         }
         [$reauthentication, $link, $browser] = $found;
         if (! $this->linkProves($reauthentication)) {
-            return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
@@ -375,7 +375,7 @@ final readonly class Reauthenticating
             return $this->grantIn($request, $given);
         }
 
-        return $this->pressedAgain($request) ?? ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->pressedAgain($request) ?? ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesUrls::LINK_NOT_WORKING);
     }
 
     /**
@@ -428,10 +428,10 @@ final readonly class Reauthenticating
     {
         $reauthentication = $this->reauthentications->findPending($reauthenticationId);
         if ($reauthentication === null || ! $this->canGrantHere($request, $reauthentication) || $reauthentication->sign_in_session_id === $this->signIns->current()?->id) {
-            return ReauthenticationOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo(StandardRefusals::notFound(), SignInPagesUrls::LINK_NOT_WORKING);
         }
 
-        return ReauthenticationOutcome::onTo(self::signInNeeded(), self::toClient($reauthentication, ['error' => RefusalCode::SignInNeeded->value]) ?? SignInPagesAddresses::LINK_NOT_WORKING);
+        return ReauthenticationOutcome::onTo(self::signInNeeded(), self::toClient($reauthentication, ['error' => RefusalCode::SignInNeeded->value]) ?? SignInPagesUrls::LINK_NOT_WORKING);
     }
 
     /**
@@ -446,17 +446,17 @@ final readonly class Reauthenticating
         $link = $this->links->openedIn($request->session(), LinkType::Reauthentication);
         $reauthenticationId = $link === null ? null : $this->links->reauthenticationIdOf($link);
         if ($link === null || $reauthenticationId === null) {
-            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         $found = $this->awaiting($request, $reauthenticationId);
         if ($found instanceof ReauthenticationOutcome) {
             $refusal = $found->result instanceof Refusal && $found->result->code === RefusalCode::SignInNeeded ? $found->result : self::linkNotWorking();
 
-            return ReauthenticationOutcome::onTo($refusal, SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo($refusal, SignInPagesUrls::LINK_NOT_WORKING);
         }
         [$reauthentication, $person, $browser] = $found;
         if ($person->id !== $link->person_id) {
-            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return ReauthenticationOutcome::onTo(self::linkNotWorking(), SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return [$reauthentication, $link, $browser];
@@ -553,7 +553,7 @@ final readonly class Reauthenticating
      */
     private function canGrantHere(Request $request, Reauthentication $reauthentication): bool
     {
-        return $reauthentication->return_address !== null || $this->isFirstParty($request);
+        return $reauthentication->redirect_uri !== null || $this->isFirstParty($request);
     }
 
     /**
@@ -576,7 +576,7 @@ final readonly class Reauthenticating
     {
         $origin = $request->attributes->get(self::FIRST_PARTY_ORIGIN);
 
-        return is_string($origin) ? SignInPagesAddresses::frontendLanding($origin, SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK) : null;
+        return is_string($origin) ? SignInPagesUrls::frontendLanding($origin, SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK) : null;
     }
 
     /**
@@ -588,7 +588,7 @@ final readonly class Reauthenticating
      */
     private static function toClient(Reauthentication $reauthentication, array $more = []): ?string
     {
-        $url = $reauthentication->return_address;
+        $url = $reauthentication->redirect_uri;
         if ($url === null) {
             return null;
         }

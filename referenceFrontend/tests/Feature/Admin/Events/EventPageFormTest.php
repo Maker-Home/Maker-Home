@@ -73,7 +73,7 @@ final class EventPageFormTest extends EventsScreenTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $everything = [...self::unchangedEdit(self::managed()), 'note' => 'Bring gloves.', 'registration' => 'none', 'reason' => 'Moved.',
             'access' => ['drawn' => 'drawn', 'areaIds' => [self::AREA], 'startsBeforeMinutes' => '5', 'endsAfterMinutes' => '5'],
-            'links' => [['title' => 'Slides', 'address' => 'https://example.org/slides', 'position' => '1']], 'linksDrawn' => 'drawn',
+            'links' => [['title' => 'Slides', 'url' => 'https://example.org/slides', 'position' => '1']], 'linksDrawn' => 'drawn',
             'pay' => ['type' => 'none', 'sent' => '1'], 'taxClasses' => ['classSeat' => 'supplies'], 'itemIdsDrawn' => '1', 'itemIds' => [self::AREA]];
         $this->patch(self::PAGE, $everything);
 

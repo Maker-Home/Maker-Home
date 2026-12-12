@@ -49,14 +49,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $course_id
  * @property ?CarbonImmutable $ended_at When it ended; null while it leads to its record.
  * @property ?ImportLinkEnd $end_type Why it ended; null while it leads to its record.
- * @property ?string $tied_chat_account The chat account the import last tied the person of a person's record to; null for none.
+ * @property ?string $linked_chat_account The chat account the import last tied the person of a person's record to; null for none.
  * @property ?string $person_reference For a membership's record, the source's id for the record of the person it is of; null otherwise, or where no run has placed it since the column came.
  * @property ?string $written_digest For an event's record, the digest of what the import last wrote on the event; null otherwise, or where no run has written it since the column came.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('import_links')]
-#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'event_id', 'event_registration_id', 'certification_id', 'plan_id', 'course_id', 'tied_chat_account', 'ended_at', 'end_type', 'person_reference', 'written_digest'])]
+#[Fillable(['plugin_id', 'type', 'source_reference', 'person_id', 'household_id', 'membership_id', 'event_id', 'event_registration_id', 'certification_id', 'plan_id', 'course_id', 'linked_chat_account', 'ended_at', 'end_type', 'person_reference', 'written_digest'])]
 final class ImportLink extends Model implements AuditedRecord
 {
     use Audited;
@@ -85,7 +85,7 @@ final class ImportLink extends Model implements AuditedRecord
             'certification_id' => AuditClass::Ordinary,
             'plan_id' => AuditClass::Ordinary,
             'course_id' => AuditClass::Ordinary,
-            'tied_chat_account' => AuditClass::Sensitive,
+            'linked_chat_account' => AuditClass::Sensitive,
             'ended_at' => AuditClass::Ordinary,
             'end_type' => AuditClass::Ordinary,
             'person_reference' => AuditClass::Ordinary,

@@ -88,7 +88,7 @@ final readonly class RegistrationLinks
      */
     public function passLink(Registration $registration, ClassPassText $pass): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $eventId = Event::query()->whereKey($registration->event_id)->value('public_id');
         if ($frontend === '' || ! is_string($eventId)) {
             return null;
@@ -102,7 +102,7 @@ final readonly class RegistrationLinks
      */
     public function passPageLinked(): bool
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/') !== '';
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/') !== '';
     }
 
     /**
@@ -168,7 +168,7 @@ final readonly class RegistrationLinks
      */
     private function link(SinglePurposeLinkType $type, Registration $registration, string $path): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '') {
             return null;
         }

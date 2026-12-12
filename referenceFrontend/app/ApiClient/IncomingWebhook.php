@@ -23,7 +23,7 @@ final readonly class IncomingWebhook
      * @param  string|null  $lastError  What its last try failed with, or why it was refused.
      * @param  \DateTimeImmutable|null  $bodyClearedAt  When what was kept of its body was cleared, after which it cannot be replayed; null for a call never cleared.
      * @param  bool  $proven  Whether it was proven, at the door or by asking its sender back. A refused call that was proven was given up by an admin, and keeps what was kept of it until the purge; one never proven keeps nothing.
-     * @param  bool  $mayBeGivenUp  Whether an admin can give it up now: it failed, it waits for a plugin that is off or does not fit, or it waits, unproven, for a sender that could not be asked in its tries. Giving up one never proven clears what was kept of it, so it cannot be replayed afterwards. Derived.
+     * @param  bool  $mayRefuse  Whether an admin can give it up now: it failed, it waits for a plugin that is off or does not fit, or it waits, unproven, for a sender that could not be asked in its tries. Giving up one never proven clears what was kept of it, so it cannot be replayed afterwards. Derived.
      * @param  string|null  $body  What its receiver kept of the message, which is all of it only where the receiver needs it whole; left out in a list, and null for a call of which nothing is kept: one refused that was never proven, one cleared, or one whose kept body cannot be read.
      * @param  bool|null  $keptUnreadable  Whether what was kept of it is there and cannot be read with the keys the server holds now, so it can be neither worked nor replayed, only given up; left out in a list. Derived.
      */
@@ -37,7 +37,7 @@ final readonly class IncomingWebhook
         public ?string $lastError,
         public ?\DateTimeImmutable $bodyClearedAt,
         public bool $proven,
-        public bool $mayBeGivenUp,
+        public bool $mayRefuse,
         public ?string $body,
         public ?bool $keptUnreadable,
     ) {}
@@ -61,7 +61,7 @@ final readonly class IncomingWebhook
             lastError: (Decode::field($data, 'lastError')) === null ? null : Decode::asString(Decode::field($data, 'lastError')),
             bodyClearedAt: (Decode::field($data, 'bodyClearedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'bodyClearedAt')),
             proven: Decode::asBool(Decode::field($data, 'proven')),
-            mayBeGivenUp: Decode::asBool(Decode::field($data, 'mayBeGivenUp')),
+            mayRefuse: Decode::asBool(Decode::field($data, 'mayRefuse')),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
             keptUnreadable: ($data['keptUnreadable'] ?? null) === null ? null : Decode::asBool($data['keptUnreadable'] ?? null),
         );
@@ -84,7 +84,7 @@ final readonly class IncomingWebhook
         $fields['lastError'] = $this->lastError;
         $fields['bodyClearedAt'] = $this->bodyClearedAt === null ? null : Decode::moment($this->bodyClearedAt);
         $fields['proven'] = $this->proven;
-        $fields['mayBeGivenUp'] = $this->mayBeGivenUp;
+        $fields['mayRefuse'] = $this->mayRefuse;
         $fields['body'] = $this->body;
         $fields['keptUnreadable'] = $this->keptUnreadable;
 

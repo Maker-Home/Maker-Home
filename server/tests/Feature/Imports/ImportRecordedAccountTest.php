@@ -13,7 +13,7 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Events\Event;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Imports\ImportLink;
@@ -68,7 +68,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 {
     /** The field map the account is to be set with, whole. */
     private const string FIELD_MAP = <<<'JSON'
-        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"},"subscriptionReference":{"from":"Paypal Subscription ID","matches":"^I-[A-Z0-9]{12}$"},"subscriptionPayerEmail":"Paypal Email"},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"standing":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceType":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","type":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentType":{"from":"Type","values":{"DonationPayment":"donation"}}}}
+        {"people":{"name":["FirstName","LastName"],"email":"Email","phone":"Phone","householdRef":"Bundle ID","householdPayer":{"from":"Member role","equals":"Bundle Administrator"},"chatAccount":{"from":"slackid","matches":"^U[A-Z0-9]{8,10}$"},"subscriptionReference":{"from":"Paypal Subscription ID","matches":"^I-[A-Z0-9]{12}$"},"subscriptionPayerEmail":"Paypal Email"},"memberships":{"planRef":"MembershipLevel.Id","paidThrough":"Renewal due","inForce":"MembershipEnabled","memberSince":"Member since","renewsAutomatically":{"from":"MemberRenewalType","equals":"Automatic"},"status":{"from":"Status","values":{"Active":"good","PendingRenewal":"grace","Lapsed":"lapsed","PendingNew":"pending","PendingUpgrade":"good"}}},"invoices":{"personRef":"Contact.Id","raisedOn":"DocumentDate","paidAmount":"PaidAmount","total":"Value","invoiceType":{"from":"OrderType","values":{"MembershipRenewal":"renewal","MembershipApplication":"joining","MembershipLevelChange":"planChange","EventRegistration":"checkout","Undefined":"byHand"}}},"invoiceLines":{"words":"Notes","amount":"Value","type":{"from":"OrderDetailType","values":{"MemberLevel":"membershipTerm","EventRegistration":"classSeat","Unspecified":"fee"}}},"payments":{"personRef":"Contact.Id","amount":"Value","receivedOn":"DocumentDate","paymentMethod":{"from":"Tender.Name","values":{"8am Affinipay Recurring Payment":"plugin","8am Affinipay Payment":"plugin","PayPal":"plugin","PayPal Express Checkout":"plugin","Cash":"cash","Check":"check","Wire transfer":"transfer"}},"cardLastDigits":"PaymentMethodID","note":"PublicComment","refundedAmount":"RefundedAmount","paymentType":{"from":"Type","values":{"DonationPayment":"donation"}}}}
         JSON;
 
     /** The account's membership level the tests' contacts hold. */
@@ -141,7 +141,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertSame('Ada Sample', $ada->display_name);
         $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
         $this->assertSame($plan->id, $membership->plan_id);
-        $this->assertSame(Standing::Good, $this->getStatusNow($membership));
+        $this->assertSame(MembershipStatus::Good, $this->getStatusNow($membership));
         $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, (string) ($this->base + 801)))->sole();
         $this->assertSame($ada->id, $invoice->payer_person_id);
         $byCard = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, (string) ($this->base + 901)))->sole();
@@ -179,7 +179,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $membership = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $payer.':'.self::LEVEL)->localId())->sole();
-        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('company_reference', $reference)->sole();
+        $recorded = $this->stored(LegacySubscription::class)->where('plugin_id', $provider->recordId)->where('provider_reference', $reference)->sole();
         $this->assertSame([$this->personOf($source, (string) $payer)->id, $membership->id, $email, LegacySubscriptionLinkedBy::Import], [$recorded->person_id, $recorded->membership_id, $recorded->payer_email, $recorded->linked_by]);
         $this->assertSame(0, $this->stored(LegacySubscription::class)->where('person_id', $this->personOf($source, (string) $without)->id)->count(), 'A contact with the field empty has none.');
         foreach ([$first, $second] as $run) {
@@ -207,14 +207,14 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertNull($this->linkOrNull($source, ImportLinkType::Membership, $off.':'.self::LEVEL), 'Switched off at the first run, it opens no membership.');
         $this->assertSame(0, $this->stored(Membership::class)->where('person_id', $this->personOf($source, (string) $off)->id)->count());
         $held = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
-        $this->assertSame(Standing::Grace, $this->getStatusNow($held), 'In force with its last paid day just passed, it reads grace.');
+        $this->assertSame(MembershipStatus::Grace, $this->getStatusNow($held), 'In force with its last paid day just passed, it reads grace.');
 
         $this->account->remove($member);
         $this->account->hold(RecordedAccount::contact($member, 'Birch', $this->clock->now(), self::LEVEL, ['Renewal due' => $lapsedDue], enabled: false));
         $second = $this->importFrom($source);
 
         $ended = $this->stored(Membership::class)->whereKey($held->id)->sole();
-        $this->assertSame(Standing::Ended, $this->getStatusNow($ended), 'Switched off between two runs, it reads ended on the day of the second, and never grace.');
+        $this->assertSame(MembershipStatus::Ended, $this->getStatusNow($ended), 'Switched off between two runs, it reads ended on the day of the second, and never grace.');
         $this->assertSame([], $this->notPlacedOf($second));
 
         $this->account->remove($member);
@@ -223,8 +223,8 @@ final class ImportRecordedAccountTest extends ImportsTestCase
 
         $fresh = $this->stored(Membership::class)->whereKey($this->linkOf($source, ImportLinkType::Membership, $member.':'.self::LEVEL)->localId())->sole();
         $this->assertNotSame($held->id, $fresh->id, 'Switched on again, it is placed afresh.');
-        $this->assertSame(Standing::Good, $this->getStatusNow($fresh));
-        $this->assertSame(Standing::Ended, $this->getStatusNow($this->stored(Membership::class)->whereKey($held->id)->sole()), 'The one ended stays ended.');
+        $this->assertSame(MembershipStatus::Good, $this->getStatusNow($fresh));
+        $this->assertSame(MembershipStatus::Ended, $this->getStatusNow($this->stored(Membership::class)->whereKey($held->id)->sole()), 'The one ended stays ended.');
         $this->assertSame([], $this->notPlacedOf($third));
     }
 
@@ -333,7 +333,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $this->assertIsArray($manifest);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => RecordedImportSource::class,
             'abilities' => $manifest['abilities'],
             'settings' => [],
@@ -438,7 +438,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      *
      * @param  Membership  $membership  The membership.
      */
-    private function getStatusNow(Membership $membership): Standing
+    private function getStatusNow(Membership $membership): MembershipStatus
     {
         return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, \DateTimeImmutable::createFromInterface(now()));
     }

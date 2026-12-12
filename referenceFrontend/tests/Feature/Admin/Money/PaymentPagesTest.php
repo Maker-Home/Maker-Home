@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin\Money;
 
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\Money\Invoices\ChargeInvoice;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\TaskListWords;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -34,7 +34,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment').'/neighbors', 200, self::neighbors('P-BEFORE', 'P-AFTER'));
         $list = '/admin/payments?personId='.A::id('payer');
-        $kept = ListAddress::FIELD.'='.rawurlencode($list);
+        $kept = ListUrl::FIELD.'='.rawurlencode($list);
 
         $html = (string) $this->get('/admin/payments/'.A::id('payment').'?'.$kept)->assertOk()->getContent();
         $direct = (string) $this->get('/admin/payments/'.A::id('payment'))->assertOk()->getContent();
@@ -63,7 +63,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertStringContainsString('$50.00 from Sample Payer, received 15 Jan 2030.', $head);
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A payment has no field, so no Save.');
         $this->assertMatchesRegularExpression('#<a class="dropdown-item" href="http://localhost/admin/payments/'.A::id('payment').'/refund" data-mh-modal(="")? data-mh-target="paymentHead paymentActs paymentFacts paymentGlance paymentGlanceSummary" data-testid="refund">Refund</a>#', $head);
-        $this->assertStringContainsString('data-testid="recordOutsideRefund">Record a refund made outside</a>', $head);
+        $this->assertStringContainsString('data-testid="recordExternalRefund">Record a refund made outside</a>', $head);
         $this->assertStringContainsString('href="#paymentSummary"', $head);
         $this->assertStringContainsString('href="#paymentRefunds"', $head);
         $this->assertStringNotContainsString('<x-page-header', $html);
@@ -110,7 +110,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="releaseCredit" data-mh-confirm-action(="")? data-testid="releaseForm">#', $head, 'Closed until the press is refused.');
         $this->assertMatchesRegularExpression('#name="idempotencyKey" value="[0-9a-f]{32}"#', $head);
         $this->assertStringContainsString('data-mh-target="paymentActs paymentHead paymentFacts paymentGlance paymentGlanceSummary"', $head);
-        $this->assertStringNotContainsString('data-testid="recordOutsideRefund"', $head, 'A payment waiting for the decision offers its two ways out alone.');
+        $this->assertStringNotContainsString('data-testid="recordExternalRefund"', $head, 'A payment waiting for the decision offers its two ways out alone.');
 
         $this->from($page)->post($page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('a', 32)])->assertRedirect('http://localhost'.$page);
         $refused = InPlace::part((string) $this->get($page)->getContent(), 'paymentHead');
@@ -127,10 +127,10 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $account = '/admin/people/'.A::id('payer').'/account?cursor=next';
 
         $this->withHeader('referer', 'http://localhost'.$account)->get($page)
-            ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListAddress::FIELD.'='.rawurlencode($account));
+            ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListUrl::FIELD.'='.rawurlencode($account));
         $this->withHeader('referer', 'http://localhost'.$page.'/refund')->get($page)->assertOk();
         $this->withHeader('referer', 'https://elsewhere.example/admin/invoices')->get($page)->assertOk();
-        $html = (string) $this->withHeader('referer', 'http://localhost'.$page)->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($account))->assertOk()->getContent();
+        $html = (string) $this->withHeader('referer', 'http://localhost'.$page)->get($page.'?'.ListUrl::FIELD.'='.rawurlencode($account))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'paymentHead');
         $this->assertStringContainsString('href="'.e($account).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $head);
@@ -145,7 +145,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
         $page = '/admin/refundOrders/'.A::id('order');
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/refundOrders/stuck');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/refundOrders/stuck');
 
         $listed = InPlace::part((string) $this->get($page.'?'.$kept)->assertOk()->getContent(), 'refundHead');
         $queued = InPlace::part((string) $this->get($page.'?from=taskList')->assertOk()->getContent(), 'refundHead');
@@ -193,7 +193,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'pending', 'stuck' => true, 'settledAt' => null, 'paymentId' => null]));
         $this->api->respond('GET', '/api/v1/charges/'.A::id('charge').'/neighbors', 200, self::neighbors('Sample Payer, $10.00', 'Sample Payer, $20.00'));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/charges/stuck');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/charges/stuck');
 
         $listed = InPlace::part((string) $this->get('/admin/charges/'.A::id('charge').'?'.$kept)->assertOk()->getContent(), 'chargeHead');
         $direct = InPlace::part((string) $this->get('/admin/charges/'.A::id('charge'))->assertOk()->getContent(), 'chargeHead');
@@ -211,7 +211,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $payment = '/admin/payments/'.A::id('payment');
         $order = '/admin/refundOrders/'.A::id('order');
         $charge = '/admin/charges/'.A::id('charge');
-        $fromList = static fn (string $list): string => '?'.ListAddress::FIELD.'='.rawurlencode($list);
+        $fromList = static fn (string $list): string => '?'.ListUrl::FIELD.'='.rawurlencode($list);
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/releaseCredit', 200, M::payment('payment'));
         $this->api->respond('PUT', '/api/v1/payments/'.A::id('payment').'/providerReference', 422, A::refusal('chargeNotMatched', 'That charge is for $45.00.'));
         $this->api->respond('POST', '/api/v1/refundOrders/'.A::id('order').'/confirm', 202, M::refundOrder('order', ['state' => 'ordered']));
@@ -223,7 +223,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
         $this->post($payment.'/providerReference'.$fromList('/admin/people'), ['etag' => '"rTestTag"', 'providerReference' => 'ch_other'])
             ->assertRedirect('http://localhost'.$payment.'/providerReference'.$fromList('/admin/people'));
-        $this->post($payment.'/outsideRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
+        $this->post($payment.'/externalRefunds'.$fromList('/admin/payments'), ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)])
             ->assertRedirect('http://localhost'.$payment.$fromList('/admin/payments'));
         $this->post($order.'/confirmation'.$fromList('/admin/refundOrders/stuck'), ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)])
             ->assertRedirect('http://localhost'.$order.$fromList('/admin/refundOrders/stuck'));
@@ -246,7 +246,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'ordered', 'settledAt' => null, 'paymentId' => null]));
 
         $pressed = $this->from('http://localhost'.$invoice)->post('/admin/invoices/'.A::id('invoice').'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('b', 32), ChargeInvoice::SHOWN => '1800 USD']);
-        $pressed->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?'.ListAddress::FIELD.'='.rawurlencode($invoice));
+        $pressed->assertRedirect('http://localhost/admin/charges/'.A::id('charge').'?'.ListUrl::FIELD.'='.rawurlencode($invoice));
         $html = (string) $this->get((string) $pressed->headers->get('Location'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Charge started', $html, 'No redirect stands between the press and its page, so its sentence is drawn.');
@@ -256,13 +256,13 @@ final class PaymentPagesTest extends AdminScreenTestCase
     public function test_ordering_a_refund_leads_to_the_order_with_the_payment_as_its_way_back_and_its_sentence(): void
     {
         $this->signInHolding(self::TREASURER);
-        $payment = '/admin/payments/'.A::id('payment').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/payments');
+        $payment = '/admin/payments/'.A::id('payment').'?'.ListUrl::FIELD.'='.rawurlencode('/admin/payments');
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
         $this->api->respond('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
         $pressed = $this->from('http://localhost'.$payment)->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)]);
-        $pressed->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode($payment));
+        $pressed->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode($payment));
         $html = (string) $this->get((string) $pressed->headers->get('Location'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Refund ordered', $html);
@@ -275,7 +275,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refundOrders', 201, M::refundOrder('order'));
 
         $this->from('http://localhost/admin/payments/'.A::id('payment').'/refund')->post('/admin/payments/'.A::id('payment').'/refundOrders', ['amount' => '50', 'reason' => 'Moved away.', 'currency' => 'USD', 'lines' => [A::id('line') => '50.00'], 'idempotencyKey' => str_repeat('c', 32)])
-            ->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/payments/'.A::id('payment')));
+            ->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order').'?'.ListUrl::FIELD.'='.rawurlencode('/admin/payments/'.A::id('payment')));
     }
 
     public function test_a_page_opened_by_a_link_keeps_what_the_last_press_flashed_across_its_one_redirect(): void
@@ -315,7 +315,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge'));
-        $field = '?'.ListAddress::FIELD.'='.rawurlencode($from);
+        $field = '?'.ListUrl::FIELD.'='.rawurlencode($from);
 
         foreach ([['/admin/payments/'.A::id('payment'), 'paymentHead', 'http://localhost/admin/payments'], ['/admin/refundOrders/'.A::id('order'), 'refundHead', 'http://localhost/admin/payments/'.A::id('payment')], ['/admin/charges/'.A::id('charge'), 'chargeHead', 'http://localhost/admin/payments']] as [$page, $head, $back]) {
             $html = (string) $this->get($page.$field)->assertOk()->getContent();

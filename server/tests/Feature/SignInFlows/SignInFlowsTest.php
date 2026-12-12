@@ -21,9 +21,9 @@ use App\Support\SignInPages\LinkOpened;
 use App\Support\SignInPages\LinkPresses;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesSettings;
+use App\Support\SignInPages\SignInPagesUrls;
 use Tests\ApiTestCase;
 use Tests\Support\FirstParty\MarkedFrontends;
 use Tests\Support\FirstParty\OnlyFrontends;
@@ -48,7 +48,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
 
         $this->assertInstanceOf(SignInOutcome::class, $outcome);
         $this->assertSame(FrontendSignInState::SignedIn, $outcome->state);
-        $this->assertSame(SignInPagesAddresses::SECURITY, $outcome->next);
+        $this->assertSame(SignInPagesUrls::SECURITY, $outcome->next);
         $this->assertCount(1, $this->openSessionsOf($person));
     }
 
@@ -136,7 +136,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
         $this->assertStringStartsWith($origin.'/signIn/link?secret=', $onFrontend[0]->secrets['link']);
         $this->assertCount(1, $onServer);
         $this->assertIsString($onServer[0]->secrets['link'] ?? null);
-        $this->assertStringStartsWith(rtrim((string) config('app.url'), '/').SignInPagesAddresses::LINK.'?secret=', $onServer[0]->secrets['link']);
+        $this->assertStringStartsWith(rtrim((string) config('app.url'), '/').SignInPagesUrls::LINK.'?secret=', $onServer[0]->secrets['link']);
         $opened = $this->flows()->openLink($this->flowRequest(), self::secretOf($onFrontend[0]->secrets['link']), LinkType::SignIn);
         $this->assertInstanceOf(LinkOpened::class, $opened, 'The secret that landed on the frontend opens its link.');
     }
@@ -182,7 +182,7 @@ final class SignInFlowsTest extends SignInFlowsTestCase
 
         $this->assertInstanceOf(LinkOpened::class, $opened);
         $this->assertSame(LinkType::Reset, $opened->type);
-        $this->assertSame(SignInPagesAddresses::NEW_PASSWORD, $opened->next);
+        $this->assertSame(SignInPagesUrls::NEW_PASSWORD, $opened->next);
         $this->assertInstanceOf(LinkDetails::class, $details);
         $this->assertSame($person->display_name, $details->name);
         $this->assertSame($this->addressOf($person), $details->signInAddress);

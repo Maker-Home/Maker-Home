@@ -23,7 +23,7 @@ final readonly class PermissionHolder implements PersonRecordResource
      * @param  Reference  $person  The person.
      * @param  list<Reference>  $roles  The roles that give the person the permission.
      * @param  list<PermissionCertification>  $certifications  The certifications of theirs that give it now, beside the roles.
-     * @param  list<GivenRoleLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
+     * @param  list<RoleGrantLimit>  $limitedTo  The records the person holds it on alone, where only limited holdings give it; empty where they hold it everywhere.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Roles)] #[AlwaysPresent] #[References('person')] public Reference $person,
@@ -40,7 +40,7 @@ final readonly class PermissionHolder implements PersonRecordResource
      */
     public static function of(PermissionHolderGrants $holderGrants, array $certifications): self
     {
-        return new self(Reference::of($holderGrants->person), array_map(Reference::of(...), $holderGrants->roles), $certifications, array_map(GivenRoleLimit::of(...), $holderGrants->limitedTo));
+        return new self(Reference::of($holderGrants->person), array_map(Reference::of(...), $holderGrants->roles), $certifications, array_map(RoleGrantLimit::of(...), $holderGrants->limitedTo));
     }
 
     /**

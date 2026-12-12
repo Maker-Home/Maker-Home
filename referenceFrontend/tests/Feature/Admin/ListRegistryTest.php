@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Events\EventChangeRequestList;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use Illuminate\Routing\Router;
 
 /**
@@ -36,7 +36,7 @@ final class ListRegistryTest extends AdminScreenTestCase
         $url = '/admin/store/'.self::ITEM.'?state=active';
 
         $this->assertSame([$holders, $units], [$lists->named('admin.store.show', 'listRecurringItems'), $lists->named('admin.store.show', 'listItemUnits')]);
-        $this->assertSame(['listRecurringItems', 'listItemUnits'], array_map(static fn (ListAddress $read): string => $read->list->operation, $lists->allAt($url)));
+        $this->assertSame(['listRecurringItems', 'listItemUnits'], array_map(static fn (ListUrl $read): string => $read->list->operation, $lists->allAt($url)));
         $this->assertSame(['active', self::ITEM], [$lists->at($url, 'admin.store.show', 'listRecurringItems')?->query->get('state'), $lists->at($url, 'admin.store.show', 'listRecurringItems')?->query->get('itemId')]);
         $this->assertSame([null, self::ITEM], [$lists->at($url, 'admin.store.show', 'listItemUnits')?->query->get('state'), $lists->at($url, 'admin.store.show', 'listItemUnits')?->query->get('itemId')], 'Each list reads the address by its own reader.');
         $this->assertSame($holders, $lists->steppable($url, 'admin.store.show', 'listRecurringItems')?->list);

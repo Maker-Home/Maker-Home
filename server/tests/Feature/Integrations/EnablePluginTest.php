@@ -39,7 +39,7 @@ final class EnablePluginTest extends IntegrationsTestCase
 
     public function test_a_plugin_built_for_another_version_is_refused(): void
     {
-        $plugin = $this->plugin($this->placePlugin(['contractVersion' => '9']));
+        $plugin = $this->plugin($this->placePlugin(['contractVersion' => '99']));
         [$adminId, $as] = $this->person([Permission::SystemPluginEnable]);
         $this->permissions->authorize($adminId, $plugin->id);
 

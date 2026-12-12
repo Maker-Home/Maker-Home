@@ -8,8 +8,8 @@ use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\People\NotWorkingReason;
 use App\Enums\People\SignInAddressResult;
+use App\Enums\People\SuppressionReason;
 use App\Models\Memberships\Membership;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
@@ -132,7 +132,7 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
         $payer = $this->people->person();
         $signIn = $this->signIn($payer);
         $second = $this->second($payer, true);
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($signIn, NotWorkingReason::Complained, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($signIn, SuppressionReason::Complained, null)));
 
         $key = $this->tell('firstNotice', $payer);
 

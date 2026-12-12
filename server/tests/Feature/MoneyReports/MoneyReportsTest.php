@@ -9,8 +9,8 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -104,7 +104,7 @@ final class MoneyReportsTest extends LedgerTestCase
         // Two months later the 1000 left as credit is ordered paid out by check, and confirmed the next day.
         $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(2)->setDay(20));
         $ordered = $this->days()->today();
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(1000), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->travel(1)->days();
         $confirmed = $this->days()->today();
@@ -257,7 +257,7 @@ final class MoneyReportsTest extends LedgerTestCase
         $this->ledgerRows->pay($this->raise($payer, [[InvoiceLineType::Fee, 500, []]]));
         $this->assertSame($before, $this->fileOf($payer, $from, $to), 'A payment received later changes nothing of a past month.');
 
-        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($payment, $this->ledgerRows->money(400), $first, 'Cash handed back.', null, ActedBy::system()));
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordExternalRefund($payment, $this->ledgerRows->money(400), $first, 'Cash handed back.', null, ActedBy::system()));
         // A refund given back in the month and recorded later takes 400 of the credit, on its own day.
         $this->assertSame([[$first, 'Fee', 3000], [$first, 'Credit', 1000], [$first, 'Credit', -400]], $this->fileOf($payer, $from, $to));
         $words = array_values(array_map(static fn (ReportRowValues $row): mixed => $row->cells['words'], array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($from, $to), 100000), static fn (ReportRowValues $row): bool => $row->personId?->value === $payer->public_id)));
@@ -364,7 +364,7 @@ final class MoneyReportsTest extends LedgerTestCase
         $second = $this->days()->today();
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($fees, $fee, LedgerAdjustmentType::Void, 1000, 'Part taken back.', ActedBy::system()));
         $this->assertSame(800, $this->ledger()->spendCredit($this->raise($payer, [[InvoiceLineType::Donation, 800, []]])));
-        $this->assertInstanceOf(Refund::class, $this->ledger()->recordOutsideRefund($feePayment, $this->ledgerRows->money(500), $first, 'Cash handed back.', null, ActedBy::system()));
+        $this->assertInstanceOf(Refund::class, $this->ledger()->recordExternalRefund($feePayment, $this->ledgerRows->money(500), $first, 'Cash handed back.', null, ActedBy::system()));
 
         $income = [];
         foreach ($this->table(IncomeByTypeReport::class, $first, $second) as [$month, $account, , , $net]) {

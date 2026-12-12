@@ -14,7 +14,7 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\RecordTags;
@@ -262,9 +262,9 @@ final readonly class ChangeCourse
     public static function listOf(Request $request): array
     {
         $kept = [];
-        foreach ([ListAddress::FIELD, Stepping::AT] as $field) {
+        foreach ([ListUrl::FIELD, Stepping::AT] as $field) {
             $given = FormInput::query($request, $field);
-            if ($given !== null && strlen($given) <= ListAddress::LENGTH) {
+            if ($given !== null && strlen($given) <= ListUrl::LENGTH) {
                 $kept[$field] = $given;
             }
         }

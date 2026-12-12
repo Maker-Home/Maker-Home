@@ -26,7 +26,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\TokenChoice;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\Filter;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -321,7 +321,7 @@ final readonly class RouteWalk
             }
             if ($type === 'fact') {
                 $permission = $permissions[$operationId];
-                if ($permission !== null && in_array($permission, GivenPermissions::listGrantableToRoles(), true)) {
+                if ($permission !== null && in_array($permission, GrantedPermissions::listGrantableToRoles(), true)) {
                     $findings[] = "{$operationId}: its census row is a fact, and a role gives {$permission->value}, so a key may hold it";
                 }
                 if (isset($declaring[$operationId])) {
@@ -396,7 +396,7 @@ final readonly class RouteWalk
     public const array PERMISSION_PLACE = ['area', 'group', 'resource', 'action', 'verb', 'words', 'sentence', 'meaning', 'row', 'column', 'tick', 'builtIn', 'builtInFor'];
 
     /** The marks a row of the permission catalogue may carry beside its place. No mark keeps a permission from a key (PRM-14): `relationshipsUnder18` names the relationships of a mine key that hold only while the person is under 18. */
-    public const array PERMISSION_MARKS = ['heldInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
+    public const array PERMISSION_MARKS = ['grantedInGoodStanding', 'mayBeLimitedTo', 'relationshipsUnder18'];
 
     /**
      * What a committed contract says that keeps a key from what its permissions allow (docs/design.md
@@ -444,8 +444,8 @@ final readonly class RouteWalk
     /**
      * Where an operation's answer carries a value marked `#[\SensitiveParameter]` anywhere in it, not at its
      * top alone: each class its `__invoke` declares it returns, in PHP's type or its doc comment's
-     * (`Page<CalendarFeedAddress>`), and each class one of those takes in its constructor, by PHP's type or
-     * the doc comment's (`list<CalendarFeedAddress>`), followed down to the parameter that carries the mark.
+     * (`Page<CalendarFeedUrl>`), and each class one of those takes in its constructor, by PHP's type or
+     * the doc comment's (`list<CalendarFeedUrl>`), followed down to the parameter that carries the mark.
      * Below the class answered, a class's parameter counts only where the class shows it. Null where nothing
      * does. Only the application's own classes and the tests' are followed.
      *
@@ -858,7 +858,7 @@ final readonly class RouteWalk
             'beginSecondFactorAgain' => $proves,
             'giveSecondFactorAgain' => $proves,
             'registerClient' => 'A client\'s secret lets an outside program ask people to sign in to it, and gives it nothing until a person does; removing the client ends it.',
-            'makeCalendarFeedAddress' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
+            'makeCalendarFeedUrl' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
             'addWebhookSubscription' => 'A subscription\'s secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
             'changeWebhookSubscription' => 'A subscription\'s new secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
         ];

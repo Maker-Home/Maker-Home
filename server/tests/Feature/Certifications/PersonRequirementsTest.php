@@ -28,7 +28,7 @@ use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
-use App\Support\Api\PeopleAnswered;
+use App\Support\Api\ResponsePeople;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Database\Fixtures\AccessCardFixture;
@@ -100,7 +100,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame([[
             'certification' => ['id' => $id, 'name' => $name],
             'certifications' => [['id' => $id, 'name' => $name]],
-            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentRepository::class)->current($agreement)->title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
+            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentRepository::class)->current($agreement)->title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
         ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
         $this->assertSame($signed->public_id, $answer->json('person.id'));
@@ -460,7 +460,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
     {
         $this->assertInstanceOf(Request::class, $response->baseRequest);
 
-        return array_keys(PeopleAnswered::classesOf($response->baseRequest));
+        return array_keys(ResponsePeople::classesOf($response->baseRequest));
     }
 
     /**

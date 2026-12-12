@@ -20,7 +20,7 @@ final readonly class DocumentSummary
      * @param  int  $version  The number of the version it stands at, from 1.
      * @param  DocumentBodyFormat|string  $bodyFormat  How the body of the version it stands at is drawn: `pdf` for one given as a PDF, whose file is read by readDocumentVersionPdf.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
-     * @param  string|null  $linkAddress  The web address of a document that is a link, written in ASCII, where the caller may read the document; null for every other document, and where the caller may not read it.
+     * @param  string|null  $linkUrl  The web address of a document that is a link, written in ASCII, where the caller may read the document; null for every other document, and where the caller may not read it.
      */
     public function __construct(
         public string $id,
@@ -29,7 +29,7 @@ final readonly class DocumentSummary
         public int $version,
         public DocumentBodyFormat|string $bodyFormat,
         public bool $mustBeSigned,
-        public ?string $linkAddress,
+        public ?string $linkUrl,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class DocumentSummary
             version: Decode::asInt(Decode::field($data, 'version')),
             bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             mustBeSigned: Decode::asBool(Decode::field($data, 'mustBeSigned')),
-            linkAddress: (Decode::field($data, 'linkAddress')) === null ? null : Decode::asString(Decode::field($data, 'linkAddress')),
+            linkUrl: (Decode::field($data, 'linkUrl')) === null ? null : Decode::asString(Decode::field($data, 'linkUrl')),
         );
     }
 
@@ -66,7 +66,7 @@ final readonly class DocumentSummary
         $fields['version'] = $this->version;
         $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['mustBeSigned'] = $this->mustBeSigned;
-        $fields['linkAddress'] = $this->linkAddress;
+        $fields['linkUrl'] = $this->linkUrl;
 
         return $fields;
     }

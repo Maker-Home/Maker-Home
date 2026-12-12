@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\Memberships\MembershipStatuses;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
 use Closure;
@@ -40,7 +40,7 @@ final readonly class PeopleStatusReader
     /**
      * Everyone who is not merged into another and whose standing now passes a test, oldest record first.
      *
-     * @param  Closure(?Standing): bool  $in  Whether a standing is in; null for a person no membership covers.
+     * @param  Closure(?MembershipStatus): bool  $in  Whether a standing is in; null for a person no membership covers.
      * @return list<Person>
      */
     public function everyoneNow(Closure $in): array
@@ -79,7 +79,7 @@ final readonly class PeopleStatusReader
      *
      * @param  int  $afterKey  The row key to start after.
      * @param  int  $throughKey  The last row key to take.
-     * @param  Closure(?Standing): bool  $in  Whether a standing is in; null for a person no membership covers.
+     * @param  Closure(?MembershipStatus): bool  $in  Whether a standing is in; null for a person no membership covers.
      * @return list<Person>
      */
     public function betweenNow(int $afterKey, int $throughKey, Closure $in): array

@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PaymentTransactionType;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
@@ -156,7 +156,7 @@ final readonly class TransactionReading
 
                 continue;
             }
-            if ($read === PaymentOutcome::Pending) {
+            if ($read === PaymentStatus::Pending) {
                 // Skipped for good and counted in the warning; the reconciliation shows its ledger payment with no transaction.
                 $pending++;
 
@@ -200,17 +200,17 @@ final readonly class TransactionReading
      * @param  array<string, mixed>  $record  The transaction, as the gateway lists it.
      * @param  \DateTimeImmutable  $created  When it was made.
      * @param  \DateTimeImmutable  $now  The time now.
-     * @return list<PaymentTransaction>|PaymentOutcome::Pending
+     * @return list<PaymentTransaction>|PaymentStatus::Pending
      *
      * @throws PluginNonsense When it is not a charge the reference describes.
      */
-    private static function charge(array $record, \DateTimeImmutable $created, \DateTimeImmutable $now): array|PaymentOutcome
+    private static function charge(array $record, \DateTimeImmutable $created, \DateTimeImmutable $now): array|PaymentStatus
     {
         $standing = GatewayRecords::standing($record, 'CHARGE', $now);
-        if ($standing['outcome'] === PaymentOutcome::Pending) {
-            return PaymentOutcome::Pending;
+        if ($standing['outcome'] === PaymentStatus::Pending) {
+            return PaymentStatus::Pending;
         }
-        if ($standing['outcome'] !== PaymentOutcome::Succeeded || ! $standing['captured'] || $standing['amount']->amount === 0) {
+        if ($standing['outcome'] !== PaymentStatus::Succeeded || ! $standing['captured'] || $standing['amount']->amount === 0) {
             return [];
         }
         $read = [new PaymentTransaction($standing['id'], PaymentTransactionType::Charge, null, $standing['amount'], $created, self::reference($record))];
@@ -231,17 +231,17 @@ final readonly class TransactionReading
      * @param  string  $type  `REFUND` or `CREDIT`.
      * @param  \DateTimeImmutable  $created  When it was made.
      * @param  \DateTimeImmutable  $now  The time now.
-     * @return list<PaymentTransaction>|PaymentOutcome::Pending
+     * @return list<PaymentTransaction>|PaymentStatus::Pending
      *
      * @throws PluginNonsense When it is not a transaction the reference describes.
      */
-    private static function refund(array $record, string $type, \DateTimeImmutable $created, \DateTimeImmutable $now): array|PaymentOutcome
+    private static function refund(array $record, string $type, \DateTimeImmutable $created, \DateTimeImmutable $now): array|PaymentStatus
     {
         $standing = GatewayRecords::standing($record, $type, $now);
-        if ($standing['outcome'] === PaymentOutcome::Pending) {
-            return PaymentOutcome::Pending;
+        if ($standing['outcome'] === PaymentStatus::Pending) {
+            return PaymentStatus::Pending;
         }
-        if ($standing['outcome'] !== PaymentOutcome::Succeeded || $standing['amount']->amount === 0) {
+        if ($standing['outcome'] !== PaymentStatus::Succeeded || $standing['amount']->amount === 0) {
             return [];
         }
         $charge = $type === 'REFUND' ? GatewayRecords::text($record, 'charge_id') : null;

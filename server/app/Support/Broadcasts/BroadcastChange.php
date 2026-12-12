@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 
 /**
  * A change of a broadcast's fields (docs/design.md MSG-4): only what was sent changes, and a version sent as
@@ -21,7 +21,7 @@ final readonly class BroadcastChange
      * @param  ?string  $shortBody  The short version sent; null to clear it.
      * @param  ?list<BroadcastChannel>  $channels  The channels, whole; null to leave them.
      * @param  ?list<string>  $listIds  The mailing lists' public ids, whole; null to leave them.
-     * @param  ?list<SharedPlace>  $places  The shared places, whole; null to leave them.
+     * @param  ?list<TransportDestination>  $destinations  The destinations, whole; null to leave them.
      */
     public function __construct(
         public ?string $name = null,
@@ -31,6 +31,6 @@ final readonly class BroadcastChange
         public ?string $shortBody = null,
         public ?array $channels = null,
         public ?array $listIds = null,
-        public ?array $places = null,
+        public ?array $destinations = null,
     ) {}
 }

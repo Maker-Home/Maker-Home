@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Registrations;
 
-use App\ApiClient\CalendarFeedAddress;
+use App\ApiClient\CalendarFeedUrl;
 use App\ApiClient\Registration;
 use App\ApiClient\RegistrationList;
 use App\ApiClient\RegistrationState;
@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * waiting list, the part "Waiting lists" ({@see WaitlistsReader}): each event with its day, their place
  * or the seat offered and until when, and the buttons the event's panel has, which go back to the event's
  * page. Then the card "Your calendar", which makes the
- * address of the person's calendar feed ({@see MakeCalendarFeedAddress}). Every fact comes from the server
+ * address of the person's calendar feed ({@see MakeCalendarFeedUrl}). Every fact comes from the server
  * ({@see RegistrationsReader}); a part the server refused says so in its words, in its place. A
  * registration says what it rests on and what depends on it (CERT-5), as the list it comes from answers
  * it; the cancel box of one coming up then warns of the linked ones it cancels too ({@see LinkedCancels}).
@@ -112,13 +112,13 @@ final readonly class ShowRegistrations
 
     /**
      * The page, with the address of the person's calendar feed in its card where one was just made
-     * (MakeCalendarFeedAddress).
+     * (MakeCalendarFeedUrl).
      *
      * @param  Request  $request  The request, with the page of every registration in its query.
-     * @param  ?CalendarFeedAddress  $madeAddress  The address just made, shown this once; null on any other drawing.
+     * @param  ?CalendarFeedUrl  $madeAddress  The address just made, shown this once; null on any other drawing.
      * @param  int  $status  The answer's status.
      */
-    public function page(Request $request, ?CalendarFeedAddress $madeAddress, int $status): Response
+    public function page(Request $request, ?CalendarFeedUrl $madeAddress, int $status): Response
     {
         $list = $this->lists->named(RegistrationsList::ROUTE, RegistrationsList::OPERATION);
         $query = $this->bars->shownOnly($list, ListReader::read($list, $request->query->all()));

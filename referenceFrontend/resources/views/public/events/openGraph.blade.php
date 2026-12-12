@@ -3,14 +3,14 @@
     docs/design.md EVT-1, EVT-38), so a chat place or a social network that shows a link draws the event:
     its title, the type `website` and the page's own address, and, for an event open to everyone that has a
     picture, the picture's absolute public address, read as nobody whoever asks, the same that the server
-    hands to each place the event is posted (App\Support\Kit\PictureAddress), with its width and height. An
+    hands to each place the event is posted (App\Support\Kit\PictureUrl), with its width and height. An
     event answered in its short form has no picture and no og:image. $event is readEvent's answer.
 --}}
 @use('App\ApiClient\EventAudience')
-@use('App\Support\Kit\PictureAddress')
+@use('App\Support\Kit\PictureUrl')
 @php
     $openGraphPicture = $event->whoCanCome->audience === EventAudience::Everyone ? $event->picture : null;
-    $openGraphAddress = PictureAddress::of($openGraphPicture?->url, true);
+    $openGraphAddress = PictureUrl::of($openGraphPicture?->url, true);
 @endphp
 <meta property="og:title" content="{{ $event->title }}">
 <meta property="og:type" content="website">

@@ -50,8 +50,8 @@ final class PurchaseNotGivenNoticeMigrationTest extends PurchasesTestCase
             }
             ksort($deleted);
             $this->assertSame([
+                'notificationDestination' => [$old['place']],
                 'notificationPreference' => [$old['preference']],
-                'notificationSharedPlace' => [$old['place']],
                 'notificationWording' => [$old['wording']],
             ], ApiTestCase::withoutTags($deleted), 'Each record the notice left is deleted through the audit trail, as the system\'s doing.');
             $this->assertSame(1, DB::table('notification_wordings')->where('public_id', $old['otherWording'])->count(), 'Another notice\'s wording stays.');
@@ -84,7 +84,7 @@ final class PurchaseNotGivenNoticeMigrationTest extends PurchasesTestCase
         DB::table('notification_preferences')->insert(['public_id' => $preference, 'person_id' => $personKey, 'notification_key' => 'purchase.unfulfilled', 'channels' => 'email', 'created_at' => $now, 'updated_at' => $now]);
         $plugin = DB::table('plugins')->insertGetId(['public_id' => $id(), 'name' => 'Transport'.bin2hex(random_bytes(4)), 'state' => 'inUse', 'manifest_version' => '1.0.0', 'manifest_hash' => str_repeat('a', 64), 'created_at' => $now, 'updated_at' => $now]);
         $place = $id();
-        DB::table('notification_shared_places')->insert(['public_id' => $place, 'notification_key' => 'purchase.unfulfilled', 'plugin_id' => $plugin, 'place' => 'members', 'created_at' => $now, 'updated_at' => $now]);
+        DB::table('notification_destinations')->insert(['public_id' => $place, 'notification_key' => 'purchase.unfulfilled', 'plugin_id' => $plugin, 'destination' => 'members', 'created_at' => $now, 'updated_at' => $now]);
         $job = static fn (string $class): int => DB::table('jobs')->insertGetId(['queue' => 'default-'.bin2hex(random_bytes(4)), 'payload' => json_encode(['displayName' => $class, 'data' => ['command' => 'O:0:""']], JSON_THROW_ON_ERROR), 'attempts' => 0, 'reserved_at' => null, 'available_at' => $now->getTimestamp(), 'created_at' => $now->getTimestamp()]);
 
         $failed = static fn (string $class): int => DB::table('failed_jobs')->insertGetId(['uuid' => bin2hex(random_bytes(16)), 'connection' => 'database', 'queue' => 'default', 'payload' => json_encode(['displayName' => $class, 'data' => ['command' => 'O:0:""']], JSON_THROW_ON_ERROR), 'exception' => 'Failed.', 'failed_at' => $now]);

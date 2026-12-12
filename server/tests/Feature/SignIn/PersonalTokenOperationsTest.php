@@ -158,7 +158,7 @@ final class PersonalTokenOperationsTest extends SignInTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'makePersonalToken',
             'pathParameters' => (object) ['personId' => $caller['person']->public_id],
-            'returnAddress' => $caller['client']->redirect_uris[0],
+            'redirectUri' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);

@@ -53,7 +53,7 @@ final readonly class RegisterClient
     {
         $registered = $this->api->registerClient(new RegisterClientRequest(
             FormInput::text($request, 'name'),
-            FormInput::lines($request, 'returnAddresses'),
+            FormInput::lines($request, 'redirectUris'),
         ));
         if ($registered instanceof Refusal) {
             return $this->outcome->refused($request, $registered, 'registerClient', self::FORM, $this->urls->route('admin.clients.new'), []);

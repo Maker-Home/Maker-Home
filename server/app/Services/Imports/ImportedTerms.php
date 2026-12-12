@@ -50,7 +50,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * source's paid membership invoices, or, for a member whose legacy subscription is on record, from the
  * payment company's own record of that subscription's payments, read through the payment plugin the
  * subscription is recorded under. Each term is a paid span marked by what worked it out
- * ({@see PeriodSource::Invoices}, {@see PeriodSource::CompanyPayments}), written once through the
+ * ({@see PeriodSource::Invoices}, {@see PeriodSource::ProviderPayments}), written once through the
  * memberships part's writer as the import, and corrected, never edited, as a span is. Standing reads it
  * whatever marked it. It runs after the money of a run is placed, for each membership the source bills
  * that a record in force writes, whose record gives its last paid day and no first day of that span.
@@ -150,7 +150,7 @@ final readonly class ImportedTerms
         $read = [];
         foreach ($this->registry->ofCapability(Capability::PaymentInterface) as $plugin) {
             $key = $plugin->recordId;
-            if ($key === null || ! LegacySubscription::query()->where('plugin_id', $key)->whereNotNull('company_reference')->whereNull('ended_at')->exists()) {
+            if ($key === null || ! LegacySubscription::query()->where('plugin_id', $key)->whereNotNull('provider_reference')->whereNull('ended_at')->exists()) {
                 continue;
             }
             if (! $plugin->can(PaymentAbility::ReadsSubscriptionPayments)) {
@@ -205,7 +205,7 @@ final readonly class ImportedTerms
             [$membership, $payer] = $placed;
             $done[$membership->id] = true;
             $plan = $this->plans->now($membership);
-            $subscription = LegacySubscription::query()->where('membership_id', $membership->id)->whereNotNull('company_reference')->whereNull('ended_at')->orderByDesc('id')->first();
+            $subscription = LegacySubscription::query()->where('membership_id', $membership->id)->whereNotNull('provider_reference')->whereNull('ended_at')->orderByDesc('id')->first();
             if ($subscription !== null) {
                 if ($providerPayments !== null) {
                     $this->fromProvider($membership, $payer, $plan, $imported, $subscription, $providerPayments, $tally, $figures);
@@ -416,7 +416,7 @@ final readonly class ImportedTerms
      */
     private function fromProvider(Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, LegacySubscription $subscription, array $providerPayments, ImportTally $tally, array &$figures): void
     {
-        $key = (string) $subscription->company_reference;
+        $key = (string) $subscription->provider_reference;
         $read = $providerPayments[$subscription->plugin_id] ?? null;
         if ($read === null) {
             if ($this->inUse($subscription->plugin_id)) {
@@ -441,7 +441,7 @@ final readonly class ImportedTerms
             return;
         }
         $figures['payments'] += count($dated);
-        $derived = self::derive($dated, (string) $imported->paidThrough, $subscription->interval_months ?? self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::CompanyPayments, (string) $imported->paidThrough));
+        $derived = self::derive($dated, (string) $imported->paidThrough, $subscription->interval_months ?? self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::ProviderPayments, (string) $imported->paidThrough));
         $outside = count($derived['after']) + count($derived['overlaps']);
         if ($outside > 0) {
             $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, $outside.' of its payments at the payment company fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id);
@@ -449,8 +449,8 @@ final readonly class ImportedTerms
         if ($derived['apart']) {
             $figures['companyApart']++;
         }
-        $this->write($membership, $derived['terms'], (string) $imported->paidThrough, PeriodSource::CompanyPayments, $imported, $payer, $tally);
-        $figures['companyTerms'] += MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::CompanyPayments->value)->count();
+        $this->write($membership, $derived['terms'], (string) $imported->paidThrough, PeriodSource::ProviderPayments, $imported, $payer, $tally);
+        $figures['companyTerms'] += MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::ProviderPayments->value)->count();
     }
 
     /**

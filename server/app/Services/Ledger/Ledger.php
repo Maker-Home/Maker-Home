@@ -16,7 +16,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Jobs\Ledger\SendLedgerNotice;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -296,7 +296,7 @@ final readonly class Ledger
      *
      * @param  Invoice  $invoice  The invoice it pays.
      * @param  Money  $amount  How much.
-     * @param  LedgerOutsideMethod  $method  How.
+     * @param  LedgerExternalMethod  $method  How.
      * @param  string  $receivedOn  The day it was received, `Y-m-d`.
      * @param  ?string  $note  A note.
      * @param  ActedBy  $recordedBy  Who records it: the admin, or the integration key that calls alone;
@@ -309,7 +309,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or the invoice's payer is not on file.
      */
-    public function recordOutsidePayment(Invoice $invoice, Money $amount, LedgerOutsideMethod $method, string $receivedOn, ?string $note, ActedBy $recordedBy): Payment|Refusal
+    public function recordExternalPayment(Invoice $invoice, Money $amount, LedgerExternalMethod $method, string $receivedOn, ?string $note, ActedBy $recordedBy): Payment|Refusal
     {
         $this->refuseImport();
         $refusal = $this->currencyRefusal([$amount]);
@@ -644,7 +644,7 @@ final readonly class Ledger
      * @throws \LogicException When an import run calls it, the amount is not above nothing, the lines named
      *                         do not add up to it, or the payment's payer is not on file.
      */
-    public function recordOutsideRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ActedBy $by, ?array $lines = null): Refund|Refusal
+    public function recordExternalRefund(Payment $payment, Money $amount, string $givenBackOn, string $reason, ?int $disputeKey, ActedBy $by, ?array $lines = null): Refund|Refusal
     {
         if ($lines !== null && array_sum(array_map(static fn (array $line): int => $line['amount'], $lines)) !== $amount->amount) {
             throw new \LogicException('The lines a refund names add up to its amount.');
@@ -1287,7 +1287,7 @@ final readonly class Ledger
      *
      * @param  Person  $payer  Whose credit.
      * @param  Money  $amount  How much, above nothing.
-     * @param  LedgerOutsideMethod  $method  How it is paid.
+     * @param  LedgerExternalMethod  $method  How it is paid.
      * @param  ?string  $note  A note.
      * @param  ActedBy  $orderedBy  The admin or the integration key who orders it.
      * @return CreditPayoutOrder|Refusal A refusal with code `notEnoughCredit` for more than the payer has
@@ -1296,7 +1296,7 @@ final readonly class Ledger
      *
      * @throws \LogicException When an import run calls it, or the amount is not above nothing.
      */
-    public function orderPayout(Person $payer, Money $amount, LedgerOutsideMethod $method, ?string $note, ActedBy $orderedBy): CreditPayoutOrder|Refusal
+    public function orderPayout(Person $payer, Money $amount, LedgerExternalMethod $method, ?string $note, ActedBy $orderedBy): CreditPayoutOrder|Refusal
     {
         $this->refuseImport();
         if ($amount->amount <= 0) {

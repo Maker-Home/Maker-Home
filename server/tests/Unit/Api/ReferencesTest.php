@@ -56,6 +56,9 @@ final class ReferencesTest extends TestCase
         'integrationKey' => 'client',
         // The id is the one happening the delivery carried; the name is the catalogue name of the hook's type.
         'webhookDelivery' => 'hook',
+        // The id is the chat service's own for a channel; the name is the one it gives the channel. Neither is a record here.
+        'createDirectorySyncRequest' => 'channel',
+        'directorySync' => 'channel',
     ];
 
     public function test_every_field_that_holds_a_reference_names_the_type_it_mentions(): void

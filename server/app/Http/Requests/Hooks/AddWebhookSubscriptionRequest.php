@@ -11,10 +11,10 @@ use App\Support\Hooks\HookNames;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of subscribing an outside address (docs/design.md INT-8): the address and the hooks it
- * chooses. Whether the address may be called is the operation's to answer.
+ * The input of subscribing an outside url (docs/design.md INT-8): the URL and the hooks it
+ * chooses. Whether the URL may be called is the operation's to answer.
  */
-#[Example(['address' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]
+#[Example(['url' => 'https://listener.example.org/hooks', 'hooks' => ['person.created', 'membership.lapsed']])]
 final class AddWebhookSubscriptionRequest extends ApiRequest
 {
     /**
@@ -26,18 +26,18 @@ final class AddWebhookSubscriptionRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'address' => ['required', 'string', 'url', 'max:2000'],
+            'url' => ['required', 'string', 'url', 'max:2000'],
             'hooks' => ['required', 'list', 'min:1', 'max:200'],
             'hooks.*' => [Rule::enum(HookName::class)],
         ];
     }
 
     /**
-     * The address, as sent.
+     * The URL, as sent.
      */
-    public function address(): string
+    public function webhookUrl(): string
     {
-        return (string) $this->validated('address');
+        return (string) $this->validated('url');
     }
 
     /**

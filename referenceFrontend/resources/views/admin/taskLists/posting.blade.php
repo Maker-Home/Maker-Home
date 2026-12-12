@@ -7,7 +7,7 @@
     $postingShort = isset($short) && $short === true;
 @endphp
 @if ($postingShort)
-{{ match ($postingValue) { 'none' => 'Nothing', 'dailySummary' => 'A daily summary', 'eachItem' => 'Each new task', 'alertPlace' => 'Each new task, to the alerts channel', default => 'In a way this page does not know' } }}
+{{ match ($postingValue) { 'none' => 'Nothing', 'dailySummary' => 'A daily summary', 'eachItem' => 'Each new task', 'alertDestination' => 'Each new task, to the alerts channel', default => 'In a way this page does not know' } }}
 @else
-{{ match ($postingValue) { 'none' => 'Sends nothing to chat', 'dailySummary' => 'Sends a daily summary to chat', 'eachItem' => 'Sends each new task to chat', 'alertPlace' => 'Sends each new task to the alerts channel', default => 'Sends to chat in a way this page does not know' } }}
+{{ match ($postingValue) { 'none' => 'Sends nothing to chat', 'dailySummary' => 'Sends a daily summary to chat', 'eachItem' => 'Sends each new task to chat', 'alertDestination' => 'Sends each new task to the alerts channel', default => 'Sends to chat in a way this page does not know' } }}
 @endif

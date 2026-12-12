@@ -419,7 +419,7 @@ final class OnboardingGrantTest extends PortalTestCase
     private function newMember(array $holdings, array $checks = []): array
     {
         return self::personResponse(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => $checks !== [], 'privatePhoto' => null, 'status' => 'good', 'guardians' => [],
             'included' => ['agreements' => A::list([]), 'identityChecks' => A::list($checks), 'certificationHoldings' => A::list($holdings), 'signatureRequests' => A::list([])],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
             'includeWaiting' => [],

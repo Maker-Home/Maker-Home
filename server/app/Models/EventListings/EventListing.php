@@ -22,9 +22,9 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One listing of an event at one place it is posted to (docs/design.md EVT-13, EVT-38): the place is a
- * plugin, an event publisher or a message transport that posts to a shared place. A run of repeats has one
+ * plugin, an event publisher or a message transport that posts to a destination. A run of repeats has one
  * listing, its first event's. It keeps what the place was last told: the place's own id for the listing and
- * its address there, a digest of what was posted, when, and who marked it posted by hand (a person or an
+ * its URL there, a digest of what was posted, when, and who marked it posted by hand (a person or an
  * integration key; neither for the system), when it was canceled there, whether the place takes it only by
  * hand, the words of the last failure, and the round, which a switch back on raises. Whether it is due,
  * waits or failed is worked out ({@see EventListingRepository}), never kept. Written only through
@@ -35,8 +35,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $event_id The event, the first of its run for a run of repeats.
  * @property int $plugin_id The place's plugin.
  * @property ?bool $chosen_posted What whoever manages the event chose for the place; null follows the default.
- * @property ?string $outside_reference The place's own id for the listing; null until a publisher posted it, and always for a message transport.
- * @property ?string $address The listing's address at the place; null where none is known.
+ * @property ?string $external_reference The place's own id for the listing; null until a publisher posted it, and always for a message transport.
+ * @property ?string $url The listing's URL at the place; null where none is known.
  * @property ?string $posted_digest The digest of what was last posted; null until it is posted.
  * @property ?CarbonImmutable $posted_at When it was last posted, changed or canceled at the place.
  * @property ?int $posted_by_person_id Who marked it posted by hand, where a person did.
@@ -49,7 +49,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('event_listings')]
-#[Fillable(['event_id', 'plugin_id', 'chosen_posted', 'outside_reference', 'address', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round'])]
+#[Fillable(['event_id', 'plugin_id', 'chosen_posted', 'external_reference', 'url', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round'])]
 final class EventListing extends Model implements AuditedRecord
 {
     use Audited;
@@ -68,7 +68,7 @@ final class EventListing extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'event_id', 'plugin_id', 'chosen_posted', 'outside_reference', 'address', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'event_id', 'plugin_id', 'chosen_posted', 'external_reference', 'url', 'posted_digest', 'posted_at', 'posted_by_person_id', 'posted_by_integration_key_id', 'canceled_at', 'by_hand', 'failure', 'round', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 

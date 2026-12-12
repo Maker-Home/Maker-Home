@@ -8,9 +8,9 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Listeners\Joining\InviteToChatAtJoining;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -68,7 +68,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $person = $this->peopleAt($body['email'])[0];
         $membership = $this->stored(Membership::class)->where('person_id', $person->id)->sole();
         $status = $this->app->make(MembershipStatuses::class)->getStatusNow($person);
-        $this->assertSame([Standing::Pending, true, true], [$status->standing, $status->firstTermWaits, $status->isEventMember()], 'Pending until the term starts, a member for events meanwhile.');
+        $this->assertSame([MembershipStatus::Pending, true, true], [$status->status, $status->firstTermWaits, $status->isEventMember()], 'Pending until the term starts, a member for events meanwhile.');
         $this->assertNotContains(HookName::MembershipStarted, array_map(static fn (array $hook): HookName => $hook[0], $this->hooks->announced), 'Its start is announced when the term starts.');
         $this->assertSame([$person->public_id], $this->joinedAnnounced(), 'Joined at payment, which sends the welcome and the invitation to chat.');
         $this->assertSame(HookName::MembershipJoined, JoiningNotices::entries()[0]->hook);
@@ -80,7 +80,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
         $this->assertSame("{$plan->name} membership, first month from completing {$course->name}", $invoiceLine->words, 'The receipt says when the term starts.');
         [, $own] = $this->signedIn(person: $person);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
-            ->assertJsonPath('standing', 'pending')->assertJsonPath('paidThrough', null)
+            ->assertJsonPath('status', 'pending')->assertJsonPath('paidThrough', null)
             ->assertJsonPath('firstTermStartsAfterCourse.id', $course->public_id)
             ->assertJsonPath('firstTermStartsBy', MembershipDetails::addDays($this->fixture->day(0), MembershipSettings::DEFAULT_FIRST_TERM_STARTS_WITHIN_DAYS));
 

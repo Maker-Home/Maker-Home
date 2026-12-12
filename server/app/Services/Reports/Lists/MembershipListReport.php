@@ -10,7 +10,7 @@ use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\MembershipSort;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Memberships\ListMembershipsRequest;
@@ -37,7 +37,7 @@ use App\Support\Reports\ReportSort;
  *
  * It takes every filter of the list of memberships and each of its orders, by the list's own names, and
  * reads its rows through the list's own query ({@see MembershipService::listQuery()}), each value checked
- * by the list's own rules, so a view of the list keeps what the list was filtered by. The standing is
+ * by the list's own rules, so a view of the list keeps what the list was filtered by. The status is
  * where each stood at the run's moment; the plan and the household are as the list reads them, now.
  * Every field of a membership is of the class `account`, so a filter or an order on one is refused to a
  * caller who does not see that class for everyone, as the list refuses it (SEC-10).
@@ -94,7 +94,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     {
         return [
             new ReportNumber('On file', 'A membership is on file from the moment it was recorded, whether or not its cover had begun.'),
-            new ReportNumber('Standing', 'Where the membership itself stood at the end of the day, or now for today, its holder\'s suspension left out: pending before its cover began, good while paid for, grace in the days after, lapsed, or ended.'),
+            new ReportNumber('Status', 'Where the membership itself stood at the end of the day, or now for today, its holder\'s suspension left out: pending before its cover began, good while paid for, grace in the days after, lapsed, or ended.'),
         ];
     }
 
@@ -107,7 +107,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     public function parameters(): array
     {
         return [
-            new ReportParameter('standing', 'Only the memberships that stood so.', array_map(static fn (Standing $status): string => $status->value, Standing::cases()), filters: VisibilityClass::Account),
+            new ReportParameter('status', 'Only the memberships that stood so.', array_map(static fn (MembershipStatus $status): string => $status->value, MembershipStatus::cases()), filters: VisibilityClass::Account),
             new ReportParameter('planId', 'Only the memberships on this plan now, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('householdId', 'Only the memberships of this household, by its id.', filters: VisibilityClass::Account),
         ];
@@ -135,7 +135,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         return [
             new ReportColumn('holder', 'Holder', ReportColumnType::Text),
             new ReportColumn('plan', 'Plan', ReportColumnType::Text, VisibilityClass::Account),
-            new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Account),
             new ReportColumn('endsOn', 'Ends on', ReportColumnType::Date, VisibilityClass::Account),
         ];
     }
@@ -240,7 +240,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $only = $query->parameter('standing');
+        $only = $query->parameter('status');
         $plans = [];
         foreach (Plan::query()->get() as $plan) {
             $plans[$plan->id] = $plan->name;
@@ -273,7 +273,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
                 $rows[] = new ReportRowValues($holder->publicId(), [
                     'holder' => $holder->display_name,
                     'plan' => $plans[$planKeys[$membership->id]] ?? null,
-                    'standing' => $status?->value,
+                    'status' => $status?->value,
                     'endsOn' => $membership->ends_on,
                 ]);
                 if (count($rows) > $limit) {

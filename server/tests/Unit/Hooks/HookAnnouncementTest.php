@@ -20,7 +20,7 @@ final class HookAnnouncementTest extends TestCase
         $split = HookAnnouncement::split(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'idCheckId' => null, 'reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null]);
 
         $this->assertSame(['personId' => 'Kq7mZx2NvR9tLb4WpY8sHd'], $split['ids']);
-        $this->assertSame(['reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null], $split['facts']);
+        $this->assertSame(['reason' => 'duplicate', 'count' => 2, 'paid' => false, 'note' => null], $split['details']);
     }
 
     public function test_a_key_ending_in_id_that_holds_no_public_id_is_a_bug(): void

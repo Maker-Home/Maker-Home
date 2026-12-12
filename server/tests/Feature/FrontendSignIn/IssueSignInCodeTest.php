@@ -40,7 +40,7 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
 
         $refused = $this->askCode($signedIn['handle'], $other->origin.'/signIn/return')['response'];
 
-        $refused->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'redirectUriRefused');
         $this->assertSame(['redirectUri'], array_keys((array) $refused->json('error.fields')));
         $this->assertSame($codes, DB::table('oauth_auth_codes')->count());
     }
@@ -57,7 +57,7 @@ final class IssueSignInCodeTest extends FrontendSignInTestCase
 
         $refused = $this->askCode($signedIn['handle'])['response'];
 
-        $refused->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
+        $refused->assertStatus(422)->assertJsonPath('error.code', 'redirectUriRefused');
         $this->assertSame(['redirectUri'], array_keys((array) $refused->json('error.fields')));
         $this->assertSame([], array_filter($this->log->entries(), static fn (array $entry): bool => ($entry['context']['exception'] ?? null) instanceof \Throwable), 'A client removed a moment before is no failure of the server.');
         $this->assertSame($codes, DB::table('oauth_auth_codes')->count());

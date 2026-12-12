@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\ClassReviews;
 
-use App\Enums\ClassReviews\ClassReviewPictureStanding;
+use App\Enums\ClassReviews\ClassReviewPictureStatus;
 use App\Enums\ClassReviews\ClassReviewState;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\DayRangeFields;
@@ -61,7 +61,7 @@ final class ListClassReviewsRequest extends ApiRequest
             'instructorId' => ['sometimes', 'string', LedgerFields::ID_PATTERN],
             'state' => ['sometimes', Rule::enum(ClassReviewState::class)],
             'quotable' => ['sometimes', new QueryBoolean],
-            'pictures' => ['sometimes', Rule::enum(ClassReviewPictureStanding::class)],
+            'pictures' => ['sometimes', Rule::enum(ClassReviewPictureStatus::class)],
             'answeredFrom' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             'answeredBefore' => ['sometimes', 'string', LedgerFields::MOMENT_FORMATS],
             ...$this->presetRules(),
@@ -136,11 +136,11 @@ final class ListClassReviewsRequest extends ApiRequest
     /**
      * Only reviews with a picture waiting, or with one approved; null for any.
      */
-    public function pictures(): ?ClassReviewPictureStanding
+    public function pictures(): ?ClassReviewPictureStatus
     {
         $value = $this->validated('pictures');
 
-        return is_string($value) ? ClassReviewPictureStanding::from($value) : null;
+        return is_string($value) ? ClassReviewPictureStatus::from($value) : null;
     }
 
     /**

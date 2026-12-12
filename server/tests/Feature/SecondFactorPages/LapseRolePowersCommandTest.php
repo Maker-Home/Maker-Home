@@ -116,7 +116,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
 
         return [
             ['Authorization' => 'Bearer '.$tokens['access_token']],
-            '/signIn/secondFactor/again?'.http_build_query(['client' => $client['client']->public_id, 'returnAddress' => $client['returnAddress'], 'state' => self::STATE]),
+            '/signIn/secondFactor/again?'.http_build_query(['client' => $client['client']->public_id, 'redirectUri' => $client['redirectUri'], 'state' => self::STATE]),
         ];
     }
 }

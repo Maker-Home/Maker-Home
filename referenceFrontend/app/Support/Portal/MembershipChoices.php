@@ -8,7 +8,7 @@ use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerInvoice;
 use App\ApiClient\LedgerInvoiceLine;
 use App\ApiClient\Membership;
-use App\ApiClient\Standing;
+use App\ApiClient\MembershipStatus;
 
 /**
  * What a member may do with their membership, read from what the API answers of it (docs/design.md MEM-9,
@@ -27,7 +27,7 @@ final class MembershipChoices
      */
     public static function isCanceled(Membership $membership): bool
     {
-        return $membership->canceledAt !== null && $membership->standing !== Standing::Ended;
+        return $membership->canceledAt !== null && $membership->status !== MembershipStatus::Ended;
     }
 
     /**
@@ -38,7 +38,7 @@ final class MembershipChoices
      */
     public static function mayCancel(Membership $membership): bool
     {
-        return $membership->canceledAt === null && $membership->standing !== Standing::Ended && ! $membership->assignedWithoutCharge && ! $membership->inChargeElsewhere;
+        return $membership->canceledAt === null && $membership->status !== MembershipStatus::Ended && ! $membership->assignedWithoutCharge && ! $membership->inChargeElsewhere;
     }
 
     /**
@@ -49,7 +49,7 @@ final class MembershipChoices
      */
     public static function mayChangePlan(Membership $membership): bool
     {
-        return self::mayCancel($membership) && $membership->standing === Standing::Good && $membership->pendingPlanChange === null;
+        return self::mayCancel($membership) && $membership->status === MembershipStatus::Good && $membership->pendingPlanChange === null;
     }
 
     /**
@@ -73,7 +73,7 @@ final class MembershipChoices
      */
     public static function firstTermUnpaid(Membership $membership): bool
     {
-        return $membership->standing === Standing::Pending && $membership->startedOn === null && ! $membership->assignedWithoutCharge
+        return $membership->status === MembershipStatus::Pending && $membership->startedOn === null && ! $membership->assignedWithoutCharge
             && $membership->canceledAt === null && ! $membership->inChargeElsewhere;
     }
 
@@ -95,7 +95,7 @@ final class MembershipChoices
      */
     public static function mayJoinAgain(?Membership $membership): bool
     {
-        return $membership !== null && in_array($membership->standing, [Standing::Lapsed, Standing::Ended], true);
+        return $membership !== null && in_array($membership->status, [MembershipStatus::Lapsed, MembershipStatus::Ended], true);
     }
 
     /**
@@ -106,6 +106,6 @@ final class MembershipChoices
      */
     public static function lastDayIfCanceled(Membership $membership): ?string
     {
-        return $membership->standing === Standing::Good ? $membership->paidThrough : null;
+        return $membership->status === MembershipStatus::Good ? $membership->paidThrough : null;
     }
 }

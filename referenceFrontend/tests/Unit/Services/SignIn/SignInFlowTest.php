@@ -242,7 +242,7 @@ final class SignInFlowTest extends TestCase
     public function test_a_code_that_is_not_given_is_over_the_limit_or_unavailable(): void
     {
         $over = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[429, $this->refusal('overLimit', 'Wait.')]]))->finish();
-        $refused = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[422, $this->refusal('returnAddressRefused', 'Not registered.')]]))->finish();
+        $refused = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[422, $this->refusal('redirectUriRefused', 'Not registered.')]]))->finish();
         $unreadable = $this->flow(new FakeAuthorizationServer, new FakeApiTransport([[200, '{}']]))->finish();
 
         $this->assertSame([SignInRefusal::OverLimit, SignInRefusal::Unavailable, SignInRefusal::Unavailable], [$over, $refused, $unreadable]);
@@ -364,7 +364,7 @@ final class SignInFlowTest extends TestCase
      */
     private function currentToken(): string
     {
-        return (string) json_encode(['etag' => '"rfbeb3c519c4a04802fd5f1e226958ca0"', 'person' => ['id' => 'Person0000000000000000001', 'etag' => '"r7fedada19a6d6a35f928409507684bc0"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
+        return (string) json_encode(['etag' => '"rfbeb3c519c4a04802fd5f1e226958ca0"', 'person' => ['id' => 'Person0000000000000000001', 'etag' => '"r7fedada19a6d6a35f928409507684bc0"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'Client0000000000000000001', 'personalTokenId' => null, 'scopes' => ['everything'], 'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'Session000000000000000001', 'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null]);
     }
 
     /**

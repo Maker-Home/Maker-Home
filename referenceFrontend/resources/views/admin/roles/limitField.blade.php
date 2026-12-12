@@ -11,8 +11,8 @@
     select's id, and $refused the refusal the form came back with, whose fault for the limit is drawn under
     the field in the server's words. Which limit a role can take is the server's to say.
 --}}
-@use('App\ApiClient\GivenRoleLimit')
-@use('App\ApiClient\GivenRoleLimitInput')
+@use('App\ApiClient\RoleGrantLimit')
+@use('App\ApiClient\RoleGrantLimitInput')
 @use('App\ApiClient\HoldingLimitType')
 @use('App\Support\Admin\Roles\HoldingLimitWords')
 @use('App\Support\Admin\Roles\LimitChoice')
@@ -28,12 +28,12 @@
     // one the form was sent with, each where its record is not among those read this time.
     $kept = [];
     $sentLimit = LimitChoice::read($chosen);
-    foreach ([$current, $sentLimit instanceof GivenRoleLimitInput ? new GivenRoleLimit($sentLimit->type, $sentLimit->recordId) : null] as $limit) {
+    foreach ([$current, $sentLimit instanceof RoleGrantLimitInput ? new RoleGrantLimit($sentLimit->type, $sentLimit->recordId) : null] as $limit) {
         if ($limit !== null && $choices->nameOf($limit) === null) {
             $kept[LimitChoice::valueOf($limit)] = $limit;
         }
     }
-    $keptFor = static fn (?HoldingLimitType $type): array => array_filter($kept, static fn (GivenRoleLimit $limit): bool => $type === null ? ! $limit->type instanceof HoldingLimitType : $limit->type === $type);
+    $keptFor = static fn (?HoldingLimitType $type): array => array_filter($kept, static fn (RoleGrantLimit $limit): bool => $type === null ? ! $limit->type instanceof HoldingLimitType : $limit->type === $type);
 @endphp
 <x-field :field="LimitChoice::FIELD" :id="$fieldId" label="Reaches" type="select" testid="roleLimit" :error="$limitFault"
          hint="An area reaches that area and everything inside it. A course reaches the instructors' own classes and the certifications it grants. A mailing list limits sending to that list.">

@@ -26,13 +26,13 @@ final readonly class TaskRecordResource implements PathRecordResource
 
     /**
      * @param  Tasks  $items  Holds the task, and gives it as it then stands.
-     * @param  TasksGiven  $shown  Which tasks, and which facts that lead to where one is worked, the caller is given.
+     * @param  VisibleTasks  $shown  Which tasks, and which facts that lead to where one is worked, the caller is given.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares.
      */
     public function __construct(
         private Tasks $items,
-        private TasksGiven $shown,
+        private VisibleTasks $shown,
         private PersonMentions $mentions,
         private ReadPermission $reads,
     ) {}

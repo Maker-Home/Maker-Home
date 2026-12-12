@@ -18,8 +18,8 @@ use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\TaskListWords;
@@ -131,7 +131,7 @@ final readonly class ShowChangeRequest
      */
     private function backAlone(Request $request, CalendarEvent $event): Steps
     {
-        $from = $this->lists->at(FormInput::query($request, ListAddress::FIELD), TasksList::ROUTE, TasksList::OPERATION);
+        $from = $this->lists->at(FormInput::query($request, ListUrl::FIELD), TasksList::ROUTE, TasksList::OPERATION);
         $taskList = $from !== null ? TaskListKey::tryFrom($from->routeParameters[TasksList::TASK_LIST] ?? '') : null;
 
         return $taskList !== null

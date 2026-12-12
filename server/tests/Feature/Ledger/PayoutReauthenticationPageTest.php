@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -47,7 +47,7 @@ final class PayoutReauthenticationPageTest extends SignInPagesTestCase
     {
         $rows = $this->app->make(LedgerFixture::class);
         $rows->pay($rows->invoice($payer, [1000]), 1500);
-        $order = $this->app->make(Ledger::class)->orderPayout($payer, $rows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($by));
+        $order = $this->app->make(Ledger::class)->orderPayout($payer, $rows->money(200), LedgerExternalMethod::Check, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;
@@ -65,10 +65,10 @@ final class PayoutReauthenticationPageTest extends SignInPagesTestCase
         $asked = $this->callOperationFromRead('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $orderId],
-            'returnAddress' => $signedIn['client']->redirect_uris[0],
+            'redirectUri' => $signedIn['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $signedIn['headers'])->assertStatus(201);
 
-        return $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationAddress'), PHP_URL_PATH));
+        return $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationUrl'), PHP_URL_PATH));
     }
 }

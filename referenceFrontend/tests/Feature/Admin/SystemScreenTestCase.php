@@ -104,7 +104,7 @@ abstract class SystemScreenTestCase extends TestCase
             'etag' => '"r7f90d22a7da949ea890c14d0aee0e0fc"',
             'person' => ['id' => self::PERSON_ID, 'etag' => '"rd9f7cffb0ede7f154af3180ef5dfb137"', 'name' => AdminScreenTestCase::ACCOUNT_NAME],
             'signInAddress' => AdminScreenTestCase::ACCOUNT_ADDRESS,
-            'permissionsHeld' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
+            'grantedPermissions' => array_map(static fn (PermissionKey $permission): string => $permission->value, array_values($permissions)),
             'clientId' => 'Client0000000000000000001',
             'personalTokenId' => null,
             'scopes' => ['everything'],
@@ -167,7 +167,7 @@ abstract class SystemScreenTestCase extends TestCase
      */
     protected function organizationIn(string $timeZone = 'America/New_York'): void
     {
-        $this->respond('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->respond('GET', '/api/v1/organization', 200, ['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
     }
 
     /**
@@ -296,7 +296,7 @@ abstract class SystemScreenTestCase extends TestCase
     {
         $key = $request->method().' '.parse_url($request->url(), PHP_URL_PATH);
         if ($key === 'GET /api/v1/organization' && ! isset($this->responses[$key])) {
-            return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization'], 200);
+            return Http::response(['etag' => '"r7ec87d1fd295c01f777a5ff1ca060b13"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization'], 200);
         }
         if (! str_starts_with($request->url(), self::API.'/') || ! isset($this->responses[$key])) {
             $this->unscripted[] = $key;

@@ -26,14 +26,14 @@ use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SavedPaymentMethod;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettlementReports;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -199,25 +199,25 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = $this->settings();
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         $response = $this->sdk->call($settings, 'locations', false, static fn (SquareClient $square): GetLocationResponse => $square->locations->get(new GetLocationsRequest(['locationId' => (string) $settings->locationId])));
         if ($response instanceof Refusal) {
-            return new SelfTestOutcome(false, $response->message);
+            return new SelfTestResult(false, $response->message);
         }
         if ($response instanceof SquareApiException) {
-            return new SelfTestOutcome(false, 'Square refused to show the location ('.SquareTerms::describe($response).'). Check the access token, the location id and the sandbox setting.');
+            return new SelfTestResult(false, 'Square refused to show the location ('.SquareTerms::describe($response).'). Check the access token, the location id and the sandbox setting.');
         }
         $location = $response->getLocation() ?? new Location([]);
         $name = mb_substr((string) preg_replace('/[^\pL\pN .,&\'-]/u', '', $location->getName() ?? ''), 0, 100);
         $detail = 'Square took the access token'.($settings->sandbox ? ', in the sandbox,' : '').' for the location '.($name === '' ? 'it names' : $name).'.';
         if ($location->getStatus() !== 'ACTIVE' || ! in_array('CREDIT_CARD_PROCESSING', $location->getCapabilities() ?? [], true)) {
-            return new SelfTestOutcome(false, $detail.' The location is not active, or cannot take cards.');
+            return new SelfTestResult(false, $detail.' The location is not active, or cannot take cards.');
         }
         if (! $settings->registerLocationsReadable) {
             $detail .= ' A register location set is not a location\'s id, and is not read.';
@@ -227,7 +227,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
         }
         $notifications = $settings->notificationRefusal();
 
-        return new SelfTestOutcome(true, $detail.($notifications === null ? '' : ' Notifications cannot be proven yet: '.$notifications));
+        return new SelfTestResult(true, $detail.($notifications === null ? '' : ' Notifications cannot be proven yet: '.$notifications));
     }
 
     /**
@@ -303,7 +303,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
             return $this->saveOnly($completion->referenceId, $source, $completion->idempotencyKey, $settings);
         }
         $charge = $this->pay($completion->referenceId, $completion->idempotencyKey, $source, null, $completion->amount, $completion->description, $settings);
-        if ($charge instanceof Refusal || ! $completion->saveMethod || $charge->outcome === PaymentOutcome::Failed) {
+        if ($charge instanceof Refusal || ! $completion->saveMethod || $charge->outcome === PaymentStatus::Failed) {
             return $charge instanceof Refusal ? $charge : new PaymentCheckoutResult($charge);
         }
 
@@ -403,7 +403,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
             return self::noSuchPayment();
         }
         if (array_intersect($codes, SquareTerms::REFUND_NEVER_WORKS) !== []) {
-            return new PaymentRefund($request->referenceId, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
+            return new PaymentRefund($request->referenceId, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $request->amount, $this->clock->now());
         }
         if (array_intersect(['IDEMPOTENCY_KEY_REUSED', 'CONFLICTING_PARAMETERS'], $codes) !== []) {
             // Square answers a refund asked again under its key with another amount CONFLICTING_PARAMETERS,
@@ -688,7 +688,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
             throw new PluginNonsense('Square took the payment and its answer carries no payment.');
         }
         if (SquareTerms::refusesTheCard($refused)) {
-            return new PaymentCharge($reference, null, PaymentOutcome::Failed, SquareTerms::reasonOf($codes, true), $amount, $now, true, $codes[0] ?? null);
+            return new PaymentCharge($reference, null, PaymentStatus::Failed, SquareTerms::reasonOf($codes, true), $amount, $now, true, $codes[0] ?? null);
         }
         if ($onFile && SquareTerms::notFoundOf($refused, self::CARD_FIELDS)) {
             return $this->neverWorks($reference, $amount, 'CARD_NOT_ON_FILE');
@@ -1054,7 +1054,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
 
                 return new Refusal(RefusalCode::Unavailable, "Square could not show a refund the payment lists ({$described}), so whether it was already refunded is not known.", 'A refund the payment lists could not be read before refunding.');
             }
-            if (SquareTerms::filled($refund->getReason()) !== $reason || SquareTerms::refundOutcome(SquareTerms::filled($refund->getStatus())) === PaymentOutcome::Failed) {
+            if (SquareTerms::filled($refund->getReason()) !== $reason || SquareTerms::refundOutcome(SquareTerms::filled($refund->getStatus())) === PaymentStatus::Failed) {
                 continue;
             }
 
@@ -1115,7 +1115,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
                     continue;
                 }
                 $charge = SquareTerms::charge($payment, $reference, $now);
-                if ($charge->outcome !== PaymentOutcome::Failed) {
+                if ($charge->outcome !== PaymentStatus::Failed) {
                     $this->context->cache->put(self::rememberKey($reference), (string) $charge->providerReference, self::REMEMBER_SECONDS);
 
                     return $charge;
@@ -1208,7 +1208,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
         $at = $this->clock->now();
         $this->context->cache->put(self::failedKey($reference), (string) json_encode(['amount' => $amount->amount, 'currency' => $amount->currency, 'at' => $at->getTimestamp(), 'why' => $why]), self::REMEMBER_SECONDS);
 
-        return new PaymentCharge($reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $amount, $at, true, $why);
+        return new PaymentCharge($reference, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $amount, $at, true, $why);
     }
 
     /**
@@ -1237,7 +1237,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
             return null;
         }
 
-        return new PaymentCharge($reference, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, new Money($data['amount'], $data['currency']), new \DateTimeImmutable('@'.$data['at']), true, $data['why']);
+        return new PaymentCharge($reference, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, new Money($data['amount'], $data['currency']), new \DateTimeImmutable('@'.$data['at']), true, $data['why']);
     }
 
     /**
@@ -1249,7 +1249,7 @@ final readonly class SquarePlugin implements ExternalPaymentReports, PaymentInte
     private function refundNow(PaymentRefund $refund, SquareSettings $settings): PaymentRefund
     {
         $id = $refund->providerReference;
-        if ($refund->outcome !== PaymentOutcome::Pending || ! SquareTerms::isId($id)) {
+        if ($refund->outcome !== PaymentStatus::Pending || ! SquareTerms::isId($id)) {
             return $refund;
         }
         try {

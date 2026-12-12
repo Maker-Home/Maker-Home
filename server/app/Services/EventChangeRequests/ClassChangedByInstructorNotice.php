@@ -124,7 +124,7 @@ final readonly class ClassChangedByInstructorNotice
         }
         $areaKey = $this->events->firstAreasOf([$event])[$event->id] ?? null;
         $area = $areaKey === null ? null : ($this->areas->getByKeys([$areaKey])[$areaKey] ?? null);
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $values = [
             'person' => $instructor->display_name ?? RoleHoldersOfEntry::NOBODY_NAMED,
             'class' => $this->rules->one($event)->title,

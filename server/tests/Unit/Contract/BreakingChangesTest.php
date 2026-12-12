@@ -274,7 +274,7 @@ final class BreakingChangesTest extends TestCase
                 $contract['x-catalogues']['permissions']['members.person.view'] = ['area' => 'money'];
                 $contract['x-catalogues']['permissions']['members.person.create']['builtIn'] = true;
                 $contract['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'] = ['own'];
-                unset($contract['x-catalogues']['permissions']['members.personList.view']['heldInGoodStanding']);
+                unset($contract['x-catalogues']['permissions']['members.personList.view']['grantedInGoodStanding']);
                 $contract['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'][] = 'course';
 
                 return $contract;
@@ -282,7 +282,7 @@ final class BreakingChangesTest extends TestCase
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.view.area  released "members"  generated "money"',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.mine.view.builtInFor  released ["own","payer"]  generated ["own"]',
                 'stricter  x-catalogues  x-catalogues.permissions.members.person.create.builtIn  released false  generated true',
-                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.heldInGoodStanding  released true  generated false',
+                'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.grantedInGoodStanding  released true  generated false',
                 'stricter  x-catalogues  x-catalogues.permissions.members.personList.view.mayBeLimitedTo  released ["mailingList"]  generated ["mailingList","course"]',
             ]],
             'a visibility class seen by fewer, a scope giving less, a limit counted by more, a refusal under another status' => [static function (array $contract): array {
@@ -301,13 +301,13 @@ final class BreakingChangesTest extends TestCase
                 'typeChanged  x-catalogues  x-catalogues.refusalCodes.takenByAnother.status  released 409  generated 422',
             ]],
             'a sign-in page moved, asking for another query, or gone' => [static function (array $contract): array {
-                $contract['x-signInPages']['signIn'] = ['address' => '/signIn/authorize', 'query' => ['clientId' => 'The client.', 'state' => 'A value.'], 'returnsTo' => 'returnAddress', 'returns' => ['state' => 'The value sent.']];
+                $contract['x-signInPages']['signIn'] = ['address' => '/signIn/authorize', 'query' => ['clientId' => 'The client.', 'state' => 'A value.'], 'returnsTo' => 'redirectUri', 'returns' => ['state' => 'The value sent.']];
                 unset($contract['x-signInPages']['security']);
 
                 return $contract;
             }, [
                 'typeChanged  x-signInPages  x-signInPages.signIn.address  released "/oauth/authorize"  generated "/signIn/authorize"',
-                'typeChanged  x-signInPages  x-signInPages.signIn.returnsTo  released "redirect_uri"  generated "returnAddress"',
+                'typeChanged  x-signInPages  x-signInPages.signIn.returnsTo  released "redirect_uri"  generated "redirectUri"',
                 'removed  x-signInPages  x-signInPages.signIn.query.client_id  released "client_id"  generated (none)',
                 'removed  x-signInPages  x-signInPages.signIn.returns.code  released "code"  generated (none)',
                 'removed  x-signInPages  x-signInPages.security  released "security"  generated (none)',
@@ -364,8 +364,8 @@ final class BreakingChangesTest extends TestCase
 
                 return $contract;
             }, [
-                'typeChanged  x-signInPages  x-signInPages.reauthentication.address  released "reauthenticationAddress"  generated "pageAddress"',
-                'typeChanged  x-signInPages  x-signInPages.reauthentication.returnsTo  released "returnAddress"  generated "backTo"',
+                'typeChanged  x-signInPages  x-signInPages.reauthentication.address  released "reauthenticationUrl"  generated "pageAddress"',
+                'typeChanged  x-signInPages  x-signInPages.reauthentication.returnsTo  released "redirectUri"  generated "backTo"',
             ]],
             'the items of a list changed' => [static function (array $contract): array {
                 $contract['components']['schemas']['note']['properties']['items']['items']['type'] = 'integer';
@@ -432,7 +432,7 @@ final class BreakingChangesTest extends TestCase
         $read = &$released['paths']['/api/v1/notes/{noteId}']['get'];
         $read['parameters'][] = ['name' => 'include', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'pattern' => '^(?:pages)$']];
         $read['x-includable'] = [
-            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'payLink'], 'statements' => 1, 'size' => 10, 'continuedBy' => 'listNotes'],
+            'pages' => ['type' => 'list', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything', 'payLink'], 'statements' => 1, 'size' => 10, 'listOperationId' => 'listNotes'],
             'author' => ['type' => 'object', 'permission' => 'members.person.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 1],
         ];
         unset($read);
@@ -445,13 +445,13 @@ final class BreakingChangesTest extends TestCase
         $stricter = $released;
         $includes = &$stricter['paths']['/api/v1/notes/{noteId}']['get']['x-includable'];
         unset($includes['author']);
-        $includes['pages'] = ['type' => 'list', 'permission' => 'members.personList.view', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'continuedBy' => 'listPages'];
+        $includes['pages'] = ['type' => 'list', 'permission' => 'members.personList.view', 'reauthentication' => 'recent', 'scopes' => ['everything'], 'statements' => 1, 'size' => 5, 'listOperationId' => 'listPages'];
         unset($includes);
 
         $this->assertSame([], $this->find($released, $grown), 'An include added, a size grown, a scope added, its cost changed and the pattern of include changed break nobody.');
         $this->assertSame([
             'removed  readNote (GET /api/v1/notes/{noteId})  x-includable.author  released "author"  generated (none)',
-            'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.continuedBy  released "listNotes"  generated "listPages"',
+            'typeChanged  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.listOperationId  released "listNotes"  generated "listPages"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.permission  released "members.person.view"  generated "members.personList.view"',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.scopes  released ["everything","payLink"]  generated ["everything"]',
             'stricter  readNote (GET /api/v1/notes/{noteId})  x-includable.pages.reauthentication  released "none"  generated "recent"',
@@ -489,10 +489,10 @@ final class BreakingChangesTest extends TestCase
                 return $contract;
             }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-rateLimitClass  released "signedInMember"  generated "admin"']],
             'marked answers counted where they were not' => [static function (array $contract): array {
-                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-countsMarkedAnswers'] = true;
+                $contract['paths']['/api/v1/notes/{noteId}']['get']['x-countsMarkedResponses'] = true;
 
                 return $contract;
-            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-countsMarkedAnswers  released false  generated true']],
+            }, ['looser  readNote (GET /api/v1/notes/{noteId})  x-countsMarkedResponses  released false  generated true']],
             'a holder the operation is built in for added' => [static function (array $contract): array {
                 $contract['paths']['/api/v1/notes/{noteId}']['get']['x-builtIn'] = ['for' => ['own']];
 
@@ -571,7 +571,7 @@ final class BreakingChangesTest extends TestCase
         $grown['x-catalogues']['permissions']['members.person.mine.view']['builtInFor'][] = 'guardian';
         $grown['x-catalogues']['permissions']['members.person.view']['builtIn'] = false;
         $grown['x-catalogues']['permissions']['members.audit.view'] = ['area' => 'members'];
-        $grown['x-catalogues']['permissions']['members.person.create']['heldInGoodStanding'] = true;
+        $grown['x-catalogues']['permissions']['members.person.create']['grantedInGoodStanding'] = true;
         $grown['x-catalogues']['permissions']['members.personList.view']['mayBeLimitedTo'] = [];
         $grown['x-catalogues']['visibilityClasses']['profile']['seenBy']['relationships'][] = 'child';
         $grown['x-catalogues']['rateLimitClasses']['admin']['countedBy'] = [];
@@ -579,7 +579,7 @@ final class BreakingChangesTest extends TestCase
         $grown['x-signInPages']['token'] = ['address' => '/oauth/token'];
         $grown['components']['securitySchemes']['personToken']['flows']['authorizationCode']['scopes']['integration'] = 'Another.';
         // Words reworded, beside a value that is a sentence in a contract released before the words had a key of their own.
-        $grown['x-signInPages']['reauthentication']['note'] = 'The page\'s address is the reauthenticationAddress the operation answers.';
+        $grown['x-signInPages']['reauthentication']['note'] = 'The page\'s address is the reauthenticationUrl the operation answers.';
         $grown['x-signInPages']['older']['returnsTo'] = 'The address the client gave, and its state with it.';
         $grown['x-catalogues']['relationships']['guardian']['onlyUnder18'] = false;
         $grown['x-catalogues']['relationships']['guardian']['meaning'] = 'The caller is a guardian on record.';
@@ -642,7 +642,7 @@ final class BreakingChangesTest extends TestCase
                     'members.person.view' => ['area' => 'members'],
                     'members.person.mine.view' => ['area' => 'members', 'builtIn' => true, 'builtInFor' => ['own', 'payer']],
                     'members.person.create' => ['area' => 'members'],
-                    'members.personList.view' => ['area' => 'members', 'heldInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],
+                    'members.personList.view' => ['area' => 'members', 'grantedInGoodStanding' => true, 'mayBeLimitedTo' => ['mailingList']],
                     'system.globalAdmin' => ['area' => 'system'],
                 ],
                 'rateLimitClasses' => ['admin' => ['countedBy' => ['caller']]],
@@ -654,8 +654,8 @@ final class BreakingChangesTest extends TestCase
             ],
             'x-signInPages' => [
                 'signIn' => ['address' => '/oauth/authorize', 'query' => ['client_id' => 'The client.', 'state' => 'A value of the client\'s.'], 'returnsTo' => 'redirect_uri', 'returns' => ['code' => 'The code.', 'state' => 'The value sent.']],
-                'security' => ['address' => '/signIn/security', 'query' => ['client' => 'The client.'], 'returnsTo' => 'returnAddress'],
-                'reauthentication' => ['address' => 'reauthenticationAddress', 'returnsTo' => 'returnAddress', 'note' => 'The address is the reauthenticationAddress an operation answers.'],
+                'security' => ['address' => '/signIn/security', 'query' => ['client' => 'The client.'], 'returnsTo' => 'redirectUri'],
+                'reauthentication' => ['address' => 'reauthenticationUrl', 'returnsTo' => 'redirectUri', 'note' => 'The address is the reauthenticationUrl an operation answers.'],
                 'older' => ['address' => '/signIn/older', 'returnsTo' => 'The address the client gave, with its state.'],
             ],
             'paths' => [

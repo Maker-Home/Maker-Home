@@ -138,7 +138,7 @@ final class MembershipPageTest extends AdminTestCase
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 503, self::refusal('unavailable', 'Try again in a moment.'));
-        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
+        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['status' => 'ended']));
 
         $this->post(self::PAGE.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.']);
 
@@ -149,7 +149,7 @@ final class MembershipPageTest extends AdminTestCase
     {
         $this->holding(...self::EVERY);
         $this->api->respond('POST', self::PATH.'/cancel', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
-        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['standing' => 'ended']));
+        $this->api->respond('POST', self::PATH.'/end', 200, self::membership(self::MEMBERSHIP, ['status' => 'ended']));
         $this->api->respond('POST', self::PATH.'/reactivate', 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('DELETE', self::PATH.'/renewalHold', 200, self::membership(self::MEMBERSHIP));
         $this->api->respond('DELETE', self::PATH.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));

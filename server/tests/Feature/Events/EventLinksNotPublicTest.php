@@ -32,11 +32,11 @@ final class EventLinksNotPublicTest extends InstructorClassActsTestCase
         $url = self::URL.bin2hex(random_bytes(4));
         [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
         $hooks = (int) DB::table('hook_outbox')->max('id');
-        $this->setLinks($event, [['title' => 'Slides', 'address' => $url]], $admin)->assertStatus(200);
+        $this->setLinks($event, [['title' => 'Slides', 'url' => $url]], $admin)->assertStatus(200);
         $registrant = $this->member(null);
         $registration = $this->registered($event, $registrant);
         $asRegistrant = $this->signedIn(person: $registrant)[1];
-        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $asRegistrant)->assertStatus(200)->assertJsonPath('links.0.address', $url);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $asRegistrant)->assertStatus(200)->assertJsonPath('links.0.url', $url);
         // A change of the event goes out as a hook, and a notice tells the person registered.
         $this->changeText($event, ['description' => 'Bring closed-toe shoes.'], $admin)->assertStatus(200);
         $notices = $this->app->make(RegistrationNotices::class);

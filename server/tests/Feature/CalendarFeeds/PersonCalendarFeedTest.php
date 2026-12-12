@@ -46,11 +46,11 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->registrations->canceled($this->registrations->registered($canceled, $member)->registrations[0], $member);
         $this->registrations->registered($notTheirs, $this->member());
 
-        $made = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(201);
+        $made = $this->callOperation('POST', '/api/v1/people/'.$member->public_id.'/calendarFeed/resetUrl', headers: $as)->assertStatus(201);
 
-        $this->assertSame(['address', 'createdAt'], array_keys((array) $made->json()));
+        $this->assertSame(['url', 'createdAt'], array_keys((array) $made->json()));
         $this->assertSame('no-store', $made->headers->get('Cache-Control'));
-        $url = (string) $made->json('address');
+        $url = (string) $made->json('url');
         $this->assertMatchesRegularExpression('#^'.preg_quote(rtrim((string) config('app.url'), '/'), '#').'/api/v1/people/'.$member->public_id.'/calendarFeed\?secret=mhf_[0-9A-Za-z]{43}$#', $url);
         $feed = $this->stored(CalendarFeed::class)->where('person_id', $member->id)->sole();
         $this->assertSame(CarbonImmutable::instance($feed->created_at)->utc()->format('Y-m-d\TH:i:s\Z'), substr((string) $made->json('createdAt'), 0, 19).'Z');
@@ -200,17 +200,17 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
         [, $admin] = $this->signedIn([Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView, Permission::EventsEventPurchaseDelete, Permission::EventsEventRegistrationCreate]);
-        $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetAddress';
+        $path = '/api/v1/people/'.$member->public_id.'/calendarFeed/resetUrl';
 
         $this->callOperation('POST', $path, headers: $admin)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetAddress', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetAddress', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$this->member()->public_id.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('POST', '/api/v1/people/'.$this->unknownId()->value.'/calendarFeed/resetUrl', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path, headers: $this->eventsKey())->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', $path)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', $path, ['name' => 'Sample'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->reauthentications->given = false;
         $this->callOperation('POST', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
-        $this->assertSame('makeCalendarFeedAddress', end($this->reauthentications->asked)[1] ?? null, 'The reauthentication was asked of this operation.');
+        $this->assertSame('makeCalendarFeedUrl', end($this->reauthentications->asked)[1] ?? null, 'The reauthentication was asked of this operation.');
         $this->assertSame(0, $this->stored(CalendarFeed::class)->where('person_id', $member->id)->count());
         $this->reauthentications->given = true;
         $this->callOperation('POST', $path, headers: $as)->assertStatus(201);

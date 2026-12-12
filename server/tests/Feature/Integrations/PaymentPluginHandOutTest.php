@@ -23,9 +23,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PluginState;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\GuardedPaymentPlugin;
@@ -91,7 +91,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertInstanceOf(PaymentReportTaker::class, $payments);
         $this->assertInstanceOf(LegacySubscriptionReportTaker::class, $subscriptions);
         DB::transaction(static fn (): true => $payments->record($plugin, new PaymentReport(PaymentReportType::MethodRemoved, 'tok-removed', $at)));
-        $this->assertSame(0, DB::table('unmatched_payment_reports')->where('company_reference', 'tok-removed')->count(), 'A report of a method kept nowhere is taken, let go and never kept.');
+        $this->assertSame(0, DB::table('unmatched_payment_reports')->where('provider_reference', 'tok-removed')->count(), 'A report of a method kept nowhere is taken, let go and never kept.');
         $taker = $this->plugin($this->placePayments(['services' => [ClockInterface::class, PaymentReports::class]]));
         $this->assertStringContainsString('a part of this server that a plugin may not have', (string) $taker->unfit, 'A plugin answers its reports, and is never handed the core\'s taker of them.');
         $handed = $this->app->make(PluginRegistry::class)->paymentPlugin($taker);
@@ -110,7 +110,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $this->app->make(PluginRegistry::class)->ofCapability(Capability::PaymentInterface)));
         $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome);
         $this->assertInstanceOf(PaymentCheckoutResult::class, $repeat);
-        $this->assertSame(PaymentOutcome::Succeeded, $outcome->charge?->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $outcome->charge?->outcome);
         $this->assertSame([$completion->referenceId => 1], $this->provider->taken);
     }
 
@@ -352,7 +352,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $this->assertNotContains($name, $listed, 'Nor is it listed among the payment plugins handed out.');
         $this->assertSame($faults, DB::table('plugin_faults')->count());
         $this->assertInstanceOf(PaymentCharge::class, $charged, 'Once it is on, the method it keeps is charged again.');
-        $this->assertSame(PaymentOutcome::Succeeded, $charged->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $charged->outcome);
     }
 
     public function test_an_answer_that_is_not_what_was_asked_is_nonsense_recorded_as_a_fault(): void
@@ -507,7 +507,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
         $reports = new RecordingPaymentReports;
         $this->swap(PaymentReports::class, $reports);
         $plugin = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('reported-charge-1', 'fake-ch-reported', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-reported', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
 
@@ -517,13 +517,13 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
 
         $this->assertCount(1, $reports->reports, 'The second arrival carries the same id of its sender, and is neither stored nor worked again.');
         $this->assertSame([$plugin->name()], $reports->plugins, 'The worker names the plugin whose proven call carried the report.');
-        $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentOutcome::Succeeded, 1800000000], [$reports->reports[0]->referenceId, $reports->reports[0]->providerReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
+        $this->assertSame(['reported-charge-1', 'fake-ch-reported', PaymentStatus::Succeeded, 1800000000], [$reports->reports[0]->referenceId, $reports->reports[0]->providerReference, $reports->reports[0]->outcome, $reports->reports[0]->at->getTimestamp()]);
     }
 
     public function test_a_payment_plugins_refusal_of_an_incoming_call_keeps_nothing_of_a_card_on_the_calls_row(): void
     {
         $plugin = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('reported-charge-2', 'fake-ch-reported-2', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('reported-charge-2', 'fake-ch-reported-2', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-refused', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
         $this->provider->answersWrong['process'] = 'refusal';
@@ -540,7 +540,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     public function test_only_what_a_payment_plugin_keeps_of_a_call_is_stored_and_none_of_its_card(): void
     {
         $plugin = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('kept-charge-of-the-call', 'fake-ch-kept', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('kept-charge-of-the-call', 'fake-ch-kept', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-kept', $charge);
 
         $this->sendCall($plugin->id, $body, FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp()))->assertStatus(204);
@@ -557,7 +557,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     public function test_what_a_payment_plugin_keeps_that_could_hold_a_card_number_is_nonsense_and_nothing_is_stored(): void
     {
         $plugin = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('kept-card-charge-of-the-call', 'fake-ch-kept-card', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('kept-card-charge-of-the-call', 'fake-ch-kept-card', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-kept-card', $charge);
         $this->provider->answersWrong['keep'] = 'cardNumber';
 
@@ -572,7 +572,7 @@ final class PaymentPluginHandOutTest extends IntegrationsTestCase
     {
         $this->swap(PaymentReports::class, new RefusingPaymentReports);
         $plugin = $this->enable($this->placePayments());
-        $charge = new PaymentCharge('unreported-charge', 'fake-ch-unreported', PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
+        $charge = new PaymentCharge('unreported-charge', 'fake-ch-unreported', PaymentStatus::Succeeded, null, new Money(1800, 'USD'), new \DateTimeImmutable('@1800000000'));
         $body = FakePaymentPlugin::chargeCallBody('event-unreported', $charge);
         $headers = FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $this->app->make(ClockInterface::class)->now()->getTimestamp());
 

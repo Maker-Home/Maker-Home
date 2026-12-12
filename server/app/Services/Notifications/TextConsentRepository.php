@@ -320,7 +320,7 @@ final readonly class TextConsentRepository implements TextConsents
      */
     private function confirmed(?ContactPoint $point): ?string
     {
-        if ($point === null || $point->confirmed_at === null || $point->not_working_reason !== null) {
+        if ($point === null || $point->confirmed_at === null || $point->suppression_reason !== null) {
             return null;
         }
 

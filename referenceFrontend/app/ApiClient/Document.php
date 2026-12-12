@@ -25,7 +25,7 @@ final readonly class Document
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is shown.
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
-     * @param  string|null  $linkAddress  The web address of a document that is a link, at the version it stands at: http or https, written in ASCII; null for every other document. Nothing fetches it.
+     * @param  string|null  $linkUrl  The web address of a document that is a link, at the version it stands at: http or https, written in ASCII; null for every other document. Nothing fetches it.
      * @param  DocumentBodyFormat|string  $bodyFormat  How its body is drawn, at the version it stands at: `markdown`, as Markdown, which every text published now is, `marks`, with the marks of a page, `plain`, exactly as typed, as a version of an agreement from before agreements were documents is, or `pdf`, a version given as a PDF, whose body is empty, or `link`, a link, whose body is empty.
      * @param  string|null  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
@@ -47,7 +47,7 @@ final readonly class Document
         public ?\DateTimeImmutable $retiredAt,
         public DocumentYours $yours,
         public ?bool $audienceInUse,
-        public ?string $linkAddress,
+        public ?string $linkUrl,
         public DocumentBodyFormat|string $bodyFormat,
         public ?string $body,
         public ?DocumentVersionPdf $pdf,
@@ -80,7 +80,7 @@ final readonly class Document
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             yours: DocumentYours::fromArray(Decode::asObject(Decode::field($data, 'yours'))),
             audienceInUse: ($data['audienceInUse'] ?? null) === null ? null : Decode::asBool($data['audienceInUse'] ?? null),
-            linkAddress: (Decode::field($data, 'linkAddress')) === null ? null : Decode::asString(Decode::field($data, 'linkAddress')),
+            linkUrl: (Decode::field($data, 'linkUrl')) === null ? null : Decode::asString(Decode::field($data, 'linkUrl')),
             bodyFormat: Decode::caseOrValue(DocumentBodyFormat::class, Decode::asString(Decode::field($data, 'bodyFormat'))),
             body: ($data['body'] ?? null) === null ? null : Decode::asString($data['body'] ?? null),
             pdf: ($data['pdf'] ?? null) === null ? null : DocumentVersionPdf::fromArray(Decode::asObject($data['pdf'] ?? null)),
@@ -112,7 +112,7 @@ final readonly class Document
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['yours'] = $this->yours->toArray();
         $fields['audienceInUse'] = $this->audienceInUse;
-        $fields['linkAddress'] = $this->linkAddress;
+        $fields['linkUrl'] = $this->linkUrl;
         $fields['bodyFormat'] = ($this->bodyFormat instanceof DocumentBodyFormat ? $this->bodyFormat->value : $this->bodyFormat);
         $fields['body'] = $this->body;
         $fields['pdf'] = $this->pdf === null ? null : $this->pdf->toArray();

@@ -42,9 +42,9 @@
 @use('App\Support\Admin\RecoveryWords')
 @use('App\Support\Api\ShownRefusal')
 @php
-    $open = BillingWords::caseIsOpen($case->standing);
+    $open = BillingWords::caseIsOpen($case->status);
     $title = 'Recovery case: '.$case->payer->name;
-    $tone = BillingWords::caseTone($case->standing);
+    $tone = BillingWords::caseTone($case->status);
     $sections = ['caseSection' => 'Case'];
     if ($messages !== null) {
         $sections['caseMessagesSection'] = 'Messages';
@@ -59,7 +59,7 @@
     </x-slot:scripts>
     <x-record-head :title="$title" :steps="$steps" part="caseHead" :tone="$tone" :sections="$sections">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="caseStanding">{{ BillingWords::caseStanding($case->standing) }}</x-status>
+            <x-status :tone="$tone" data-testid="caseStanding">{{ BillingWords::caseStanding($case->status) }}</x-status>
             @if ($case->hold !== null)
                 <x-status tone="info" data-testid="onHold">On hold</x-status>
             @endif

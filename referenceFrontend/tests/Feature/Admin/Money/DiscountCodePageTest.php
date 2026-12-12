@@ -7,8 +7,8 @@ namespace Tests\Feature\Admin\Money;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ChangeDiscountCode;
 use App\Http\Controllers\Admin\Money\DiscountCodes\DiscountCodeList;
 use App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
 use Dom\HTMLDocument;
@@ -54,7 +54,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
 
         $list = app(ListRegistry::class)->named(DiscountCodeList::ROUTE, DiscountCodeList::OPERATION);
         $this->assertSame(['listDiscountCodes', DiscountCodeList::class, [], null], [$list->operation, $list->neighbors, $list->filters, $list->search]);
-        $this->assertStringContainsString('href="'.url(self::page()).'?'.ListAddress::FIELD.'='.rawurlencode('/admin/discountCodes?cursor=here').'"', $html);
+        $this->assertStringContainsString('href="'.url(self::page()).'?'.ListUrl::FIELD.'='.rawurlencode('/admin/discountCodes?cursor=here').'"', $html);
         $this->assertSame([['cursor' => 'here', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/discountCodes'), 'query'));
         $this->get('/admin/discountCodes?bogus=1')->assertStatus(303)->assertRedirect('http://localhost/admin/discountCodes');
     }
@@ -69,7 +69,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
             'next' => ['id' => A::id('after'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'WINTER-OFF'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/discountCodes');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/discountCodes');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
         $this->assertSame([['readOrganization', 'readDiscountCode', 'listDiscountCodeClaims'], ['readDiscountCodeNeighbors']], $this->api->sentTogether, 'The neighbors are read once the code is given.');
@@ -303,7 +303,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::path().'/claims', 200, A::list([B::claim('claim')]));
         $this->api->respond('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $from = '/admin/people/'.A::id('payer');
-        $kept = '?'.ListAddress::FIELD.'='.rawurlencode($from);
+        $kept = '?'.ListUrl::FIELD.'='.rawurlencode($from);
 
         $this->get(self::page(), ['Referer' => 'http://localhost'.$from])->assertRedirect('http://localhost'.self::page().$kept);
         $html = (string) $this->get(self::page().$kept)->assertOk()->getContent();

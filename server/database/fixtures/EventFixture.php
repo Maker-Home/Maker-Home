@@ -71,7 +71,7 @@ final readonly class EventFixture
 
     /**
      * An event made through the part, published unless told otherwise. A class is sent none of its
-     * course's facts: the categories and the audience it is made with are given to its course, beside what
+     * course's details: the categories and the audience it is made with are given to its course, beside what
      * the course names already, as are the seats and the prices it is made with, and the title, the text
      * and the agreement are the course's. A class published is taught first, as publishing asks (EVT-18): by
      * the people given, or by a person made for it where none are, each put on its course's list of

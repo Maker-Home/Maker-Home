@@ -350,7 +350,7 @@ final class CheckInScanTest extends AttendanceTestCase
         $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(201);
 
         $this->assertSame(1, $this->app->make(WorkingStore::class)->write(WorkingTable::IdempotencyKeys, static fn (Builder $rows): int => $rows
-            ->where('operation_id', 'checkInRegistration')->where('key', $key)->update(['answered_reaches' => '[{"personId":"not whole"}]'])));
+            ->where('operation_id', 'checkInRegistration')->where('key', $key)->update(['response_authorizations' => '[{"personId":"not whole"}]'])));
 
         $this->callOperation('POST', $path, $body, [...$as, 'Idempotency-Key' => $key])->assertStatus(409)->assertJsonPath('error.code', 'alreadyCheckedIn');
     }

@@ -29,7 +29,7 @@
     if ($person->memberships !== null) {
         $current = $person->memberships[0] ?? null;
         $lines['membership'] = ['title' => 'Membership', 'done' => $current !== null,
-            'line' => $current === null ? 'None yet' : $current->plan->name.', '.MembershipWords::standing($current->standing)];
+            'line' => $current === null ? 'None yet' : $current->plan->name.', '.MembershipWords::standing($current->status)];
     }
     if (is_object($agreements ?? null) && ! $agreements instanceof \App\Support\Admin\IncludeStatus && property_exists($agreements, 'items')) {
         $notSigned = count(array_filter($agreements->items, static fn (object $agreement): bool => $agreement->asked && ! $agreement->current));

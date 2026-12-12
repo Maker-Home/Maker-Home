@@ -75,7 +75,7 @@ final class ChargeWaitTest extends PortalTestCase
             'declined' => ['failed', 'neverWorks', ChargeOutcome::DECLINED],
             'try later' => ['failed', 'tryAgainLater', ChargeOutcome::TRY_LATER],
             'the bank asks' => ['failed', 'payerMustAct', ChargeOutcome::ASK_THE_BANK],
-            'the company failed' => ['failed', 'companyFault', ChargeOutcome::TRY_LATER],
+            'the company failed' => ['failed', 'providerFault', ChargeOutcome::TRY_LATER],
             'dropped' => ['dropped', null, ChargeOutcome::NOT_TAKEN],
         ];
     }

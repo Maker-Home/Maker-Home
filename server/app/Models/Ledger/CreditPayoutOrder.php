@@ -7,7 +7,7 @@ namespace App\Models\Ledger;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -32,7 +32,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $payer_person_id Whose credit is paid out.
  * @property int $amount In minor units, above nothing.
  * @property string $currency
- * @property LedgerOutsideMethod $method
+ * @property LedgerExternalMethod $method
  * @property ?string $note
  * @property ?int $ordered_by_person_id The admin who ordered it; null where an integration key ordered it.
  * @property ?int $ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
@@ -119,7 +119,7 @@ final class CreditPayoutOrder extends Model implements AuditedRecord, RecordOfPe
         return [
             'payer_person_id' => 'integer',
             'amount' => 'integer',
-            'method' => LedgerOutsideMethod::class,
+            'method' => LedgerExternalMethod::class,
             'ordered_by_person_id' => 'integer',
             'ordered_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',

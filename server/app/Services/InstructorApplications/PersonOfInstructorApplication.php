@@ -73,7 +73,7 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
         }
         $values = [self::COURSE => $course->name];
         if ($end === InstructorApplicationEnd::Accepted) {
-            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::TEACHING_PATH;
+            $values[self::LINK] = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::TEACHING_PATH;
         } else {
             $values[self::REASON] = (string) $application->end_reason;
         }

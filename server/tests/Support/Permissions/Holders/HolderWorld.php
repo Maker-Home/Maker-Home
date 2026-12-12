@@ -31,7 +31,7 @@ final class HolderWorld
         'guardianPersonId' => 'people',
         'meetingId' => 'event_meetings',
         'hardwareId' => 'hardware',
-        'givenRoleId' => 'role_grants',
+        'roleGrantId' => 'role_grants',
         'planChangeId' => 'membership_plan_changes',
         'personalTokenId' => 'sign_in_sessions',
         'signInSessionId' => 'sign_in_sessions',

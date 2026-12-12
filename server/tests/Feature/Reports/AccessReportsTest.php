@@ -120,7 +120,7 @@ final class AccessReportsTest extends ReportsTestCase
         $now = CarbonImmutable::now();
         $made = $this->moment(-10, 8, 0);
         $steps = [];
-        foreach ([['standing', true, -10, 9], ['lifted', true, -2, 10], ['lifted', false, -2, 13], ['top', true, -1, 9], ['under', true, -1, 10], ['top', false, -1, 11], ['under', false, -1, 12]] as [$what, $marks, $days, $hour]) {
+        foreach ([['status', true, -10, 9], ['lifted', true, -2, 10], ['lifted', false, -2, 13], ['top', true, -1, 9], ['under', true, -1, 10], ['top', false, -1, 11], ['under', false, -1, 12]] as [$what, $marks, $days, $hour]) {
             $steps[] = [$what, $marks, $this->moment($days, $hour, 0)];
         }
         $this->travelTo($made);
@@ -129,7 +129,7 @@ final class AccessReportsTest extends ReportsTestCase
         $lifted = $this->tool('Saw', $top);
         $standing = $this->tool('Drill', $top);
         $under = $this->tool('Router', $room);
-        $places = ['standing' => $standing, 'lifted' => $lifted, 'top' => $top, 'under' => $under];
+        $places = ['status' => $standing, 'lifted' => $lifted, 'top' => $top, 'under' => $under];
         foreach ($steps as [$what, $marks, $when]) {
             $this->travelTo($when);
             $marks ? $this->mark($places[$what]) : $this->lift($places[$what]);

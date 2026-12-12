@@ -9,7 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Integrations\PluginRegistry;
@@ -85,7 +85,7 @@ final readonly class ImportedChatAccounts
         if ($transport->recordId !== null && $this->accounts->wasUnlinkedManually($person, $transport->recordId, $account)) {
             return [false, false, 'Its chat account was unlinked from this person here manually, so it is not linked again; another account the source names would be.'];
         }
-        $result = $this->accounts->link($person, $transport, $account, TiedBy::Import);
+        $result = $this->accounts->link($person, $transport, $account, LinkedBy::Import);
         if ($result instanceof Refusal) {
             return [false, false, match ($result->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is linked to another person here, so it is not linked to this one.',
@@ -124,10 +124,10 @@ final readonly class ImportedChatAccounts
      */
     private function remember(ImportLink $link, string $account): bool
     {
-        if ($link->tied_chat_account === $account) {
+        if ($link->linked_chat_account === $account) {
             return false;
         }
-        $link->tied_chat_account = $account;
+        $link->linked_chat_account = $account;
         $link->save();
 
         return true;

@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace App\Contracts;
 
 use App\Enums\Catalogue\VisibilityClass;
-use App\Support\Api\SeenBeyondClass;
+use App\Support\Api\VisibleOutsideClass;
 
 /**
  * A person's record that was read for its caller with what that caller sees of it (docs/design.md SEC-10,
  * EVT-1): the answer writer takes the classes from it where they were read for a page of people at once,
  * so a page costs the same however many people it holds, and gives a field marked
- * {@see SeenBeyondClass} whose class the caller does not see where the record says the
+ * {@see VisibleOutsideClass} whose class the caller does not see where the record says the
  * permission function gave it to them, and leaves out a field the record says is withheld though its class is seen.
  */
 interface PersonRecordVisibility extends PersonRecordResource
@@ -25,7 +25,7 @@ interface PersonRecordVisibility extends PersonRecordResource
     public function visibleClasses(): ?array;
 
     /**
-     * The fields marked {@see SeenBeyondClass} that the caller is given though they do
+     * The fields marked {@see VisibleOutsideClass} that the caller is given though they do
      * not see their class, by the property's name.
      *
      * @return list<string>

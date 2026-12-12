@@ -470,7 +470,7 @@ final readonly class PricingLevelChanges
         $charge = null;
         if ($this->ledgerReader->view($invoice)->owed() > 0) {
             $orderedBy = $by->isPerson($payer) ? null : $by;
-            $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventPricingLevelChange,
+            $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventPricingLevelChange,
                 mb_substr('Change of option for '.$this->events->rulesOf($event)->title, 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, self::ORIGIN_KEY_PREFIX.$change->public_id, $orderedBy));
             if ($charge instanceof Refusal) {
                 throw new RegistrationRefused($charge);

@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
 final readonly class DirectorySyncs
 {
     /** The most pages of a transport's channels read to find the one asked for. */
-    public const int MOST_PLACE_PAGES = 50;
+    public const int MOST_CHANNEL_PAGES = 50;
 
     /** How long making a channel waits for another made at the same transport, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
@@ -99,8 +99,8 @@ final readonly class DirectorySyncs
     }
 
     /**
-     * A directory sync's place in the list as {@see self::page()} gives it, from the same query: the directory
-     * syncs on either side, its place and the total. One the filter does not keep holds its place and is not
+     * A directory sync's channel in the list as {@see self::page()} gives it, from the same query: the directory
+     * syncs on either side, its channel and the total. One the filter does not keep holds its channel and is not
      * in the list.
      *
      * @param  DirectorySync  $channel  The directory sync.
@@ -118,17 +118,17 @@ final readonly class DirectorySyncs
      * The public ids of the directory syncs at a transport among some of its channels.
      *
      * @param  int  $pluginRecordId  The transport's row key.
-     * @param  list<string>  $places  The channels' ids there.
+     * @param  list<string>  $channelIds  The channels' ids there.
      * @return array<string, string> The directory sync's public id, by the channel's id there.
      */
-    public function atPlaces(int $pluginRecordId, array $places): array
+    public function atChatChannels(int $pluginRecordId, array $channelIds): array
     {
-        if ($places === []) {
+        if ($channelIds === []) {
             return [];
         }
         $found = [];
-        foreach (DirectorySync::query()->where('plugin_id', $pluginRecordId)->whereIn('place', $places)->get(['public_id', 'place']) as $channel) {
-            $found[$channel->place] = $channel->public_id;
+        foreach (DirectorySync::query()->where('plugin_id', $pluginRecordId)->whereIn('channel_reference', $channelIds)->get(['public_id', 'channel_reference']) as $channel) {
+            $found[$channel->channel_reference] = $channel->public_id;
         }
 
         return $found;
@@ -216,21 +216,21 @@ final readonly class DirectorySyncs
         if (! $this->locks->acquireForTransaction('directorySyncs.at.'.$plugin->recordId, self::LOCK_WAIT_SECONDS)) {
             return self::unavailable($plugin);
         }
-        if ($writing->place !== null && $this->isSynced($plugin->recordId, $writing->place)) {
+        if ($writing->channelId !== null && $this->isSynced($plugin->recordId, $writing->channelId)) {
             return self::alreadySynced();
         }
-        $place = $writing->place === null ? $this->make($plugin, $transport, (string) $writing->channelName, $writing->channelPrivate) : $this->join($plugin, $transport, $writing->place);
-        if ($place instanceof Refusal) {
-            return $place;
+        $channelId = $writing->channelId === null ? $this->make($plugin, $transport, (string) $writing->channelName, $writing->channelPrivate) : $this->join($plugin, $transport, $writing->channelId);
+        if ($channelId instanceof Refusal) {
+            return $channelId;
         }
-        if ($this->isSynced($plugin->recordId, $place->id)) {
+        if ($this->isSynced($plugin->recordId, $channelId->id)) {
             return self::alreadySynced();
         }
         $channel = new DirectorySync;
         $channel->plugin_id = $plugin->recordId;
-        $channel->place = $place->id;
-        $channel->channel_name = $place->name;
-        $channel->channel_private = $place->private;
+        $channel->channel_reference = $channelId->id;
+        $channel->channel_name = $channelId->name;
+        $channel->channel_private = $channelId->private;
         $channel->people_set = $writing->peopleSet->key;
         $channel->people_set_record = $writing->peopleSet->recordId;
         $channel->save();
@@ -322,11 +322,11 @@ final readonly class DirectorySyncs
      * Whether a channel at a transport is synced already.
      *
      * @param  int  $pluginRecordId  The transport's row key.
-     * @param  string  $place  The channel's id there.
+     * @param  string  $channelId  The channel's id there.
      */
-    private function isSynced(int $pluginRecordId, string $place): bool
+    private function isSynced(int $pluginRecordId, string $channelId): bool
     {
-        return DirectorySync::query()->where('plugin_id', $pluginRecordId)->where('place', $place)->exists();
+        return DirectorySync::query()->where('plugin_id', $pluginRecordId)->where('channel_reference', $channelId)->exists();
     }
 
     /**
@@ -334,7 +334,7 @@ final readonly class DirectorySyncs
      */
     private static function alreadySynced(): Refusal
     {
-        return new Refusal(RefusalCode::ChannelAlreadySynced, 'You can\'t sync a channel twice. Change the directory it follows on its page instead.', 'A directory sync exists for this channel at the plugin.', ['place' => 'Synced already.']);
+        return new Refusal(RefusalCode::ChannelAlreadySynced, 'You can\'t sync a channel twice. Change the directory it follows on its page instead.', 'A directory sync exists for this channel at the plugin.', ['channelId' => 'Synced already.']);
     }
 
     /**
@@ -348,14 +348,14 @@ final readonly class DirectorySyncs
     {
         $found = null;
         $cursor = null;
-        for ($pages = 0; $pages < self::MOST_PLACE_PAGES && $found === null; $pages++) {
+        for ($pages = 0; $pages < self::MOST_CHANNEL_PAGES && $found === null; $pages++) {
             $page = $transport->listChatChannels($cursor);
             if ($page instanceof Refusal) {
                 return self::unavailable($plugin);
             }
-            foreach ($page->destinations as $place) {
-                if ($place->id === $placeId) {
-                    $found = $place;
+            foreach ($page->destinations as $channelId) {
+                if ($channelId->id === $placeId) {
+                    $found = $channelId;
                 }
             }
             $cursor = $page->nextCursor;
@@ -364,14 +364,14 @@ final readonly class DirectorySyncs
             }
         }
         if ($found === null) {
-            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel: {$plugin->name()} does not list it. Choose one of the channels it lists.", 'The place is not among those the plugin lists as able to be kept.', ['place' => 'Not a channel the plugin keeps.']);
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel: {$plugin->name()} does not list it. Choose one of the channels it lists.", 'The channel is not among those the plugin lists as able to be kept.', ['channelId' => 'Not a channel the plugin keeps.']);
         }
         $joined = $transport->joinChatChannel($found->id);
         if ($joined instanceof Refusal) {
             return self::unavailable($plugin);
         }
         if ($joined === ChatChannelMemberChange::NotAllowed) {
-            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel until the {$plugin->name()} app is in it. Add the app to the channel in {$plugin->name()}, then try again.", 'The plugin answered that its own account may not join the place.', ['place' => 'The app may not join it.']);
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel until the {$plugin->name()} app is in it. Add the app to the channel in {$plugin->name()}, then try again.", 'The plugin answered that its own account may not join the channel.', ['channelId' => 'The app may not join it.']);
         }
 
         return $found;
@@ -391,8 +391,8 @@ final readonly class DirectorySyncs
 
         return match (true) {
             $made instanceof MessageDestination => $made,
-            $made === ChatChannelNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a place has the name.', ['channelName' => 'Taken.']),
-            $made === ChatChannelNotCreated::NotAllowed => new Refusal(RefusalCode::ChannelNameTaken, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$plugin->name()} and choose it.", 'The plugin answered that the name is not taken or a place may not be made.', ['channelName' => 'Not allowed.']),
+            $made === ChatChannelNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a channel has the name.', ['channelName' => 'Taken.']),
+            $made === ChatChannelNotCreated::NotAllowed => new Refusal(RefusalCode::ChannelNameTaken, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$plugin->name()} and choose it.", 'The plugin answered that the name is not taken or a channel may not be made.', ['channelName' => 'Not allowed.']),
             default => self::unavailable($plugin),
         };
     }

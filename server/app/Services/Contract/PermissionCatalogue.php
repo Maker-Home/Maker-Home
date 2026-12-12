@@ -667,7 +667,7 @@ final readonly class PermissionCatalogue
                 ...(isset($this->details->permissionSentences[$key]) ? ['sentence' => $this->details->permissionSentences[$key]] : []),
                 'meaning' => $this->details->meanings[$key] ?? $entry['words'],
                 ...($marks['mayBeLimitedTo'] !== [] ? ['mayBeLimitedTo' => $marks['mayBeLimitedTo']] : []),
-                ...(self::heldInGoodStanding($entry) ? ['heldInGoodStanding' => true] : []),
+                ...(self::grantedInGoodStanding($entry) ? ['grantedInGoodStanding' => true] : []),
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
                 ...($entry['column'] !== null ? ['column' => $entry['column']] : []),
                 ...($entry['tick'] !== null ? ['tick' => $entry['tick']] : []),
@@ -724,7 +724,7 @@ final readonly class PermissionCatalogue
      *
      * @param  array{mine: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool}  $entry  The key, as it is worked out.
      */
-    private static function heldInGoodStanding(array $entry): bool
+    private static function grantedInGoodStanding(array $entry): bool
     {
         return $entry['goodStanding'] || ($entry['mine'] && in_array(BuiltInHolder::GoodStanding->value, $entry['holders'], true));
     }
@@ -741,7 +741,7 @@ final readonly class PermissionCatalogue
         $standing = [];
         foreach ($keys as $key => $entry) {
             $cases[] = "    /** {$entry['words']}. */\n    case ".self::caseName($key)." = '{$key}';";
-            if (self::heldInGoodStanding($entry)) {
+            if (self::grantedInGoodStanding($entry)) {
                 $standing[] = "'{$key}'";
             }
             if ($entry['builtIn']) {
@@ -789,7 +789,7 @@ final readonly class PermissionCatalogue
                 public const array NOT_RESOURCE_AND_ACTION = [{$plain}];
 
                 /** The keys good standing gives: an every-record key beside a role, a mine key for one's own record alone (DIR-2, CERT-10, REF-1). */
-                public const array HELD_IN_GOOD_STANDING = [{GOOD_STANDING}];
+                public const array GRANTED_IN_GOOD_STANDING = [{GOOD_STANDING}];
 
                 /** The key given only within a limit, which held for every record gives nothing (PRM-5, EVT-1). */
                 public const string GRANTED_ONLY_WITHIN_LIMIT = 'members.courseField.edit';
@@ -825,9 +825,9 @@ final readonly class PermissionCatalogue
                  * Whether good standing gives this key: an every-record key beside a role, a mine key for one's own
                  * record alone (DIR-2, REF-1).
                  */
-                public function heldInGoodStanding(): bool
+                public function grantedInGoodStanding(): bool
                 {
-                    return in_array(\$this->value, self::HELD_IN_GOOD_STANDING, true);
+                    return in_array(\$this->value, self::GRANTED_IN_GOOD_STANDING, true);
                 }
 
                 /**

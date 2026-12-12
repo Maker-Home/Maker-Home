@@ -12,16 +12,16 @@
 @endphp
 <x-layouts.portal :title="$document->title" width="reading">
     <x-page-header :title="$document->title" :back="route('portal.documents')" back-label="Documents" />
-    @if ($document->linkAddress !== null)
+    @if ($document->linkUrl !== null)
         <x-card title="Link" id="pageLinkTitle" testid="pageLink">
-            <x-open-link :address="$document->linkAddress" />
+            <x-open-link :address="$document->linkUrl" />
         </x-card>
     @else
         <x-card title="Text" id="pageBodyTitle" testid="pageBody">
             <x-feature::documents.version-body :body="$text" :files="$files" :address="$address" :level="1" empty="This document has no text, only its files." />
         </x-card>
     @endif
-    @if ($document->linkAddress === null && ($document->files ?? []) !== [])
+    @if ($document->linkUrl === null && ($document->files ?? []) !== [])
         <x-card title="Files" id="pageFilesTitle" testid="pageFiles" flush>
             <div class="list-group list-group-flush">
                 @foreach ($document->files ?? [] as $file)

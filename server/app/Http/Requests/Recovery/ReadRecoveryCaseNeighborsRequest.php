@@ -14,14 +14,14 @@ use App\Support\Contract\Filter;
  * PAY-35): the list's own filters, each optional, as {@see RecoveryCaseListFields} reads them for the list,
  * and no page.
  */
-#[Describes(ListRecoveryCasesRequest::STANDING_DESCRIPTION, field: 'standing')]
+#[Describes(ListRecoveryCasesRequest::STATUS_DESCRIPTION, field: 'status')]
 #[Describes('Only cases for things of one of these types, by their values with a comma between, as `membershipTerm,itemTerm`. Left out for every type.', field: 'type')]
 #[Describes('Only cases whose first line was due on this day or later, in the organization\'s time zone.', field: 'from')]
 #[Describes('Only cases whose first line was due on this day or earlier, in the organization\'s time zone.', field: 'until')]
 #[Describes(DayRange::DESCRIPTION, field: 'datePreset', checkedBeyondRules: true)]
 #[Describes('Only cases on which a personal contact with the payer was logged, or, with false, on which none was.', field: 'contacted')]
 #[Describes('Only cases an admin\'s hold is in force on today, or, with false, on which none is.', field: 'held')]
-#[Filter('standing')]
+#[Filter('status')]
 #[Filter('type')]
 #[Filter('from', reads: 'dueOn')]
 #[Filter('until', reads: 'dueOn')]

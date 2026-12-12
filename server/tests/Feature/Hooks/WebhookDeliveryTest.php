@@ -221,8 +221,8 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertNotNull($row);
         $written = json_decode((string) DB::table('hook_deliveries')->where('id', $row->id)->value('body'), true);
         $this->assertIsArray($written);
-        $this->assertArrayNotHasKey('facts', $written, 'What is kept holds no fact.');
-        $withFacts = json_encode([...$written, 'id' => $hookId, 'facts' => ['reason' => 'Unpaid dues']], JSON_THROW_ON_ERROR);
+        $this->assertArrayNotHasKey('details', $written, 'What is kept holds no fact.');
+        $withFacts = json_encode([...$written, 'id' => $hookId, 'details' => ['reason' => 'Unpaid dues']], JSON_THROW_ON_ERROR);
         $this->app->make(WorkingStore::class)->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $row->id)->update(['body' => $withFacts]));
 
         $this->settle($subscriptionId);
@@ -333,7 +333,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->assertIsArray($written);
         // The shape the code writes, under a hook and an id the code no longer knows, as a body kept from before a
         // rename of its hook holds; the rename's own test stores one as the code before it wrote it.
-        $old = json_encode(['id' => $hookId, 'name' => 'outsideSystem.changed', 'version' => 1, 'happenedAt' => $written['happenedAt'], 'ids' => ['outsideSystemId' => $pluginId], 'changedFields' => ['state'], 'facts' => ['capability' => 'messageTransport', 'state' => 'off', 'installed' => false, 'keysChanged' => false]], JSON_THROW_ON_ERROR);
+        $old = json_encode(['id' => $hookId, 'name' => 'outsideSystem.changed', 'version' => 1, 'happenedAt' => $written['happenedAt'], 'ids' => ['outsideSystemId' => $pluginId], 'changedFields' => ['state'], 'details' => ['capability' => 'messageTransport', 'state' => 'off', 'installed' => false, 'keysChanged' => false]], JSON_THROW_ON_ERROR);
         $this->app->make(WorkingStore::class)->write(WorkingTable::HookDeliveries, static fn (Builder $deliveries): int => $deliveries->where('id', $row->id)->update(['body' => $old]));
 
         $this->settle($subscriptionId);

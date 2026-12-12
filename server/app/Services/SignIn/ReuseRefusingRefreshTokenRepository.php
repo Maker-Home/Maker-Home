@@ -9,7 +9,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
 use App\Services\Audit\WorkingStore;
-use App\Support\SignIn\TokenAddressCall;
+use App\Support\SignIn\TokenEndpointCall;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Query\Builder;
 use Laravel\Passport\Bridge\RefreshTokenRepository;
@@ -36,15 +36,15 @@ final class ReuseRefusingRefreshTokenRepository extends RefreshTokenRepository
      * @param  Dispatcher  $events  Passport's events, as the parent takes them.
      * @param  WorkingStore  $working  Passport's tables of tokens and renewal values.
      * @param  SignInSessionRepository  $sessions  Judges a session live, and stamps its use.
-     * @param  TokenAddressCall  $call  Where a session to end, or an answer to give, is noted.
-     * @param  TokenAddressLimiter  $limits  The session's brake.
+     * @param  TokenEndpointCall  $call  Where a session to end, or an answer to give, is noted.
+     * @param  TokenEndpointLimiter  $limits  The session's brake.
      */
     public function __construct(
         Dispatcher $events,
         private readonly WorkingStore $working,
         private readonly SignInSessionRepository $sessions,
-        private readonly TokenAddressCall $call,
-        private readonly TokenAddressLimiter $limits,
+        private readonly TokenEndpointCall $call,
+        private readonly TokenEndpointLimiter $limits,
     ) {
         parent::__construct($events);
     }

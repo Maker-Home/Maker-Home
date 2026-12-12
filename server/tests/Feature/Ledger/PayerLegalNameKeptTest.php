@@ -10,8 +10,8 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\IdentityChecks\IdentityCheck;
@@ -268,7 +268,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
             'raise' => $ledger->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, [$line()], $this->ledgerRows->day(0), reason: 'By hand.')),
             'recordPayment' => $ledger->recordPayment(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Plugin, $reference, $this->ledgerRows->day(0), $this->linesOf($this->ledgerRows->invoice($payer, [800])), pluginId: $this->unknownId()->value)),
             'recordAwaitingDecision' => $ledger->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Plugin, $reference, $this->ledgerRows->day(0), [])),
-            'recordOutsidePayment' => $ledger->recordOutsidePayment($this->ledgerRows->invoice($payer, [800]), $this->ledgerRows->money(800), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()),
+            'recordExternalPayment' => $ledger->recordExternalPayment($this->ledgerRows->invoice($payer, [800]), $this->ledgerRows->money(800), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()),
             'voidWhole' => $ledger->voidWhole($this->ledgerRows->invoice($payer, [800]), 'Raised in error.'),
             'bringInvoice', 'bringPayment' => $this->imported($writer, $payer, $line(InvoiceLineType::MembershipTerm), $reference),
             default => $this->fail("The ledger's writer {$writer} has no case here: add one that shows it stores the payer's legal name."),

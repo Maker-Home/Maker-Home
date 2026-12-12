@@ -13,7 +13,7 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Http\Resources\BillingSwitch\BillerSwitch;
 use App\Http\Resources\BillingSwitch\BillerSwitchFirstCharge;
 use App\Http\Resources\BillingSwitch\BillerSwitchFirstTerm;
@@ -301,11 +301,11 @@ final readonly class BillerSwitchList
      * nothing to charge (PAY-8).
      *
      * @param  SwitchDetails  $details  What a switch of it is decided from.
-     * @param  Standing  $status  Its own standing now.
+     * @param  MembershipStatus  $status  Its own standing now.
      * @param  string  $dueOn  The first day of its first term here, `Y-m-d`.
      * @param  string  $onDay  The day of the run that would bill it, `Y-m-d`.
      */
-    private static function paidByOf(SwitchDetails $details, Standing $status, string $dueOn, string $onDay): BillerSwitchPaidBy
+    private static function paidByOf(SwitchDetails $details, MembershipStatus $status, string $dueOn, string $onDay): BillerSwitchPaidBy
     {
         return match (true) {
             ! MembershipDueItems::renewsAfter($details->membership, $details->paidThrough) => BillerSwitchPaidBy::NotRenewed,

@@ -286,7 +286,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * Place a message transport of the test's own, beside the plugins the test placed already, put it in use,
+     * Destination a message transport of the test's own, beside the plugins the test placed already, put it in use,
      * and set the organization's postal address an email of a broadcast ends with and the website's address its
      * link to manage subscriptions goes to.
      *
@@ -295,7 +295,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     protected function placeTransport(array $abilities = ['carriesEmail', 'carriesChat', 'postsToDestinations']): InstalledPlugin
     {
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $name = $this->folders->place([...RecordingTransport::placedWith($abilities), 'abilities' => $abilities, 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->readFolders();
 
@@ -303,14 +303,14 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * Have a transport list these places, by their ids, each named after its id.
+     * Have a transport list these destinations, by their ids, each named after its id.
      *
      * @param  InstalledPlugin  $transport  The transport.
-     * @param  string  ...$places  The ids.
+     * @param  string  ...$destinations  The ids.
      */
-    protected function listing(InstalledPlugin $transport, string ...$places): void
+    protected function listing(InstalledPlugin $transport, string ...$destinations): void
     {
-        $this->outbox->destinations[$transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->destinations[$transport->name()] = array_map(static fn (string $destination): MessageDestination => new MessageDestination($destination, 'Name of '.$destination, false), array_values($destinations));
     }
 
     /**

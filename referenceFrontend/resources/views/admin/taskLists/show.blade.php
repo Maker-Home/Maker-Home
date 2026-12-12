@@ -190,7 +190,7 @@
                                             @if (TaskListWords::refundsHere($row->refundNotMade))
                                                 <x-button small :href="route('admin.payments.refund', ['paymentId' => $row->record->id, ...RefundOfItem::query($row->refundNotMade)])" modal :target="\App\Http\Controllers\Admin\TaskLists\ShowTaskList::ITEMS" testid="itemRefund" operation="orderRefund">Refund</x-button>
                                             @endif
-                                            <x-button small :href="route('admin.payments.outsideRefund', ['paymentId' => $row->record->id, ...RefundOfItem::query($row->refundNotMade)])" modal :target="\App\Http\Controllers\Admin\TaskLists\ShowTaskList::ITEMS" testid="itemOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-button>
+                                            <x-button small :href="route('admin.payments.externalRefund', ['paymentId' => $row->record->id, ...RefundOfItem::query($row->refundNotMade)])" modal :target="\App\Http\Controllers\Admin\TaskLists\ShowTaskList::ITEMS" testid="itemExternalRefund" operation="recordExternalRefund">Record a refund made outside</x-button>
                                         @endif
                                         <form method="post" action="{{ route('admin.taskLists.assign', $here) }}" class="d-flex gap-2 m-0" data-mh-target="{{ \App\Http\Controllers\Admin\TaskLists\ShowTaskList::ITEMS }}">
                                             @csrf

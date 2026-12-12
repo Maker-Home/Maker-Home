@@ -72,7 +72,7 @@ final readonly class ChangeWebhookSubscription
      * Send what changed.
      *
      * @param  Request  $request  The form, with `address`, `hooks[]` and the values drawn:
-     *                            `drawn[address]` and `drawn[hooks]` (the names, a space between).
+     *                            `drawn[url]` and `drawn[hooks]` (the names, a space between).
      * @param  string  $webhookSubscriptionId  The subscription's id.
      */
     public function __invoke(Request $request, string $webhookSubscriptionId): View|Response|RedirectResponse
@@ -83,15 +83,15 @@ final readonly class ChangeWebhookSubscription
         }
         $page = $this->urls->route('admin.webhooks.show', ['webhookSubscriptionId' => $webhookSubscriptionId, ...OpenedFrom::keptOrSent($request)]);
         // Fields drawn disabled post nothing: a form that sent none of them changes nothing.
-        if (! $request->has('address')) {
+        if (! $request->has('url')) {
             return $this->outcome->done($request, $page, 'Nothing changed');
         }
-        $url = FormInput::sent($request, 'address') ?? $current->address;
+        $url = FormInput::sent($request, 'url') ?? $current->url;
         $hookNames = FormInput::values($request, 'hooks');
         $drawn = FormInput::named($request, 'drawn');
         $before = self::drawnOrCurrent($current, $drawn);
         $etag = RecordTags::sent($request);
-        $typed = ['address' => $url, 'hooks' => $hookNames, RecordTags::FIELD => $etag ?? ''];
+        $typed = ['url' => $url, 'hooks' => $hookNames, RecordTags::FIELD => $etag ?? ''];
         if ($etag === null) {
             return $this->responses->untagged('changeWebhookSubscription', $page, $typed, ShowWebhookSubscription::FORM_ID);
         }
@@ -104,7 +104,7 @@ final readonly class ChangeWebhookSubscription
         // A reload of the page that showed the new secret sends the same new address with the tag it was drawn
         // with: refused as changed since, while the subscription already has that address.
         if ($result instanceof Refusal && $result->error->code === RefusalCode::ChangedSinceRead->value
-            && $url !== $before['address'] && $url === $current->address) {
+            && $url !== $before['url'] && $url === $current->url) {
             return $this->outcome->refusedShown($request, new ShownRefusal(RefusalCode::ChangedSinceRead->value, self::SECRET_SHOWN), ShowWebhookSubscription::FORM_ID, $page, []);
         }
         if ($result instanceof Refusal) {
@@ -130,14 +130,14 @@ final readonly class ChangeWebhookSubscription
      *
      * @param  WebhookSubscription  $current  The subscription as it stands.
      * @param  array<string, string>  $drawn  The form's `drawn` values.
-     * @return array{address: string, hooks: list<string>}
+     * @return array{url: string, hooks: list<string>}
      */
     private static function drawnOrCurrent(WebhookSubscription $current, array $drawn): array
     {
         $drawnHooks = $drawn['hooks'] ?? null;
 
         return [
-            'address' => $drawn['address'] ?? $current->address,
+            'url' => $drawn['url'] ?? $current->url,
             'hooks' => $drawnHooks === null
                 ? array_map(static fn (HookName|string $hook): string => $hook instanceof HookName ? $hook->value : $hook, $current->hooks)
                 : array_values(array_filter(explode(' ', $drawnHooks), static fn (string $name): bool => $name !== '')),
@@ -147,7 +147,7 @@ final readonly class ChangeWebhookSubscription
     /**
      * The operation's body: each field that differs from what it is compared with.
      *
-     * @param  array{address: string, hooks: list<string>}  $before  What each field is compared with.
+     * @param  array{url: string, hooks: list<string>}  $before  What each field is compared with.
      * @param  string  $url  The address sent.
      * @param  list<string>  $hookNames  The hooks chosen; a name not in the catalogue is left out.
      * @return ?ChangeWebhookSubscriptionRequest Null when nothing differs.
@@ -160,11 +160,11 @@ final readonly class ChangeWebhookSubscription
         sort($beforeNames);
         sort($chosenNames);
         $body = new ChangeWebhookSubscriptionRequest(
-            $url === $before['address'] ? Omitted::Field : $url,
+            $url === $before['url'] ? Omitted::Field : $url,
             $chosenNames === $beforeNames ? Omitted::Field : $hooks,
         );
 
-        return $body->address === Omitted::Field && $body->hooks === Omitted::Field ? null : $body;
+        return $body->url === Omitted::Field && $body->hooks === Omitted::Field ? null : $body;
     }
 
     /**

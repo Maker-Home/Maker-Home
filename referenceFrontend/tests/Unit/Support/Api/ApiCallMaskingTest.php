@@ -19,7 +19,7 @@ use App\Support\Api\ApiCallMasking;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\GivenAnswers;
+use Tests\Support\GivenResponses;
 
 /**
  * What the development bar keeps of a call it can open (docs/design.md D275, R665): the fields the
@@ -83,7 +83,7 @@ final class ApiCallMaskingTest extends TestCase
         $answer = 'answerSecret'.bin2hex(random_bytes(6));
         $log = new ApiCallLog;
         $log->begin([], true);
-        $client = new ApiClient(new RecordingApiTransport((new GivenAnswers)->give(204, [], '')->give(201, ['Content-Type' => 'application/json'], '{}'), $log));
+        $client = new ApiClient(new RecordingApiTransport((new GivenResponses)->give(204, [], '')->give(201, ['Content-Type' => 'application/json'], '{}'), $log));
 
         $client->answerReauthentication('ReauthenticationId0001', new AnswerReauthenticationRequest(AnswerReauthenticationRequestWay::Password, $answer, 'inUse'.$answer));
         try {
@@ -117,7 +117,7 @@ final class ApiCallMaskingTest extends TestCase
         $signInCode = self::answered('issueSignInCode', 200, ['code' => $code, 'expiresAt' => 'later']);
         $confirmed = ApiCallMasking::detail('confirmAuthenticatorSetUp', 'POST', '/api/v1/x', [], ['code' => $typed], [], self::respond(200, ['recoveryCodes' => ['oneCode', 'twoCode']]), 1, 1000);
         $picture = '<svg><desc>'.$integrationKey.' https://server.example.org</desc></svg>';
-        $made = self::answered('makeIntegrationKey', 201, ['key' => $integrationKey, 'etag' => '"r14b1bec13ae8b5937bb4197700babdc9"', 'send' => null, 'qrCode' => $picture, 'serverAddress' => 'https://server.example.org', 'integrationKey' => ['id' => 'IntegrationKeyId01', 'etag' => '"r45733320c754966cb30b8b27e27ae2ba"', 'name' => 'A reader', 'permissions' => ['access.check']]]);
+        $made = self::answered('makeIntegrationKey', 201, ['key' => $integrationKey, 'etag' => '"r14b1bec13ae8b5937bb4197700babdc9"', 'send' => null, 'qrCode' => $picture, 'serverUrl' => 'https://server.example.org', 'integrationKey' => ['id' => 'IntegrationKeyId01', 'etag' => '"r45733320c754966cb30b8b27e27ae2ba"', 'name' => 'A reader', 'permissions' => ['access.check']]]);
         $started = self::answered('startMembershipPurchase', 201, ['purchase' => ['id' => 'PurchaseId01', 'etag' => '"r02f3f9c4bcbe6b76b613fc9c55b0f7d0"'], 'secret' => $purchase]);
         $setting = self::answered('readSetting', 200, ['key' => 'siteName', 'value' => 'A name', 'secret' => false]);
         $discount = ApiCallMasking::detail('quotePrice', 'POST', '/api/v1/x', [], ['code' => 'SPRING-DEAL'], [], self::respond(200, []), 1, 1000);
@@ -129,7 +129,7 @@ final class ApiCallMaskingTest extends TestCase
         $this->assertStringNotContainsString('oneCode', $confirmed->responseBody->text ?? '', 'Recovery codes are masked.');
         $this->assertStringNotContainsString($integrationKey, $made);
         $this->assertStringContainsString('"qrCode":"hidden"', $made, 'The QR code holds the key, and is masked.');
-        $this->assertStringContainsString('"serverAddress":"https://server.example.org"', $made, 'The server\'s address shows.');
+        $this->assertStringContainsString('"serverUrl":"https://server.example.org"', $made, 'The server\'s address shows.');
         $this->assertStringContainsString('"name":"A reader"', $made, 'The key\'s record shows.');
         $this->assertStringNotContainsString($purchase, $started);
         $this->assertStringContainsString('"key":"siteName"', $setting, 'A setting\'s key is a name and shows.');

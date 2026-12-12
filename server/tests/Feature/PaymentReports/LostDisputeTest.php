@@ -7,8 +7,8 @@ namespace Tests\Feature\PaymentReports;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Refund;
@@ -34,7 +34,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
     public function test_a_lost_dispute_writes_one_refund_that_names_it_a_second_report_none_and_a_won_one_none(): void
     {
         $paid = $this->paid([1800]);
-        $chargeReference = (string) $paid['charge']->company_reference;
+        $chargeReference = (string) $paid['charge']->provider_reference;
 
         $this->report($paid['plugin'], $this->disputeReport($chargeReference, PaymentDisputeState::Opened, '-3 hours'));
         $this->report($paid['plugin'], $this->disputeReport($chargeReference, PaymentDisputeState::Lost, '-2 hours'));
@@ -50,8 +50,8 @@ final class LostDisputeTest extends PaymentReportsTestCase
             ->assertJsonPath('refunded.amount', 1800)->assertJsonPath('refunds.0.disputeId', $dispute->public_id)->assertJsonPath('refunds.0.unappliedAmount.amount', 0);
 
         $won = $this->paid([900]);
-        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->company_reference, PaymentDisputeState::Opened, '-2 hours'));
-        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->company_reference, PaymentDisputeState::Won, '-1 hour'));
+        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->provider_reference, PaymentDisputeState::Opened, '-2 hours'));
+        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->provider_reference, PaymentDisputeState::Won, '-1 hour'));
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $won['payment']->id)->count());
     }
 
@@ -64,8 +64,8 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $this->app->forgetInstance(Ledger::class);
         $this->forgetWorkers();
 
-        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->company_reference, PaymentDisputeState::Lost, '-1 hour'));
-        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->company_reference, PaymentDisputeState::Lost, '-1 minute'));
+        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->provider_reference, PaymentDisputeState::Lost, '-1 hour'));
+        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->provider_reference, PaymentDisputeState::Lost, '-1 minute'));
 
         $lost = $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->whereNotNull('dispute_id')->sole();
         $this->assertSame(1800, $lost->unapplied_amount);
@@ -80,7 +80,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $this->assertInstanceOf(InvoiceAdjustment::class, $this->ledger()->adjust($paid['invoice'], $line, LedgerAdjustmentType::Void, 1800, 'Class canceled.', ActedBy::system()));
         $this->assertSame(1800, $this->app->make(LedgerReader::class)->balance($paid['payer'])->inCredit->amount);
 
-        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-after-void', new \DateTimeImmutable('-1 minute'), null, $paid['charge']->company_reference, PaymentOutcome::Succeeded, amount: new Money(1800, self::CURRENCY)));
+        $this->report($paid['plugin'], new PaymentReport(PaymentReportType::Refund, 'fake-re-after-void', new \DateTimeImmutable('-1 minute'), null, $paid['charge']->provider_reference, PaymentStatus::Succeeded, amount: new Money(1800, self::CURRENCY)));
 
         $refund = $this->stored(Refund::class)->where('payment_id', $paid['payment']->id)->sole();
         $this->assertSame([1800, 0], [(int) $this->stored(RefundCredit::class)->where('refund_id', $refund->id)->sum('amount'), $refund->unapplied_amount]);
@@ -90,7 +90,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
     public function test_a_payment_whose_dispute_is_open_or_lost_is_not_refunded_here(): void
     {
         $paid = $this->paid([1800]);
-        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->company_reference, PaymentDisputeState::Opened, '-1 hour'));
+        $this->report($paid['plugin'], $this->disputeReport((string) $paid['charge']->provider_reference, PaymentDisputeState::Opened, '-1 hour'));
         [$admin, $as] = $this->admin();
 
         $refused = $this->orders()->order($paid['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($admin));
@@ -101,7 +101,7 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $this->assertSame(0, $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->count());
 
         $won = $this->paid([900]);
-        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->company_reference, PaymentDisputeState::Won, '-1 hour'));
+        $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->provider_reference, PaymentDisputeState::Won, '-1 hour'));
         $this->assertInstanceOf(RefundOrder::class, $this->orders()->order($won['payment'], new Money(100, self::CURRENCY), null, 'Back.', ActedBy::person($admin)), 'A won dispute holds nothing back.');
     }
 

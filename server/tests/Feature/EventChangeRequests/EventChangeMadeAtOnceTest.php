@@ -186,7 +186,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
     public function test_the_events_role_is_told_once_of_each_and_the_instructor_and_nobody_else_is(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org');
         $holder = $this->eventsRoleHolder();
         [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
         $area = $this->ground->area('Wood shop');

@@ -7,8 +7,8 @@ namespace Tests\Feature\PaymentReports;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Credit;
@@ -146,7 +146,7 @@ final class PaymentNotAppliedTest extends PaymentReportsTestCase
     {
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1000]);
-        $hand = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(1500), LedgerOutsideMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::person($this->people->person()));
+        $hand = $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money(1500), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Payment::class, $hand);
         $credit = $this->creditOf($hand);
         $this->assertSame([500, false, 'Paid beyond what was owed.'], [$credit->amount, $credit->awaiting_decision, $credit->reason]);

@@ -18,7 +18,7 @@ export const SIGN_IN_COOKIE = '__Host-mhSignIn';
  * @param {string} path The path, with any query.
  * @returns {string} The address.
  */
-export function serverAddress(path) {
+export function serverUrl(path) {
     return `${stage.serverUrl}${path}`;
 }
 
@@ -55,7 +55,7 @@ export async function checkSignInPage(page, response) {
  * @returns {Promise<import('@playwright/test').Response>} The page's answer.
  */
 export async function openSignInPage(page, path) {
-    const response = await page.goto(serverAddress(path));
+    const response = await page.goto(serverUrl(path));
     expect(response, `${path} answered`).not.toBeNull();
     expect(response.status(), `${path} answered with a page`).toBe(200);
     await checkSignInPage(page, response);

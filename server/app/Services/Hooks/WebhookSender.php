@@ -93,13 +93,13 @@ final readonly class WebhookSender
             return null;
         }
         $forHardware = $subscription->hardware_id !== null;
-        if ($forHardware && ($subscription->address === null || ! $this->isOnline($subscription->hardware_id))) {
+        if ($forHardware && ($subscription->url === null || ! $this->isOnline($subscription->hardware_id))) {
             $this->deliveries->failUnsent($delivery);
             $this->log->info('Webhook delivery not sent: its hardware has no address or is not online', $context);
 
             return null;
         }
-        $url = $subscription->address ?? throw new \LogicException('A subscription an admin made has an address.');
+        $url = $subscription->url ?? throw new \LogicException('A subscription an admin made has an address.');
         $sent = HookDelivery::readBody($delivery->body);
         if ($sent === null) {
             // Kept in a form the code no longer reads, as a body from before its hook was renamed is: posted, it

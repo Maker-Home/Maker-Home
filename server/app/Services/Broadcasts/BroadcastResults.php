@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
-use App\Enums\Broadcasts\SharedPlaceState;
+use App\Enums\Broadcasts\DestinationState;
 use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Broadcasts\BroadcastChannelResults;
 use App\Models\Broadcasts\Broadcast;
@@ -61,23 +61,23 @@ final readonly class BroadcastResults
     }
 
     /**
-     * Where the post to each of a broadcast's shared places stands, from the message its send recorded for the
-     * place, a test left out: waiting while none is recorded or it waits, sent once a transport took it,
+     * Where the post to each of a broadcast's destinations stands, from the message its send recorded for the
+     * destination, a test left out: waiting while none is recorded or it waits, sent once a transport took it,
      * failed where it will not be handed over. Read in one statement, and never kept (P6).
      *
      * @param  Broadcast  $broadcast  The broadcast.
-     * @return array<string, SharedPlaceState> By the transport's row key and the place, as `key:place`; a place with no message is not named.
+     * @return array<string, DestinationState> By the transport's row key and the destination, as `key:destination`; a destination with no message is not named.
      */
-    public function placeStates(Broadcast $broadcast): array
+    public function destinationStates(Broadcast $broadcast): array
     {
-        $rows = Message::query()->where('broadcast_id', $broadcast->id)->where('test', false)->whereNotNull('place')
-            ->orderBy('id')->get(['plugin_id', 'place', 'state']);
+        $rows = Message::query()->where('broadcast_id', $broadcast->id)->where('test', false)->whereNotNull('destination')
+            ->orderBy('id')->get(['plugin_id', 'destination', 'state']);
         $states = [];
         foreach ($rows as $row) {
-            $states[$row->plugin_id.':'.$row->place] = match (true) {
-                $row->state === MessageState::Failed => SharedPlaceState::Failed,
-                $row->state->wasTaken() => SharedPlaceState::Sent,
-                default => SharedPlaceState::Waiting,
+            $states[$row->plugin_id.':'.$row->destination] = match (true) {
+                $row->state === MessageState::Failed => DestinationState::Failed,
+                $row->state->wasTaken() => DestinationState::Sent,
+                default => DestinationState::Waiting,
             };
         }
 

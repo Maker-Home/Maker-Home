@@ -134,7 +134,7 @@ final class SecretsAcrossTheWholeWayTest extends AdminTestCase
     {
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"r53af3ae56ea0b195982e1d245a374665"',
-            'person' => ['id' => self::ME, 'etag' => '"r96fc68481c8b71caee1da46f6b41bac3"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate->value, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => self::ME, 'etag' => '"r96fc68481c8b71caee1da46f6b41bac3"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [PermissionKey::MembersPersonSuspend, PermissionKey::MembersPersonReinstate->value, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView->value], 'clientId' => 'ClientClientClientCli01', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+10 minutes'), 'signInSessionId' => 'SessionSessionSession01',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);

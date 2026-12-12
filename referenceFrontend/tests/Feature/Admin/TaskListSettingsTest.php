@@ -132,7 +132,7 @@ final class TaskListSettingsTest extends AdminTestCase
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemTaskMineEdit, PermissionKey::SystemTaskMineResolve, PermissionKey::SystemTaskMineView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
         $this->api->respond('GET', '/api/v1/taskLists/securityEvents/tasks', 200, self::page([]));
-        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'dailySummary', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts']]));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers'), self::role(self::BOARD, 'Board')]));
 
         $this->get('/admin/taskLists/securityEvents')->assertSee('href="http://localhost/admin/taskLists/securityEvents/settings"', false);
@@ -157,18 +157,18 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG,
             'roleIds' => [self::HELPERS, self::BOARD],
             'mode' => 'eachItem',
-            'places' => [
-                ['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'],
-                ['pluginId' => '', 'place' => ''],
-                ['pluginId' => self::PLUGIN, 'place' => 'second place'],
+            'destinations' => [
+                ['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'],
+                ['pluginId' => '', 'destination' => ''],
+                ['pluginId' => self::PLUGIN, 'destination' => 'second destination'],
             ],
         ])->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame([
             'roleIds' => [self::BOARD, self::HELPERS],
-            'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [
-                ['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'],
-                ['pluginId' => self::PLUGIN, 'place' => 'second place'],
+            'posting' => ['mode' => 'eachItem', 'destinations' => [
+                ['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'],
+                ['pluginId' => self::PLUGIN, 'destination' => 'second destination'],
             ]],
         ], $this->api->callsTo('PATCH', self::TASK_LIST)[0]['body']);
     }
@@ -176,16 +176,16 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_with_script_off_remove_saves_nothing_and_draws_the_channels_left_with_add_under_them(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->always('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'place' => 'second place']]));
+        $this->api->always('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'destination' => 'second destination']]));
 
         $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem',
-            'places' => [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'place' => 'second place']], 'mhRepeater' => 'remove places 0'])
+            'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'destination' => 'second destination']], 'mhRepeater' => 'remove destinations 0'])
             ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
 
         $this->assertSame([], $this->api->callsTo('PATCH', self::TASK_LIST), 'Remove saves nothing.');
         $form = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/taskLists/securityEvents/settings')->assertOk()->getContent());
         $this->assertSame(1, substr_count($form, 'data-testid="sharedPlace"'), 'The channel left.');
-        $this->assertStringContainsString('name="places[1][place]" value="second place"', $form);
+        $this->assertStringContainsString('name="destinations[1][destination]" value="second destination"', $form);
         $this->assertStringContainsString('>+ Add channel</button>', $form);
         $this->assertStringNotContainsString('Leave a row empty', $form);
     }
@@ -196,7 +196,7 @@ final class TaskListSettingsTest extends AdminTestCase
         $this->api->respond('PATCH', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $drawn = ['roleIds' => [self::BOARD], 'mode' => 'none'];
 
-        $confirm = $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])->assertOk();
+        $confirm = $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])->assertOk();
 
         $this->assertCount(0, $this->api->callsTo('PATCH', self::TASK_LIST), 'Nothing is sent before the confirm.');
         $confirm->assertSee('data-testid="confirmNoRole"', false)->assertSee('Leave Security events with no role?')->assertSee('nobody will see the tasks in Security events');
@@ -209,7 +209,7 @@ final class TaskListSettingsTest extends AdminTestCase
         self::assertEveryFormCarriesTheToken($confirm);
         self::assertNothingInline($confirm);
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
+        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn, 'noRoleConfirmed' => '1'])
             ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertSame(['roleIds' => []], $this->api->callsTo('PATCH', self::TASK_LIST)[0]['body']);
@@ -296,16 +296,16 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_refused_change_comes_back_beside_the_form_in_the_apis_words_with_what_was_typed(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView, PermissionKey::SystemRoleView, PermissionKey::SystemRoleMineView);
-        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
+        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A destination must be at a transport that posts to one.', ['posting.destinations.0.pluginId' => 'This transport does not post to a destination.']));
         $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([], 'none', []));
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([self::role(self::HELPERS, 'Helpers')]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'places' => [['pluginId' => self::PLUGIN, 'place' => 'general']]])
+        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::HELPERS], 'mode' => 'eachItem', 'destinations' => [['pluginId' => self::PLUGIN, 'destination' => 'general']]])
             ->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
         $page = $this->get('/admin/taskLists/securityEvents/settings');
 
-        $page->assertSee('A shared place must be at a transport that posts to one.')->assertSee('data-code="unknownReference"', false);
-        $page->assertSee('This transport does not post to a shared place.')->assertSee('value="general"', false);
+        $page->assertSee('A destination must be at a transport that posts to one.')->assertSee('data-code="unknownReference"', false);
+        $page->assertSee('This transport does not post to a destination.')->assertSee('value="general"', false);
         $content = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#value="'.self::HELPERS.'"\s+checked#', $content);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', $content);
@@ -314,21 +314,21 @@ final class TaskListSettingsTest extends AdminTestCase
     public function test_a_refused_place_below_an_emptied_row_is_marked_on_the_row_it_was_typed_in(): void
     {
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
-        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A shared place must be at a transport that posts to one.', ['posting.sharedPlaces.0.pluginId' => 'This transport does not post to a shared place.']));
-        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts']]));
+        $this->api->respond('PATCH', self::TASK_LIST, 422, self::refusal('unknownReference', 'A destination must be at a transport that posts to one.', ['posting.destinations.0.pluginId' => 'This transport does not post to a destination.']));
+        $this->api->respond('GET', self::TASK_LIST, 200, self::taskList([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'destination' => 'adminAlerts']]));
 
-        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'places' => [
-            ['pluginId' => '', 'place' => ''],
-            ['pluginId' => 'PluginMailMailMail0001', 'place' => 'refusedPlace'],
+        $this->post('/admin/taskLists/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem', 'destinations' => [
+            ['pluginId' => '', 'destination' => ''],
+            ['pluginId' => 'PluginMailMailMail0001', 'destination' => 'refusedPlace'],
         ]])->assertRedirect('http://localhost/admin/taskLists/securityEvents/settings');
         $page = $this->get('/admin/taskLists/securityEvents/settings');
 
         $body = $this->api->callsTo('PATCH', self::TASK_LIST)[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => 'PluginMailMailMail0001', 'place' => 'refusedPlace']]], $body['posting'] ?? null);
+        $this->assertSame(['mode' => 'eachItem', 'destinations' => [['pluginId' => 'PluginMailMailMail0001', 'destination' => 'refusedPlace']]], $body['posting'] ?? null);
         $content = (string) $page->getContent();
-        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="place-1-place" name="places\[1\]\[place\]" value="refusedPlace"#', $content);
-        $this->assertDoesNotMatchRegularExpression('#is-invalid" id="place-0-#', $content);
+        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="destination-1-destination" name="destinations\[1\]\[destination\]" value="refusedPlace"#', $content);
+        $this->assertDoesNotMatchRegularExpression('#is-invalid" id="destination-0-#', $content);
     }
 
     public function test_a_task_list_the_api_will_not_show_is_its_refusal_and_an_unknown_key_is_not_found(): void
@@ -356,13 +356,13 @@ final class TaskListSettingsTest extends AdminTestCase
      *
      * @param  list<string>  $roleIds  The roles it is given to.
      * @param  string  $mode  How it posts.
-     * @param  list<array{pluginId: string, place: string}>  $places  Where.
+     * @param  list<array{pluginId: string, destination: string}>  $destinations  Where.
      * @param  string  $key  Its key.
      * @return array<string, mixed>
      */
-    private static function taskList(array $roleIds, string $mode, array $places, string $key = 'securityEvents'): array
+    private static function taskList(array $roleIds, string $mode, array $destinations, string $key = 'securityEvents'): array
     {
-        return ['key' => $key, 'etag' => '"r786e5442713de84194eb5106e2c2ca3e"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'sharedPlaces' => $places]];
+        return ['key' => $key, 'etag' => '"r786e5442713de84194eb5106e2c2ca3e"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => $roleIds, 'posting' => ['mode' => $mode, 'destinations' => $destinations]];
     }
 
     /**
@@ -378,7 +378,7 @@ final class TaskListSettingsTest extends AdminTestCase
         return PluginAnswers::withSettings([
             'id' => $id,
             'etag' => '"rda1baf52d936d2cac1c87fb912d61cdc"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
-            'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+            'abilities' => $abilities, 'settings' => [], 'leastAuthority' => null, 'incomingWebhookUrl' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }
 

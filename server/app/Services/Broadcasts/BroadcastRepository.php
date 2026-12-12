@@ -10,8 +10,8 @@ use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Models\Broadcasts\Broadcast;
+use App\Models\Broadcasts\BroadcastDestination;
 use App\Models\Broadcasts\BroadcastList;
-use App\Models\Broadcasts\BroadcastSharedPlace;
 use App\Models\Integrations\PluginRecord;
 use App\Models\MailingLists\MailingList;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -26,7 +26,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Broadcasts\BroadcastChange;
 use App\Support\Broadcasts\BroadcastWriting;
 use App\Support\Notifications\MessageWriter;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -36,7 +36,7 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Clock\ClockInterface;
 
 /**
- * The broadcasts (docs/design.md MSG-4, MSG-7): the one place a broadcast, its lists and its shared places are
+ * The broadcasts (docs/design.md MSG-4, MSG-7): the one place a broadcast, its lists and its destinations are
  * made, changed, removed, found and listed, and where its one send is ordered, moved, canceled, started and
  * finished. Each write is audited, in one transaction, with the broadcast's row locked, so a change, an order,
  * a cancel and the start of a send are one after another.
@@ -54,9 +54,9 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * @param  CursorPager  $pager  Pages the broadcasts.
      * @param  ClockInterface  $clock  The time of each moment of a send.
      * @param  MailingListRepository  $lists  The lists a broadcast names.
-     * @param  MessageTransports  $transports  The transports a shared place is at.
+     * @param  MessageTransports  $transports  The transports a destination is at.
      * @param  KeyColumns  $keyColumns  Writes who made a broadcast and who ordered its send, the integration key's columns once they are there.
-     * @param  PostDestinations  $destinations  The places each transport lists now, whose names a broadcast's places keep.
+     * @param  PostDestinations  $destinations  The destinations each transport lists now, whose names a broadcast's destinations keep.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -74,7 +74,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
      * @param  BroadcastWriting  $writing  The broadcast.
      * @param  ActedBy  $maker  Who made it: a person, an integration key, or nobody on record.
      * @return Broadcast|Refusal A refusal with code `unknownReference` naming the field for a list retired or
-     *                           not on record, or a shared place at no transport that posts to one.
+     *                           not on record, or a destination at no transport that posts to one.
      */
     public function create(BroadcastWriting $writing, ActedBy $maker): Broadcast|Refusal
     {
@@ -82,12 +82,12 @@ final readonly class BroadcastRepository implements MessageOriginReader
         if ($lists instanceof Refusal) {
             return $lists;
         }
-        $places = $this->placeRows($writing->places);
-        if ($places instanceof Refusal) {
-            return $places;
+        $destinations = $this->destinationRows($writing->destinations);
+        if ($destinations instanceof Refusal) {
+            return $destinations;
         }
 
-        return $this->connections->connection()->transaction(function () use ($writing, $maker, $lists, $places): Broadcast {
+        return $this->connections->connection()->transaction(function () use ($writing, $maker, $lists, $destinations): Broadcast {
             $broadcast = new Broadcast([
                 'name' => $writing->name,
                 'subject' => $writing->longVersion?->subject,
@@ -105,7 +105,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
             ]);
             $broadcast->save();
             $this->replaceLists($broadcast, $lists);
-            $this->replacePlaces($broadcast, $places);
+            $this->replaceDestinations($broadcast, $destinations);
 
             return $this->withLists($broadcast);
         });
@@ -125,12 +125,12 @@ final readonly class BroadcastRepository implements MessageOriginReader
         if ($lists instanceof Refusal) {
             return $lists;
         }
-        $places = $change->places === null ? null : $this->placeRows($change->places);
-        if ($places instanceof Refusal) {
-            return $places;
+        $destinations = $change->destinations === null ? null : $this->destinationRows($change->destinations);
+        if ($destinations instanceof Refusal) {
+            return $destinations;
         }
 
-        return $this->connections->connection()->transaction(function () use ($broadcast, $change, $lists, $places): Broadcast|Refusal {
+        return $this->connections->connection()->transaction(function () use ($broadcast, $change, $lists, $destinations): Broadcast|Refusal {
             $locked = $this->lock($broadcast);
             if ($locked->status() !== BroadcastStatus::Draft) {
                 return self::alreadySent();
@@ -156,8 +156,8 @@ final readonly class BroadcastRepository implements MessageOriginReader
             if ($lists !== null) {
                 $this->replaceLists($locked, $lists);
             }
-            if ($places !== null) {
-                $this->replacePlaces($locked, $places);
+            if ($destinations !== null) {
+                $this->replaceDestinations($locked, $destinations);
             }
 
             return $this->withLists($locked);
@@ -165,7 +165,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
     }
 
     /**
-     * Remove a broadcast, its lists and its shared places.
+     * Remove a broadcast, its lists and its destinations.
      *
      * @param  Broadcast  $broadcast  The broadcast.
      * @param  bool  $hasMessages  Whether a message of it is on record, a test included, as the record of messages says.
@@ -185,7 +185,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
             foreach (BroadcastList::query()->where('broadcast_id', $locked->id)->orderBy('id')->lockForUpdate()->get() as $row) {
                 $row->delete();
             }
-            foreach (BroadcastSharedPlace::query()->where('broadcast_id', $locked->id)->orderBy('id')->lockForUpdate()->get() as $row) {
+            foreach (BroadcastDestination::query()->where('broadcast_id', $locked->id)->orderBy('id')->lockForUpdate()->get() as $row) {
                 $row->delete();
             }
             $locked->delete();
@@ -464,31 +464,31 @@ final readonly class BroadcastRepository implements MessageOriginReader
     }
 
     /**
-     * The shared places a broadcast is posted to, in the order they were chosen, each with its transport's
+     * The destinations a broadcast is posted to, in the order they were chosen, each with its transport's
      * row key and the name its transport listed for it when it was written, null where it did not.
      *
      * @param  Broadcast  $broadcast  The broadcast.
-     * @return list<array{place: SharedPlace, pluginRecordId: int, name: ?string}>
+     * @return list<array{destination: TransportDestination, pluginRecordId: int, name: ?string}>
      *
-     * @throws \LogicException When a place's transport has no public id, which only a broken row can be.
+     * @throws \LogicException When a destination's transport has no public id, which only a broken row can be.
      */
     public function placesOf(Broadcast $broadcast): array
     {
-        $rows = BroadcastSharedPlace::query()->where('broadcast_id', $broadcast->id)->orderBy('id')->get();
+        $rows = BroadcastDestination::query()->where('broadcast_id', $broadcast->id)->orderBy('id')->get();
         if ($rows->isEmpty()) {
             return [];
         }
         $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
-        $places = [];
+        $destinations = [];
         foreach ($rows as $row) {
             $id = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
             if (! $id instanceof PublicId) {
-                throw new \LogicException('A shared place names its transport.');
+                throw new \LogicException('A destination names its transport.');
             }
-            $places[] = ['place' => new SharedPlace($id, $row->place), 'pluginRecordId' => $row->plugin_id, 'name' => $row->name];
+            $destinations[] = ['destination' => new TransportDestination($id, $row->destination), 'pluginRecordId' => $row->plugin_id, 'name' => $row->name];
         }
 
-        return $places;
+        return $destinations;
     }
 
     /**
@@ -545,31 +545,31 @@ final readonly class BroadcastRepository implements MessageOriginReader
     }
 
     /**
-     * The rows of some shared places, each at a transport that can post to one, each with the name its
-     * transport lists for it now, null where it does not list the place now or cannot tell. Each transport
-     * is asked its places once.
+     * The rows of some destinations, each at a transport that can post to one, each with the name its
+     * transport lists for it now, null where it does not list the destination now or cannot tell. Each transport
+     * is asked its destinations once.
      *
-     * @param  list<SharedPlace>  $places  The places.
-     * @return list<array{plugin_id: int, place: string, name: ?string}>|Refusal A refusal with code `unknownReference` naming the first that is not.
+     * @param  list<TransportDestination>  $destinations  The destinations.
+     * @return list<array{plugin_id: int, destination: string, name: ?string}>|Refusal A refusal with code `unknownReference` naming the first that is not.
      */
-    private function placeRows(array $places): array|Refusal
+    private function destinationRows(array $destinations): array|Refusal
     {
         $rows = [];
         $names = [];
-        foreach ($places as $index => $place) {
-            $plugin = $this->transports->installed($place->pluginId);
+        foreach ($destinations as $index => $destination) {
+            $plugin = $this->transports->installed($destination->pluginId);
             if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
+                return new Refusal(RefusalCode::UnknownReference, 'One of the destinations is at no transport that can post to it.', 'Each destination names an installed message transport that declares it carries chat to a destination.', ["destinations.{$index}.pluginId" => 'No such transport posts to a destination.']);
             }
-            $key = $place->pluginId->value;
+            $key = $destination->pluginId->value;
             if (! array_key_exists($key, $names)) {
-                $listed = $this->destinations->list($place->pluginId);
+                $listed = $this->destinations->list($destination->pluginId);
                 $names[$key] = [];
                 foreach ($listed instanceof Refusal ? [] : $listed as $one) {
                     $names[$key][$one->id] = $one->name;
                 }
             }
-            $rows[(int) $plugin->recordId.':'.$place->place] = ['plugin_id' => (int) $plugin->recordId, 'place' => $place->place, 'name' => $names[$key][$place->place] ?? null];
+            $rows[(int) $plugin->recordId.':'.$destination->destination] = ['plugin_id' => (int) $plugin->recordId, 'destination' => $destination->destination, 'name' => $names[$key][$destination->destination] ?? null];
         }
 
         return array_values($rows);
@@ -601,19 +601,19 @@ final readonly class BroadcastRepository implements MessageOriginReader
     }
 
     /**
-     * Replace a broadcast's shared places with the ones given, keeping those that stay.
+     * Replace a broadcast's destinations with the ones given, keeping those that stay.
      *
      * @param  Broadcast  $broadcast  The broadcast.
-     * @param  list<array{plugin_id: int, place: string, name: ?string}>  $rows  The places, by transport row key, each with its name now.
+     * @param  list<array{plugin_id: int, destination: string, name: ?string}>  $rows  The destinations, by transport row key, each with its name now.
      */
-    private function replacePlaces(Broadcast $broadcast, array $rows): void
+    private function replaceDestinations(Broadcast $broadcast, array $rows): void
     {
         $wanted = [];
         foreach ($rows as $row) {
-            $wanted[$row['plugin_id'].':'.$row['place']] = $row;
+            $wanted[$row['plugin_id'].':'.$row['destination']] = $row;
         }
-        foreach (BroadcastSharedPlace::query()->where('broadcast_id', $broadcast->id)->orderBy('id')->lockForUpdate()->get() as $existing) {
-            $key = $existing->plugin_id.':'.$existing->place;
+        foreach (BroadcastDestination::query()->where('broadcast_id', $broadcast->id)->orderBy('id')->lockForUpdate()->get() as $existing) {
+            $key = $existing->plugin_id.':'.$existing->destination;
             if (isset($wanted[$key])) {
                 unset($wanted[$key]);
 
@@ -622,7 +622,7 @@ final readonly class BroadcastRepository implements MessageOriginReader
             $existing->delete();
         }
         foreach ($wanted as $row) {
-            (new BroadcastSharedPlace(['broadcast_id' => $broadcast->id, ...$row]))->save();
+            (new BroadcastDestination(['broadcast_id' => $broadcast->id, ...$row]))->save();
         }
     }
 

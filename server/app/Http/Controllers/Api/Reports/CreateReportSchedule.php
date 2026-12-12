@@ -17,10 +17,10 @@ use App\Support\Refusal;
 
 /**
  * Schedule a report, or a saved view of it, to be sent daily, weekly or monthly (docs/design.md REP-5,
- * REP-7, SLK-10), to the holders of a role, worked out each time it is sent, or to a shared place, with
+ * REP-7, SLK-10), to the holders of a role, worked out each time it is sent, or to a destination, with
  * a recent reauthentication. A report that holds personal data sent to a role is an export path, so its maker
  * needs the permission to export personal data. It is made with the parameters and the group of the
- * saved view it names, copied then; a place is posted only the report's name and its day, with how many
+ * saved view it names, copied then; a destination is posted only the report's name and its day, with how many
  * rows it found only for a report that holds no personal data. An integration key given the permission
  * makes a schedule too, which records the key as its maker and sends while the key stands and holds what
  * the report asks (API-22). Until the migration that keeps the key has run, a key is refused as
@@ -75,7 +75,7 @@ final readonly class CreateReportSchedule
         if ($roleId !== null && $role === null) {
             return ReportSchedules::unknownReference('roleId');
         }
-        $schedule = $this->schedules->create($caller, $maker, $definition, $view, $request->frequency(), $role, $request->place());
+        $schedule = $this->schedules->create($caller, $maker, $definition, $view, $request->frequency(), $role, $request->destination());
 
         return $schedule instanceof Refusal ? $schedule : ReportSchedule::of($schedule, $this->schedules->namesOf($schedule));
     }

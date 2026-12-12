@@ -30,7 +30,7 @@
                 <x-table label="The outgoing webhooks" :headings="['URL', 'Told about', 'Last delivered']" data-testid="subscriptions">
                     @foreach ($subscriptions as $subscription)
                         <tr data-testid="subscription">
-                            <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$from]) }}">{{ $subscription->address }}</a></td>
+                            <td class="text-break"><a href="{{ route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$from]) }}">{{ $subscription->url }}</a></td>
                             <td>{{ \App\Support\Admin\IntegrationWords::hookSummary($subscription->hooks) }}</td>
                             <td><x-moment :at="$subscription->lastDeliveredAt" /></td>
                         </tr>

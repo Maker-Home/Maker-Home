@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Closures;
 
 use App\ApiClient\PermissionKey;
-use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
+use App\Http\Controllers\Admin\Announcements\AnnouncementDestination;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\Closures\ClosureWords;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -131,22 +131,22 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     /**
      * The announcement's fields as the events' page sends them: typed, everyone on the website, email and
-     * one shared place ticked.
+     * one destination ticked.
      *
      * @return array<string, mixed>
      */
     private static function announced(): array
     {
         return ['title' => 'Closed for the storm', 'body' => "The space is closed.\nStay safe.", 'websiteVisibility' => 'everyone',
-            'channels' => ['email' => '1'], 'places' => [self::general()->value()]];
+            'channels' => ['email' => '1'], 'destinations' => [self::general()->value()]];
     }
 
     /**
-     * The shared place the transports list, as a tick names it.
+     * The destination the transports list, as a tick names it.
      */
-    private static function general(): AnnouncementPlace
+    private static function general(): AnnouncementDestination
     {
-        return new AnnouncementPlace(A::id('chat'), 'C0001', '#general', 'Sample chat');
+        return new AnnouncementDestination(A::id('chat'), 'C0001', '#general', 'Sample chat');
     }
 
     /**
@@ -167,7 +167,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     /**
      * The transports, every time they are read: one that carries email and text, and one that posts to a
-     * shared place it also lists as persistent.
+     * destination it also lists as persistent.
      */
     private function scriptTransports(): void
     {
@@ -175,8 +175,8 @@ final class ClosureScreensTest extends EventsScreenTestCase
             ['etag' => '"r7c1e0d9b8a7f6e5d4c3b2a1908f7e6d5"', 'pluginId' => A::id('mail'), 'name' => 'Sample mail', 'channels' => ['email', 'text']],
             ['etag' => '"r7c1e0d9b8a7f6e5d4c3b2a1908f7e6d5"', 'pluginId' => A::id('chat'), 'name' => 'Sample chat', 'channels' => ['chatChannel']],
         ]));
-        $this->api->fallback('GET', self::TRANSPORTS.'/'.A::id('chat').'/sharedPlaces', 200, A::list([
-            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'place' => 'C0001', 'name' => '#general', 'persistentMost' => 250],
+        $this->api->fallback('GET', self::TRANSPORTS.'/'.A::id('chat').'/destinations', 200, A::list([
+            ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'destination' => 'C0001', 'name' => '#general', 'pinMaxLength' => 250],
         ]));
     }
 
@@ -344,12 +344,12 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         $html = (string) $page->assertOk()->getContent();
         $page->assertSeeInOrder(['Sample event three', 'Announcement', '>Title</label>', '>Body</label>', 'Website', 'Everyone', 'Signed in only', 'Send to',
-            'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts', 'Sample chat', '#general', 'Persistent places', '>Continue</button>'], false);
+            'Sample mail', 'Email: members in good standing', 'Text: members who agreed to texts', 'Sample chat', '#general', 'Pinned destinations', '>Continue</button>'], false);
         $title = ClosureWords::closedTitle(self::shown(self::sentMoment('+1 day')), self::shown(self::sentMoment('+5 days')));
         $this->assertMatchesRegularExpression('#id="declareClosure-title" name="title"\s+value="'.preg_quote(e($title), '#').'"#', $html);
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>A storm is coming\.</textarea>#', $html);
         $this->assertMatchesRegularExpression('#name="websiteVisibility" value="everyone" checked#', $html);
-        $this->assertDoesNotMatchRegularExpression('#name="(channels\[email\]|channels\[text\]|places\[\]|persistentPlaces\[\])"[^>]* checked#', $html, 'Nothing is ticked.');
+        $this->assertDoesNotMatchRegularExpression('#name="(channels\[email\]|channels\[text\]|destinations\[\]|pinnedDestinations\[\])"[^>]* checked#', $html, 'Nothing is ticked.');
         $this->assertStringNotContainsString('name="announcementStarts"', $html);
         $this->assertStringNotContainsString('data-testid="announcementEnds"', $html);
         $this->assertStringNotContainsString('<input type="hidden" name="title"', $html, 'The announcement is carried by its own fields here.');
@@ -368,7 +368,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*>The space is closed\.'."\n".'Stay safe\.</textarea>#', $html);
         $this->assertStringContainsString('name="channels[email]" value="1" checked', $html);
         $this->assertMatchesRegularExpression('#C0001[^>]*" checked data-testid="tickPlace"#', $html);
-        $this->assertDoesNotMatchRegularExpression('#C0001[^>]*" checked data-testid="tickPersistent"#', $html);
+        $this->assertDoesNotMatchRegularExpression('#C0001[^>]*" checked data-testid="tickPin"#', $html);
     }
 
     public function test_ask_the_instructor_is_not_offered_for_an_event_with_no_instructor(): void
@@ -424,7 +424,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertSee('<input type="hidden" name="startsAt" value="'.self::period()['startsAt'].'">', false);
         $page->assertSee('<input type="hidden" name="title" value="Closed for the storm">', false);
         $page->assertSee('<input type="hidden" name="channels[email]" value="1">', false);
-        $page->assertSee('<input type="hidden" name="places[]" value="'.e(self::general()->value()).'">', false);
+        $page->assertSee('<input type="hidden" name="destinations[]" value="'.e(self::general()->value()).'">', false);
         $page->assertDontSee('name="startsAtShown"', false);
         $this->assertSame(1, preg_match_all('#<input type="hidden" name="'.IdempotencyKeys::FIELD.'" value="[0-9a-f]{32}">#', (string) $page->getContent()), 'One key, the closure\'s.');
     }
@@ -445,7 +445,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'startsAt' => self::sentMoment('+1 day'),
             'endsAt' => self::sentMoment('+5 days'),
             'reason' => 'A storm is coming.',
-            'announcement' => ['title' => 'Closed for the storm', 'body' => "The space is closed.\nStay safe.", 'websiteVisibility' => 'everyone', 'channels' => ['email'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001']]],
+            'announcement' => ['title' => 'Closed for the storm', 'body' => "The space is closed.\nStay safe.", 'websiteVisibility' => 'everyone', 'channels' => ['email'], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001']]],
             'events' => [['eventId' => self::FIRST, 'action' => 'cancel'], ['eventId' => self::THIRD, 'action' => 'cancel']],
         ], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
@@ -524,7 +524,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->scriptTransports();
         $this->api->respond('POST', self::CLOSURES, 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', [
             'announcement.body' => 'A text carries the title and the body together, in at most 1600 characters.',
-            'announcement.sharedPlaces.0.place' => 'Choose a place the chat service lists.',
+            'announcement.destinations.0.destination' => 'Choose a destination the chat service lists.',
         ]));
 
         $page = $this->post('/admin/closures', [...self::chosen(), IdempotencyKeys::FIELD => self::KEY]);
@@ -534,7 +534,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $page->assertSee('data-testid="closureEvents"', false);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="declareClosure-body".*A text carries the title and the body together, in at most 1600 characters\.#s', $html);
         $this->assertSame(1, substr_count($html, 'A text carries the title and the body together'), 'Said on Body alone.');
-        $page->assertSeeInOrder(['Some of what was entered needs another look.', 'Choose a place the chat service lists.', 'data-testid="closureAnnouncement"'], false);
+        $page->assertSeeInOrder(['Some of what was entered needs another look.', 'Choose a destination the chat service lists.', 'data-testid="closureAnnouncement"'], false);
         $this->assertStringContainsString('value="Closed for the storm"', $html);
         $this->assertStringContainsString('name="channels[email]" value="1" checked', $html);
         $this->assertMatchesRegularExpression('#name="choices\['.self::FIRST.'\]" value="cancel" checked#', $html);
@@ -708,7 +708,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $this->scriptTransports();
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/closures');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/closures');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
         $lift = (string) $this->get(self::page().'/reopening/new?'.$kept)->assertOk()->getContent();
@@ -741,7 +741,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('href="'.self::page().'" title="Back to the closure" data-testid="back"', $head);
         $this->assertStringNotContainsString('data-testid="more"', $head);
         $this->assertStringNotContainsString('data-testid="discard"', $head);
-        $page->assertSeeInOrder(['data-testid="liftLine">For the closure from', 'Reopening announcement', '>Title</label>', '>Body</label>', '>Ends</label>', 'Website', 'Everyone', 'Send to', 'Sample mail', 'Email: members in good standing', 'Sample chat', '#general', 'Persistent places'], false);
+        $page->assertSeeInOrder(['data-testid="liftLine">For the closure from', 'Reopening announcement', '>Title</label>', '>Body</label>', '>Ends</label>', 'Website', 'Everyone', 'Send to', 'Sample mail', 'Email: members in good standing', 'Sample chat', '#general', 'Pinned destinations'], false);
         $this->assertMatchesRegularExpression('#id="liftClosure-title" name="title"\s+value="Open again"#', $html);
         $this->assertMatchesRegularExpression('#name="body" rows="8"[^>]*></textarea>#', $html);
         $this->assertMatchesRegularExpression('#id="liftClosure-endsAt" name="endsAt"\s+value=""[^>]*required#', $html);
@@ -818,7 +818,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->respond('POST', self::liftPath(), 200, $lifted);
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, $lifted);
         $this->api->respond('GET', self::EVENTS, 200, A::list([]));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/closures');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/closures');
 
         $this->post(self::page().'/reopening/new?'.$kept, self::lifting())->assertRedirect(self::page().'?'.$kept);
         $html = (string) $this->get(self::page())->assertOk()->getContent();
@@ -839,7 +839,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->respond('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']));
         $this->scriptTransports();
 
-        $html = (string) $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures', 'press' => 'back'])->assertOk()->getContent();
+        $html = (string) $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListUrl::FIELD => '/admin/closures', 'press' => 'back'])->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('POST', self::liftPath()));
         $this->assertStringContainsString('data-testid="liftForm"', $html);
@@ -858,7 +858,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->scriptTransports();
         $this->api->respond('POST', self::liftPath(), 400, A::refusal('invalidArgument', 'Some of what was entered needs another look.', ['announcement.endsAt' => 'The end must come after now.']));
 
-        $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])->assertRedirect(self::page().'/reopening/new?'.self::kept());
+        $this->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListUrl::FIELD => '/admin/closures'])->assertRedirect(self::page().'/reopening/new?'.self::kept());
         $html = (string) $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="liftRefused".*Some of what was entered needs another look\.#s', $html);
@@ -893,7 +893,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->scriptTransports();
         $review = self::page().'/reopening/review?'.self::kept();
 
-        $this->from($review)->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])
+        $this->from($review)->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListUrl::FIELD => '/admin/closures'])
             ->assertRedirect(self::page().'/reopening/new?'.self::kept());
         $this->get(self::page().'/reopening/new?'.self::kept())->assertOk()->assertSee('data-testid="confirmDialog"', false)->assertSee('data-testid="liftForm"', false);
         $sendTo = session(Reauthentications::DIALOG_KEY.'.sendTo');
@@ -919,7 +919,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
 
-        $this->from(self::page().'/reopening/review?'.self::kept())->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListAddress::FIELD => '/admin/closures'])
+        $this->from(self::page().'/reopening/review?'.self::kept())->post(self::page().'/reopening/new?'.self::kept(), [...self::lifting(), ListUrl::FIELD => '/admin/closures'])
             ->assertRedirect(self::page().'/reopening/new?'.self::kept());
         $state = session(Reauthentications::DIALOG_KEY.'.state');
         $this->assertIsString($state, 'The dialog was drawn.');
@@ -951,10 +951,10 @@ final class ClosureScreensTest extends EventsScreenTestCase
     }
 
     /**
-     * The place the closure's page was opened from, the list of closures, as an address's query carries it.
+     * The destination the closure's page was opened from, the list of closures, as an address's query carries it.
      */
     private static function kept(): string
     {
-        return ListAddress::FIELD.'='.rawurlencode('/admin/closures');
+        return ListUrl::FIELD.'='.rawurlencode('/admin/closures');
     }
 }

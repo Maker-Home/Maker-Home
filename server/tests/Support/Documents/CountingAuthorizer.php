@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Documents\DocumentForAudience;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, noting each time it is asked about a document for a set of people:
  * for a test that a list of documents asks once for each audience among them and not once for each document.
  * Every answer is the real function's.
  */
-final class CountingAuthorizer implements AnswersOneKey, Authorizer
+final class CountingAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var list<string> The audience of each document for a set of people it was asked about, as `set/record`, in turn. */
     public array $audiencesAsked = [];

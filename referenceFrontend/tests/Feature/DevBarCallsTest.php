@@ -21,7 +21,7 @@ use Illuminate\Session\EncryptedStore;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Route;
-use Tests\Support\GivenAnswers;
+use Tests\Support\GivenResponses;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -45,7 +45,7 @@ final class DevBarCallsTest extends TestCase
     private const string TOKEN_URL = 'https://api.mh.test/oauth/token';
 
     /** The transport the calls are answered by. */
-    private GivenAnswers $responses;
+    private GivenResponses $responses;
 
     /** @var list<array{0: string, 1: string, 2: array<string, string>, 3: array<string, mixed>|string|null, 4: array<string, string>}> The calls the page makes. */
     private array $calls = [];
@@ -63,7 +63,7 @@ final class DevBarCallsTest extends TestCase
         foreach (['authorization', 'cookie', 'setCookie', 'integrationKey', 'password', 'code', 'token', 'key', 'secret', 'querySecret'] as $what) {
             $this->secrets[$what] = $what.'Secret'.bin2hex(random_bytes(6));
         }
-        $this->responses = new GivenAnswers([
+        $this->responses = new GivenResponses([
             'Authorization' => 'Bearer '.$this->secrets['authorization'],
             'Cookie' => 'session='.$this->secrets['cookie'],
             'MH-Integration-Key' => $this->secrets['integrationKey'],
@@ -206,7 +206,7 @@ final class DevBarCallsTest extends TestCase
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/areaBusyTimes', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null])
-            ->always('GET', '/api/v1/organization', 200, ['etag' => '"ra856beffb3057acb98efa5afcc9d15c2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+            ->always('GET', '/api/v1/organization', 200, ['etag' => '"ra856beffb3057acb98efa5afcc9d15c2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         $this->app->instance(ApiTransport::class, $api);
         Route::middleware('web')->post('/aFormThatRedirects', function (): RedirectResponse {
             $this->app->make(ApiClient::class)->readOrganization();

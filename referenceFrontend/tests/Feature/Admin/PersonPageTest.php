@@ -347,7 +347,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MessagesMessageView, PermissionKey::MessagesMessageMineView, PermissionKey::MessagesChatAccountCreate, PermissionKey::MessagesChatAccountDelete, PermissionKey::MessagesChatTransportView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'contactPoints' => [
-                ['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => false, 'notWorkingReason' => 'bounced', 'tiedBy' => null],
+                ['channel' => 'email', 'plugin' => null, 'address' => 'sample@example.org', 'working' => false, 'suppressionReason' => 'bounced', 'linkedBy' => null],
                 self::chatPoint(),
             ],
             ...self::included(['messages' => self::page([
@@ -423,7 +423,7 @@ final class PersonPageTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView);
         $withNeither = self::person(self::OTHER);
         unset($withNeither['contactPoints']);
-        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['untiedChatAccounts' => []]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['unlinkedChatAccounts' => []]));
         $this->api->respond('GET', self::PERSON, 200, $withNeither);
 
         $open = PersonPageAnswers::section((string) $this->get(self::PAGE)->assertOk()->getContent(), PersonSections::MESSAGES);
@@ -498,18 +498,18 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [
-            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat01', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYHAND', 'tiedBy' => 'hand'],
-            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat02', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYMATCH', 'tiedBy' => 'match'],
-            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat03', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYIMPORT', 'tiedBy' => 'import'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat01', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYHAND', 'linkedBy' => 'hand'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat02', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYMATCH', 'linkedBy' => 'match'],
+            [...self::chatPoint(), 'plugin' => ['id' => 'ChatChatChatChatChat03', 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0BYIMPORT', 'linkedBy' => 'import'],
         ]]));
-        $this->api->respondWithAValueAdded('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [[...self::chatPoint(), 'tiedBy' => 'laterWay']]]));
+        $this->api->respondWithAValueAdded('GET', self::PERSON, 200, self::person(self::OTHER, ['contactPoints' => [[...self::chatPoint(), 'linkedBy' => 'laterWay']]]));
 
         $known = $this->get(self::PAGE)->assertOk();
         $unknown = $this->get(self::PAGE)->assertOk();
 
         $known->assertSeeInOrder(['U0BYHAND', 'Linked by an admin', 'U0BYMATCH', 'Matched by email', 'U0BYIMPORT', 'Imported']);
-        $this->assertSame(3, substr_count((string) $known->getContent(), 'data-testid="tiedBy"'));
-        $unknown->assertSee('U0SAMPLE01')->assertDontSee('data-testid="tiedBy"', false);
+        $this->assertSame(3, substr_count((string) $known->getContent(), 'data-testid="linkedBy"'));
+        $unknown->assertSee('U0SAMPLE01')->assertDontSee('data-testid="linkedBy"', false);
     }
 
     public function test_an_imported_person_is_brought_up_to_date_on_the_spot_and_a_run_under_way_is_refused(): void
@@ -607,7 +607,7 @@ final class PersonPageTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['memberships' => [self::membership('MemberMemberMember0001')], ...self::included([])]));
-        $this->api->respond('GET', self::PERSON.'/memberships', 200, self::page([self::membership('MemberMemberMember0002', ['endsOn' => self::on('-30 days'), 'standing' => 'ended'])], 'moreMemberships'));
+        $this->api->respond('GET', self::PERSON.'/memberships', 200, self::page([self::membership('MemberMemberMember0002', ['endsOn' => self::on('-30 days'), 'status' => 'ended'])], 'moreMemberships'));
         $this->api->respond('GET', self::PERSON.'/memberships', 200, self::page([self::membership('MemberMemberMember0003')]));
 
         $now = $this->get(self::PAGE)->assertOk();
@@ -833,7 +833,7 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function chatPoint(): array
     {
-        return ['channel' => 'chatDirectMessage', 'plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0SAMPLE01', 'working' => true, 'notWorkingReason' => null, 'tiedBy' => 'hand'];
+        return ['channel' => 'chatDirectMessage', 'plugin' => ['id' => self::TRANSPORT, 'etag' => '"r591b748cf3e7f61cc533f54a6f3876bb"', 'name' => 'Sample chat'], 'address' => 'U0SAMPLE01', 'working' => true, 'suppressionReason' => null, 'linkedBy' => 'hand'];
     }
 
     /**

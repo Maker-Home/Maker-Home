@@ -11,7 +11,7 @@ use App\Enums\Courses\InstructorEditableField;
 use App\Enums\Courses\RosterScope;
 use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -125,7 +125,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
     public function test_a_certification_that_carries_only_it_everywhere_gives_nothing_and_is_granted_to_nobody(): void
     {
         $certification = $this->app->make(Certifications::class)->create(new CertificationDetails('Fields everywhere '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], null, null));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::MembersCourseFieldEdit], GrantedWithin::Everywhere), ActedBy::system()));
         [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
 
         $this->assertSame([], $this->app->make(CertificationSources::class)->listGrants($certification), 'Held everywhere, it gives nothing.');

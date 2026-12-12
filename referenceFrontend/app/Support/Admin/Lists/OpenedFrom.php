@@ -14,7 +14,7 @@ use Illuminate\Session\Store;
  * Where a record's page was opened from, where that is no list it steps through (docs/design.md ADM-1,
  * docs/codingStandards.md, Pages): another page of the admin screens, as a person's account or an invoice,
  * whose address, its query included, is the page's way back (<x-stepping>, Back alone). The page's query
- * carries it in the same field as a list's address ({@see ListAddress::FIELD}), so every link and press of
+ * carries it in the same field as a list's address ({@see ListUrl::FIELD}), so every link and press of
  * the page that keeps that field keeps the way back, as it keeps a list's. A press made on another page that
  * leads to the record's page names that page itself ({@see self::on()}). A link from another page carries
  * nothing: the page, opened with a Referer that is another page of the admin screens, answers with its own
@@ -22,7 +22,7 @@ use Illuminate\Session\Store;
  * the way back stands in the address and a press that redraws the page in place keeps it.
  *
  * Only a page of the admin screens is a way back ({@see self::believed()}): a path of this site that
- * {@see ListAddress::parts()} reads, under `/admin/`. The Referer is believed only as {@see RefererPage}
+ * {@see ListUrl::parts()} reads, under `/admin/`. The Referer is believed only as {@see RefererPage}
  * believes it. A Referer that is the page itself, or a page under its path (its own forms), is no place it
  * was opened from. A way back that is not believed draws the page's own Back, and is never followed.
  */
@@ -44,7 +44,7 @@ final class OpenedFrom
      */
     public static function redirect(Request $request): ?RedirectResponse
     {
-        if ($request->query->has(ListAddress::FIELD)) {
+        if ($request->query->has(ListUrl::FIELD)) {
             return null;
         }
         $referer = (string) $request->headers->get('referer', '');
@@ -63,7 +63,7 @@ final class OpenedFrom
             $session->reflash();
         }
 
-        return new RedirectResponse($request->url().'?'.http_build_query([...$request->query->all(), ListAddress::FIELD => $from]), 303);
+        return new RedirectResponse($request->url().'?'.http_build_query([...$request->query->all(), ListUrl::FIELD => $from]), 303);
     }
 
     /**
@@ -77,7 +77,7 @@ final class OpenedFrom
      */
     public static function backAlone(Request $request, string $back, string $to): Steps
     {
-        $from = FormInput::query($request, ListAddress::FIELD);
+        $from = FormInput::query($request, ListUrl::FIELD);
         if ($from === null || ! self::believed($from)) {
             return Steps::backAlone($back, $to);
         }
@@ -101,7 +101,7 @@ final class OpenedFrom
             $from = $page;
         }
 
-        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query([ListAddress::FIELD => $from]);
+        return $url.(str_contains($url, '?') ? '&' : '?').http_build_query([ListUrl::FIELD => $from]);
     }
 
     /**
@@ -114,9 +114,9 @@ final class OpenedFrom
      */
     public static function kept(Request $request): array
     {
-        $given = FormInput::query($request, ListAddress::FIELD);
+        $given = FormInput::query($request, ListUrl::FIELD);
 
-        return $given !== null && strlen($given) <= ListAddress::LENGTH ? [ListAddress::FIELD => $given] : [];
+        return $given !== null && strlen($given) <= ListUrl::LENGTH ? [ListUrl::FIELD => $given] : [];
     }
 
     /**
@@ -133,9 +133,9 @@ final class OpenedFrom
     public static function keptOrSent(Request $request): array
     {
         $kept = self::kept($request);
-        $sent = FormInput::filled($request, ListAddress::FIELD);
-        if ($kept === [] && $sent !== null && strlen($sent) <= ListAddress::LENGTH) {
-            $kept = [ListAddress::FIELD => $sent];
+        $sent = FormInput::filled($request, ListUrl::FIELD);
+        if ($kept === [] && $sent !== null && strlen($sent) <= ListUrl::LENGTH) {
+            $kept = [ListUrl::FIELD => $sent];
         }
         $at = FormInput::query($request, Stepping::AT) ?? FormInput::filled($request, Stepping::AT);
         if ($kept !== [] && $at !== null && preg_match('/^[1-9]\d{0,2}$/', $at) === 1) {
@@ -158,20 +158,20 @@ final class OpenedFrom
      */
     public static function afterGone(Request $request, string $fallback): string
     {
-        $from = FormInput::query($request, ListAddress::FIELD);
+        $from = FormInput::query($request, ListUrl::FIELD);
 
         return $from !== null && self::believed($from) ? $from : $fallback;
     }
 
     /**
-     * Whether an address is believed as a way back: a path of this site, as {@see ListAddress::parts()}
+     * Whether an address is believed as a way back: a path of this site, as {@see ListUrl::parts()}
      * reads one, of a page of the admin screens.
      *
      * @param  string  $url  The address, which nothing trusts.
      */
     private static function believed(string $url): bool
     {
-        $parts = ListAddress::parts($url);
+        $parts = ListUrl::parts($url);
 
         return $parts !== null && str_starts_with($parts['path'] ?? '', self::ADMIN);
     }

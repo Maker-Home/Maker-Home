@@ -6,7 +6,7 @@ namespace Tests\Unit\Permissions;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use PHPUnit\Framework\TestCase;
@@ -46,7 +46,7 @@ final class StartingRolesTest extends TestCase
     {
         $admin = StartingRoles::systemAdmin();
 
-        $this->assertSame(GivenPermissions::listGrantableToRoles(), $admin->listGrantedPermissions());
+        $this->assertSame(GrantedPermissions::listGrantableToRoles(), $admin->listGrantedPermissions());
         $this->assertSame([Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], $admin->permissions, 'It holds All permissions and the two marks of a frontend\'s key, and nothing listed beside them.');
     }
 

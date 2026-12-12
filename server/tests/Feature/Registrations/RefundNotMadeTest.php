@@ -182,7 +182,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertSame(RefundNotMadeCause::RefundFailed, $item->refundNotMade?->cause);
         $this->assertNotNull($order->settled_at);
         $this->assertEquals($order->settled_at, CarbonImmutable::instance($item->since), 'Since the refund failed.');
-        $refund = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordOutsideRefund($this->paymentOf($registration), new Money(self::PRICE, self::CURRENCY), $this->ledgerRows->day(0), 'Given back in cash.', null, ActedBy::person($this->people->person())));
+        $refund = DB::transaction(fn (): mixed => $this->app->make(Ledger::class)->recordExternalRefund($this->paymentOf($registration), new Money(self::PRICE, self::CURRENCY), $this->ledgerRows->day(0), 'Given back in cash.', null, ActedBy::person($this->people->person())));
         $this->assertNotInstanceOf(Refusal::class, $refund);
         $this->assertNull($this->unmade($this->paymentOf($registration)));
     }
@@ -222,7 +222,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->canceled_at);
         $item = $this->unmade($cash);
         $this->assertNotNull($item);
-        $this->assertSame([RefundNotMadeCause::PaidOutside, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame([RefundNotMadeCause::PaidExternally, self::PRICE], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
         $this->assertSame('What was paid for it, $25.00, was not paid online, so the treasurer will refund it to you.', $this->toldOfRefund($registration));
     }
 
@@ -495,7 +495,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertSame(self::PRICE - 1000, $order->amount, 'The card\'s share goes back to the card.');
         $item = $this->unmade($cash);
         $this->assertNotNull($item);
-        $this->assertSame([RefundNotMadeCause::PaidOutside, 1000], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
+        $this->assertSame([RefundNotMadeCause::PaidExternally, 1000], [$item->refundNotMade?->cause, $item->refundNotMade?->owed->amount]);
         $this->assertSame(1000, $this->owedRead($registration, $person));
         $this->assertSame('$15.00 of what was paid for it is being refunded to the card it was paid with. The rest, $10.00, could not be refunded yet. The treasurer has been told and will refund it.', $this->toldOfRefund($registration));
     }
@@ -688,7 +688,7 @@ final class RefundNotMadeTest extends OnItsWayTestCase
      */
     private function dispute(Charge $charge, PaymentDisputeState $state, string $at): void
     {
-        $reference = (string) $charge->company_reference;
+        $reference = (string) $charge->provider_reference;
         DB::transaction(function () use ($reference, $state, $at): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Dispute, str_replace('fake-ch-', 'fake-dp-', $reference), new \DateTimeImmutable($at), chargeProviderReference: $reference, amount: new Money(self::PRICE, self::CURRENCY), disputeStatus: $state));
         });

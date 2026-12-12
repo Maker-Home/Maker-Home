@@ -12,7 +12,7 @@ import { expect, expectErrorStatus, test } from '../helpers/watch.js';
 import { answerReauthenticationWithPassword } from '../portal/shell/portalPages.js';
 import { authenticatorCode } from './authenticatorCodes.js';
 import {
-    doneButton, frontendAddress, givePassword, mayBeRefusedInPlace, PASSWORD, signInWithPassword, signOutOfThePortal,
+    doneButton, frontendUrl, givePassword, mayBeRefusedInPlace, PASSWORD, signInWithPassword, signOutOfThePortal,
     startsWith,
 } from './frontendSignInPages.js';
 
@@ -45,7 +45,7 @@ test('the password is changed with the password in use and the second factor, an
     await fillSecondFactor(form, admin);
     await form.getByRole('button', { name: 'Change password' }).click();
 
-    await expect(page).toHaveURL(startsWith(frontendAddress('/portal/security')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/portal/security')));
     expect(await page.content(), 'neither password is in the page').not.toContain(newPassword);
     expect(await page.content()).not.toContain(PASSWORD);
     await page.goto('/portal');
@@ -54,13 +54,13 @@ test('the password is changed with the password in use and the second factor, an
     await signInWithPassword(page, admin.address, PASSWORD);
     await expect(page.getByTestId('signInError')).toBeVisible();
     await givePassword(page, admin.address, newPassword);
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
 });
 
 test('a change of the sign-in address is refused while the undo of the last one can still be pressed', async ({ page, request }) => {
     const made = await runFixture(request, 'signInPages', 'withOwnAddressChanged', { password: PASSWORD });
     await signInWithPassword(page, made.address, PASSWORD, '/portal/security/signInAddress');
-    await expect(page).toHaveURL(frontendAddress('/portal/security/signInAddress'));
+    await expect(page).toHaveURL(frontendUrl('/portal/security/signInAddress'));
 
     await openPage(page, '/portal/security/signInAddress');
 
@@ -102,7 +102,7 @@ test('an authenticator app is removed through the dialog', async ({ page, reques
     const step = page.getByRole('region', { name: 'With a code from your authenticator app' });
     await step.getByLabel('The code your app shows now').fill(authenticatorCode(made.secret, 1));
     await step.getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(frontendAddress(SECOND_FACTORS));
+    await expect(page).toHaveURL(frontendUrl(SECOND_FACTORS));
     await openPage(page, SECOND_FACTORS);
     const factors = page.getByTestId('secondFactors');
     await expect(factors).toContainText('Sample phone');
@@ -141,8 +141,8 @@ test('new recovery codes are made through the dialog and shown once, and the old
     await mayBeRefusedInPlace(page, step, 422);
     await step.getByLabel('Recovery code', { exact: true }).fill(admin.recoveryCodes[admin.recoveryCodes.length - 1]);
     await step.getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(startsWith(frontendAddress('/signIn/secondFactor')));
+    await expect(page).toHaveURL(startsWith(frontendUrl('/signIn/secondFactor')));
     await step.getByLabel('Recovery code', { exact: true }).fill(codes[0]);
     await step.getByRole('button', { name: 'Continue' }).click();
-    await expect(page).toHaveURL(frontendAddress('/portal'));
+    await expect(page).toHaveURL(frontendUrl('/portal'));
 });

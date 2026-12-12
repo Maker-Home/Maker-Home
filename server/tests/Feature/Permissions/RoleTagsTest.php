@@ -6,7 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\People\ChangePersonRequest;
-use App\Http\Requests\Roles\ChangeGivenRoleRequest;
+use App\Http\Requests\Roles\ChangeRoleGrantRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -53,7 +53,7 @@ final class RoleTagsTest extends KeyActsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [ChangeRoleRequest::class, ChangeGivenRoleRequest::class, ChangePersonRequest::class];
+        return [ChangeRoleRequest::class, ChangeRoleGrantRequest::class, ChangePersonRequest::class];
     }
 
     public function test_each_write_of_roles_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
@@ -83,7 +83,7 @@ final class RoleTagsTest extends KeyActsTestCase
     public function test_a_given_role_used_leaves_its_persons_tag(): void
     {
         [, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
-        $read = ($this->writes()['changeGivenRole']['record'])();
+        $read = ($this->writes()['changeRoleGrant']['record'])();
         $before = $this->callOperation('GET', $read, headers: $as)->assertStatus(200)->json('etag');
         $grant = (int) DB::table('role_grants')->where('public_id', basename($this->given[$read]))->value('id');
         $person = PublicId::fromText(basename($read));
@@ -112,13 +112,13 @@ final class RoleTagsTest extends KeyActsTestCase
         return [
             'changeRole' => ['record' => $role, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['name' => 'Changed '.bin2hex(random_bytes(3))], $headers), 'meanwhile' => $renameRole, 'stored' => $storedRole],
             'retireRole' => ['record' => $role, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers), 'meanwhile' => $renameRole, 'stored' => $storedRole],
-            'changeGivenRole' => [
+            'changeRoleGrant' => [
                 'record' => function (): string {
                     $person = $this->people->person();
                     $grant = $this->app->make(RoleGrantService::class)->grantRole($person, $this->role(), null, ActedBy::system());
                     $this->assertInstanceOf(RoleGrant::class, $grant);
                     $read = '/api/v1/people/'.$person->public_id;
-                    $this->given[$read] = $read.'/givenRoles/'.$grant->public_id;
+                    $this->given[$read] = $read.'/roleGrants/'.$grant->public_id;
 
                     return $read;
                 },

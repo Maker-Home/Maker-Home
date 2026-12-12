@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -21,7 +21,7 @@ final readonly class PaymentCharge
     /**
      * @param  string  $referenceId  The system's own id for the charge.
      * @param  ?string  $providerReference  The payment company's own id for it; given once it succeeded.
-     * @param  PaymentOutcome  $outcome  Where it stands.
+     * @param  PaymentStatus  $outcome  Where it stands.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  Money  $amount  What it charged, or asked for.
      * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the payment company's time.
@@ -34,7 +34,7 @@ final readonly class PaymentCharge
     public function __construct(
         public string $referenceId,
         public ?string $providerReference,
-        public PaymentOutcome $outcome,
+        public PaymentStatus $outcome,
         public ?PaymentFailureReason $failureReason,
         public Money $amount,
         public \DateTimeImmutable $at,
@@ -48,16 +48,16 @@ final readonly class PaymentCharge
         if ($providerReference !== null && ! PaymentFields::isProviderRecordId($providerReference)) {
             throw new PluginNonsense('A charge\'s id at the payment company has 1 to '.PaymentFields::REFERENCE_MAX_LENGTH.' printable characters.');
         }
-        if (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null)) {
+        if (($outcome === PaymentStatus::Failed) !== ($failureReason !== null)) {
             throw new PluginNonsense('A failed charge says why, and only a failed one.');
         }
-        if ($outcome === PaymentOutcome::Succeeded && $providerReference === null) {
+        if ($outcome === PaymentStatus::Succeeded && $providerReference === null) {
             throw new PluginNonsense('A charge that succeeded carries the payment company\'s own id for it.');
         }
-        if (! $captured && $outcome === PaymentOutcome::Failed) {
+        if (! $captured && $outcome === PaymentStatus::Failed) {
             throw new PluginNonsense('Only a charge that did not fail can be an authorization not yet captured.');
         }
-        if ($voided && ($captured || $outcome !== PaymentOutcome::Succeeded)) {
+        if ($voided && ($captured || $outcome !== PaymentStatus::Succeeded)) {
             throw new PluginNonsense('Only a hold that succeeded and was not captured can have been voided.');
         }
         if (! PaymentFields::isAmount($amount) || ! PaymentFields::isWords($detail)) {

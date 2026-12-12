@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\InstructorPay;
 
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
@@ -61,7 +61,7 @@ final readonly class PersonPayments
      *
      * @param  Person  $instructor  Whom it was paid to.
      * @param  list<string>  $earningIds  The public ids of the lines it covers, each once.
-     * @param  LedgerOutsideMethod  $method  How it was paid.
+     * @param  LedgerExternalMethod  $method  How it was paid.
      * @param  ?string  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, `Y-m-d`.
      * @param  ?string  $note  A note; null for none.
@@ -72,7 +72,7 @@ final readonly class PersonPayments
      *                               person's or is paid already; `invalidArgument` for lines in two
      *                               currencies; `nothingOwed` where the lines total nothing or less.
      */
-    public function record(Person $instructor, array $earningIds, LedgerOutsideMethod $method, ?string $reference, string $paidOn, ?string $note, ActedBy $by): PersonPayment|Refusal
+    public function record(Person $instructor, array $earningIds, LedgerExternalMethod $method, ?string $reference, string $paidOn, ?string $note, ActedBy $by): PersonPayment|Refusal
     {
         if (! $this->tables->paymentsAreThere()) {
             return self::pending('record person payments');

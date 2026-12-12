@@ -16,10 +16,10 @@ use App\Services\Events\EventAudiences;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventResources;
 use App\Support\Api\Caller;
-use App\Support\EventListings\EventListingPlace;
+use App\Support\EventListings\EventListingDestination;
 use App\Support\EventListings\ListingRun;
 use App\Support\EventListings\PreparedListing;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\System\SystemSettings;
 
 /**
@@ -59,7 +59,7 @@ final readonly class EventListingContent
      */
     public function of(ListingRun $run): ?PreparedListing
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '') {
             return null;
         }
@@ -94,7 +94,7 @@ final readonly class EventListingContent
         $place = $answer->whole ? self::placeOf($answer) : '';
         $registration = $answer->registration ?? $event->registration;
         $shown = $answer->picture;
-        $picture = $shown === null ? null : new EventListingPicture($frontend.PictureAddresses::eventPicturePath($answer->id, $shown->id), $shown->mediaType(), $shown->width, $shown->height);
+        $picture = $shown === null ? null : new EventListingPicture($frontend.PictureUrls::eventPicturePath($answer->id, $shown->id), $shown->mediaType(), $shown->width, $shown->height);
         $digest = hash('sha256', (string) json_encode([
             $title,
             $text,
@@ -114,10 +114,10 @@ final readonly class EventListingContent
      * all of it, and of its post's own values for a message transport, which shows those alone, so a
      * change a transport's post would not show posts nothing there.
      *
-     * @param  EventListingPlace  $place  The place.
+     * @param  EventListingDestination  $place  The place.
      * @param  PreparedListing  $prepared  What the listing says now.
      */
-    public function digestAt(EventListingPlace $place, PreparedListing $prepared): string
+    public function digestAt(EventListingDestination $place, PreparedListing $prepared): string
     {
         return $place->isTransport() ? hash('sha256', (string) json_encode($this->noticeValues($prepared), \JSON_THROW_ON_ERROR)) : $prepared->digest;
     }
@@ -133,7 +133,7 @@ final readonly class EventListingContent
         return [
             EventListingNotices::TITLE => $prepared->title,
             EventListingNotices::WHEN => $this->when($prepared),
-            EventListingNotices::PLACE => $prepared->place,
+            EventListingNotices::PLACE => $prepared->location,
             EventListingNotices::LINK => $prepared->link,
         ];
     }

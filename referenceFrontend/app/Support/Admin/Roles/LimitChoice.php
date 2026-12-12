@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\GivenRoleLimit;
-use App\ApiClient\GivenRoleLimitInput;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\RoleGrantLimit;
+use App\ApiClient\RoleGrantLimitInput;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -31,9 +31,9 @@ final class LimitChoice
     /**
      * The value of a choice in the form: empty for Everything.
      *
-     * @param  ?GivenRoleLimit  $limit  The limit; null for none.
+     * @param  ?RoleGrantLimit  $limit  The limit; null for none.
      */
-    public static function valueOf(?GivenRoleLimit $limit): string
+    public static function valueOf(?RoleGrantLimit $limit): string
     {
         if ($limit === null) {
             return '';
@@ -60,7 +60,7 @@ final class LimitChoice
      *
      * @param  ?string  $sent  What the form sent; null where it sent no text.
      */
-    public static function readSent(?string $sent): GivenRoleLimitInput|ShownRefusal|null
+    public static function readSent(?string $sent): RoleGrantLimitInput|ShownRefusal|null
     {
         return $sent === null ? self::fault() : self::read($sent);
     }
@@ -71,7 +71,7 @@ final class LimitChoice
      *
      * @param  string  $sent  What the form sent.
      */
-    public static function read(string $sent): GivenRoleLimitInput|ShownRefusal|null
+    public static function read(string $sent): RoleGrantLimitInput|ShownRefusal|null
     {
         if ($sent === '') {
             return null;
@@ -82,7 +82,7 @@ final class LimitChoice
             return self::fault();
         }
 
-        return new GivenRoleLimitInput($known, $id);
+        return new RoleGrantLimitInput($known, $id);
     }
 
     /**

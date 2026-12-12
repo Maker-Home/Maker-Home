@@ -21,7 +21,7 @@ use App\Support\Api\RecordTag;
 use App\Support\Api\ResolvedPath;
 use App\Support\Api\ResourceFieldCatalogue;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
+use App\Support\Api\VisibleClasses;
 use App\Support\Contract\ContractFrame;
 use App\Support\Permissions\RoutePermission;
 use App\Support\PublicId;
@@ -210,7 +210,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private function writer(): ResponseWriter
     {
-        return new ResponseWriter(new ScriptedAuthorizer, new NoFieldsShownByRole, new ResourceFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
+        return new ResponseWriter(new ScriptedAuthorizer, new NoFieldsShownByRole, new ResourceFieldCatalogue, new VisibleClasses, new RecordTag(static fn (): array => []));
     }
 
     /**

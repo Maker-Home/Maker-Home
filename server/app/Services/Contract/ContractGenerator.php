@@ -283,7 +283,7 @@ final readonly class ContractGenerator
                 $continuedBy = $include->getListOperationId();
                 if ($continuedBy !== null) {
                     $entry['size'] = $include->size();
-                    $entry['continuedBy'] = $continuedBy;
+                    $entry['listOperationId'] = $continuedBy;
                     if (! isset($byId[$continuedBy])) {
                         $problems[] = "{$read}: the include {$include->name()->value} is continued by {$continuedBy}, which is not among the operations written";
                     }

@@ -81,7 +81,7 @@
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
 @use('App\Support\Admin\DirectorySyncWords')
 @use('App\Support\Admin\Events\EventWords')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\Lists\Stepping')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Api\ShownRefusal')
@@ -103,7 +103,7 @@
         'courseClasses' => 'Classes and instructors',
     ];
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
-    $fromList = array_filter(array_intersect_key(request()->query(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
+    $fromList = array_filter(array_intersect_key(request()->query(), [ListUrl::FIELD => true, Stepping::AT => true]), 'is_string');
 @endphp
 <x-layouts.admin :title="$course?->name ?? 'New course'">
     <x-slot:scripts>

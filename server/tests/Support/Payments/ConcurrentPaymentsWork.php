@@ -12,7 +12,7 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\PlanChangeTimeframe;
@@ -173,7 +173,7 @@ final class ConcurrentPaymentsWork
         $database = $app->make(ConnectionInterface::class);
 
         return static function () use ($charger, $database, $payer, $lines): string {
-            $result = $database->transaction(static fn (): Charge|Refusal => $charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
+            $result = $database->transaction(static fn (): Charge|Refusal => $charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::InvoicePayment, 'Invoice', true)));
 
             return $result instanceof Refusal ? $result->code->value : $result->public_id;
         };
@@ -216,7 +216,7 @@ final class ConcurrentPaymentsWork
         $provider->methods[$token] = new SavedPaymentMethod($token, PaymentMethodType::Card, 'Fake', '4242', 12, (int) date('Y') + 3);
         if ($taken) {
             $charge = (new Charge)->newQuery()->where('public_id', $chargeId)->first() ?? throw new \RuntimeException('No such charge.');
-            $provider->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
+            $provider->charges[$chargeId] = new PaymentCharge($chargeId, 'fake-ch-'.$chargeId, PaymentStatus::Succeeded, null, new Money($charge->amount, $charge->currency), new \DateTimeImmutable, true);
         }
         $worker = $app->make(ChargeWorker::class);
 

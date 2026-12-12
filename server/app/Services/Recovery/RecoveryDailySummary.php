@@ -8,7 +8,7 @@ use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Recovery\RecoveryCase;
 use App\Models\Recovery\RecoveryCaseLine;
@@ -67,7 +67,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
     ) {}
 
     /**
-     * The summary as the catalogue of notifications holds it: a post to a shared place, sent by the daily
+     * The summary as the catalogue of notifications holds it: a post to a destination, sent by the daily
      * summary of the task lists and caused by no hook.
      */
     public static function notification(): NotificationEntry
@@ -144,7 +144,7 @@ final readonly class RecoveryDailySummary implements TaskListSummary
             $cases = array_values(RecoveryCase::query()->whereIn('id', $keys)->orderBy('id')->get()->all());
             $recovered = [];
             foreach ($this->reader->getDetails($cases) as $key => $details) {
-                if ($this->reader->standingFrom($details) === RecoveryCaseStanding::Recovered) {
+                if ($this->reader->standingFrom($details) === RecoveryCaseStatus::Recovered) {
                     $recovered[] = $key;
                 }
             }

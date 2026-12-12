@@ -24,7 +24,7 @@ final readonly class NotificationRecordResource implements PathRecordResource
     public const string PARAMETER = 'notificationKey';
 
     /**
-     * @param  NotificationWordings  $wordings  Its lock, wordings and shared places.
+     * @param  NotificationWordings  $wordings  Its lock, wordings and destinations.
      * @param  NotificationRoles  $roles  The roles it tells.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      */

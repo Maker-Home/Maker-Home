@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * readClientNeighbors (docs/design.md ADM-1, API-14): a registered client's place in the list of clients, the
@@ -27,7 +27,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class ReadClientNeighborsTest extends SignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_the_clients_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {
@@ -168,7 +168,7 @@ final class ReadClientNeighborsTest extends SignInTestCase
      * A person holding a role of exactly these permissions, signed in through a client.
      *
      * @param  list<Permission>  $permissions  What the role gives.
-     * @param  ?array{client: Client, secret: string, returnAddress: string}  $through  The client they sign in through; a new one when null.
+     * @param  ?array{client: Client, secret: string, redirectUri: string}  $through  The client they sign in through; a new one when null.
      * @return array{0: Person, 1: array<string, string>} The person, and the headers of their token.
      */
     private function holding(array $permissions, ?array $through = null): array

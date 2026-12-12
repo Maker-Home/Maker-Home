@@ -104,8 +104,8 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
                 $this->announcements->granted($grant);
             }
         }
-        foreach (RoleGrant::query()->where('given_by_person_id', $from->id)->orderBy('id')->get() as $grant) {
-            $grant->given_by_person_id = $to->id;
+        foreach (RoleGrant::query()->where('granted_by_person_id', $from->id)->orderBy('id')->get() as $grant) {
+            $grant->granted_by_person_id = $to->id;
             $grant->save();
         }
         $this->memo->forget();

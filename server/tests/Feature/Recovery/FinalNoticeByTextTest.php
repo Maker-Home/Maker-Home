@@ -8,8 +8,8 @@ use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Notifications\LinkedBy;
 use App\Enums\Notifications\NotificationTextConsentPlace;
-use App\Enums\Notifications\TiedBy;
 use App\Models\Ledger\Invoice;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
@@ -457,7 +457,7 @@ final class FinalNoticeByTextTest extends RecoveryTestCase
     private function tieChat(Person $person): void
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $this->transport, $account, TiedBy::Hand));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $this->transport, $account, LinkedBy::Hand));
     }
 
     /**

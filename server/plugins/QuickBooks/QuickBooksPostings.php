@@ -60,8 +60,8 @@ final readonly class QuickBooksPostings
             AccountingRecordType::Payment => 'P',
             AccountingRecordType::Refund => 'R',
             AccountingRecordType::CreditMove => 'C',
-            AccountingRecordType::OutsideSale => 'S',
-            AccountingRecordType::OutsideSaleRefund => 'T',
+            AccountingRecordType::ExternalSale => 'S',
+            AccountingRecordType::ExternalSaleRefund => 'T',
             AccountingRecordType::PersonPayment => 'I',
             AccountingRecordType::PersonPaymentVoid => 'J',
             AccountingRecordType::ReimbursementCredit => 'E',
@@ -89,8 +89,8 @@ final readonly class QuickBooksPostings
         }
 
         return match ($record->type) {
-            AccountingRecordType::Payment, AccountingRecordType::OutsideSale => $this->receipt('SalesReceipt', $record, $company, $mappings),
-            AccountingRecordType::Refund, AccountingRecordType::OutsideSaleRefund => $this->receipt('RefundReceipt', $record, $company, $mappings),
+            AccountingRecordType::Payment, AccountingRecordType::ExternalSale => $this->receipt('SalesReceipt', $record, $company, $mappings),
+            AccountingRecordType::Refund, AccountingRecordType::ExternalSaleRefund => $this->receipt('RefundReceipt', $record, $company, $mappings),
             AccountingRecordType::CreditMove, AccountingRecordType::ReimbursementCredit => $this->journal($record, $company, $mappings),
             AccountingRecordType::PersonPayment => $this->purchase($record, $company, $mappings),
             AccountingRecordType::Payout => $this->payout($record, $company, $mappings),

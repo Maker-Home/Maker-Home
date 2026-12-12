@@ -22,24 +22,24 @@
 --}}
 @use('App\Http\Controllers\Admin\Hooks\ShowWebhookSubscription')
 @use('App\Support\Admin\IntegrationWords')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @php
     $hookNames = array_map(IntegrationWords::hookName(...), $subscription->hooks);
-    $typed = old('address') !== null;
+    $typed = old('url') !== null;
 @endphp
-<x-layouts.admin :title="$subscription->address">
+<x-layouts.admin :title="$subscription->url">
     <x-slot:scripts>
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-record-head :title="$subscription->address" :steps="$steps" part="subscriptionHead" :form="ShowWebhookSubscription::FORM_ID" :save-why-off="$saveWhyOff"
+    <x-record-head :title="$subscription->url" :steps="$steps" part="subscriptionHead" :form="ShowWebhookSubscription::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="route('admin.webhooks.show', ['webhookSubscriptionId' => $subscription->id, ...$kept])" :redraw="ShowWebhookSubscription::DETAILS" :changed="$typed">
         <x-slot:actions>
             <x-permitted-action item operation="removeWebhookSubscription" label="Delete" testid="removeSubscription">
                 <x-confirm-action item id="removeSubscription" testid="removeSubscription" label="Delete" title="Delete this webhook?" confirm="Delete" method="delete" page
                                   :action="route('admin.webhooks.remove', ['webhookSubscriptionId' => $subscription->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), null, $subscription->etag)">
-                    <p class="mb-0">Nothing more is sent to {{ $subscription->address }}.</p>
+                    <p class="mb-0">Nothing more is sent to {{ $subscription->url }}.</p>
                 </x-confirm-action>
             </x-permitted-action>
         </x-slot:actions>
@@ -51,10 +51,10 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @if (isset($kept[ListAddress::FIELD]))
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @if (isset($kept[ListUrl::FIELD]))
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endif
-                <input type="hidden" name="drawn[address]" value="{{ $subscription->address }}">
+                <input type="hidden" name="drawn[url]" value="{{ $subscription->url }}">
                 <input type="hidden" name="drawn[hooks]" value="{{ implode(' ', $hookNames) }}">
                 @if ($refusal !== null)
                     <div class="mh-record__refusal" data-testid="subscriptionRefused"><x-refusal :refusal="$refusal" /></div>
@@ -67,7 +67,7 @@
                             <div class="form-hint mb-3" data-testid="subscriptionSaveLine">A new URL gets a new signing secret, shown once. You may be asked to confirm it is you.</div>
                         @endif
                         @include('admin.hooks.hookChoices', [
-                            'address' => old('address', $subscription->address),
+                            'url' => old('url', $subscription->url),
                             'chosen' => array_values(array_filter((array) old('hooks', $hookNames), is_string(...))),
                         ])
                     </fieldset>

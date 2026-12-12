@@ -248,7 +248,7 @@ final class StageCommand extends Command
         );
         // The frontend's own address is known once its port is, and is the origin of its return address.
         $frontendPort = $this->serve('the frontend', fn (int $port): array => FrontendEnvironment::command(
-            [...$environment, 'MH_FRONTEND_ADDRESSES='.$this->url(self::FRONTEND_HOST, $port)], self::LISTEN_ON.':'.$port, $frontend,
+            [...$environment, 'MH_FRONTEND_ORIGINS='.$this->url(self::FRONTEND_HOST, $port)], self::LISTEN_ON.':'.$port, $frontend,
         ), $frontend.'/public', $run->temporaryDirectory.'/frontend.out', self::FRONTEND_HOST, self::FRONTEND_RESPONDS_AT);
         if (is_string($frontendPort)) {
             return $frontendPort;
@@ -259,7 +259,7 @@ final class StageCommand extends Command
             return 'the frontend was not registered on the server: '.$registered;
         }
         // The address a link in a message opens, as an install sets it, so a link the server makes leads to the stage's frontend.
-        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_ADDRESS, 'value' => $frontendUrl]]);
+        $addressSet = $this->runFixture($server, self::SETTING_FIXTURE_PATH, ['arguments' => ['name' => SystemSettings::FRONTEND_URL, 'value' => $frontendUrl]]);
         if ($addressSet !== null) {
             return 'the frontend\'s address was not set on the server: '.$addressSet;
         }

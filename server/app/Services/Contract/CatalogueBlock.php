@@ -209,7 +209,7 @@ final readonly class CatalogueBlock
                 'layouts' => $hardwareType->layouts() === null ? null : array_map(static fn (HardwareLayout $layout): string => $layout->value, $hardwareType->layouts()),
                 'preset' => $hardwareType->preset()->toCatalogue(),
                 'takesReleases' => $hardwareType->releases() !== null,
-                'holdsLatch' => $hardwareType->holdsLatch(),
+                'hasLatch' => $hardwareType->hasLatch(),
                 'credentialTypes' => array_map(static fn (AccessCredentialType $type): string => $type->value, $hardwareType->credentialTypes()),
                 'plainHttp' => $hardwareType->plainHttp(),
                 'keyDelivery' => $hardwareType->keyDelivery()->value,

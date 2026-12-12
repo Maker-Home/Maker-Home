@@ -7,7 +7,7 @@ namespace App\Services\Recovery\Reports;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
@@ -239,30 +239,30 @@ final readonly class RecoveryResultsReport implements WholeReport
     private function row(string $words, array $cases): ReportRowValues
     {
         $currency = $this->ledger->currency();
-        $count = static fn (RecoveryCaseStanding ...$standings): int => count(array_filter($cases, static fn (RecoveryReportCase $one): bool => in_array($one->standing, $standings, true)));
-        $sum = static fn (\Closure $of, RecoveryCaseStanding ...$standings): int => array_sum(array_map($of, array_filter($cases, static fn (RecoveryReportCase $one): bool => $standings === [] || in_array($one->standing, $standings, true))));
+        $count = static fn (RecoveryCaseStatus ...$standings): int => count(array_filter($cases, static fn (RecoveryReportCase $one): bool => in_array($one->status, $standings, true)));
+        $sum = static fn (\Closure $of, RecoveryCaseStatus ...$standings): int => array_sum(array_map($of, array_filter($cases, static fn (RecoveryReportCase $one): bool => $standings === [] || in_array($one->status, $standings, true))));
         $failed = $sum(static fn (RecoveryReportCase $one): int => $one->failed);
-        $recovered = $sum(static fn (RecoveryReportCase $one): int => $one->failed, RecoveryCaseStanding::Recovered);
+        $recovered = $sum(static fn (RecoveryReportCase $one): int => $one->failed, RecoveryCaseStatus::Recovered);
         $days = [];
         foreach ($cases as $one) {
             if ($one->recoveredAt !== null) {
                 $days[] = max(0, (int) (new \DateTimeImmutable($one->case->opened_on))->diff(new \DateTimeImmutable($this->days->dayOf($one->recoveredAt)))->days);
             }
         }
-        $open = [RecoveryCaseStanding::Retrying, RecoveryCaseStanding::WaitingOnMember, RecoveryCaseStanding::WithAdmins];
+        $open = [RecoveryCaseStatus::Retrying, RecoveryCaseStatus::WaitingOnMember, RecoveryCaseStatus::WithAdmins];
 
         return new ReportRowValues(null, [
             'cause' => $words,
             'opened' => count($cases),
-            'recovered' => $count(RecoveryCaseStanding::Recovered),
-            'endedUnpaid' => $count(RecoveryCaseStanding::Ended),
+            'recovered' => $count(RecoveryCaseStatus::Recovered),
+            'endedUnpaid' => $count(RecoveryCaseStatus::Ended),
             'stillOpen' => $count(...$open),
             'failedAmount' => new Money($failed, $currency),
             'recoveredAmount' => new Money($recovered, $currency),
             'recoveryRate' => RecoveryReportWords::rate($recovered, $failed),
             'medianDaysToRecover' => RecoveryReportWords::median($days),
             'atRisk' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->details->owedTogether(), ...$open), $currency),
-            'lost' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->lost, RecoveryCaseStanding::Ended), $currency),
+            'lost' => new Money($sum(static fn (RecoveryReportCase $one): int => $one->lost, RecoveryCaseStatus::Ended), $currency),
         ]);
     }
 }

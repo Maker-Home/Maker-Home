@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Pictures;
 
 use App\ApiClient\FileAnswer;
 use App\Services\Links\LinkApi;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
@@ -53,11 +53,11 @@ final readonly class ShowPublicPicture
     /**
      * The picture.
      *
-     * @param  string  $path  The API's path of its read, under `/api/v1/` ({@see PictureAddress::PUBLIC_PATTERN}).
+     * @param  string  $path  The API's path of its read, under `/api/v1/` ({@see PictureUrl::PUBLIC_PATTERN}).
      */
     public function __invoke(string $path): Response
     {
-        $file = preg_match('#\A'.PictureAddress::PUBLIC_PATTERN.'\z#', $path) === 1 ? PictureAddress::read($this->api->client(null), $path) : null;
+        $file = preg_match('#\A'.PictureUrl::PUBLIC_PATTERN.'\z#', $path) === 1 ? PictureUrl::read($this->api->client(null), $path) : null;
         $type = $file instanceof FileAnswer ? PictureData::typeOf($file) : null;
         if (! $file instanceof FileAnswer || $type === null) {
             return new Response('', 404, ['Cache-Control' => self::NOT_KEPT, 'X-Content-Type-Options' => 'nosniff']);

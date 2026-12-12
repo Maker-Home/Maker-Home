@@ -13,7 +13,7 @@ use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
 use App\Support\NoShows\NoShow;
@@ -39,7 +39,7 @@ final readonly class NoShowAppeals
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
-     * @param  StandingPeople  $people  Holds the registration's person.
+     * @param  UnmergedPeople  $people  Holds the registration's person.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
      * @param  NoShowAppealStatusService  $statuses  When appeals of it close, and an appeal's status.
      * @param  RegistrationBlockTerms  $terms  The moment now.
@@ -50,7 +50,7 @@ final readonly class NoShowAppeals
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private NoShowLadder $ladder,
         private NoShowAppealStatusService $statuses,
         private RegistrationBlockTerms $terms,

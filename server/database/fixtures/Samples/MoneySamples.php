@@ -9,12 +9,12 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
@@ -172,7 +172,7 @@ final readonly class MoneySamples implements SampleChapter
             }
             $status = $this->statuses->getStatusAt($person, $context->now);
             $membership = $status->membership;
-            if ($status->standing !== Standing::Lapsed || $membership === null || ! isset($plans[$membership->plan_id])) {
+            if ($status->status !== MembershipStatus::Lapsed || $membership === null || ! isset($plans[$membership->plan_id])) {
                 continue;
             }
             $plan = $plans[$membership->plan_id];
@@ -217,7 +217,7 @@ final readonly class MoneySamples implements SampleChapter
             }
             $status = $this->statuses->getStatusAt($person, $context->now);
             $membership = $status->membership;
-            if ($membership === null || ! in_array($status->standing, [Standing::Good, Standing::Grace], true) || ! isset($plans[$membership->plan_id])) {
+            if ($membership === null || ! in_array($status->status, [MembershipStatus::Good, MembershipStatus::Grace], true) || ! isset($plans[$membership->plan_id])) {
                 continue;
             }
             $plan = $plans[$membership->plan_id];
@@ -300,7 +300,7 @@ final readonly class MoneySamples implements SampleChapter
                 if ($byHand) {
                     $outside['left']--;
                 }
-                $this->term($context, $context->people[$sample->number], $context->memberships[$sample->number], $plan, $day, $end, $type, $pay, $byHand ? ($outside['left'] % 2 === 0 ? LedgerOutsideMethod::Check : LedgerOutsideMethod::Cash) : null);
+                $this->term($context, $context->people[$sample->number], $context->memberships[$sample->number], $plan, $day, $end, $type, $pay, $byHand ? ($outside['left'] % 2 === 0 ? LedgerExternalMethod::Check : LedgerExternalMethod::Cash) : null);
 
                 return 1;
             });
@@ -320,9 +320,9 @@ final readonly class MoneySamples implements SampleChapter
      * @param  string  $end  Its last day, `Y-m-d`.
      * @param  LedgerInvoiceType  $type  A joining or a renewal.
      * @param  bool  $pay  Whether it is paid.
-     * @param  ?LedgerOutsideMethod  $byHand  How it was paid at the front desk; null for through the plugin.
+     * @param  ?LedgerExternalMethod  $byHand  How it was paid at the front desk; null for through the plugin.
      */
-    private function term(SampleContext $context, Person $payer, Membership $membership, Plan $plan, string $start, string $end, LedgerInvoiceType $type, bool $pay, ?LedgerOutsideMethod $byHand): void
+    private function term(SampleContext $context, Person $payer, Membership $membership, Plan $plan, string $start, string $end, LedgerInvoiceType $type, bool $pay, ?LedgerExternalMethod $byHand): void
     {
         $words = sprintf(SampleSetWords::REASONS['term'], $plan->name, $start, $end);
         $invoice = self::accepted($this->ledger->raise(new NewInvoice(
@@ -381,9 +381,9 @@ final readonly class MoneySamples implements SampleChapter
      *
      * @param  SampleContext  $context  The load.
      * @param  Invoice  $invoice  The invoice.
-     * @param  ?LedgerOutsideMethod  $byHand  How it was paid at the front desk; null for through the plugin.
+     * @param  ?LedgerExternalMethod  $byHand  How it was paid at the front desk; null for through the plugin.
      */
-    private function pay(SampleContext $context, Invoice $invoice, ?LedgerOutsideMethod $byHand): void
+    private function pay(SampleContext $context, Invoice $invoice, ?LedgerExternalMethod $byHand): void
     {
         $view = $this->reader->view($invoice);
         $owed = $view->owed();
@@ -392,7 +392,7 @@ final readonly class MoneySamples implements SampleChapter
         }
         $day = $this->today($context);
         if ($byHand !== null) {
-            self::accepted($this->ledger->recordOutsidePayment($invoice, $this->money($owed), $byHand, $day, SampleSetWords::REASONS['cash'], ActedBy::person($context->admin())));
+            self::accepted($this->ledger->recordExternalPayment($invoice, $this->money($owed), $byHand, $day, SampleSetWords::REASONS['cash'], ActedBy::person($context->admin())));
 
             return;
         }

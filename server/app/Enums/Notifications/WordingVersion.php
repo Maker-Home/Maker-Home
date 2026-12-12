@@ -14,7 +14,7 @@ enum WordingVersion: string
     /** The long version: a subject line and a body. Email carries it. */
     case Long = 'long';
 
-    /** The short version: a body alone. A chat message carries it, to one person or to a shared place. */
+    /** The short version: a body alone. A chat message carries it, to one person or to a destination. */
     case Short = 'short';
 
     /**

@@ -12,13 +12,13 @@ final readonly class CheckoutRedirectInput
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $returnAddress  Where the payer comes back after going through with it: exactly an address a registered client holds.
-     * @param  string  $cancelAddress  Where the payer comes back after turning back: exactly an address a registered client holds.
+     * @param  string  $returnUrl  Where the payer comes back after going through with it: exactly an address a registered client holds.
+     * @param  string  $cancelUrl  Where the payer comes back after turning back: exactly an address a registered client holds.
      * @param  string  $state  The value that names the checkout on the way back from the payment company's page, 16 to 200 letters, digits, dashes and underscores.
      */
     public function __construct(
-        public string $returnAddress,
-        public string $cancelAddress,
+        public string $returnUrl,
+        public string $cancelUrl,
         public string $state,
     ) {}
 
@@ -32,8 +32,8 @@ final readonly class CheckoutRedirectInput
     public static function fromArray(array $data): self
     {
         return new self(
-            returnAddress: Decode::asString(Decode::field($data, 'returnAddress')),
-            cancelAddress: Decode::asString(Decode::field($data, 'cancelAddress')),
+            returnUrl: Decode::asString(Decode::field($data, 'returnUrl')),
+            cancelUrl: Decode::asString(Decode::field($data, 'cancelUrl')),
             state: Decode::asString(Decode::field($data, 'state')),
         );
     }
@@ -46,8 +46,8 @@ final readonly class CheckoutRedirectInput
     public function toArray(): array
     {
         $fields = [];
-        $fields['returnAddress'] = $this->returnAddress;
-        $fields['cancelAddress'] = $this->cancelAddress;
+        $fields['returnUrl'] = $this->returnUrl;
+        $fields['cancelUrl'] = $this->cancelUrl;
         $fields['state'] = $this->state;
 
         return $fields;

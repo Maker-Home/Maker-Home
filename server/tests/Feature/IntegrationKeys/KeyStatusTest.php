@@ -39,13 +39,13 @@ final class KeyStatusTest extends IntegrationKeysTestCase
         $revoked = $this->makeKey($admin['headers'], ['system.job.view', 'system.scheduledJob.view']);
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], headers: $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $admin['headers']))->assertStatus(200);
 
-        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view'])
+        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.job.view', 'system.scheduledJob.view'])
             ->assertJsonPath('outlivesMaker', false);
-        $this->read($admin['headers'], $revoked['id'])->assertJsonPath('state', 'revoked')->assertJsonPath('permissionsHeld', []);
+        $this->read($admin['headers'], $revoked['id'])->assertJsonPath('state', 'revoked')->assertJsonPath('grantedPermissions', []);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($revoked['key']))->assertStatus(401);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($ending['key']))->assertStatus(200);
         $this->travel(3)->minutes();
-        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'ended')->assertJsonPath('permissionsHeld', []);
+        $this->read($admin['headers'], $ending['id'])->assertJsonPath('state', 'ended')->assertJsonPath('grantedPermissions', []);
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->withKey($ending['key']))->assertStatus(401);
     }
 
@@ -58,7 +58,7 @@ final class KeyStatusTest extends IntegrationKeysTestCase
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
-        $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view'])
+        $this->read($maker['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.job.view', 'system.scheduledJob.view', 'members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view'])
             ->assertJsonPath('outlivesMaker', true);
         $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->withKey($made['key']))->assertStatus(200);
         $this->assertMarked($made['id'], true);
@@ -74,7 +74,7 @@ final class KeyStatusTest extends IntegrationKeysTestCase
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
 
         $this->assertKeyReaches($made['key']);
-        $this->read($kept['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.integrationKey.view']);
+        $this->read($kept['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.integrationKey.view']);
         $this->assertMarked($made['id'], true);
         $this->assertMarked($beside['id'], false);
     }
@@ -88,7 +88,7 @@ final class KeyStatusTest extends IntegrationKeysTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
 
         $this->assertKeyReaches($made['key']);
-        $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.integrationKey.view'])->assertJsonPath('outlivesMaker', true);
+        $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.integrationKey.view'])->assertJsonPath('outlivesMaker', true);
         $this->assertMarked($made['id'], true);
         $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($maker['person'], ActedBy::person($other['person'])));
         $this->assertMarked($made['id'], false);
@@ -108,7 +108,7 @@ final class KeyStatusTest extends IntegrationKeysTestCase
             });
 
             $this->assertKeyReaches($made['key']);
-            $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.integrationKey.view'])->assertJsonPath('madeBy', null);
+            $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.integrationKey.view'])->assertJsonPath('madeBy', null);
             $this->assertMarked($made['id'], true);
         } finally {
             DB::rollBack();
@@ -123,7 +123,7 @@ final class KeyStatusTest extends IntegrationKeysTestCase
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
 
-        $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.callerAddress.state'])
+        $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('grantedPermissions', ['system.callerAddress.state'])
             ->assertJsonPath('outlivesMaker', true)->assertJsonPath('type', 'frontend');
     }
 

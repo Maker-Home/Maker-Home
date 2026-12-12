@@ -8,7 +8,7 @@ use App\Enums\Reports\ReportScheduleFrequency;
 use App\Http\Requests\ApiRequest;
 use App\Services\Reports\ReportKeyPathResolver;
 use App\Support\Contract\Describes;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Validation\Rule;
@@ -17,15 +17,15 @@ use Illuminate\Validation\Validator;
 /**
  * The input of scheduling a report (docs/design.md REP-5, SLK-10): the report, or a saved view of it,
  * how often, and where it goes: a role, whose holders are worked out each time it is sent, or a shared
- * place, one and not both.
+ * destination, one and not both.
  */
 #[Describes('The key of the report it sends, one the caller may run.', field: 'reportKey')]
 #[Describes('A saved view of the report that is the caller\'s own, whose parameters and group are copied onto the schedule when it is made, so a later change or removal of the view changes nothing it sends; left out, the report with none.', field: 'savedViewId')]
 #[Describes('How often it is sent.', field: 'frequency')]
-#[Describes('The role whose holders, as they are when it is sent, are each given the run; given where no place is.', field: 'roleId', checkedBeyondRules: true)]
-#[Describes('The shared place it is posted to, where only the report\'s name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.', field: 'place')]
-#[Describes('An installed message transport that carries chat to a shared place, which reaches the place; another is refused unknownReference.', field: 'place.pluginId')]
-#[Describes('The transport\'s own name or id for the place.', field: 'place.place')]
+#[Describes('The role whose holders, as they are when it is sent, are each given the run; given where no destination is.', field: 'roleId', checkedBeyondRules: true)]
+#[Describes('The destination it is posted to, where only the report\'s name and its day are posted, with how many rows it found only for a report that holds no personal data; given where no role is.', field: 'destination')]
+#[Describes('An installed message transport that carries chat to a destination, which reaches the destination; another is refused unknownReference.', field: 'destination.pluginId')]
+#[Describes('The transport\'s own name or id for the destination.', field: 'destination.destination')]
 final class CreateReportScheduleRequest extends ApiRequest
 {
     /**
@@ -41,22 +41,22 @@ final class CreateReportScheduleRequest extends ApiRequest
             'savedViewId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
             'frequency' => ['required', Rule::enum(ReportScheduleFrequency::class)],
             'roleId' => ['sometimes', 'string', 'regex:/^[0-9A-Za-z]{22}$/'],
-            'place' => ['sometimes', 'array', 'min:1'],
-            'place.pluginId' => ['required_with:place', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
-            'place.place' => ['required_with:place', 'string', 'min:1', 'max:200'],
+            'destination' => ['sometimes', 'array', 'min:1'],
+            'destination.pluginId' => ['required_with:destination', 'string', 'regex:/^[A-Za-z0-9]{22,64}$/'],
+            'destination.destination' => ['required_with:destination', 'string', 'min:1', 'max:200'],
         ];
     }
 
     /**
-     * The check the rules cannot state: a role or a place, one and not both.
+     * The check the rules cannot state: a role or a destination, one and not both.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
         return ['roleId' => function (Validator $validator): void {
-            if ($this->has('roleId') === $this->has('place')) {
-                $validator->errors()->add('roleId', 'A schedule goes to a role or to a place, one and not both.');
+            if ($this->has('roleId') === $this->has('destination')) {
+                $validator->errors()->add('roleId', 'A schedule goes to a role or to a destination, one and not both.');
             }
         }];
     }
@@ -88,7 +88,7 @@ final class CreateReportScheduleRequest extends ApiRequest
     }
 
     /**
-     * The role's id; null for a place.
+     * The role's id; null for a destination.
      */
     public function roleId(): ?string
     {
@@ -98,21 +98,21 @@ final class CreateReportScheduleRequest extends ApiRequest
     }
 
     /**
-     * The place; null for a role.
+     * The destination; null for a role.
      *
      * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
      */
-    public function place(): ?SharedPlace
+    public function destination(): ?TransportDestination
     {
-        $place = $this->validated('place');
-        if (! is_array($place)) {
+        $destination = $this->validated('destination');
+        if (! is_array($destination)) {
             return null;
         }
-        $pluginId = PublicId::fromText((string) $place['pluginId']);
+        $pluginId = PublicId::fromText((string) $destination['pluginId']);
         if ($pluginId instanceof Refusal) {
-            throw new \LogicException('A place\'s plugin id is checked by the rules.');
+            throw new \LogicException('A destination\'s plugin id is checked by the rules.');
         }
 
-        return new SharedPlace($pluginId, (string) $place['place']);
+        return new TransportDestination($pluginId, (string) $destination['destination']);
     }
 }

@@ -24,7 +24,7 @@
                         @endif
                         <div class="text-secondary small">
                             @if ($line['given'] !== null)
-                                Given <x-moment :at="$line['given']->givenAt" />@if ($line['given']->endsAt !== null), ends <x-moment :at="$line['given']->endsAt" />@endif.
+                                Given <x-moment :at="$line['given']->grantedAt" />@if ($line['given']->endsAt !== null), ends <x-moment :at="$line['given']->endsAt" />@endif.
                             @endif
                             @if ($line['lastUsedAt'] !== null)
                                 Last used <x-moment :at="$line['lastUsedAt']" />

@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
-use App\Enums\Integrations\AccessRuleOutcome;
+use App\Enums\Integrations\AccessRuleDecision;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -25,13 +25,13 @@ final class AccessRuleValuesTest extends TestCase
     {
         $denied = AccessRuleVerdict::deny('twoPeopleNeeded', 'Nobody else is at the tool.');
 
-        $this->assertSame([AccessRuleOutcome::Allow, null, null], [AccessRuleVerdict::allow()->outcome, AccessRuleVerdict::allow()->code, AccessRuleVerdict::allow()->words]);
-        $this->assertSame([AccessRuleOutcome::NoOpinion, null, null], [AccessRuleVerdict::noOpinion()->outcome, AccessRuleVerdict::noOpinion()->code, AccessRuleVerdict::noOpinion()->words]);
-        $this->assertSame([AccessRuleOutcome::Deny, 'twoPeopleNeeded', 'Nobody else is at the tool.'], [$denied->outcome, $denied->code, $denied->words]);
+        $this->assertSame([AccessRuleDecision::Allow, null, null], [AccessRuleVerdict::allow()->outcome, AccessRuleVerdict::allow()->code, AccessRuleVerdict::allow()->words]);
+        $this->assertSame([AccessRuleDecision::NoOpinion, null, null], [AccessRuleVerdict::noOpinion()->outcome, AccessRuleVerdict::noOpinion()->code, AccessRuleVerdict::noOpinion()->words]);
+        $this->assertSame([AccessRuleDecision::Deny, 'twoPeopleNeeded', 'Nobody else is at the tool.'], [$denied->outcome, $denied->code, $denied->words]);
         $this->assertFalse($denied->isFailed());
         $failed = AccessRuleVerdict::failed('The rule of a sample plugin failed.');
         $this->assertTrue($failed->isFailed());
-        $this->assertSame([AccessRuleOutcome::Failed, null], [$failed->outcome, $failed->code]);
+        $this->assertSame([AccessRuleDecision::Failed, null], [$failed->outcome, $failed->code]);
     }
 
     public function test_a_denial_takes_a_code_of_one_to_sixty_four_letters_and_digits_and_words_of_two_hundred(): void

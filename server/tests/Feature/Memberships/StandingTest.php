@@ -8,8 +8,8 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\SuspensionRepository;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
-use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
@@ -54,23 +54,23 @@ final class StandingTest extends MembershipsTestCase
         $entries = $this->auditEntries();
         $row = (array) DB::table('memberships')->where('id', $membership->id)->first();
         $boundaries = [
-            -1 => Standing::Pending,
-            0 => Standing::Good,
-            30 => Standing::Good,
-            31 => Standing::Grace,
-            44 => Standing::Grace,
-            45 => Standing::Lapsed,
+            -1 => MembershipStatus::Pending,
+            0 => MembershipStatus::Good,
+            30 => MembershipStatus::Good,
+            31 => MembershipStatus::Grace,
+            44 => MembershipStatus::Grace,
+            45 => MembershipStatus::Lapsed,
         ];
 
         foreach ($boundaries as $offset => $expected) {
             $this->assertSame($expected, $this->statuses->getMembershipStatusAt($membership, $this->noonOn($offset)), "Asked from today about day {$offset}.");
-            $this->assertSame($expected, $this->statuses->getStatusOnDate($person, $this->fixture->day($offset))->standing, "The person on day {$offset}.");
+            $this->assertSame($expected, $this->statuses->getStatusOnDate($person, $this->fixture->day($offset))->status, "The person on day {$offset}.");
         }
         $start = CarbonImmutable::now();
         foreach ($boundaries as $offset => $expected) {
             $this->travelTo($start->addDays($offset));
             $this->assertSame($expected, $this->statuses->getMembershipStatusAt($membership, $this->days->now()), "With the clock on day {$offset}.");
-            $this->assertSame($expected, $this->statuses->getStatusNow($person)->standing);
+            $this->assertSame($expected, $this->statuses->getStatusNow($person)->status);
         }
 
         $this->assertSame($entries, $this->auditEntries(), 'Asking for standing writes nothing.');
@@ -90,9 +90,9 @@ final class StandingTest extends MembershipsTestCase
         $this->assertInstanceOf(CarbonImmutable::class, $firstLapsed);
         $earlyMorning = $firstLapsed->setTime(3, 0);
 
-        $this->assertSame(Standing::Lapsed, $this->statuses->getMembershipStatusAt($membership, $earlyMorning));
+        $this->assertSame(MembershipStatus::Lapsed, $this->statuses->getMembershipStatusAt($membership, $earlyMorning));
         $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
-        $this->assertSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $earlyMorning), 'At three in the morning UTC it is still the last paid day in New York.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $earlyMorning), 'At three in the morning UTC it is still the last paid day in New York.');
     }
 
     public function test_a_suspension_over_a_paid_period_suspends_while_it_holds_and_lifting_it_restores_the_standing(): void
@@ -104,15 +104,15 @@ final class StandingTest extends MembershipsTestCase
         $this->assertNotInstanceOf(Refusal::class, $suspended);
         $during = $this->days->now();
 
-        $this->assertSame(Standing::Suspended, $this->statuses->getMembershipStatusAt($membership, $during));
-        $this->assertSame(Standing::Suspended, $this->statuses->getStatusNow($person)->standing);
-        $this->assertSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(-1)), 'Before the suspension it was good.');
+        $this->assertSame(MembershipStatus::Suspended, $this->statuses->getMembershipStatusAt($membership, $during));
+        $this->assertSame(MembershipStatus::Suspended, $this->statuses->getStatusNow($person)->status);
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(-1)), 'Before the suspension it was good.');
 
         $this->travel(1)->hours();
         $suspensions->reinstate($person, ActedBy::person($this->people->person()));
 
-        $this->assertSame(Standing::Good, $this->statuses->getStatusNow($person)->standing);
-        $this->assertSame(Standing::Suspended, $this->statuses->getMembershipStatusAt($membership, $during), 'The past keeps its suspension.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusNow($person)->status);
+        $this->assertSame(MembershipStatus::Suspended, $this->statuses->getMembershipStatusAt($membership, $during), 'The past keeps its suspension.');
     }
 
     public function test_a_family_membership_covers_each_of_its_household_and_nobody_else(): void
@@ -122,7 +122,7 @@ final class StandingTest extends MembershipsTestCase
 
         foreach ([$payer, $adult, $minor] as $covered) {
             $status = $this->statuses->getStatusNow($covered);
-            $this->assertSame(Standing::Good, $status->standing);
+            $this->assertSame(MembershipStatus::Good, $status->status);
             $this->assertSame($membership->id, $status->membership?->id);
         }
         $this->assertTrue($this->statuses->getStatusNow($outsider)->isNone());
@@ -141,12 +141,12 @@ final class StandingTest extends MembershipsTestCase
         $this->assertTrue($households->remove($household, $leaver));
         $this->assertTrue($households->add($household, $joiner));
 
-        $this->assertSame(Standing::Good, $this->statuses->getStatusOnDate($leaver, $this->fixture->day(-3))->standing, 'Covered on the days they were in it.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusOnDate($leaver, $this->fixture->day(-3))->status, 'Covered on the days they were in it.');
         $this->assertSame($membership->id, $this->statuses->getStatusOnDate($leaver, $this->fixture->day(0))->membership?->id, 'The day they left is a day in it.');
         $this->assertTrue($this->statuses->getStatusOnDate($leaver, $this->fixture->day(1))->isNone(), 'Not covered after they left.');
         $this->assertTrue($this->statuses->getStatusOnDate($joiner, $this->fixture->day(-1))->isNone(), 'Not covered before they joined.');
-        $this->assertSame(Standing::Good, $this->statuses->getStatusOnDate($joiner, $this->fixture->day(0))->standing);
-        $this->assertSame(Standing::Good, $this->statuses->getStatusNow($joiner)->standing);
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusOnDate($joiner, $this->fixture->day(0))->status);
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusNow($joiner)->status);
     }
 
     public function test_a_holder_who_left_the_household_their_membership_covers_stands_the_same_alone_and_in_a_list(): void
@@ -158,11 +158,11 @@ final class StandingTest extends MembershipsTestCase
         $this->assertTrue($households->remove($household, $holder));
         $this->travelTo(CarbonImmutable::now()->addDay());
 
-        $alone = [$holder->id => $this->statuses->getStatusNow($holder)->standing, $stays->id => $this->statuses->getStatusNow($stays)->standing];
+        $alone = [$holder->id => $this->statuses->getStatusNow($holder)->status, $stays->id => $this->statuses->getStatusNow($stays)->status];
         $listed = $this->statuses->getStatusesNow([$holder, $stays]);
 
         $this->assertNull($alone[$holder->id], 'A membership that covers a household reaches its holder only through their place in it.');
-        $this->assertSame(Standing::Good, $alone[$stays->id]);
+        $this->assertSame(MembershipStatus::Good, $alone[$stays->id]);
         $this->assertSame($alone, $listed, "A list derives each person's standing by the one rule a person's own read uses.");
     }
 
@@ -186,10 +186,10 @@ final class StandingTest extends MembershipsTestCase
         $together = $this->statuses->getStatusesAtMoments([['people' => $people, 'at' => $before], ['people' => $people, 'at' => $after]]);
 
         $this->assertSame([$this->statuses->getStatusesAt($people, $before), $this->statuses->getStatusesAt($people, $after)], $together, 'Each moment is answered as it is asked alone.');
-        $this->assertSame([$payer->id => Standing::Good, $leaver->id => Standing::Good, $minor->id => Standing::Suspended], $together[0], 'Before: the minor suspended, the adult in the household.');
-        $this->assertSame(Standing::Suspended, $together[1][$payer->id], 'After: the payer suspended.');
+        $this->assertSame([$payer->id => MembershipStatus::Good, $leaver->id => MembershipStatus::Good, $minor->id => MembershipStatus::Suspended], $together[0], 'Before: the minor suspended, the adult in the household.');
+        $this->assertSame(MembershipStatus::Suspended, $together[1][$payer->id], 'After: the payer suspended.');
         $this->assertNull($together[1][$leaver->id], 'After: the adult has left the household.');
-        $this->assertNotSame(Standing::Suspended, $together[1][$minor->id], "After: the minor's suspension has ended.");
+        $this->assertNotSame(MembershipStatus::Suspended, $together[1][$minor->id], "After: the minor's suspension has ended.");
     }
 
     public function test_a_past_day_reads_the_grace_period_that_held_on_it(): void
@@ -201,9 +201,9 @@ final class StandingTest extends MembershipsTestCase
 
         $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(gracePeriodSeconds: 0)));
 
-        $this->assertSame(Standing::Grace, $before);
-        $this->assertSame(Standing::Grace, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(-1)), 'Yesterday the plan still gave thirty days.');
-        $this->assertSame(Standing::Lapsed, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(0)), 'From today it gives none.');
+        $this->assertSame(MembershipStatus::Grace, $before);
+        $this->assertSame(MembershipStatus::Grace, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(-1)), 'Yesterday the plan still gave thirty days.');
+        $this->assertSame(MembershipStatus::Lapsed, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(0)), 'From today it gives none.');
         $kept = $this->stored(PlanGracePeriod::class)->where('plan_id', $plan->id)->sole();
         $this->assertSame([30 * Plan::SECONDS_A_DAY, $this->fixture->day(0)], [$kept->grace_period_seconds, $kept->applies_from]);
         $this->assertSame($this->fixture->day(0), $this->stored(Plan::class)->whereKey($plan->id)->firstOrFail()->grace_applies_from);
@@ -214,15 +214,15 @@ final class StandingTest extends MembershipsTestCase
         $person = $this->people->person();
         $this->fixture->lapsed();
         $lapsed = $this->paid($person, -60, -30, 14);
-        $this->assertSame(Standing::Lapsed, $this->statuses->getStatusNow($person)->standing);
+        $this->assertSame(MembershipStatus::Lapsed, $this->statuses->getStatusNow($person)->status);
         $good = $this->paid($person, -5, 25, 14);
 
-        $this->assertSame(Standing::Good, $this->statuses->getStatusNow($person)->standing);
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getStatusNow($person)->status);
         $this->assertSame($good->id, $this->statuses->getStatusNow($person)->membership?->id);
         $this->assertNotSame($good->id, $lapsed->id);
 
         $nobody = $this->people->suspended();
-        $this->assertSame(Standing::Suspended, $this->statuses->getStatusNow($nobody)->standing);
+        $this->assertSame(MembershipStatus::Suspended, $this->statuses->getStatusNow($nobody)->status);
         $this->assertNull($this->statuses->getStatusNow($nobody)->membership);
     }
 
@@ -233,8 +233,8 @@ final class StandingTest extends MembershipsTestCase
         $this->memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(10), MembershipWriter::Payment);
         $this->app->make(PlanService::class)->change($plan, new PlanChange(gracePeriodSeconds: 1));
 
-        $this->assertSame(Standing::Grace, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(11)));
-        $this->assertSame(Standing::Lapsed, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(12)));
+        $this->assertSame(MembershipStatus::Grace, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(11)));
+        $this->assertSame(MembershipStatus::Lapsed, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(12)));
     }
 
     /**

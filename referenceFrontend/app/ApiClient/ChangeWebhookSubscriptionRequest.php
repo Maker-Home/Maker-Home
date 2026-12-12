@@ -17,7 +17,7 @@ final readonly class ChangeWebhookSubscriptionRequest
      * @param  list<HookName>|Omitted  $hooks
      */
     public function __construct(
-        public string|Omitted $address = Omitted::Field,
+        public string|Omitted $url = Omitted::Field,
         public array|Omitted $hooks = Omitted::Field,
     ) {}
 
@@ -31,7 +31,7 @@ final readonly class ChangeWebhookSubscriptionRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            address: array_key_exists('address', $data) ? (Decode::asString($data['address'])) : Omitted::Field,
+            url: array_key_exists('url', $data) ? (Decode::asString($data['url'])) : Omitted::Field,
             hooks: array_key_exists('hooks', $data) ? (array_map(static fn (mixed $item): HookName => Decode::case(HookName::class, Decode::asString($item)), Decode::asList($data['hooks']))) : Omitted::Field,
         );
     }
@@ -44,8 +44,8 @@ final readonly class ChangeWebhookSubscriptionRequest
     public function toArray(): array
     {
         $fields = [];
-        if ($this->address !== Omitted::Field) {
-            $fields['address'] = $this->address;
+        if ($this->url !== Omitted::Field) {
+            $fields['url'] = $this->url;
         }
         if ($this->hooks !== Omitted::Field) {
             $fields['hooks'] = array_map(static fn (HookName $item): string => $item->value, $this->hooks);

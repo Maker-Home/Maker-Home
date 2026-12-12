@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\IncludedUnitType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Certifications\Certification;
 use App\Models\Items\Item;
 use App\Models\Items\ItemIncludedUnit;
@@ -144,7 +144,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->forgetQueuedJobs();
 
         $this->onDueDay($first);
-        $this->assertSame(Standing::Grace, $this->app->make(MembershipStatuses::class)->getStatusOnDate($steward, $due)->standing, 'The holder\'s membership is in grace on the due day.');
+        $this->assertSame(MembershipStatus::Grace, $this->app->make(MembershipStatuses::class)->getStatusOnDate($steward, $due)->status, 'The holder\'s membership is in grace on the due day.');
         $this->cover();
 
         $this->assertSame([2, 1, 2], [count($this->periodsOf($first)), count($this->periodsOf($second)), count($this->periodsOf($others))], 'Each holder keeps the one included earliest, whatever the other holder holds, though their memberships are in grace.');

@@ -12,7 +12,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\AdminMessageSentAs;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Http\Requests\People\SendAdminMessageRequest;
 use App\Jobs\Notifications\SendAdminMessageNotice;
 use App\Models\Notifications\AdminMessage;
@@ -136,7 +136,7 @@ final class AdminMessagesTest extends KeyActsTestCase
         $person = $this->people->withSignIn();
         $address = (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertNotSame('', $address, 'The person has an address, listed below.');
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionList::class)->add($address, NotWorkingReason::Bounced, null)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionList::class)->add($address, SuppressionReason::Bounced, null)));
         [, $as] = $this->signedIn(self::ADMIN);
 
         $this->send($person, $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');

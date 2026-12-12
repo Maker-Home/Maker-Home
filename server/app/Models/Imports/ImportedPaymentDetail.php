@@ -26,14 +26,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $payment_id The payment the import brought.
- * @property ?string $company_reference The payment company's own id for it; null where the source has none.
+ * @property ?string $provider_reference The payment company's own id for it; null where the source has none.
  * @property ?string $card_last_digits The card's last four digits; null where the source has none.
  * @property ?list<array{0: string, 1: ?int}> $source_allocations The source's ids of the invoices it paid when it was brought, in order, each with the amount allocated to it in minor units where the source gave one; null for a payment brought before this was kept.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('imported_payment_details')]
-#[Fillable(['payment_id', 'company_reference', 'card_last_digits', 'source_allocations'])]
+#[Fillable(['payment_id', 'provider_reference', 'card_last_digits', 'source_allocations'])]
 final class ImportedPaymentDetail extends Model implements AuditedRecord
 {
     use Audited;
@@ -53,7 +53,7 @@ final class ImportedPaymentDetail extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'payment_id' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'card_last_digits' => AuditClass::Sensitive,
             'source_allocations' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,

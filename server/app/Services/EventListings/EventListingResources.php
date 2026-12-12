@@ -15,26 +15,26 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\EventListings\EventListingView;
 
 /**
- * The answers of event listings (docs/design.md EVT-13, EVT-38, EVT-15): each with its place, whether the
+ * The answers of event listings (docs/design.md EVT-13, EVT-38, EVT-15): each with its destination, whether the
  * event is posted there, where it stands and what is due now, who marked it posted, and what to post by
- * hand while it waits for a person. A place whose plugin's folder is gone is named as its record names it.
+ * hand while it waits for a person. A destination whose plugin's folder is gone is named as its record names it.
  *
- * An event's listings are one for each place it has: until its run is published every place an event can
+ * An event's listings are one for each destination it has: until its run is published every destination an event can
  * be posted to now, each not posted yet and saying whether it would be; once published the listings of
- * its run. A repeat answers its run's. All are in the order of the places' names.
+ * its run. A repeat answers its run's. All are in the order of the destinations' names.
  */
 final readonly class EventListingResources
 {
     /**
      * @param  IntegrationKeyService  $keys  The id of a key that marked one posted.
      * @param  EventListingRepository  $repository  The listings of a run, each as it stands.
-     * @param  EventListingPlaces  $places  The places an event can be posted to now.
+     * @param  EventListingDestinations  $destinations  The destinations an event can be posted to now.
      * @param  EventListingOptions  $options  Whether an event is posted to each.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private EventListingRepository $repository,
-        private EventListingPlaces $places,
+        private EventListingDestinations $destinations,
         private EventListingOptions $options,
     ) {}
 
@@ -48,8 +48,8 @@ final readonly class EventListingResources
     public function of(EventListingView $view): EventListingResource
     {
         $listing = $view->listing;
-        if ($view->place !== null) {
-            $publisher = Reference::of($view->place);
+        if ($view->destination !== null) {
+            $publisher = Reference::of($view->destination);
         } else {
             $record = PluginRecord::query()->whereKey($listing->plugin_id)->first() ?? throw new \LogicException('A listing names a plugin on record.');
             $publisher = Reference::byId($record->publicId(), $record->name);
@@ -62,7 +62,7 @@ final readonly class EventListingResources
             $this->options->postsAt($view->run->head, $listing->plugin_id),
             $view->status,
             $view->due,
-            $listing->address,
+            $listing->url,
             $listing->posted_at,
             $person instanceof Person ? Reference::of($person) : null,
             $keyId,
@@ -97,7 +97,7 @@ final readonly class EventListingResources
      * The listings of a run, by its first event.
      *
      * @param  Event  $head  The first event of the run.
-     * @return list<EventListingResource> In the order of the places' names.
+     * @return list<EventListingResource> In the order of the destinations' names.
      */
     private function ofRun(Event $head): array
     {
@@ -107,8 +107,8 @@ final readonly class EventListingResources
                 $resources[] = $this->of($this->repository->viewOf($listing));
             }
         } else {
-            foreach ($this->places->all() as $place) {
-                $resources[] = new EventListingResource(Reference::of($place), $this->options->postsTo($head, $place), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
+            foreach ($this->destinations->all() as $destination) {
+                $resources[] = new EventListingResource(Reference::of($destination), $this->options->postsTo($head, $destination), EventListingStatus::NotPosted, null, null, null, null, null, null, null);
             }
         }
         usort($resources, static fn (EventListingResource $one, EventListingResource $other): int => strcmp($one->publisher->name, $other->publisher->name));

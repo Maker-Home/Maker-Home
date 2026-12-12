@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\TaskListKey;
 use App\Http\Controllers\Admin\TaskLists\ShowTaskList;
 use App\Http\Middleware\RespondToModal;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
@@ -493,7 +493,7 @@ final class TaskListsTest extends AdminTestCase
         $head = InPlace::part($html, 'eventHead');
         $this->assertStringContainsString('data-testid="recordHead"', $head);
         $this->assertStringContainsString('href="http://localhost/admin/taskLists/securityEvents" title="Back to Security events" data-testid="back"', $head);
-        $this->assertStringNotContainsString('data-testid="place"', $head, 'No list holds security events, so the head draws Back alone.');
+        $this->assertStringNotContainsString('data-testid="destination"', $head, 'No list holds security events, so the head draws Back alone.');
         $this->assertStringContainsString('href="http://localhost/admin/limits/blocked"', $head, 'The way to the blocked addresses stands where Save would.');
         $this->assertStringNotContainsString('data-testid="save"', $head, 'A security event has no field of its own, so no Save.');
         $this->assertStringNotContainsString('data-testid="more"', $head, 'A security event has no act of its own for More.');
@@ -513,13 +513,13 @@ final class TaskListsTest extends AdminTestCase
         $taskList = '/admin/taskLists/securityEvents?cursor=abc';
 
         $this->withHeader('referer', 'http://localhost'.$person)->get($page)
-            ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListAddress::FIELD.'='.rawurlencode($person));
+            ->assertStatus(303)->assertRedirect('http://localhost'.$page.'?'.ListUrl::FIELD.'='.rawurlencode($person));
         $this->withHeader('referer', '');
-        $fromPerson = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($person))->assertOk()->getContent(), 'eventHead');
-        $fromTaskList = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($taskList))->assertOk()->getContent(), 'eventHead');
+        $fromPerson = InPlace::part((string) $this->get($page.'?'.ListUrl::FIELD.'='.rawurlencode($person))->assertOk()->getContent(), 'eventHead');
+        $fromTaskList = InPlace::part((string) $this->get($page.'?'.ListUrl::FIELD.'='.rawurlencode($taskList))->assertOk()->getContent(), 'eventHead');
         $untrusted = [];
         foreach (['https://elsewhere.example.org/admin/people', '//elsewhere.example.org/admin/people', '/portal/profile'] as $from) {
-            $untrusted[$from] = InPlace::part((string) $this->get($page.'?'.ListAddress::FIELD.'='.rawurlencode($from))->assertOk()->getContent(), 'eventHead');
+            $untrusted[$from] = InPlace::part((string) $this->get($page.'?'.ListUrl::FIELD.'='.rawurlencode($from))->assertOk()->getContent(), 'eventHead');
         }
 
         $this->assertStringContainsString('href="'.e($person).'" title="Back to '.OpenedFrom::ELSEWHERE.'" data-testid="back"', $fromPerson);
@@ -582,16 +582,16 @@ final class TaskListsTest extends AdminTestCase
         $drawn = ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none'];
 
         $page = $this->get('/admin/taskLists/guardianMissing/settings')->assertOk();
-        $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
+        $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'none', 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])
             ->assertSessionHas('admin.done', 'Nothing changed');
-        $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']], 'drawn' => $drawn])
+        $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'dailySummary', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel'], ['pluginId' => '', 'destination' => '']], 'drawn' => $drawn])
             ->assertRedirect('http://localhost/admin/taskLists/guardianMissing/settings')->assertSessionHas('admin.done', 'Settings saved');
 
         $this->assertMatchesRegularExpression('#name="roleIds\[\]" value="RoleRoleRoleRoleRole01"\s+checked#', (string) $page->getContent());
         $page->assertSee('Board member')->assertSee('Sample chat')->assertSee('name="drawn[mode]" value="none"', false);
         $this->assertSame(['capability' => 'messageTransportInterface', 'state' => 'inUse', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/plugins')[0]['query']);
         $this->assertCount(1, $this->api->callsTo('PATCH', $path));
-        $this->assertSame(['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
+        $this->assertSame(['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel']]]], $this->api->callsTo('PATCH', $path)[0]['body'], 'The roles, not changed, are not sent.');
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
     }
@@ -599,7 +599,7 @@ final class TaskListsTest extends AdminTestCase
     public function test_a_task_lists_settings_draw_the_roles_and_chat_services_disabled_where_they_may_not_be_listed_and_a_save_keeps_them(): void
     {
         $path = '/api/v1/taskLists/guardianMissing';
-        $taskList = self::taskList('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]]]);
+        $taskList = self::taskList('guardianMissing', ['roleIds' => ['RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel']]]]);
         $this->holding(PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView);
         $this->api->always('GET', $path, 200, $taskList);
 
@@ -607,13 +607,13 @@ final class TaskListsTest extends AdminTestCase
 
         $html = (string) $page->getContent();
         $this->assertMatchesRegularExpression('#type="checkbox" value="RoleRoleRoleRoleRole01"\s+checked\s+disabled#', $html, 'The role is drawn ticked and disabled.');
-        $this->assertMatchesRegularExpression('#id="place-0-pluginId" name="places\[0\]\[pluginId\]"[^>]*disabled aria-describedby="place-0-pluginId-hint"#', $html, 'The chat service is drawn disabled.');
-        $this->assertStringContainsString('value="add places" formnovalidate data-mh-repeater-add disabled aria-describedby="transportsNoPermission">+ Add channel</button>', $html, 'Add is drawn disabled.');
+        $this->assertMatchesRegularExpression('#id="destination-0-pluginId" name="destinations\[0\]\[pluginId\]"[^>]*disabled aria-describedby="destination-0-pluginId-hint"#', $html, 'The chat service is drawn disabled.');
+        $this->assertStringContainsString('value="add destinations" formnovalidate data-mh-repeater-add disabled aria-describedby="transportsNoPermission">+ Add channel</button>', $html, 'Add is drawn disabled.');
         $page->assertSee('<p class="form-hint" id="transportsNoPermission">'.NoPermission::WORDS.'</p>', false);
-        $page->assertSee('<input type="hidden" name="places[0][pluginId]" value="ChatChatChatChatChat01">', false);
+        $page->assertSee('<input type="hidden" name="destinations[0][pluginId]" value="ChatChatChatChatChat01">', false);
         $this->post('/admin/taskLists/guardianMissing/settings', ['etag' => self::TAG,
-            'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel'], ['pluginId' => '', 'place' => '']],
-            'drawn' => ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'places' => [['pluginId' => 'ChatChatChatChatChat01', 'place' => 'adminChannel']]],
+            'roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel'], ['pluginId' => '', 'destination' => '']],
+            'drawn' => ['roleIds' => ['RoleRoleRoleRoleRole01'], 'mode' => 'eachItem', 'destinations' => [['pluginId' => 'ChatChatChatChatChat01', 'destination' => 'adminChannel']]],
         ])->assertSessionHas('admin.done', 'Nothing changed');
         $this->assertCount(0, $this->api->callsTo('PATCH', $path));
         $this->assertControlsDisabledNotLeftOut('/admin/taskLists/guardianMissing/settings', [PermissionKey::SystemTaskListEdit, PermissionKey::SystemTaskListView], function () use ($path, $taskList): void {
@@ -633,7 +633,7 @@ final class TaskListsTest extends AdminTestCase
         $this->post('/admin/taskLists/unreachable/settings', ['etag' => self::TAG, 'roleIds' => ['RoleRoleRoleRoleRole01', 'NoRoleNoRoleNoRoleNo01'], 'mode' => 'eachItem'])->assertRedirect('http://localhost/admin/taskLists/unreachable/settings');
         $page = $this->get('/admin/taskLists/unreachable/settings')->assertOk();
 
-        $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'sharedPlaces' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
+        $this->assertSame(['roleIds' => ['NoRoleNoRoleNoRoleNo01', 'RoleRoleRoleRoleRole01'], 'posting' => ['mode' => 'eachItem', 'destinations' => []]], $this->api->callsTo('PATCH', $path)[0]['body']);
         $page->assertSee('One of the roles is not on record.')->assertSee('data-code="unknownReference"', false);
         $this->assertMatchesRegularExpression('#value="eachItem"\s+required\s+checked#', (string) $page->getContent());
         $page->assertSee('<p class="form-hint" id="rolesNoPermission">'.NoPermission::WORDS.'</p>', false);
@@ -662,7 +662,7 @@ final class TaskListsTest extends AdminTestCase
      */
     private static function taskList(string $key, array $fields = []): array
     {
-        return ['key' => $key, 'etag' => '"raa5b854da4298aa921fdaa22d874d7a7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => [], 'posting' => ['mode' => 'none', 'sharedPlaces' => []], ...$fields];
+        return ['key' => $key, 'etag' => '"raa5b854da4298aa921fdaa22d874d7a7"', 'count' => 0, 'oldestSince' => null, 'resolvable' => false, 'roleIds' => [], 'posting' => ['mode' => 'none', 'destinations' => []], ...$fields];
     }
 
     /**
@@ -689,7 +689,7 @@ final class TaskListsTest extends AdminTestCase
         return PluginAnswers::withSettings([
             'id' => $id,
             'etag' => '"r7027e88cd07ec97da4cb8061c42ea879"', 'name' => $name, 'capability' => 'messageTransportInterface', 'interfaceVersion' => '1', 'accessRuleVersion' => null, 'state' => 'inUse', 'fits' => true, 'unfitReason' => null, 'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
-            'abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookAddress' => null, 'listensTo' => [], 'recentFaultCount' => 0,
+            'abilities' => ['carriesChat', 'postsToDestinations'], 'settings' => [], 'leastAuthority' => null, 'incomingWebhookUrl' => null, 'listensTo' => [], 'recentFaultCount' => 0,
         ]);
     }
 

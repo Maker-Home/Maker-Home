@@ -6,7 +6,7 @@ namespace App\Services\Recovery\Reports;
 
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryFixStep;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
@@ -129,11 +129,11 @@ final readonly class RecoveryReportCases
         $asked = [];
         $where = [];
         foreach ($cases as $case) {
-            $endedAt = $standings[$case->id] === RecoveryCaseStanding::Ended ? $details[$case->id]->closure?->closed_at : null;
+            $endedAt = $standings[$case->id] === RecoveryCaseStatus::Ended ? $details[$case->id]->closure?->closed_at : null;
             foreach ($details[$case->id]->lines as $line) {
                 $where[$case->id]['failed'][] = count($asked);
                 $asked[] = [$line->id, $case->opened_at];
-                if ($standings[$case->id] !== RecoveryCaseStanding::Ended) {
+                if ($standings[$case->id] !== RecoveryCaseStatus::Ended) {
                     continue;
                 }
                 $where[$case->id]['lost'][] = count($asked);
@@ -147,7 +147,7 @@ final readonly class RecoveryReportCases
         $owed = $this->ledger->owedAtEach($asked);
         $recovered = [];
         foreach ($cases as $case) {
-            $recovered[$case->id] = $standings[$case->id] === RecoveryCaseStanding::Recovered ? $this->recoveredAt($details[$case->id]->lines, $settled, $at) : null;
+            $recovered[$case->id] = $standings[$case->id] === RecoveryCaseStatus::Recovered ? $this->recoveredAt($details[$case->id]->lines, $settled, $at) : null;
         }
         $steps = $this->steps($cases, $details, $recovered);
 

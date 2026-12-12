@@ -114,7 +114,7 @@ final class TaskListWords
 
         return match ($owed->cause) {
             RefundNotMadeCause::RefundFailed => "The refund of {$amount} for a canceled event failed at the payment company. Refund it again, or record a refund made outside.",
-            RefundNotMadeCause::PaidOutside => "{$amount} was paid outside this site for a canceled event. Give it back, then record a refund made outside.",
+            RefundNotMadeCause::PaidExternally => "{$amount} was paid outside this site for a canceled event. Give it back, then record a refund made outside.",
             RefundNotMadeCause::RefundRefused => "{$amount} for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.",
             default => "{$amount} for a canceled event is not refunded yet. Refund it, or record a refund made outside.",
         };
@@ -146,7 +146,7 @@ final class TaskListWords
      */
     public static function violationReview(TaskViolationReview $review): string
     {
-        $threshold = ViolationWords::threshold($review->thresholdReached);
+        $threshold = ViolationWords::threshold($review->threshold);
 
         return ViolationWords::points($review->points).($threshold === null ? '' : ', '.lcfirst($threshold));
     }
@@ -176,7 +176,7 @@ final class TaskListWords
      */
     public static function refundsHere(TaskRefundNotMade $owed): bool
     {
-        return $owed->cause !== RefundNotMadeCause::PaidOutside;
+        return $owed->cause !== RefundNotMadeCause::PaidExternally;
     }
 
     /**

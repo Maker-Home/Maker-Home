@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
-use App\Http\Controllers\Admin\Roles\ListGivenRoles;
+use App\Http\Controllers\Admin\Roles\ListRoleGrants;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Permissions\PermissionsShown;
 use Carbon\CarbonImmutable;
@@ -169,7 +169,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.role.view', 'certifications.certificationHolding.view']);
         $until = CarbonImmutable::now('UTC')->modify('+30 days')->format('Y-m-d');
-        $this->api->fallback('GET', '/api/v1/givenRoles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roleGrants', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/certificationHoldings', 200, A::list([
             self::holding('eliGuide', 'eli', 'Eli Sample', 'guide', 'Orientation instructor', $until, A::MOMENT),
             self::holding('rayGuide', 'ray', 'Ray Sample', 'guide', 'Orientation instructor', null, null),
@@ -182,9 +182,9 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('Certifications that carry permissions', $card);
         $this->assertMatchesRegularExpression('#Eli Sample.*Orientation instructor.*'.preg_quote(MembershipWords::day($until), '#').'.*Ray Sample.*Does not expire.*Not used yet#s', $card);
         $this->assertSame(['carriesPermissions' => 'true', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[0]['query']);
-        $this->assertStringContainsString(ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', $card, 'Its pager reads the next ten.');
+        $this->assertStringContainsString(ListRoleGrants::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', $card, 'Its pager reads the next ten.');
 
-        $next = $this->get('/admin/roles/holdings?'.ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', InPlace::read('certificationHoldingsList'))->assertOk();
+        $next = $this->get('/admin/roles/holdings?'.ListRoleGrants::CERTIFICATION_HOLDINGS_CURSOR.'=nextPage', InPlace::read('certificationHoldingsList'))->assertOk();
 
         $this->assertStringContainsString('Zoe Sample', InPlace::part((string) $next->getContent(), 'certificationHoldingsList'));
         $this->assertSame(['carriesPermissions' => 'true', 'cursor' => 'nextPage', 'limit' => '10', 'returnTotalSize' => 'true'], $this->api->callsTo('GET', '/api/v1/certificationHoldings')[1]['query']);

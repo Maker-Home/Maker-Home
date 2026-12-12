@@ -14,7 +14,7 @@ use Tests\Support\Audit\AuditedModelCensus;
  * The announcements part's record passes the audit census (docs/design.md AUD-9, R51), the read of the newest
  * three that every home makes takes the same statements however many are on record, and the part is no second
  * broadcast system and no notification type (MSG-12): nothing in it names a recipient or a message, nothing
- * but the job that keeps the persistent places names a transport or the plugins, and no hook names it.
+ * but the job that keeps the pinned destinations names a transport or the plugins, and no hook names it.
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {
@@ -56,8 +56,10 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         }
         $this->assertNotSame([], $files);
         foreach ($files as $file => $code) {
-            // The persistent places are read and written through a transport, and nothing there sends a message.
-            $keeps = basename($file) === 'PersistentPlaceSync.php';
+            // The pinned destinations are read and written through a transport, and nothing there sends a message.
+            // A destination names its transport by id (`TransportDestination`), which sends nothing.
+            $keeps = basename($file) === 'PinSync.php';
+            $code = str_replace('TransportDestination', '', $code);
             foreach ([...($keeps ? [] : ['Transport', 'PluginRegistry']), 'Models\\Notifications', 'BroadcastRecipients', 'BroadcastSending', 'BroadcastHandOver', 'OutgoingMessage'] as $named) {
                 $this->assertStringNotContainsString($named, $code, basename($file).' names '.$named.': the broadcasts part sends, and nothing here.');
             }

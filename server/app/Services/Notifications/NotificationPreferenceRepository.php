@@ -115,7 +115,7 @@ final readonly class NotificationPreferenceRepository
      *                                        now; `invalidArgument`, naming `channels`, for a channel that is
      *                                        not one of the notification's own, or one named twice.
      *
-     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     * @throws \LogicException For a notification to a destination, which nobody chooses for.
      * @throws \RuntimeException When another write of the person's choices held their lock past the wait.
      */
     public function change(Person $person, NotificationEntry $entry, array $channels): NotificationPreference|Refusal
@@ -143,7 +143,7 @@ final readonly class NotificationPreferenceRepository
      *                                              first change {@see change()} refuses, naming
      *                                              `<field>.<place>.channels`.
      *
-     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     * @throws \LogicException For a notification to a destination, which nobody chooses for.
      * @throws \RuntimeException When another write of the person's choices held their lock past the wait.
      */
     public function changeMany(Person $person, array $changes, string $field): array|Refusal
@@ -171,12 +171,12 @@ final readonly class NotificationPreferenceRepository
      * @param  list<Channel>  $channels  The channels wanted, in their order.
      * @param  string  $field  The input field the channels came in, which the refusal names.
      *
-     * @throws \LogicException For a notification to a shared place, which nobody chooses for.
+     * @throws \LogicException For a notification to a destination, which nobody chooses for.
      */
     private function refusalOf(Person $person, NotificationEntry $entry, array $channels, string $field): ?Refusal
     {
         if (! $entry->audience->isPersonal()) {
-            throw new \LogicException("The notification {$entry->key} is posted to a shared place, and nobody chooses for it.");
+            throw new \LogicException("The notification {$entry->key} is posted to a destination, and nobody chooses for it.");
         }
         foreach ($channels as $at => $channel) {
             if (! $entry->uses($channel) || array_search($channel, $channels, true) !== $at) {

@@ -9,7 +9,7 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\ImportType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
@@ -54,14 +54,14 @@ final class ImportedRecordsTest extends TestCase
             ImportFields::PLAN_REFERENCE => 'gold',
             ImportFields::STARTS_ON => $starts,
             ImportFields::PAID_THROUGH => null,
-            ImportFields::STANDING => 'grace',
+            ImportFields::STATUS => 'grace',
         ]));
-        $unknown = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STANDING => 'Active']));
+        $unknown = ImportedMembership::from(new ImportedRecord(ImportType::Memberships, 'n', [ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STATUS => 'Active']));
 
         $this->assertInstanceOf(ImportedMembership::class, $membership);
-        $this->assertSame(['17', 'gold', $starts, null, Standing::Grace], [$membership->personReference, $membership->planReference, $membership->startsOn, $membership->paidThrough, $membership->standing]);
+        $this->assertSame(['17', 'gold', $starts, null, MembershipStatus::Grace], [$membership->personReference, $membership->planReference, $membership->startsOn, $membership->paidThrough, $membership->status]);
         $this->assertInstanceOf(ImportedMembership::class, $unknown);
-        $this->assertNull($unknown->standing);
+        $this->assertNull($unknown->status);
     }
 
     public function test_a_membership_with_a_last_paid_day_and_no_first_day_is_read_with_what_the_source_says_of_it(): void
@@ -90,7 +90,7 @@ final class ImportedRecordsTest extends TestCase
         $tally->switchedOff('a');
         $tally->switchedOff('a');
         $tally->membership('a', 3, 9, null, 'p', false);
-        $tally->membership('b', 3, null, Standing::Good, 'q');
+        $tally->membership('b', 3, null, MembershipStatus::Good, 'q');
 
         $this->assertSame(['a'], $tally->switchedOffReferences());
         $this->assertSame([false, true], array_map(static fn (array $one): bool => $one['inForce'], $tally->memberships()));
@@ -125,7 +125,7 @@ final class ImportedRecordsTest extends TestCase
 
         $this->assertSame([2, 0, 0, 1, 1], array_map($tally->counted(...), [ImportOutcome::Made, ImportOutcome::Changed, ImportOutcome::Unchanged, ImportOutcome::Unplaced, ImportOutcome::Refused]));
         $this->assertSame([['type' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false, 'gone' => false]], $tally->unplacedRecords());
-        $this->assertSame(['h' => [['outsideId' => 'a', 'personId' => 1, 'payer' => true], ['outsideId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
+        $this->assertSame(['h' => [['externalId' => 'a', 'personId' => 1, 'payer' => true], ['externalId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
         $this->assertSame(['a'], $tally->readOf(ImportType::People));
         $this->assertSame([], $tally->readOf(ImportType::Memberships));
     }
@@ -146,7 +146,7 @@ final class ImportedRecordsTest extends TestCase
             ['type' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false],
         ], $tally->unplacedRecords());
         $this->assertSame([], $tally->households(), 'A person in no household names none.');
-        $this->assertSame([['outsideId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false, 'given' => false, 'since' => $since]], $tally->placedPeople());
+        $this->assertSame([['externalId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false, 'given' => false, 'since' => $since]], $tally->placedPeople());
         $this->assertNull($tally->householdOf(3));
         $this->assertSame(['read' => 2, 'tied' => 1], $tally->chatAccounts());
     }
@@ -158,9 +158,9 @@ final class ImportedRecordsTest extends TestCase
         $this->assertTrue($tally->household(null, 'a', 5, false));
         $this->assertTrue($tally->household('h', 'b', 5, true));
         $this->assertTrue($tally->household(null, 'a', 5, false), 'A record that names none changes nothing of the other\'s.');
-        $this->assertSame([['outsideId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => true, 'since' => null]], $tally->placedPeople());
+        $this->assertSame([['externalId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => true, 'since' => null]], $tally->placedPeople());
         $this->assertFalse($tally->household('k', 'c', 5, false));
-        $this->assertSame([['outsideId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => false, 'since' => null]], $tally->placedPeople(), 'Two that disagree say nothing of a household.');
+        $this->assertSame([['externalId' => 'b', 'personId' => 5, 'householdRef' => 'h', 'payer' => true, 'given' => false, 'since' => null]], $tally->placedPeople(), 'Two that disagree say nothing of a household.');
         $tally->unplaced('people', 'x', 'Matched nobody.', true);
         $tally->gone('memberships', 'y', 'Gone.', 5);
         $this->assertSame([[true, false], [false, true]], array_map(static fn (array $line): array => [$line['linkable'], $line['gone']], $tally->unplacedRecords()));

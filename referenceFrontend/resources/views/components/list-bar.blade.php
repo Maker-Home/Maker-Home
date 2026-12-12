@@ -62,7 +62,7 @@
 @props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
 @php
     $words = \App\Support\Kit\NoPermission::WORDS;
-    $from = \App\Support\Admin\Lists\ListAddress::FIELD;
+    $from = \App\Support\Admin\Lists\ListUrl::FIELD;
     $form = 'listBarForm';
     $builtIn = 'Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view.';
     $refusedView = old(\App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD);

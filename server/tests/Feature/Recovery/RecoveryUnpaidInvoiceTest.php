@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Jobs\Billing\OpenUnpaidInvoiceCases;
 use App\Jobs\Billing\VoidEndedTerms;
@@ -66,7 +66,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->assertCount(1, $cases, 'One case opens, once.');
         $case = $cases[0];
         $this->assertSame([RecoveryCause::InvoiceNotPaid, null, $payer->id], [$case->cause, $case->failed_charge_id, $case->payer_person_id]);
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::WaitingOnMember, $this->standing($case));
         $this->assertSame(['sent'], array_slice($this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::INVOICE_NOT_PAID, $case->public_id), 0, 1), 'The unpaid invoice\'s own sequence runs.');
         $this->assertSame([], $this->app->make(SequenceStepSends::class)->statesOf(RecoveryNotices::DUES, $case->public_id), 'The dues\' sequence does not.');
         $sent = $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer);
@@ -103,12 +103,12 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->runJob();
         $case = $this->casesOf($membership)[0];
 
-        $paid = $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money(2500), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
+        $paid = $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money(2500), LedgerExternalMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system());
         $this->travel(1)->days();
         $this->runJob();
 
         $this->assertInstanceOf(Payment::class, $paid);
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
         $this->assertCount(1, $this->casesOf($membership));
     }
 
@@ -125,7 +125,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
 
         $this->assertInstanceOf(CreditRelease::class, $released);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed(), 'The term is paid by the credit at once.');
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
     }
 
     public function test_an_admin_s_closing_stands_and_the_term_is_not_followed_up_again(): void
@@ -140,7 +140,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->runJob();
 
         $this->assertInstanceOf(RecoveryClosure::class, $closed);
-        $this->assertSame(RecoveryCaseStanding::Ended, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case));
         $this->assertCount(1, $this->casesOf($membership), 'A line a case held opens none again.');
     }
 
@@ -160,7 +160,7 @@ final class RecoveryUnpaidInvoiceTest extends RecoveryTestCase
         $this->runJob();
 
         $this->assertSame(1, $finalNotices, 'The final notice goes before grace ends.');
-        $this->assertSame(RecoveryCaseStanding::Ended, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case));
         $this->assertCount(1, $this->casesOf($membership));
     }
 

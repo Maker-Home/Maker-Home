@@ -13,7 +13,7 @@ use App\Services\SignInPages\SignInFlows;
 use App\Services\SignInPages\SignIns;
 use App\Support\Api\RefusalResponse;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -83,8 +83,8 @@ final readonly class SignInPage extends SignInPageController
             $kept = ['address' => $this->flows->addressOf($form->address())];
 
             return $outcome->code === RefusalCode::PasswordTooShort
-                ? $this->tooShort(SignInPagesAddresses::SIGN_IN, 'password', $kept)
-                : $this->backTo(SignInPagesAddresses::SIGN_IN, ['password' => $outcome->message], $kept);
+                ? $this->tooShort(SignInPagesUrls::SIGN_IN, 'password', $kept)
+                : $this->backTo(SignInPagesUrls::SIGN_IN, ['password' => $outcome->message], $kept);
         }
 
         return $this->onTo($outcome->next);
@@ -99,7 +99,7 @@ final readonly class SignInPage extends SignInPageController
     {
         $this->flows->askLink($form, $form->address(), LinkType::SignIn, $this->landings->sentFrom($form));
 
-        return $this->onTo(SignInPagesAddresses::LINK_SENT);
+        return $this->onTo(SignInPagesUrls::LINK_SENT);
     }
 
     /**

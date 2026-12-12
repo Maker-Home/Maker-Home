@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\WebhookReceiver;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 use Tests\Support\Integrations\FakePaymentGateway;
@@ -184,7 +184,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      */
     private function body(string $record, string $callId, \DateTimeImmutable $chargedAt): string
     {
-        return FakePaymentPlugin::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentOutcome::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
+        return FakePaymentPlugin::chargeCallBody($callId, new PaymentCharge('charge-of-'.$record, $record, PaymentStatus::Succeeded, null, new Money(1800, 'USD'), $chargedAt));
     }
 
     /**

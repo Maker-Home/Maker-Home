@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\Access\AccessPlans;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Plan;
 use App\Support\Access\PlanGrant;
 use App\Support\Hours\WeeklyHours;
@@ -39,20 +39,20 @@ final class ScriptedAccessPlans implements AccessPlans
         if ($this->grants !== null) {
             return $this->grants;
         }
-        $own = $status->standing;
+        $own = $status->status;
 
-        return $own === Standing::Good || $own === Standing::Grace ? [self::grant($own)] : [];
+        return $own === MembershipStatus::Good || $own === MembershipStatus::Grace ? [self::grant($own)] : [];
     }
 
     /**
      * A grant of a plan.
      *
-     * @param  Standing  $status  Its membership's standing: good or grace.
+     * @param  MembershipStatus  $status  Its membership's standing: good or grace.
      * @param  list<int>  $areaKeys  The areas it grants; none for every area.
      * @param  list<int>  $aboveKeys  The areas above them.
      * @param  ?WeeklyHours  $hours  Its hours; null for every hour.
      */
-    public static function grant(Standing $status = Standing::Good, array $areaKeys = [], array $aboveKeys = [], ?WeeklyHours $hours = null): PlanGrant
+    public static function grant(MembershipStatus $status = MembershipStatus::Good, array $areaKeys = [], array $aboveKeys = [], ?WeeklyHours $hours = null): PlanGrant
     {
         return new PlanGrant($status, new Plan, $areaKeys, $aboveKeys, $hours ?? WeeklyHours::none());
     }

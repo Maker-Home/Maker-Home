@@ -36,11 +36,11 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $read = $this->callOperation('GET', self::PATH, headers: $member['headers'])->assertStatus(200);
 
-        $lapsedNow->assertJsonPath('permissionsHeld', []);
+        $lapsedNow->assertJsonPath('grantedPermissions', []);
         $read->assertJsonPath('person.id', $member['person']->public_id)
             ->assertJsonPath('person.name', $member['person']->display_name)
             ->assertJsonPath('signInAddress', $this->signInAddressOf($member['person']))
-            ->assertJsonPath('permissionsHeld', [Permission::AccessToolView->value, Permission::EventsEventAreaView->value, Permission::MembersPersonReferralMineView->value, Permission::MembersReferralCodeMineEdit->value]);
+            ->assertJsonPath('grantedPermissions', [Permission::AccessToolView->value, Permission::EventsEventAreaView->value, Permission::MembersPersonReferralMineView->value, Permission::MembersReferralCodeMineEdit->value]);
         $this->assertNotNull($read->json('signInAddress'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
     }
@@ -64,7 +64,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $holder = (new Person)->newQuery()->whereKey($this->app->make(MembershipFixture::class)->inGoodStanding()->person_id)->sole();
 
         $this->callOperation('GET', self::PATH, headers: $this->callers->withPersonalToken($holder)['headers'])->assertStatus(200)
-            ->assertJsonPath('member', true)->assertJsonPath('permissionsHeld', $this->callOperation('GET', self::PATH, headers: $this->callers->signedIn($holder)['headers'])->json('permissionsHeld'));
+            ->assertJsonPath('member', true)->assertJsonPath('grantedPermissions', $this->callOperation('GET', self::PATH, headers: $this->callers->signedIn($holder)['headers'])->json('grantedPermissions'));
     }
 
     public function test_an_admin_reads_every_key_their_roles_give_a_limited_one_among_them_as_the_list_of_their_permissions_lists_them(): void
@@ -72,7 +72,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $admin = $this->admin([Permission::MembersPersonView]);
         $this->grantSystemAdminLimitedTo($admin['person'], $this->limitedToAList());
 
-        $held = $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->json('permissionsHeld');
+        $held = $this->callOperation('GET', self::PATH, headers: $admin['headers'])->assertStatus(200)->json('grantedPermissions');
         $listed = $this->callOperation('GET', '/api/v1/people/'.$admin['personId'].'/permissions?limit=200', headers: $admin['headers'])->assertStatus(200)->json('items');
 
         $this->assertSame(array_column((array) $listed, 'permission'), $held);
@@ -93,8 +93,8 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $notLive = $this->callOperation('GET', self::PATH, headers: $idle['headers'])->assertStatus(200);
 
         $live->assertJsonPath('rolePowersLive', true);
-        $notLive->assertJsonPath('rolePowersLive', false)->assertJsonPath('permissionsHeld', $live->json('permissionsHeld'));
-        $this->assertContains(Permission::MembersPersonView->value, (array) $notLive->json('permissionsHeld'));
+        $notLive->assertJsonPath('rolePowersLive', false)->assertJsonPath('grantedPermissions', $live->json('grantedPermissions'));
+        $this->assertContains(Permission::MembersPersonView->value, (array) $notLive->json('grantedPermissions'));
     }
 
     public function test_a_personal_token_reads_its_person_and_itself_with_the_keys_its_persons_roles_give(): void
@@ -109,7 +109,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
             ->assertJsonPath('signInAddress', $this->signInAddressOf($admin['person']))
             ->assertJsonPath('personalTokenId', $personal['session']->public_id)
             ->assertJsonPath('scopes', ['everything'])
-            ->assertJsonPath('permissionsHeld', $this->callOperation('GET', self::PATH, headers: $admin['headers'])->json('permissionsHeld'));
+            ->assertJsonPath('grantedPermissions', $this->callOperation('GET', self::PATH, headers: $admin['headers'])->json('grantedPermissions'));
     }
 
     public function test_a_key_alone_is_refused_and_a_key_beside_a_token_reads_the_person_and_nothing_of_the_key(): void
@@ -122,7 +122,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $beside = $this->callOperation('GET', self::PATH, headers: [...$member['headers'], ...$this->withKey($key['key'])]);
 
         $alone->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $beside->assertStatus(200)->assertJsonPath('person.id', $member['person']->public_id)->assertJsonPath('permissionsHeld', []);
+        $beside->assertStatus(200)->assertJsonPath('person.id', $member['person']->public_id)->assertJsonPath('grantedPermissions', []);
         $this->assertStringNotContainsString($key['id'], (string) $beside->getContent());
         $this->assertStringNotContainsString('Sample frontend', (string) $beside->getContent());
         $this->assertStringNotContainsString('system.callerAddress.state', (string) $beside->getContent());
@@ -151,7 +151,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         foreach ([$other['personId'], $other['person']->display_name, $admin['role']->public_id, $admin['role']->name, $admin['grant']->public_id] as $absent) {
             $this->assertStringNotContainsString($absent, $read);
         }
-        $this->assertSame(['etag', 'person', 'signInAddress', 'permissionsHeld', 'clientId', 'personalTokenId', 'scopes', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member', 'photoUrl'], array_keys((array) json_decode($read, true)));
+        $this->assertSame(['etag', 'person', 'signInAddress', 'grantedPermissions', 'clientId', 'personalTokenId', 'scopes', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesClasses', 'onFamilyAccount', 'member', 'photoUrl'], array_keys((array) json_decode($read, true)));
     }
 
     public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void

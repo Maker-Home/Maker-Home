@@ -12,7 +12,7 @@ use App\ApiClient\CalendarNamed;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventSeatsStatus;
 use App\ApiClient\EventType;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
@@ -383,11 +383,11 @@ final readonly class EventPanel
         if ($event->registration === EventRegistration::None) {
             $details[] = ['label' => 'Seats', 'value' => self::NO_SIGN_UP, 'attention' => false];
         } elseif ($event->registration === EventRegistration::Here && $seats !== null && $seats->limit !== null && $seats->left !== null) {
-            $full = $seats->standing === EventSeatsStanding::Full;
+            $full = $seats->status === EventSeatsStatus::Full;
             $details[] = [
                 'label' => 'Seats',
                 'value' => $full ? 'Full' : $seats->left.' of '.$seats->limit.' left',
-                'attention' => $full || $seats->standing === EventSeatsStanding::Few,
+                'attention' => $full || $seats->status === EventSeatsStatus::Few,
             ];
         }
         // A materials fee is a fact of an event with one level; with several, each choice says its own.

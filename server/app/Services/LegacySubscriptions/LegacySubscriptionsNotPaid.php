@@ -117,11 +117,11 @@ final readonly class LegacySubscriptionsNotPaid
         $today = $this->days->today();
         $lateDays = $this->settings->integer(LegacySubscriptionSettings::LATE_DAYS);
         $opened = 0;
-        $keys = LegacySubscription::query()->whereNull('ended_at')->whereNotNull('company_reference')->orderBy('id')->pluck('id')->all();
+        $keys = LegacySubscription::query()->whereNull('ended_at')->whereNotNull('provider_reference')->orderBy('id')->pluck('id')->all();
         foreach ($keys as $key) {
             $opened += $this->connections->connection()->transaction(function () use ($key, $today, $lateDays): int {
                 $found = LegacySubscription::query()->whereKey($key)->first();
-                if ($found === null || $found->company_reference === null || ! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($found->plugin_id, $found->company_reference), self::LOCK_WAIT_SECONDS)) {
+                if ($found === null || $found->provider_reference === null || ! $this->locks->acquireForTransaction(LegacySubscriptionReportTaker::lockOf($found->plugin_id, $found->provider_reference), self::LOCK_WAIT_SECONDS)) {
                     return 0;
                 }
                 $subscription = LegacySubscription::query()->whereKey($key)->lockForUpdate()->firstOrFail();

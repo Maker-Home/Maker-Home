@@ -11,7 +11,7 @@ use App\Http\Resources\Tasks\TaskListList;
 use App\Http\Resources\Tasks\TaskListSummary;
 use App\Services\Tasks\TaskListSettings;
 use App\Services\Tasks\Tasks;
-use App\Services\Tasks\TasksGiven;
+use App\Services\Tasks\VisibleTasks;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Refusal;
@@ -32,14 +32,14 @@ final readonly class ListTaskLists
      * @param  TaskListSettings  $settings  The task lists.
      * @param  Tasks  $items  Counts each task list's tasks and finds the oldest.
      * @param  Authorizer  $permissions  Says which task lists the caller reaches.
-     * @param  TasksGiven  $shown  Which tasks the caller is given.
+     * @param  VisibleTasks  $shown  Which tasks the caller is given.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private TaskListSettings $settings,
         private Tasks $items,
         private Authorizer $permissions,
-        private TasksGiven $shown,
+        private VisibleTasks $shown,
         private CursorPager $pager,
     ) {}
 

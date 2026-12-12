@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\Memberships\MembershipStatuses;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
@@ -21,7 +21,7 @@ use App\Support\Memberships\PersonStatus;
 final class ScriptedStatuses implements MembershipStatuses
 {
     /** The standing every person is answered with; null for none. */
-    public ?Standing $standing = null;
+    public ?MembershipStatus $standing = null;
 
     /** @var list<\DateTimeImmutable> Each moment asked about, in order. */
     public array $askedAt = [];
@@ -49,7 +49,7 @@ final class ScriptedStatuses implements MembershipStatuses
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): Standing
+    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): MembershipStatus
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -59,7 +59,7 @@ final class ScriptedStatuses implements MembershipStatuses
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, Standing>
+     * @return array<int, MembershipStatus>
      *
      * @throws \LogicException Always.
      */
@@ -128,7 +128,7 @@ final class ScriptedStatuses implements MembershipStatuses
      * Not asked by the decider.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, ?Standing>
+     * @return array<int, ?MembershipStatus>
      *
      * @throws \LogicException Always.
      */
@@ -157,7 +157,7 @@ final class ScriptedStatuses implements MembershipStatuses
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, ?Standing>
+     * @return array<int, ?MembershipStatus>
      *
      * @throws \LogicException Always.
      */
@@ -171,7 +171,7 @@ final class ScriptedStatuses implements MembershipStatuses
      * Not asked by the decider.
      *
      * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people at each moment.
-     * @return list<array<int, ?Standing>>
+     * @return list<array<int, ?MembershipStatus>>
      *
      * @throws \LogicException Always.
      */

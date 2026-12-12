@@ -13,7 +13,7 @@ use App\Services\Integrations\PluginPageSources;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginSettingValues;
 use App\Support\Api\Caller;
-use App\Support\Integrations\IncomingWebhookAddresses;
+use App\Support\Integrations\IncomingWebhookUrls;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
@@ -33,7 +33,7 @@ final readonly class PluginResources
 {
     /**
      * @param  PluginSettingValues  $settings  The settings as an admin may see them.
-     * @param  IncomingWebhookAddresses  $addresses  Each plugin's address for incoming calls.
+     * @param  IncomingWebhookUrls  $addresses  Each plugin's address for incoming calls.
      * @param  PluginFaults  $faults  The recent faults.
      * @param  PluginPageSources  $sources  What each capability's part adds.
      * @param  PluginRegistry  $registry  What a plugin says of itself.
@@ -43,7 +43,7 @@ final readonly class PluginResources
      */
     public function __construct(
         private PluginSettingValues $settings,
-        private IncomingWebhookAddresses $addresses,
+        private IncomingWebhookUrls $addresses,
         private PluginFaults $faults,
         private PluginPageSources $sources,
         private PluginRegistry $registry,
@@ -81,7 +81,7 @@ final readonly class PluginResources
             $facts = [...$facts, ...($own instanceof Refusal ? [] : $own)];
         }
         if ($facts !== []) {
-            $sections[] = PluginSection::ofFacts(new PluginFacts(array_map(PluginFactLine::of(...), $facts)));
+            $sections[] = PluginSection::ofFacts(new PluginDetails(array_map(PluginDetailLine::of(...), $facts)));
         }
         $section = $seesSource ? $source->getSection($plugin, $caller) : null;
         if ($section !== null) {

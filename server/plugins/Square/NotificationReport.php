@@ -7,8 +7,8 @@ namespace Plugins\Square;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Refusal;
 use Square\Types\Payment as SquarePayment;
 
@@ -97,7 +97,7 @@ final readonly class NotificationReport
                 if ($outcome === null || $amount === null) {
                     return self::unreadable($notification);
                 }
-                $reason = $outcome === PaymentOutcome::Failed ? SquareTerms::paymentReason($object) : null;
+                $reason = $outcome === PaymentStatus::Failed ? SquareTerms::paymentReason($object) : null;
 
                 return new PaymentReport(PaymentReportType::Charge, $id, $at, SquareTerms::ownReference($object, $applicationId), null, $outcome, $reason, $amount);
             }
@@ -111,7 +111,7 @@ final readonly class NotificationReport
                 if ($named === null || ! SquareTerms::ownPayment($named, $applicationId)) {
                     return $outside;
                 }
-                $reason = $outcome === PaymentOutcome::Failed ? SquareTerms::refundReason($object) : null;
+                $reason = $outcome === PaymentStatus::Failed ? SquareTerms::refundReason($object) : null;
 
                 return new PaymentReport(PaymentReportType::Refund, $id, $at, null, $payment, $outcome, $reason, $amount);
             }

@@ -103,7 +103,7 @@ final readonly class NonmemberRegisterScreensFixture
      */
     private function path(?string $link): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($link === null || $frontend === '' || ! str_starts_with($link, $frontend)) {
             throw new \LogicException('No link was made: the frontend\'s address is not set.');
         }

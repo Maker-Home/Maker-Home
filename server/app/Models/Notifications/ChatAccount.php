@@ -7,7 +7,7 @@ namespace App\Models\Notifications;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Http\Resources\People\Person as PersonResource;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
@@ -33,12 +33,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $person_id
  * @property int $plugin_id The chat transport.
  * @property string $account The transport's own id for the account.
- * @property TiedBy $tied_by
+ * @property LinkedBy $linked_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('chat_accounts')]
-#[Fillable(['person_id', 'plugin_id', 'account', 'tied_by'])]
+#[Fillable(['person_id', 'plugin_id', 'account', 'linked_by'])]
 final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -58,7 +58,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
             'person_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'account' => AuditClass::Sensitive,
-            'tied_by' => AuditClass::Ordinary,
+            'linked_by' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -108,7 +108,7 @@ final class ChatAccount extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => 'integer',
             'plugin_id' => 'integer',
-            'tied_by' => TiedBy::class,
+            'linked_by' => LinkedBy::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

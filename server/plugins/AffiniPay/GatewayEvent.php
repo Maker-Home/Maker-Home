@@ -6,8 +6,8 @@ namespace Plugins\AffiniPay;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 
 /**
@@ -116,7 +116,7 @@ final readonly class GatewayEvent
                 }
                 $voided = GatewayRecords::voidedRefund($this->data, $now);
                 if ($voided !== null) {
-                    return new PaymentReport(PaymentReportType::Refund, $voided['id'], $voided['at'], null, $voided['chargeId'], PaymentOutcome::Succeeded, null, $voided['amount']);
+                    return new PaymentReport(PaymentReportType::Refund, $voided['id'], $voided['at'], null, $voided['chargeId'], PaymentStatus::Succeeded, null, $voided['amount']);
                 }
                 $charge = GatewayRecords::standing($this->data, 'CHARGE', $now);
                 if (! $charge['captured']) {

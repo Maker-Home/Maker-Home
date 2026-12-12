@@ -61,7 +61,7 @@ use Illuminate\Routing\Route;
  * - Target. A limit also counted by what the call is aimed at is `x-rateLimitTarget`: what it is counted
  *   by, and the field or the path's parameter that names it ({@see CountedTarget::contract()}).
  * - Marked answers. A limit that also counts as a failure an ordinary answer the operation's code marks
- *   as one is `x-countsMarkedAnswers` ({@see OperationDeclaration::$countsMarkedResponses}).
+ *   as one is `x-countsMarkedResponses` ({@see OperationDeclaration::$countsMarkedResponses}).
  * - Bodies. A file body is `application/octet-stream`, its bytes as they are; a form body is
  *   `application/x-www-form-urlencoded`, the form's fields; any other is JSON. A stored file answered is
  *   any type, its bytes as an attachment, with the headers that say so. A text document answered is text
@@ -250,7 +250,7 @@ final readonly class OperationDescriber
             // Its limit is also counted by what the call is aimed at (SEC-7, R47).
             ...($declared->rateLimitTarget !== null ? ['x-rateLimitTarget' => $declared->rateLimitTarget->contract()] : []),
             // Its limit also counts as a failure an ordinary answer its code marks as one (SEC-7).
-            ...($declared->countsMarkedResponses ? ['x-countsMarkedAnswers' => true] : []),
+            ...($declared->countsMarkedResponses ? ['x-countsMarkedResponses' => true] : []),
             // Whether it takes its record's version tag, and of which record, or why not (API-26).
             ...($declared->ifMatchOf !== null ? ['x-ifMatch' => [RequireIfMatch::OF => $declared->ifMatchOf, ...$this->shapesOf($declared->ifMatchOf)]] : []),
             ...($declared->noIfMatch !== null ? ['x-ifMatch' => [RequireIfMatch::NONE => $declared->noIfMatch->value]] : []),
@@ -321,7 +321,7 @@ final readonly class OperationDescriber
      */
     private static function builtIn(OperationDeclaration $declared): array
     {
-        $for = array_values(array_unique([...$declared->builtInFor, ...($declared->heldInGoodStanding ? [BuiltInHolder::GoodStanding->value] : [])]));
+        $for = array_values(array_unique([...$declared->builtInFor, ...($declared->grantedInGoodStanding ? [BuiltInHolder::GoodStanding->value] : [])]));
         $builtIn = [
             ...($for !== [] ? ['for' => $for] : []),
             ...($declared->builtInForEach !== [] ? ['forEach' => $declared->builtInForEach] : []),

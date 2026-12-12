@@ -192,12 +192,12 @@ final readonly class ChangeRole
             return $this->responses->refusedPage($grid, 'listPermissions', $role->name);
         }
         try {
-            $holders = $this->api->listGivenRoles($roleId);
+            $holders = $this->api->listRoleGrants($roleId);
         } catch (UnexpectedAnswer $failure) {
             $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->responses->refusedPage($holders, 'listGivenRoles', $role->name);
+            return $this->responses->refusedPage($holders, 'listRoleGrants', $role->name);
         }
 
         $needsSent = RoleNeeds::sent($request);

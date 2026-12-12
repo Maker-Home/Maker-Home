@@ -281,12 +281,12 @@ final readonly class ListBars
             $rows,
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
-            $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
+            $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListUrl::FIELD => $here]),
             $this->sortPill($list, $query),
             $pills,
             $more,
             array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $kept) !== [] || $hint !== [] ? $route([...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
-            strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
+            strlen($from) <= ListUrl::LENGTH ? [ListUrl::FIELD => $from] : [],
             $here,
             $elsewhere,
             $openOwn->etag ?? '',
@@ -296,7 +296,7 @@ final readonly class ListBars
 
     /**
      * What a row's link to a record adds to its query, for a list that draws no bar: the list's address, its
-     * page included, where it may be carried ({@see ListAddress}), as {@see bar()} gives it to a list that
+     * page included, where it may be carried ({@see ListUrl}), as {@see bar()} gives it to a list that
      * draws one, so the record's page steps through the list and Back leads to the page it was opened from.
      *
      * @param  ListDeclaration  $list  The list.
@@ -307,7 +307,7 @@ final readonly class ListBars
     {
         $from = $this->urls->route($list->routeName, [...self::fixed($list, $query), ...$query->values], false);
 
-        return strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [];
+        return strlen($from) <= ListUrl::LENGTH ? [ListUrl::FIELD => $from] : [];
     }
 
     /**
@@ -508,7 +508,7 @@ final readonly class ListBars
             $radios[] = new BarChoice((string) $choice, $label, $value === (string) $choice);
         }
         $chosen = $value === null ? null : ($choices[$value] ?? null);
-        $choicesFrom = $fetched ? new BarLink(self::SHOW_CHOICES, $this->urls->route('admin.listViews.choices', [ListAddress::FIELD => $here, 'field' => $filter->field]), false, false) : null;
+        $choicesFrom = $fetched ? new BarLink(self::SHOW_CHOICES, $this->urls->route('admin.listViews.choices', [ListUrl::FIELD => $here, 'field' => $filter->field]), false, false) : null;
 
         return new BarPill($filter->field, $filter->label, $chosen === null ? $filter->label : $filter->label.': '.$chosen, $set, ! $filter->shown, $radios, [], $remove, choicesFrom: $choicesFrom);
     }
@@ -545,7 +545,7 @@ final readonly class ListBars
         }
         $find = new BarLink(
             self::FIND_PERSON,
-            $this->urls->route('admin.listViews.people', [ListAddress::FIELD => $here, 'field' => $filter->field]),
+            $this->urls->route('admin.listViews.people', [ListUrl::FIELD => $here, 'field' => $filter->field]),
             false,
             ! $this->access->mayCall('listPeople'),
         );

@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportSourceAbility;
@@ -81,9 +81,9 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
      * The plugin's own test, guarded.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'importSourceInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestOutcome);
+        return $this->guard->call($this->plugin, 'importSourceInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestResult);
     }
 
     /**

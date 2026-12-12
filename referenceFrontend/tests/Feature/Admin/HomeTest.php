@@ -156,7 +156,7 @@ final class HomeTest extends AdminTestCase
     public function test_the_set_up_card_needs_the_permission_and_a_detail_not_set(): void
     {
         $this->holding(PermissionKey::SystemSettingView);
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['name', 'currency'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['name', 'currency'], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $response = $this->get('/admin')->assertOk();
@@ -169,7 +169,7 @@ final class HomeTest extends AdminTestCase
     public function test_without_the_permission_to_see_the_settings_there_is_no_set_up_card(): void
     {
         $this->holding();
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertDontSee('data-testid="need-setUp"', false)->assertSee('Nothing needs attention.');
@@ -178,7 +178,7 @@ final class HomeTest extends AdminTestCase
     public function test_one_detail_not_set_is_named_in_the_singular(): void
     {
         $this->holding(PermissionKey::SystemSettingView);
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"re465a3e359db4978c897a498a2e4ecc9"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => [], 'ageBands' => [0, 16, 18], 'notSet' => ['timeZone'], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'firstTermStartsWithinDays' => 60, 'adminMessageSentAs' => 'organization']);
         $this->api->respond('GET', '/api/v1/taskLists', 200, self::page([]));
 
         $this->get('/admin')->assertOk()->assertSeeInOrder(['href="http://localhost/admin/settings/organizationTimeZone"', 'Organization detail is not set', 'Time zone'], false);
@@ -211,7 +211,7 @@ final class HomeTest extends AdminTestCase
 
         $response = $this->get('/admin')->assertOk();
 
-        $response->assertSeeInOrder(['Numbers to watch', 'data-testid="number-membersInGoodStanding"', 'href="http://localhost/admin/people?standing=good"', 'Members in good standing', '1,412', '6 more are in their grace period'], false);
+        $response->assertSeeInOrder(['Numbers to watch', 'data-testid="number-membersInGoodStanding"', 'href="http://localhost/admin/people?status=good"', 'Members in good standing', '1,412', '6 more are in their grace period'], false);
         $response->assertDontSee('data-testid="number-membersInGrace"', false);
         $response->assertSeeInOrder(['What these numbers mean', 'Members in good standing', 'People whose standing is good now.', 'Members in their grace period', 'People in grace now.']);
         self::assertNothingInline($response);

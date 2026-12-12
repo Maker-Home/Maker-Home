@@ -53,7 +53,7 @@ final class CheckoutWords
             PaymentFailureReason::TryAgainLater => 'The card was declined for now, as it may be when funds are short today. Nothing was charged. Try again later, or use another card.',
             PaymentFailureReason::NeverWorks => 'The card was declined and will not work for this payment. Nothing was charged. Use another card.',
             PaymentFailureReason::PayerMustAct => 'Your bank declined the card and asks you to contact them. Nothing was charged. Call the number on the back of the card, or use another card.',
-            PaymentFailureReason::CompanyFault => 'The payment company could not process the payment just now. Nothing was charged. Try again in a few minutes.',
+            PaymentFailureReason::ProviderFault => 'The payment company could not process the payment just now. Nothing was charged. Try again in a few minutes.',
             default => self::NOT_TAKEN,
         };
     }

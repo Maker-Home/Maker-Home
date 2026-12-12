@@ -13,8 +13,8 @@ use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\ReadIn\ReadInType;
@@ -24,7 +24,7 @@ use App\Models\Payments\Charge;
 use App\Services\Ledger\Ledger;
 use App\Services\LegacySubscriptions\LegacySubscriptionPayments;
 use App\Services\Memberships\MembershipDays;
-use App\Services\ReadIn\OutsideSales;
+use App\Services\ReadIn\ExternalSales;
 use App\Services\ReadIn\PayoutReconciliationReport;
 use App\Services\ReadIn\Payouts;
 use App\Services\ReadIn\ReadInMarks;
@@ -114,8 +114,8 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->readUpToDate($plugin);
 
         $this->report($plugin,
-            new PaymentReport(PaymentReportType::Charge, 'fake-ch-never-seen', Carbon::now()->subMinute()->toDateTimeImmutable(), null, null, PaymentOutcome::Succeeded, amount: new Money(700, 'USD')),
-            new PaymentReport(PaymentReportType::Charge, $this->getProviderReference($paid['charge']), Carbon::now()->subMinute()->toDateTimeImmutable(), $paid['charge']->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::CompanyFault),
+            new PaymentReport(PaymentReportType::Charge, 'fake-ch-never-seen', Carbon::now()->subMinute()->toDateTimeImmutable(), null, null, PaymentStatus::Succeeded, amount: new Money(700, 'USD')),
+            new PaymentReport(PaymentReportType::Charge, $this->getProviderReference($paid['charge']), Carbon::now()->subMinute()->toDateTimeImmutable(), $paid['charge']->public_id, null, PaymentStatus::Failed, PaymentFailureReason::ProviderFault),
         );
         $differences = $this->rows(ReconciliationDifferencesReport::class, $plugin);
 
@@ -298,7 +298,7 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
         $this->assertNotNull($plugin->recordId);
         $providerReference = 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
         $sale = new ExternalPayment($providerReference, null, new Money($amount, 'USD'), null, Carbon::now()->subHour()->toDateTimeImmutable(), 'Front desk', null, null, null, null);
-        $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $sale));
+        $this->assertNotSame([], $this->app->make(ExternalSales::class)->record($plugin->recordId, $sale));
 
         return $providerReference;
     }
@@ -411,9 +411,9 @@ final class PayoutReconciliationTest extends PaymentReportsTestCase
      */
     private function getProviderReference(Charge $charge): string
     {
-        $this->assertNotNull($charge->company_reference);
+        $this->assertNotNull($charge->provider_reference);
 
-        return $charge->company_reference;
+        return $charge->provider_reference;
     }
 
     /**

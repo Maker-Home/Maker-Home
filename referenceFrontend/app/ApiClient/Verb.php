@@ -80,7 +80,7 @@ enum Verb: string
     case Repeat = 'repeat';
     case Message = 'message';
     case MarkPosted = 'markPosted';
-    case ResetAddress = 'resetAddress';
+    case ResetUrl = 'resetUrl';
     case ConfirmAddress = 'confirmAddress';
     case AcknowledgeNoShow = 'acknowledgeNoShow';
     case ReissuePass = 'reissuePass';
@@ -176,7 +176,7 @@ enum Verb: string
             self::Repeat => 'Repeat',
             self::Message => 'Message',
             self::MarkPosted => 'Mark posted',
-            self::ResetAddress => 'Reset address',
+            self::ResetUrl => 'Reset url',
             self::ConfirmAddress => 'Confirm address',
             self::AcknowledgeNoShow => 'Acknowledge no show',
             self::ReissuePass => 'Reissue pass',

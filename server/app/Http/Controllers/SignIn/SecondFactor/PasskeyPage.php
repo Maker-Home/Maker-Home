@@ -14,10 +14,10 @@ use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainReturn;
 use App\Support\SecondFactorPages\KeptInBrowser;
 use App\Support\SecondFactorPages\PasskeySetUpOutcome;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SetUpReturn;
 use App\Support\SecondFactorPages\WaitingSetUp;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -76,17 +76,17 @@ final readonly class PasskeyPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $ceremony = $this->setUps->options($request, $session);
         if ($ceremony === null) {
-            return $this->onTo(SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo(SecondFactorPagesUrls::FACTORS);
         }
 
         return $this->page('signIn.secondFactor.passkey', [
             'setUp' => WaitingSetUp::idOf($request->session(), $session, $this->now()),
             'options' => json_encode($ceremony->forBrowser, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES),
-            'script' => SecondFactorPagesAddresses::passkeyScript(),
+            'script' => SecondFactorPagesUrls::passkeyScript(),
         ]);
     }
 
@@ -99,7 +99,7 @@ final readonly class PasskeyPage extends SignInPageController
     {
         $session = $this->signIns->current();
         if ($session === null) {
-            return $this->redirect->guest(SignInPagesAddresses::SIGN_IN);
+            return $this->redirect->guest(SignInPagesUrls::SIGN_IN);
         }
         $pressedAgain = $this->pressedAgain($form, $session);
         if ($pressedAgain !== null) {
@@ -129,7 +129,7 @@ final readonly class PasskeyPage extends SignInPageController
     private function pressedAgain(Request $form, SignInSession $session): ?RedirectResponse
     {
         return WaitingSetUp::idOf($form->session(), $session, $this->now()) === null && KeptInBrowser::recoveryCodesPressedAgain($form->session(), $session, $this->now())
-            ? $this->onTo(SecondFactorPagesAddresses::RECOVERY_CODES)
+            ? $this->onTo(SecondFactorPagesUrls::RECOVERY_CODES)
             : null;
     }
 
@@ -150,7 +150,7 @@ final readonly class PasskeyPage extends SignInPageController
             return $this->backTo($outcome->next, $refusal->fields !== [] ? $refusal->fields : ['passkey' => $refusal->message], ['name' => $form->name()]);
         }
         if ($outcome->factorFirst) {
-            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesUrls::FACTORS);
         }
         if ($outcome->notice !== null) {
             $form->session()->flash('status', $outcome->notice);

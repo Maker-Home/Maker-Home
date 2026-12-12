@@ -386,7 +386,7 @@ final class OneEmailTest extends PeopleTestCase
         $entry = array_values(array_filter(SecurityNotices::entries(), static fn (NotificationEntry $entry): bool => $entry->key === 'security.signInAddressChanged'))[0];
         $about = ['personId' => $person->public_id, 'signInAddressChangeId' => $this->latestChange($person)->public_id];
         $split = HookAnnouncement::split($about);
-        $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::SignInAddressChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], ['signInAddress'], $split['facts'], null, null, null);
+        $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::SignInAddressChanged, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), $split['ids'], ['signInAddress'], $split['details'], null, null, null);
 
         return $this->app->make(SignInAddressChangeReceivers::class)->getTargets($entry, $hook);
     }

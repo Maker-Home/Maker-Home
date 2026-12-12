@@ -55,7 +55,7 @@ final readonly class SignatureExpiringAsked
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so its notices have nobody to tell.");
         $documentId = $hook->ids['documentId'] ?? null;
-        $day = $hook->facts['expiresOn'] ?? null;
+        $day = $hook->details['expiresOn'] ?? null;
         if (! is_string($documentId) || ! is_string($day)) {
             throw new \LogicException("The hook {$hook->name->value} names no agreement or no day.");
         }

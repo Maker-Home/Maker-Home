@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * A report sent on a schedule (docs/design.md REP-5, SLK-10): the report, with the parameters, the
  * group and the order of the saved view it was made with, copied then so that it sends what was confirmed with a
  * reauthentication, how often, and where it goes: to the holders of a role, worked out each time it is sent, or to
- * a shared place. It names who made it, and the view it was made from by its public id alone, so a later
+ * a destination. It names who made it, and the view it was made from by its public id alone, so a later
  * change or removal of the view changes nothing it sends. It is never changed, only removed. Written
  * only through {@see ReportSchedules}.
  *
@@ -38,14 +38,14 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $made_by_person_id The person who made it; null where an integration key did.
  * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null where a person did.
  * @property ReportScheduleFrequency $frequency
- * @property ?int $role_id The role whose holders it goes to; null for a shared place.
- * @property ?string $place_plugin The public id of the message transport that reaches the place.
- * @property ?string $place The transport's own name for the place; null for a role.
+ * @property ?int $role_id The role whose holders it goes to; null for a destination.
+ * @property ?string $destination_plugin The public id of the message transport that reaches the destination.
+ * @property ?string $destination The transport's own name for the destination; null for a role.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('report_schedules')]
-#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'sort', 'made_by_person_id', 'made_by_integration_key_id', 'frequency', 'role_id', 'place_plugin', 'place'])]
+#[Fillable(['report_key', 'saved_view', 'parameters', 'group_by', 'sort', 'made_by_person_id', 'made_by_integration_key_id', 'frequency', 'role_id', 'destination_plugin', 'destination'])]
 final class ReportSchedule extends Model implements AuditedRecord
 {
     use Audited;
@@ -71,8 +71,8 @@ final class ReportSchedule extends Model implements AuditedRecord
             'made_by_integration_key_id' => AuditClass::Ordinary,
             'frequency' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
-            'place_plugin' => AuditClass::Ordinary,
-            'place' => AuditClass::Ordinary,
+            'destination_plugin' => AuditClass::Ordinary,
+            'destination' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

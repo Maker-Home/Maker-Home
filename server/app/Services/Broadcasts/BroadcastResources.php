@@ -6,11 +6,11 @@ namespace App\Services\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
-use App\Enums\Broadcasts\SharedPlaceState;
+use App\Enums\Broadcasts\DestinationState;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastResource;
+use App\Http\Resources\Broadcasts\BroadcastDestination;
 use App\Http\Resources\Broadcasts\BroadcastLongVersion;
 use App\Http\Resources\Broadcasts\BroadcastRecipientCount;
-use App\Http\Resources\Broadcasts\BroadcastSharedPlace;
 use App\Http\Resources\Broadcasts\BroadcastShortVersion;
 use App\Http\Resources\Reference;
 use App\Models\Announcements\Announcement;
@@ -24,15 +24,15 @@ use App\Support\PublicId;
 /**
  * The answer for a broadcast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
  * its send where the caller is signed in or is an integration key, and, before its send starts, how many each channel would
- * reach now, counted as its preview counts them, and where its post to each shared place stands, and the
+ * reach now, counted as its preview counts them, and where its post to each destination stands, and the
  * announcement that holds it, where one does. A row of the list is answered without its lists, its
- * shared places and those counts, and a page's results, orderers and announcements are read in a fixed
+ * destinations and those counts, and a page's results, orderers and announcements are read in a fixed
  * number of statements.
  */
 final readonly class BroadcastResources
 {
     /**
-     * @param  BroadcastRepository  $broadcasts  The lists and places of a broadcast.
+     * @param  BroadcastRepository  $broadcasts  The lists and destinations of a broadcast.
      * @param  BroadcastResults  $results  What came of each send.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  BroadcastAudience  $audience  How many each channel would reach now.
@@ -74,7 +74,7 @@ final readonly class BroadcastResources
      *
      * @param  list<Broadcast>  $broadcasts  The broadcasts.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists, no places and no counts.
+     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists, no destinations and no counts.
      * @return list<BroadcastResource>
      */
     private function of(array $broadcasts, Caller $caller, bool $asRows): array
@@ -133,20 +133,20 @@ final readonly class BroadcastResources
     }
 
     /**
-     * A broadcast's shared places, each with where its post stands.
+     * A broadcast's destinations, each with where its post stands.
      *
      * @param  Broadcast  $broadcast  The broadcast.
-     * @return list<BroadcastSharedPlace>
+     * @return list<BroadcastDestination>
      */
     private function placesOf(Broadcast $broadcast): array
     {
-        $states = $this->results->placeStates($broadcast);
+        $states = $this->results->destinationStates($broadcast);
 
-        return array_map(static fn (array $place): BroadcastSharedPlace => new BroadcastSharedPlace(
-            $place['place']->pluginId,
-            $place['place']->place,
-            $place['name'],
-            $states[$place['pluginRecordId'].':'.$place['place']->place] ?? SharedPlaceState::Waiting,
+        return array_map(static fn (array $destination): BroadcastDestination => new BroadcastDestination(
+            $destination['destination']->pluginId,
+            $destination['destination']->destination,
+            $destination['name'],
+            $states[$destination['pluginRecordId'].':'.$destination['destination']->destination] ?? DestinationState::Waiting,
         ), $this->broadcasts->placesOf($broadcast));
     }
 

@@ -18,7 +18,7 @@ use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventSeatsStanding;
+use App\Enums\Events\EventSeatsStatus;
 use App\Enums\Events\EventType;
 use App\Enums\Events\RegistrationState;
 use App\Enums\Events\WaitlistMode;
@@ -75,7 +75,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventResources;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Events\PracticeIds;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\People\MaskedEmail;
 use App\Support\System\SystemSettings;
 
@@ -104,12 +104,12 @@ final readonly class PracticeResources
     public const int PHOTO_PIXELS = 240;
 
     /**
-     * @param  PictureAddresses  $addresses  The address of a roster photo and a receipt.
+     * @param  PictureUrls  $addresses  The address of a roster photo and a receipt.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  EventDays  $days  The organization's days.
      */
     public function __construct(
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
         private SettingsReader $settings,
         private EventDays $days,
     ) {}
@@ -143,7 +143,7 @@ final readonly class PracticeResources
             categories: [],
             place: new CalendarPlace(EventPlaceType::Area, self::area(), null, null),
             registration: EventRegistration::Here,
-            seats: new CalendarSeats(self::SEATS, self::SEATS - count($people), EventSeatsStanding::Many),
+            seats: new CalendarSeats(self::SEATS, self::SEATS - count($people), EventSeatsStatus::Many),
             pricingLevels: [$this->pricingLevel(false)],
             priceFor: EventPriceFor::Member,
             lowestPrice: $this->free(),
@@ -180,7 +180,7 @@ final readonly class PracticeResources
             attendanceSubmittedAt: $submitted,
             pendingChangeRequest: $change === null ? null : new PendingChangeRequest(PracticeIds::id($change['id']), $change['type']),
             documents: [],
-            links: array_values(array_map(static fn (array $link): EventLink => new EventLink((string) $link['title'], (string) $link['address']), is_array($state['links'] ?? null) ? $state['links'] : [])),
+            links: array_values(array_map(static fn (array $link): EventLink => new EventLink((string) $link['title'], (string) $link['url']), is_array($state['links'] ?? null) ? $state['links'] : [])),
             inRun: false,
             itemIds: [],
             keepsMaterialsFee: false,

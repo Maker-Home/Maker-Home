@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
@@ -29,12 +29,12 @@ use Psr\Clock\ClockInterface;
  * opted out at the outside system is refused; the transport that carries text
  * ({@see RecordingTextTransport}) also takes it as a stop, from inside the send. Where its manifest
  * declares that it finds accounts, it finds those the test names by their email address. It lists the
- * places a post may go to that the test names for it, answers what the test gives in their place, and
+ * destinations a post may go to that the test names for it, answers what the test gives in their destination, and
  * throws when the test says so.
  */
 readonly class RecordingTransport implements MessageDestinations, MessageTransportInterface
 {
-    /** The core services its constructor takes, which every manifest that places it names. */
+    /** The core services its constructor takes, which every manifest that destinations it names. */
     public const array SERVICES = [ClockInterface::class];
 
     /**
@@ -51,7 +51,7 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
     /**
      * The class that a placement with these abilities is made of, and the core services its manifest
      * names: the transport that carries text where the abilities say it does, since only such a
-     * transport is given the core's taker of replies; else the transport that keeps persistent places
+     * transport is given the core's taker of replies; else the transport that keeps pinned destinations
      * where they say it does.
      *
      * @param  list<string>  $abilities  What the placement declares it carries.
@@ -61,7 +61,7 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
     {
         return match (true) {
             in_array('carriesText', $abilities, true) => ['class' => RecordingTextTransport::class, 'services' => RecordingTextTransport::SERVICES],
-            in_array('managesChatChannelDescriptions', $abilities, true) => ['class' => RecordingPersistentTransport::class, 'services' => self::SERVICES],
+            in_array('managesChatChannelDescriptions', $abilities, true) => ['class' => RecordingPinTransport::class, 'services' => self::SERVICES],
             default => ['class' => self::class, 'services' => self::SERVICES],
         };
     }
@@ -70,9 +70,9 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The recording transport is ready.');
+        return new SelfTestResult(true, 'The recording transport is ready.');
     }
 
     /**
@@ -129,8 +129,8 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
     }
 
     /**
-     * The places a post may go to that the test names for this transport, or what the test gives every
-     * transport to answer in their place, counting each time it is asked and noting how many transactions
+     * The destinations a post may go to that the test names for this transport, or what the test gives every
+     * transport to answer in their destination, counting each time it is asked and noting how many transactions
      * were open on the database then.
      *
      * @return list<MessageDestination>|Refusal
@@ -143,7 +143,7 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
         $this->outbox->destinationsAsked++;
         $this->outbox->destinationsLevels[] = DB::transactionLevel();
         if ($this->outbox->destinationsThrow) {
-            throw new \RuntimeException('The recording transport failed to list its places.');
+            throw new \RuntimeException('The recording transport failed to list its destinations.');
         }
 
         if ($this->outbox->destinationsAnswer !== null) {

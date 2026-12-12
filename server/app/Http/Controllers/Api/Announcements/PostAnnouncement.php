@@ -19,7 +19,7 @@ use App\Support\Refusal;
 /**
  * Post an announcement (docs/design.md MSG-12): the admin's form, New announcement. It shows from its start,
  * the moment of the post where none is given, to its end, on the homes of everyone signed in, and on the
- * visitors' home where it is shown to everyone. Where email, text or a shared place is ticked, it is sent
+ * visitors' home where it is shown to everyone. Where email, text or a destination is ticked, it is sent
  * there once, at its start, by one broadcast to the members in good standing and the places ticked, scheduled
  * where the start is to come, which the broadcasts part sends at the pace the transports allow, with the
  * unsubscribes, the do-not-send list and consent to texts it keeps for every broadcast; the answer's `broadcastId`
@@ -50,7 +50,7 @@ final readonly class PostAnnouncement
      * Post it.
      *
      * @param  PostAnnouncementRequest  $request  The announcement and its ticks.
-     * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a shared place
+     * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a destination
      *                              its plugin does not list, or at no plugin that is on and posts to one;
      *                              `unavailable` when a plugin cannot list its places now; `settingsNeeded`
      *                              naming each setting an email needs that is empty; `channelUnsupported` for

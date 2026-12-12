@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -121,7 +121,7 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         [$admin, $as] = $this->admin();
         $payer = $this->people->person();
         $invoice = $this->ledgerRows->invoice($payer, [1200]);
-        $byHand = $this->app->make(Ledger::class)->recordOutsidePayment($invoice, $this->ledgerRows->money(1200), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::person($admin));
+        $byHand = $this->app->make(Ledger::class)->recordExternalPayment($invoice, $this->ledgerRows->money(1200), LedgerExternalMethod::Check, $this->ledgerRows->day(0), null, ActedBy::person($admin));
         $this->assertInstanceOf(Payment::class, $byHand);
         $noCharge = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [500]));
 

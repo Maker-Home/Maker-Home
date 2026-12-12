@@ -42,7 +42,7 @@ final readonly class HouseholdService implements HouseholdRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
+     * @param  UnmergedPeople  $standing  Checks the person still stands, under a lock.
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  ClockInterface  $clock  When a link was asked for.
      * @param  Ledger  $ledger  Each payer's ledger lock, which a change of payer takes.
@@ -50,7 +50,7 @@ final readonly class HouseholdService implements HouseholdRepository
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private PersonAges $ages,
         private ClockInterface $clock,
         private Ledger $ledger,

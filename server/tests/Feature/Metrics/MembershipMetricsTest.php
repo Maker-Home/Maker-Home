@@ -181,7 +181,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $count = 0;
         $cursor = null;
         do {
-            $response = $this->callOperation('GET', '/api/v1/people?limit=200&standing='.$status.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
+            $response = $this->callOperation('GET', '/api/v1/people?limit=200&status='.$status.($cursor === null ? '' : '&cursor='.urlencode($cursor)), headers: $as)->assertStatus(200);
             $count += count((array) $response->json('items'));
             $cursor = $response->json('nextCursor');
         } while (is_string($cursor));

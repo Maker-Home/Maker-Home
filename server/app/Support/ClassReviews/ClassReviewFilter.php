@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\ClassReviews;
 
-use App\Enums\ClassReviews\ClassReviewPictureStanding;
+use App\Enums\ClassReviews\ClassReviewPictureStatus;
 use App\Enums\ClassReviews\ClassReviewState;
 
 /**
@@ -20,7 +20,7 @@ final readonly class ClassReviewFilter
      * @param  ?bool  $quotable  Only those whose words may be quoted, or only those whose may not.
      * @param  ?\DateTimeImmutable  $answeredFrom  Only those answered at or after this moment.
      * @param  ?\DateTimeImmutable  $answeredBefore  Only those answered before this moment.
-     * @param  ?ClassReviewPictureStanding  $pictures  Only those with a picture waiting for approval, or with one approved.
+     * @param  ?ClassReviewPictureStatus  $pictures  Only those with a picture waiting for approval, or with one approved.
      */
     public function __construct(
         public ?int $eventKey = null,
@@ -30,6 +30,6 @@ final readonly class ClassReviewFilter
         public ?bool $quotable = null,
         public ?\DateTimeImmutable $answeredFrom = null,
         public ?\DateTimeImmutable $answeredBefore = null,
-        public ?ClassReviewPictureStanding $pictures = null,
+        public ?ClassReviewPictureStatus $pictures = null,
     ) {}
 }

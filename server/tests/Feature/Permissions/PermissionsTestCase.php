@@ -14,11 +14,11 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\Roles\ChangeGivenRoleRequest;
+use App\Http\Requests\Roles\ChangeRoleGrantRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Http\Requests\Roles\CreateRoleRequest;
-use App\Http\Requests\Roles\GiveRoleRequest;
-use App\Http\Requests\Roles\ListGivenRolesRequest;
+use App\Http\Requests\Roles\GrantRoleRequest;
+use App\Http\Requests\Roles\ListRoleGrantsRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -51,7 +51,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Permissions\CrossingRolesLock;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\StaticSettings;
 
 /**
@@ -66,7 +66,7 @@ use Tests\Support\StaticSettings;
  */
 abstract class PermissionsTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     protected ScriptedCallerIdentifier $callers;
 
@@ -112,7 +112,7 @@ abstract class PermissionsTestCase extends ApiTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([PagedListRequest::class, CreateRoleRequest::class, ChangeRoleRequest::class, GiveRoleRequest::class, ChangeGivenRoleRequest::class, ListGivenRolesRequest::class] as $formRequest) {
+        foreach ([PagedListRequest::class, CreateRoleRequest::class, ChangeRoleRequest::class, GrantRoleRequest::class, ChangeRoleGrantRequest::class, ListRoleGrantsRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 

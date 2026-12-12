@@ -63,7 +63,7 @@ final class StandingMemoTest extends MembershipsTestCase
      */
     private static function shown(PersonStatus $status): array
     {
-        return [$status->standing?->value, $status->membership?->id, $status->paidThrough];
+        return [$status->status?->value, $status->membership?->id, $status->paidThrough];
     }
 
     /**

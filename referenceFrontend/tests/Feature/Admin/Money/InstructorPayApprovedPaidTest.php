@@ -60,7 +60,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'amount' => ['amount' => 5000, 'currency' => 'USD'],
             'corrects' => null,
             'reason' => null,
-            'facts' => [
+            'details' => [
                 'terms' => ['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class', 'hours' => null, 'percent' => null, 'materialsFeeCounts' => null],
                 'meetings' => 1, 'scheduledSeconds' => 10800, 'taughtSeconds' => 9000, 'headCount' => 12,
                 'feesCollected' => ['amount' => 48000, 'currency' => 'USD'], 'percent' => 100,
@@ -146,7 +146,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::DUE, 200, ['items' => [
-            self::due('instructor', 'Sample Instructor', -500, [self::line('fix', ['type' => 'correction', 'corrects' => A::id('old'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -500, 'currency' => 'USD'], 'facts' => null])]),
+            self::due('instructor', 'Sample Instructor', -500, [self::line('fix', ['type' => 'correction', 'corrects' => A::id('old'), 'reason' => 'A seat was refunded.', 'amount' => ['amount' => -500, 'currency' => 'USD'], 'details' => null])]),
         ]]);
 
         $page = $this->get('/admin/instructorPay/approved');

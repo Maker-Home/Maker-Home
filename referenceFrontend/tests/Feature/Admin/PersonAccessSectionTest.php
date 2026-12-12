@@ -53,7 +53,7 @@ final class PersonAccessSectionTest extends AdminTestCase
     public function test_the_summary_of_the_at_a_glance_column_sums_up_the_tabs_each_line_a_link_to_its_tab(): void
     {
         $this->holding(...PermissionKey::cases());
-        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['standing' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
+        $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, ['status' => 'good', 'plan' => ['id' => 'PlanPlanPlanPlanPlan01', 'etag' => '"ra7793ccd8b15242824471acee7188626"', 'name' => 'Sample plan'], 'balance' => self::balance(2500), 'emailConfirmed' => false]));
         $this->api->respond('GET', self::PERSON.'/accessCards', 200, self::page([self::accessCard(self::CARD, 'Blue fob'), self::accessCard('CardCardCardCardCard02', 'Old fob', ['unassignedAt' => self::at('-9 days')])]));
         $this->api->respond('GET', self::PERSON.'/badgeEnrollments', 200, self::page([self::phone(self::PHONE, 'Pixel')]));
         $this->answerOtherSections(self::OTHER);
@@ -66,7 +66,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="glancePhone"', $html);
         $this->assertStringContainsString('/adminMessages/new" data-mh-modal data-mh-target="messagesList" data-testid="glanceMessage"', $html, 'The contact card\'s head holds Message, opening the same form as the Messages card.');
         $this->assertStringContainsString('data-testid="glancePhotoNone"', $html, 'A person with no photo shows the kit\'s mark.');
-        $this->assertSame(['Standing', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Access cards', 'Certifications', 'Badge'], array_values(array_intersect(['Standing', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Agreements', 'Access cards', 'Certifications', 'Badge'], self::terms($summary))), 'Each line the reads gave, in order; the agreements, which the read did not give, are left out.');
+        $this->assertSame(['Status', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Access cards', 'Certifications', 'Badge'], array_values(array_intersect(['Status', 'Plan', 'Paid through', 'Owed now', 'Overdue', 'Credit', 'Next charge', 'Agreements', 'Access cards', 'Certifications', 'Badge'], self::terms($summary))), 'Each line the reads gave, in order; the agreements, which the read did not give, are left out.');
         $this->assertStringContainsString('data-testid="summaryCertifications"><a href="#access">None</a></dd>', $summary);
         $this->assertStringContainsString('data-testid="summaryPlan">Sample plan</dd>', $summary);
         $this->assertStringContainsString('data-testid="summaryAccessCards"><a href="#access">1 current</a></dd>', $summary);
@@ -86,7 +86,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         ];
         $check = ['id' => 'CheckCheckCheckCheck01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER, 'documentType' => 'passport', 'checkedBy' => null, 'checkedAt' => '2026-03-14T15:00:00Z'];
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')],
+            'roles' => [A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')],
             'guardians' => [['id' => self::THIRD, 'etag' => self::PERSON_TAG, 'name' => 'Sample Guardian', 'email' => null, 'phone' => null], ['id' => self::ME, 'etag' => self::PERSON_TAG, 'name' => 'Other Guardian', 'email' => null, 'phone' => null]],
             'included' => ['identityChecks' => self::page([$check]), 'affiliations' => self::page([$affiliation(true), $affiliation(false)])],
             'includable' => ['identityChecks', 'affiliations'], 'includeWaiting' => [],

@@ -79,16 +79,16 @@ final class ReportResultsTest extends ReportsTestCase
         $rows = (array) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('result.rows');
         $expected = [];
         foreach ($rows as $row) {
-            $status = (string) array_column($row['cells'], 'value', 'column')['standing'];
+            $status = (string) array_column($row['cells'], 'value', 'column')['status'];
             $expected[$status] = ($expected[$status] ?? 0) + 1;
         }
-        $grouped = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['groupBy' => 'standing'], $admin)->assertStatus(202);
+        $grouped = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['groupBy' => 'status'], $admin)->assertStatus(202);
         $this->assertRespondsAsDeclared($grouped);
 
         $counts = [];
         foreach ((array) $grouped->json('result.rows') as $row) {
             $this->assertNull($row['personId']);
-            $counts[(string) array_column($row['cells'], 'value', 'column')['standing']] = $row['groupCount'];
+            $counts[(string) array_column($row['cells'], 'value', 'column')['status']] = $row['groupCount'];
         }
         ksort($expected);
         ksort($counts);
@@ -136,10 +136,10 @@ final class ReportResultsTest extends ReportsTestCase
         $rows = [
             new ReportRowValues(null, ['group' => 'a', 'count' => 1, 'amount' => new Money(100, 'USD')]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 1, 'amount' => new Money(200, 'USD')]),
-            new ReportRowValues(null, ['group' => 'c', 'count' => 1, 'amount' => new Money(400, 'USD')], shownWith: Permission::MoneyOutsideSaleView),
+            new ReportRowValues(null, ['group' => 'c', 'count' => 1, 'amount' => new Money(400, 'USD')], shownWith: Permission::MoneyExternalSaleView),
         ];
         $sample = $this->sample(static fn (ReportQuery $query): array => $rows, Permission::MoneyAccountView, personal: false,
-            moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(700, 'USD')]], rowPermissions: [Permission::MoneyOutsideSaleView]);
+            moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(700, 'USD')]], rowPermissions: [Permission::MoneyExternalSaleView]);
         $held = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyAccountView, Permission::MembersPersonView];
 
         $without = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key($held))->assertStatus(202);
@@ -147,7 +147,7 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertTrue($without->json('result.truncated'));
         $this->assertSame([], array_values(array_filter((array) $without->json('result.totals'), static fn (array $total): bool => $total['column'] === 'amount')), 'No money total is given of a cut run past which a row may ask what the reader lacks.');
 
-        $with = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key([...$held, Permission::MoneyOutsideSaleView]))->assertStatus(202);
+        $with = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $this->key([...$held, Permission::MoneyExternalSaleView]))->assertStatus(202);
         $this->assertSame([['column' => 'amount', 'value' => 700, 'currency' => 'USD']], array_values(array_filter(ApiTestCase::withoutTags((array) $with->json('result.totals')), static fn (array $total): bool => $total['column'] === 'amount')));
     }
 
@@ -200,7 +200,7 @@ final class ReportResultsTest extends ReportsTestCase
         $statuses = $this->app->make(MembershipStatuses::class);
         foreach ($rows as $row) {
             $person = $this->stored(Person::class)->where('public_id', $row->personId?->value)->firstOrFail();
-            $this->assertSame($statuses->getStatusAt($person, $query->at)->standing->value ?? 'none', $row->cells['standing'], 'A batch gives each person the standing one asked alone gives.');
+            $this->assertSame($statuses->getStatusAt($person, $query->at)->status->value ?? 'none', $row->cells['status'], 'A batch gives each person the standing one asked alone gives.');
         }
     }
 

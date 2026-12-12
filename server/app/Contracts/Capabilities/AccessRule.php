@@ -21,7 +21,7 @@ use App\Support\Stubs\RuleCalls;
 interface AccessRule
 {
     /** The contract's version (INT-12). */
-    public const string RULE_VERSION = '1';
+    public const string RULE_VERSION = '2';
 
     /**
      * Whether the rule lets a person in at a place now.

@@ -47,7 +47,7 @@
 @use('App\Support\Portal\MembershipChoices')
 @use('App\Support\Portal\PlanChangeWords')
 @php
-    $tone = MembershipWords::standingTone($membership->standing);
+    $tone = MembershipWords::standingTone($membership->status);
     $sections = ['membershipSection' => 'Membership', 'membershipFreeMonthsSection' => 'Free months'];
     if ($planPeople !== null) {
         $sections['membershipPeopleSection'] = 'People on the plan';
@@ -59,7 +59,7 @@
     </x-slot:scripts>
     <x-record-head :title="$membership->plan->name" :steps="$steps" part="membershipHead" :tone="$tone" :sections="$sections">
         <x-slot:line>
-            <x-status :tone="$tone" data-testid="membershipStanding">{{ MembershipWords::standing($membership->standing) }}</x-status>
+            <x-status :tone="$tone" data-testid="membershipStanding">{{ MembershipWords::standing($membership->status) }}</x-status>
         </x-slot:line>
         <x-slot:actions>
             @if ($cancelable)
@@ -143,7 +143,7 @@
         <x-slot:side>
             <x-card title="Summary" id="summaryTitle" part="membershipSummary" data-testid="summary" :level="3">
                 <dl class="mb-0">
-                    <dt>Standing</dt><dd data-testid="standing">{{ MembershipWords::standing($membership->standing) }}</dd>
+                    <dt>Status</dt><dd data-testid="standing">{{ MembershipWords::standing($membership->status) }}</dd>
                     <dt>Plan</dt><dd><a href="{{ route('admin.plans.show', ['planId' => $membership->plan->id]) }}">{{ $membership->plan->name }}</a></dd>
                     <dt>Paid through</dt><dd>{{ MembershipWords::paidThrough($membership) }}</dd>
                     @if (\App\Support\Portal\MembershipChoices::firstTermWaits($membership))

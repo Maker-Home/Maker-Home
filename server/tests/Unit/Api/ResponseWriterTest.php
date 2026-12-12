@@ -13,8 +13,8 @@ use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
-use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\ResponsePeople;
 use App\Support\Api\ResponseWriter;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\Visibility;
@@ -270,10 +270,10 @@ final class ResponseWriterTest extends TestCase
         $this->link->keepOn($request);
 
         (new ResponseWriter($this->permissions))->write($this->holdings([new SampleResource($this->subject, 'Sample Person', 'a day', 'A note'), new SampleResource($other, 'Hidden Person', 'a day', 'A note')]), $request);
-        $this->assertCount(1, PeopleAnswered::classesOf($request));
+        $this->assertCount(1, ResponsePeople::classesOf($request));
 
         (new ResponseWriter($this->permissions))->write($this->holdings([new SampleResource($other, 'Hidden Person', 'a day', 'A note')]), $request);
-        $this->assertCount(0, PeopleAnswered::classesOf($request));
+        $this->assertCount(0, ResponsePeople::classesOf($request));
     }
 
     public function test_an_object_kept_from_json_stays_an_object_whatever_its_keys(): void

@@ -54,7 +54,7 @@ final class PermissionDeclarationsTest extends TestCase
 
         $read = $declarations->read($also);
         $this->assertSame(['members.person.view', Permission::MembersPersonView, 'byPath', ['own', 'payer'], [], false, true, ['members.legalName.edit'], 'members.person.mine.view'],
-            [$read->permissionKey, $read->permission, $read->permissionForm, $read->builtInFor, $read->builtInForEach, $read->builtInAlone, $read->heldInGoodStanding, $read->alsoAsks, $read->builtInKey()]);
+            [$read->permissionKey, $read->permission, $read->permissionForm, $read->builtInFor, $read->builtInForEach, $read->builtInAlone, $read->grantedInGoodStanding, $read->alsoAsks, $read->builtInKey()]);
         $start = $declarations->read($alone);
         $this->assertSame(['events.shiftEntry.mine.start', null, [], ['eventId' => 'instructor', 'personId' => 'own'], true, false, 'events.shiftEntry.mine.start'],
             [$start->permissionKey, $start->permission, $start->builtInFor, $start->builtInForEach, $start->builtInAlone, $start->isPublic(), $start->builtInKey()], 'A key that is no case is still asked: the operation is not public.');

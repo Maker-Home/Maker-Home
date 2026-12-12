@@ -122,11 +122,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
         ]));
         $this->api->respond('GET', '/api/v1/directorySyncs', 200, A::list([[
-            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r7069dee660d72d35a9e8e0591adb12db"', 'name' => 'Chat'], 'place' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
+            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r7069dee660d72d35a9e8e0591adb12db"', 'name' => 'Chat'], 'channelId' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ], [
-            'id' => A::id('basicsCrew'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048e"', 'plugin' => ['id' => A::id('otherChat'), 'etag' => '"ra721b118d948eff3d54ec2c243b37f1f"', 'name' => 'Other chat'], 'place' => 'C0CREW', 'channelName' => 'laser-crew', 'channelPrivate' => true,
+            'id' => A::id('basicsCrew'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048e"', 'plugin' => ['id' => A::id('otherChat'), 'etag' => '"ra721b118d948eff3d54ec2c243b37f1f"', 'name' => 'Other chat'], 'channelId' => 'C0CREW', 'channelName' => 'laser-crew', 'channelPrivate' => true,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ]]));
@@ -941,7 +941,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $laser = ['id' => A::id('laser'), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'name' => 'Laser engraver'];
         $fromLaser = ['type' => 'certification'] + $laser;
         $fromWood = ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"ra968cefe7db981439808acf4d1e17b65"', 'name' => 'Wood shop'];
-        $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null];
+        $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null];
         $row = static fn (string $type, ?array $doc, ?string $accepts, bool $met, array $from): array => ['etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'certification' => $laser, 'certifications' => [$laser], 'type' => $type, 'document' => $doc, 'accepts' => $accepts, 'met' => $met, 'from' => $from];
         $this->api->respond('GET', '/api/v1/people/'.$personId.'/requirements', 200, ['person' => ['id' => $personId, 'etag' => '"r7a6afbb2be356b11be866bf8804c06cd"', 'name' => 'Ada Member'], 'certifications' => [$laser], 'items' => [
             $row('agreement', $document('rules', 'Shop rules'), null, $shopRulesMet, $fromLaser),

@@ -51,7 +51,7 @@ use App\Services\Payments\PaymentsReader;
 use App\Support\Api\Caller;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\People\GivenPhoto;
 use App\Support\PublicId;
@@ -97,7 +97,7 @@ final readonly class RegistrationResources
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each event lists.
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
-     * @param  PictureAddresses  $addresses  The address of each roster photo.
+     * @param  PictureUrls  $addresses  The address of each roster photo.
      * @param  RegistrationClassReviews  $reviews  The class review each registration was asked for.
      */
     public function __construct(
@@ -128,7 +128,7 @@ final readonly class RegistrationResources
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
         private RegistrationMessages $messages,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
         private RegistrationClassReviews $reviews,
     ) {}
 

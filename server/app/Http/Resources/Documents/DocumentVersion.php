@@ -33,8 +33,8 @@ final readonly class DocumentVersion implements ShownForRecord
      *                                          were documents is, or `pdf`, a version of an agreement given as a PDF,
      *                                          whose body is empty and whose whole is its PDF, or `link`, a link,
      *                                          whose body is empty. A version is always drawn as it was published.
-     * @param  ?string  $linkAddress  The web address a link sends a person to, written in ASCII; null for every
-     *                                other version.
+     * @param  ?string  $linkUrl  The web address a link sends a person to, written in ASCII; null for every
+     *                            other version.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
      *                                            order they were first put, each read through the version.
@@ -62,7 +62,7 @@ final readonly class DocumentVersion implements ShownForRecord
         public string $title,
         public string $body,
         public DocumentBodyFormat $bodyFormat,
-        public ?string $linkAddress,
+        public ?string $linkUrl,
         public ?DocumentVersionPdf $pdf,
         public array $files,
         #[ShownWith(Permission::MessagesDocumentView, Permission::MessagesDocumentEdit)] public ?PublicId $madeByPersonId,

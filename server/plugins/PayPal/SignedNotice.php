@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 
 /**
  * One signed notification of PayPal's webhooks, read from its body (docs/design.md INT-16, section 8.2):
@@ -144,7 +144,7 @@ final readonly class SignedNotice
                 throw new PluginNonsense('A capture\'s notification names its capture.');
             }
             [$outcome, $reason] = PayPalTranslation::captureOutcome($resource);
-            if ($outcome === PaymentOutcome::Failed && $type === 'PAYMENT.CAPTURE.DENIED') {
+            if ($outcome === PaymentStatus::Failed && $type === 'PAYMENT.CAPTURE.DENIED') {
                 $reason = PaymentFailureReason::PayerMustAct;
             }
 

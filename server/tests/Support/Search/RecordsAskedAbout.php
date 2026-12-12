@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function that lets any caller use any operation, keeps the class of each record it is
  * asked about, and answers each such record as it was told: for the test that an entry of a catalogue a
  * path names is passed over, and a record beside it is not.
  */
-final class RecordsAskedAbout implements AnswersOneKey, Authorizer
+final class RecordsAskedAbout implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var list<class-string> The class of each record asked about, in order. */
     public array $asked = [];

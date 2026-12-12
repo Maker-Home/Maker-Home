@@ -48,7 +48,7 @@
                     <x-table :headings="['Document', 'Last updated']" label="Documents for you">
                         @foreach ($documents as $heading)
                             <tr data-testid="pageLine">
-                                <td><x-document-link :title="$heading->title" :address="$heading->linkAddress" :pdf="\App\Support\Portal\VersionPdf::ofCurrent($heading)" testid="pageLink"><a href="{{ route('portal.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a></x-document-link></td>
+                                <td><x-document-link :title="$heading->title" :address="$heading->linkUrl" :pdf="\App\Support\Portal\VersionPdf::ofCurrent($heading)" testid="pageLink"><a href="{{ route('portal.documents.show', ['documentId' => $heading->id]) }}">{{ $heading->title }}</a></x-document-link></td>
                                 <td><x-moment :at="$heading->changedAt" day /></td>
                             </tr>
                         @endforeach

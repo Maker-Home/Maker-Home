@@ -22,5 +22,5 @@ enum PostingMode: string
      * It posts each new task to the alert place the system settings name, and to no place set on it:
      * the security events task list's starting mode, so a host installed as written hears of them (SEC-28).
      */
-    case AlertPlace = 'alertPlace';
+    case AlertDestination = 'alertDestination';
 }

@@ -128,8 +128,8 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $this->assertIsArray($items);
         $this->assertSame([$open, $ended], array_column($items, 'recordId'));
         $this->assertSame([['toolSession', 'open'], ['toolSession', 'ended']], [[$items[0]['type'], $items[0]['what']], [$items[1]['type'], $items[1]['what']]]);
-        $this->assertSame(['toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '120'], ApiTestCase::withoutTags($items[0]['facts']));
-        $this->assertSame(['toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '90', 'endReason' => 'scannedOff'], ApiTestCase::withoutTags($items[1]['facts']));
+        $this->assertSame(['toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '120'], ApiTestCase::withoutTags($items[0]['details']));
+        $this->assertSame(['toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '90', 'endReason' => 'scannedOff'], ApiTestCase::withoutTags($items[1]['details']));
         $this->assertNull($items[0]['place']);
 
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $this->manager['headers'])->assertStatus(201)->json('id');
@@ -160,7 +160,7 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
 
         $this->assertIsArray($items);
         $this->assertSame([['scan', 'sessionEnded'], ['scan', 'allowed']], array_map(static fn (array $item): array => [$item['type'], $item['what']], $items));
-        $this->assertSame(['credentialType' => 'badge', 'toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '720'], ApiTestCase::withoutTags($items[0]['facts']), 'The tool and how long it ran, and no reason.');
+        $this->assertSame(['credentialType' => 'badge', 'toolId' => $tool, 'tool' => $this->toolOf($tool)->name, 'seconds' => '720'], ApiTestCase::withoutTags($items[0]['details']), 'The tool and how long it ran, and no reason.');
     }
 
     /**

@@ -8,7 +8,7 @@
     address with a host and no user name or password is never drawn as a link: the title is drawn as text.
     `testid` names the link for the tests.
 
-        <x-external-link :title="$document->title" :address="$document->linkAddress" testid="classDocumentsLink"><a href="...">{{ $document->title }}</a></x-external-link>
+        <x-external-link :title="$document->title" :address="$document->linkUrl" testid="classDocumentsLink"><a href="...">{{ $document->title }}</a></x-external-link>
 --}}
 @props(['title', 'address' => null, 'testid' => null])
 @php

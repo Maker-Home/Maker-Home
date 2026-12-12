@@ -439,8 +439,8 @@ final class PaymentsTest extends CheckoutTestCase
         $this->assertIsArray($body);
         $this->assertArrayNotHasKey('saveMethod', $body);
         $this->assertIsArray($body['redirect']);
-        $this->assertStringEndsWith('/checkout/return', $body['redirect']['returnAddress']);
-        $this->assertStringEndsWith('/checkout/cancel', $body['redirect']['cancelAddress']);
+        $this->assertStringEndsWith('/checkout/return', $body['redirect']['returnUrl']);
+        $this->assertStringEndsWith('/checkout/cancel', $body['redirect']['cancelUrl']);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{16,200}$/', $body['redirect']['state']);
         $kept = session(CheckoutSessions::SESSION);
         $this->assertIsArray($kept);

@@ -17,9 +17,9 @@ final readonly class ChangeBroadcastRequest
      * @param  string|Omitted  $name  What the broadcast is called, for the admins; no recipient reads it.
      * @param  list<BroadcastChannel>|Omitted  $channels  The channels it goes by, each once, whole.
      * @param  BroadcastLongVersionInput|null|Omitted  $longVersion  The subject and body an email carries, plain text, sent as written; null clears it.
-     * @param  BroadcastShortVersionInput|null|Omitted  $shortVersion  The body a text and a post to a shared place carry, plain text, sent as written; null clears it.
+     * @param  BroadcastShortVersionInput|null|Omitted  $shortVersion  The body a text and a post to a destination carry, plain text, sent as written; null clears it.
      * @param  list<string>|Omitted  $lists  The ids of the mailing lists it goes to, each once, whole. A list that is not on record, or was deleted, is refused with unknownReference.
-     * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces  The shared places a post goes to, whole. A place at no transport that posts to one is refused with unknownReference.
+     * @param  list<TransportDestinationInput>|Omitted  $destinations  The destinations a post goes to, whole. A destination at no transport that posts to one is refused with unknownReference.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
@@ -27,7 +27,7 @@ final readonly class ChangeBroadcastRequest
         public BroadcastLongVersionInput|null|Omitted $longVersion = Omitted::Field,
         public BroadcastShortVersionInput|null|Omitted $shortVersion = Omitted::Field,
         public array|Omitted $lists = Omitted::Field,
-        public array|Omitted $sharedPlaces = Omitted::Field,
+        public array|Omitted $destinations = Omitted::Field,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ChangeBroadcastRequest
             longVersion: array_key_exists('longVersion', $data) ? (($data['longVersion']) === null ? null : BroadcastLongVersionInput::fromArray(Decode::asObject($data['longVersion']))) : Omitted::Field,
             shortVersion: array_key_exists('shortVersion', $data) ? (($data['shortVersion']) === null ? null : BroadcastShortVersionInput::fromArray(Decode::asObject($data['shortVersion']))) : Omitted::Field,
             lists: array_key_exists('lists', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['lists']))) : Omitted::Field,
-            sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
+            destinations: array_key_exists('destinations', $data) ? (array_map(static fn (mixed $item): TransportDestinationInput => TransportDestinationInput::fromArray(Decode::asObject($item)), Decode::asList($data['destinations']))) : Omitted::Field,
         );
     }
 
@@ -72,8 +72,8 @@ final readonly class ChangeBroadcastRequest
         if ($this->lists !== Omitted::Field) {
             $fields['lists'] = $this->lists;
         }
-        if ($this->sharedPlaces !== Omitted::Field) {
-            $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);
+        if ($this->destinations !== Omitted::Field) {
+            $fields['destinations'] = array_map(static fn (TransportDestinationInput $item): array => $item->toArray(), $this->destinations);
         }
 
         return $fields;

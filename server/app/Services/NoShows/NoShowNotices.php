@@ -127,7 +127,7 @@ final readonly class NoShowNotices
             'next' => $step === 1 ? self::FIRST_WORDS : self::REPEAT_WORDS,
             'appealUntil' => $this->lastAppealDay($event),
         ];
-        $portal = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::PORTAL_PATH;
+        $portal = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::PORTAL_PATH;
         $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($person), $parameters, ['link' => $this->links->link($registration) ?? $portal]), self::RECORDED.'.'.$registration->public_id);
         foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($guardian), $parameters, ['link' => $portal]), self::RECORDED.'.'.$registration->public_id);

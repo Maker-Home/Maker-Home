@@ -63,7 +63,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$canceled->public_id])->count());
         $this->assertSame(0, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$kept->public_id])->count());
         $hook = DB::table('hook_outbox')->where('name', HookName::ClosureDeclared->value)->whereRaw("ids->>'closureId' = ?", [$closure->public_id])->sole();
-        $facts = json_decode((string) $hook->facts, true, 512, JSON_THROW_ON_ERROR);
+        $facts = json_decode((string) $hook->details, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame([self::iso($closure->starts_at), self::iso($closure->ends_at)], [$facts['startsAt'] ?? null, $facts['endsAt'] ?? null]);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'closure')->where('record_public_id', $closure->public_id)->where('action', 'created')->count());
         $response->assertJsonPath('state', 'declared')->assertJsonPath('announcementId', $this->stored(Announcement::class)->whereKey($closure->announcement_id)->sole()->public_id);

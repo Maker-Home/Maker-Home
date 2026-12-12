@@ -310,7 +310,7 @@ final class AuditScreenTest extends AdminScreenTestCase
         $response->assertSee('>Security alert</span>', false)->assertSee('The system')->assertSee('For <code>'.A::id('actor').'</code>', false);
         $response->assertSee('By a background job')->assertDontSee('queuedJob');
         $response->assertSee('With an emailed link, limited to a link to pay what is overdue')->assertDontSee('payLink');
-        $response->assertSee('Role given to a person')->assertDontSee('>roleGrant<', false);
+        $response->assertSee('Role granted to a person')->assertDontSee('>roleGrant<', false);
         $this->assertSame(['Active Yes → No'], self::changeItems((string) $response->getContent()));
     }
 

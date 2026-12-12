@@ -114,7 +114,7 @@ final readonly class RecoveryFollowUps
      */
     private function nextStep(RecoveryCaseView $view, ?string $nextMessageOn, ?\DateTimeInterface $lastContact): ?RecoveryNextStep
     {
-        if (! $view->standing->isOpen()) {
+        if (! $view->status->isOpen()) {
             return null;
         }
         $hold = $view->hold;

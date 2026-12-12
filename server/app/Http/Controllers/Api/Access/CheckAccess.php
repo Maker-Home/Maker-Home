@@ -12,7 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Access\CheckAccessRequest;
-use App\Http\Resources\Access\AccessCheckAnswer;
+use App\Http\Resources\Access\AccessCheckResult;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -81,13 +81,13 @@ final readonly class CheckAccess
      * Check it.
      *
      * @param  CheckAccessRequest  $request  The credential or the person, the action and the place.
-     * @return AccessCheckAnswer|Refusal The answer; a refusal with code `noCredential` for a key revoked
+     * @return AccessCheckResult|Refusal The answer; a refusal with code `noCredential` for a key revoked
      *                                   while a start was deciding, as its next call is answered; or one
      *                                   with code `unknownReference` for a person or a place a start names,
      *                                   a place hardware names, a place not there, retired or out of the
      *                                   caller's reach, or a person not there or not seen by the caller.
      */
-    public function __invoke(CheckAccessRequest $request): AccessCheckAnswer|Refusal
+    public function __invoke(CheckAccessRequest $request): AccessCheckResult|Refusal
     {
         $caller = Caller::of($request);
         $credential = $request->credential();
@@ -129,10 +129,10 @@ final readonly class CheckAccess
 
         // Decided where the answer is written, by the type of the hardware the key stands for (ACC-8, SEC-68).
         if ($outcome->hardwareType?->plainHttp() === true) {
-            return AccessCheckAnswer::bare($outcome);
+            return AccessCheckResult::bare($outcome);
         }
 
-        return AccessCheckAnswer::of($outcome);
+        return AccessCheckResult::of($outcome);
     }
 
     /**

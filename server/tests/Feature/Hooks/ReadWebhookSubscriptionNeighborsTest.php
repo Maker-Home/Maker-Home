@@ -38,7 +38,7 @@ final class ReadWebhookSubscriptionNeighborsTest extends HookListsTestCase
 
         $this->assertSame([$last, $middleId, $first], array_slice($walked, 0, 3), 'The newest first.');
         $middle = $this->placeIn(self::LIST, $middleId, $viewer)->assertStatus(200);
-        $this->assertSame([$added[2]->subscription->address, $added[0]->subscription->address], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its URL, as the list gives it.');
+        $this->assertSame([$added[2]->subscription->url, $added[0]->subscription->url], [$middle->json('previous.name'), $middle->json('next.name')], 'A neighbor is named by its URL, as the list gives it.');
         $this->assertSame(['etag', 'previous', 'next', 'place', 'totalSize', 'totalSizeIsMore', 'inList'], array_keys((array) $middle->json()));
         $this->assertSame(['id', 'etag', 'name'], array_keys((array) $middle->json('previous')), 'A neighbor carries its id, its tag and its name, and nothing else.');
         foreach ($added as $made) {

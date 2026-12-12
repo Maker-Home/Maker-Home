@@ -17,7 +17,7 @@ final readonly class DirectorySync
      * @param  string  $id  The directory sync's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $plugin  The chat transport's id.
-     * @param  string  $place  The chat service's own id for the channel.
+     * @param  string  $channelId  The chat service's own id for the channel.
      * @param  string  $channelName  The channel's name, as the chat service gave it.
      * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
      * @param  DirectorySyncPeopleSet  $peopleSet  The set of people it follows.
@@ -30,7 +30,7 @@ final readonly class DirectorySync
         public string $id,
         public string $etag,
         public Reference $plugin,
-        public string $place,
+        public string $channelId,
         public string $channelName,
         public bool $channelPrivate,
         public DirectorySyncPeopleSet $peopleSet,
@@ -53,7 +53,7 @@ final readonly class DirectorySync
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
-            place: Decode::asString(Decode::field($data, 'place')),
+            channelId: Decode::asString(Decode::field($data, 'channelId')),
             channelName: Decode::asString(Decode::field($data, 'channelName')),
             channelPrivate: Decode::asBool(Decode::field($data, 'channelPrivate')),
             peopleSet: DirectorySyncPeopleSet::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
@@ -75,7 +75,7 @@ final readonly class DirectorySync
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['plugin'] = $this->plugin->toArray();
-        $fields['place'] = $this->place;
+        $fields['channelId'] = $this->channelId;
         $fields['channelName'] = $this->channelName;
         $fields['channelPrivate'] = $this->channelPrivate;
         $fields['peopleSet'] = $this->peopleSet->toArray();

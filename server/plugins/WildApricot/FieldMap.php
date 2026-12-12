@@ -7,7 +7,7 @@ namespace Plugins\WildApricot;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Support\Imports\ImportFields;
 
 /**
@@ -35,7 +35,7 @@ use App\Support\Imports\ImportFields;
  *         "inForce": "MembershipEnabled",
  *         "memberSince": "Member since",
  *         "renewsAutomatically": {"from": "MemberRenewalType", "equals": "Automatic", "falseValues": ["<each value of a contact that does not renew automatically>"]},
- *         "standing": {"from": "Status", "values": {"<the account's status>": "good"}}
+ *         "status": {"from": "Status", "values": {"<the account's status>": "good"}}
  *       },
  *       "invoices": {
  *         "personRef": "Contact.Id",
@@ -695,7 +695,7 @@ final readonly class FieldMap
     private static function held(string $name): ?array
     {
         $cases = match ($name) {
-            ImportFields::STANDING => Standing::cases(),
+            ImportFields::STATUS => MembershipStatus::cases(),
             ImportFields::INVOICE_TYPE => LedgerInvoiceType::cases(),
             ImportFields::LINE_TYPE => InvoiceLineType::cases(),
             ImportFields::PAYMENT_METHOD => LedgerPaymentMethod::cases(),

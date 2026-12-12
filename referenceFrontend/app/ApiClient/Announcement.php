@@ -25,9 +25,9 @@ final readonly class Announcement
      * @param  \DateTimeImmutable  $postedAt  When it was posted.
      * @param  PersonReference|null  $postedBy  Who posted it; null to a caller not signed in, or where an integration key posted it.
      * @param  Reference|null  $postedByIntegrationKey  The integration key that posted it, where a key did; null where a person did.
-     * @param  string|null  $broadcastId  The broadcast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
+     * @param  string|null  $broadcastId  The broadcast that sent it by email, by text or to destinations, which tells where it went and how each place stands; null where it went to the homes alone.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null where it was not.
-     * @param  list<AnnouncementPersistentPlace>|null  $persistentPlaces  The persistent places it is kept in from its start to its end, each with where it stands there.
+     * @param  list<AnnouncementPin>|null  $pinnedDestinations  The pinned destinations it is kept in from its start to its end, each with where it stands there.
      */
     public function __construct(
         public string $id,
@@ -43,7 +43,7 @@ final readonly class Announcement
         public ?Reference $postedByIntegrationKey,
         public ?string $broadcastId,
         public ?\DateTimeImmutable $retiredAt,
-        public ?array $persistentPlaces,
+        public ?array $pinnedDestinations,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class Announcement
             postedByIntegrationKey: ($data['postedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['postedByIntegrationKey'] ?? null)),
             broadcastId: ($data['broadcastId'] ?? null) === null ? null : Decode::asString($data['broadcastId'] ?? null),
             retiredAt: ($data['retiredAt'] ?? null) === null ? null : Decode::asMoment($data['retiredAt'] ?? null),
-            persistentPlaces: ($data['persistentPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): AnnouncementPersistentPlace => AnnouncementPersistentPlace::fromArray(Decode::asObject($item)), Decode::asList($data['persistentPlaces'] ?? null)),
+            pinnedDestinations: ($data['pinnedDestinations'] ?? null) === null ? null : array_map(static fn (mixed $item): AnnouncementPin => AnnouncementPin::fromArray(Decode::asObject($item)), Decode::asList($data['pinnedDestinations'] ?? null)),
         );
     }
 
@@ -94,7 +94,7 @@ final readonly class Announcement
         $fields['postedByIntegrationKey'] = $this->postedByIntegrationKey === null ? null : $this->postedByIntegrationKey->toArray();
         $fields['broadcastId'] = $this->broadcastId;
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
-        $fields['persistentPlaces'] = $this->persistentPlaces === null ? null : array_map(static fn (AnnouncementPersistentPlace $item): array => $item->toArray(), $this->persistentPlaces);
+        $fields['pinnedDestinations'] = $this->pinnedDestinations === null ? null : array_map(static fn (AnnouncementPin $item): array => $item->toArray(), $this->pinnedDestinations);
 
         return $fields;
     }

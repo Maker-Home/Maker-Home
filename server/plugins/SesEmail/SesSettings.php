@@ -31,7 +31,7 @@ final readonly class SesSettings
      * @param  ?string  $fromAddress  The address messages come from.
      * @param  ?string  $configurationSet  The configuration set messages are sent with.
      * @param  ?string  $topicArn  The topic notices must come from.
-     * @param  ?string  $signingCertificateAddress  The one certificate address fetched.
+     * @param  ?string  $signingCertUrl  The one certificate address fetched.
      */
     private function __construct(
         public ?string $region,
@@ -40,7 +40,7 @@ final readonly class SesSettings
         public ?string $fromAddress,
         public ?string $configurationSet,
         public ?string $topicArn,
-        public ?string $signingCertificateAddress,
+        public ?string $signingCertUrl,
     ) {}
 
     /**
@@ -57,7 +57,7 @@ final readonly class SesSettings
             self::filled($settings->text('fromAddress')),
             self::filled($settings->text('configurationSet')),
             self::filled($settings->text('topicArn')),
-            self::filled($settings->text('signingCertificateAddress')),
+            self::filled($settings->text('signingCertUrl')),
         );
     }
 
@@ -102,7 +102,7 @@ final readonly class SesSettings
             return 'The topic is not set in the plugin\'s settings, or is not a topic\'s ARN.';
         }
 
-        return $this->signingCertificateAddress === null ? 'The signing certificate\'s address is not set in the plugin\'s settings.' : null;
+        return $this->signingCertUrl === null ? 'The signing certificate\'s address is not set in the plugin\'s settings.' : null;
     }
 
     /**

@@ -9,7 +9,7 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -59,7 +59,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(2500, $stored->amount);
         $this->assertSame(1, $this->stored(Payment::class)->where('reference', $charge->public_id)->count(), 'One payment, under the charge\'s own id.');
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
-        $this->assertNotNull($stored->company_reference);
+        $this->assertNotNull($stored->provider_reference);
         $this->assertSame(1, $this->hooksAbout('payment.succeeded', 'paymentId', $this->stored(Payment::class)->where('reference', $charge->public_id)->sole()->public_id));
     }
 
@@ -120,13 +120,13 @@ final class ChargerTest extends PaymentsTestCase
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
         $order = new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Dues', false);
 
-        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod($order));
+        $refused = DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod($order));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::InChargeElsewhere, $refused->code);
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $payer->id)->count());
         $this->expectException(\LogicException::class);
-        $this->app->make(Charger::class)->chargeSavedMethod($order);
+        $this->app->make(Charger::class)->chargeSavedPaymentMethod($order);
     }
 
     public function test_an_order_of_no_lines_is_never_made_so_it_never_reaches_the_charger(): void
@@ -172,7 +172,7 @@ final class ChargerTest extends PaymentsTestCase
         $this->assertSame(0, $this->stored(Payment::class)->where('reference', $charge->public_id)->count());
 
         $held = $this->provider->charges[$charge->public_id];
-        $this->provider->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentOutcome::Succeeded, null, $held->amount, $held->at);
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($held->referenceId, 'fake-ch-'.$held->referenceId, PaymentStatus::Succeeded, null, $held->amount, $held->at);
         $this->settle();
         $this->work();
 

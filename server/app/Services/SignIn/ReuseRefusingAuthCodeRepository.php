@@ -9,7 +9,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
 use App\Services\Audit\WorkingStore;
-use App\Support\SignIn\TokenAddressCall;
+use App\Support\SignIn\TokenEndpointCall;
 use Illuminate\Database\Query\Builder;
 use Laravel\Passport\Bridge\AuthCodeRepository;
 
@@ -33,14 +33,14 @@ final class ReuseRefusingAuthCodeRepository extends AuthCodeRepository
     /**
      * @param  WorkingStore  $working  Passport's table of codes.
      * @param  SignInSessionRepository  $sessions  Judges a session live, and stamps its use.
-     * @param  TokenAddressCall  $call  Where a session to end, or an answer to give, is noted.
-     * @param  TokenAddressLimiter  $limits  The session's brake.
+     * @param  TokenEndpointCall  $call  Where a session to end, or an answer to give, is noted.
+     * @param  TokenEndpointLimiter  $limits  The session's brake.
      */
     public function __construct(
         private readonly WorkingStore $working,
         private readonly SignInSessionRepository $sessions,
-        private readonly TokenAddressCall $call,
-        private readonly TokenAddressLimiter $limits,
+        private readonly TokenEndpointCall $call,
+        private readonly TokenEndpointLimiter $limits,
     ) {}
 
     /**

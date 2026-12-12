@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Hardware\ShowHardware;
 use App\Services\Admin\AdminFeedback;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Illuminate\Testing\TestResponse;
@@ -80,7 +80,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
             'etag' => '"r8334916245132121a4925fce716e11e1"',
             'unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => ['id' => A::id('sam'), 'etag' => '"r1"', 'name' => 'Sam Rivera'], 'startedByIntegrationKey' => null],
             'unlockedUntil' => $this->at('+1 hour'),
-            'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'address' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
+            'settings' => new \stdClass, 'webhookSubscription' => ['id' => A::id('hook'), 'etag' => '"r1"', 'url' => 'http://192.0.2.1:8437/hook', 'lastDeliveredAt' => null],
         ] + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
 
         $page = $this->pageOf($piece);
@@ -97,7 +97,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $id = A::id('front');
-        $kept = '?'.ListAddress::FIELD.'='.rawurlencode('/admin/places/'.A::id('door'));
+        $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/places/'.A::id('door'));
         $piece = ['unlock' => ['endsAt' => $this->at('+1 hour'), 'startedAt' => $this->at('-5 minutes'), 'startedBy' => null, 'startedByIntegrationKey' => null], 'unlockedUntil' => $this->at('+1 hour'), 'settings' => new \stdClass]
             + $this->piece('front', 'Front reader', ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r1"', 'name' => 'Front door']);
         $this->api->fallback('GET', '/api/v1/hardware/'.$id, 200, $piece);
@@ -108,7 +108,7 @@ final class HardwareUnlockScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/hardware/'.$id.'/lock', 200, ['unlockedFor' => null, 'unlockedUntil' => null] + $this->piece('front', 'Front reader'));
 
         $page = (string) $this->get('/admin/hardware/'.$id.$kept)->assertOk()->getContent();
-        $dialog = '/admin/hardware/unlock?'.http_build_query(['hardwareId' => $id, ListAddress::FIELD => '/admin/places/'.A::id('door')]);
+        $dialog = '/admin/hardware/unlock?'.http_build_query(['hardwareId' => $id, ListUrl::FIELD => '/admin/places/'.A::id('door')]);
         $this->assertStringContainsString('href="http://localhost'.e($dialog).'"', $page, 'Unlock opens its form carrying where the page was opened from.');
         $this->assertStringContainsString('action="http://localhost/admin/hardware/'.$id.'/unlock'.e($kept).'"', $page, 'Lock carries it.');
         $this->assertStringContainsString('action="http://localhost/admin/hardware/unlock'.e($kept).'"', (string) $this->get($dialog)->assertOk()->getContent(), 'The form passes it on.');

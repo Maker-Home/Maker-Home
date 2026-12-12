@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\CreditPayouts;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Ledger\LedgerFields;
 use App\Support\Contract\Describes;
@@ -33,7 +33,7 @@ final class OrderCreditPayoutRequest extends ApiRequest
     {
         return [
             ...LedgerFields::moneyRules('amount'),
-            'method' => ['required', Rule::enum(LedgerOutsideMethod::class)],
+            'method' => ['required', Rule::enum(LedgerExternalMethod::class)],
             'note' => ['sometimes', 'nullable', 'string', 'max:'.LedgerFields::MOST_WORDS],
         ];
     }
@@ -49,9 +49,9 @@ final class OrderCreditPayoutRequest extends ApiRequest
     /**
      * How it is paid.
      */
-    public function howPaid(): LedgerOutsideMethod
+    public function howPaid(): LedgerExternalMethod
     {
-        return LedgerOutsideMethod::from((string) $this->validated('method'));
+        return LedgerExternalMethod::from((string) $this->validated('method'));
     }
 
     /**

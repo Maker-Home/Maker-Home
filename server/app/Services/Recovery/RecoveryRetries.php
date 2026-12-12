@@ -81,7 +81,7 @@ final readonly class RecoveryRetries
      * @param  Person  $orderedBy  The admin who orders it, named on the charge.
      * @return Charge|Refusal|null The charge; null where the payer's credit paid what the case owes, so
      *                             nothing was charged; a refusal with code `caseNotOpen` for a case that is
-     *                             recovered or ended, or any refusal of {@see Charger::chargeSavedMethod()}:
+     *                             recovered or ended, or any refusal of {@see Charger::chargeSavedPaymentMethod()}:
      *                             `noSavedMethod` among them.
      *
      * @throws \LogicException Outside a transaction.

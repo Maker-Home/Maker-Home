@@ -267,7 +267,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $holds = $this->app->make(RefundOrders::class)->stillHolds($term['payment']);
         $this->assertGreaterThan($rest, $holds);
 
-        $refund = $this->ledger()->recordOutsideRefund($term['payment'], new Money($holds, self::CURRENCY), $this->app->make(MembershipDays::class)->today(), 'Given back in cash.', null, ActedBy::person($term['admin']));
+        $refund = $this->ledger()->recordExternalRefund($term['payment'], new Money($holds, self::CURRENCY), $this->app->make(MembershipDays::class)->today(), 'Given back in cash.', null, ActedBy::person($term['admin']));
 
         $this->assertTheLineTookOnlyTheRest($term, $refund, $rest, $holds);
     }
@@ -365,7 +365,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

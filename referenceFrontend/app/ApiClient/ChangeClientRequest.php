@@ -12,11 +12,11 @@ final readonly class ChangeClientRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  list<string>|Omitted  $returnAddresses
+     * @param  list<string>|Omitted  $redirectUris
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
-        public array|Omitted $returnAddresses = Omitted::Field,
+        public array|Omitted $redirectUris = Omitted::Field,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ final readonly class ChangeClientRequest
     {
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
-            returnAddresses: array_key_exists('returnAddresses', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['returnAddresses']))) : Omitted::Field,
+            redirectUris: array_key_exists('redirectUris', $data) ? (array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['redirectUris']))) : Omitted::Field,
         );
     }
 
@@ -45,8 +45,8 @@ final readonly class ChangeClientRequest
         if ($this->name !== Omitted::Field) {
             $fields['name'] = $this->name;
         }
-        if ($this->returnAddresses !== Omitted::Field) {
-            $fields['returnAddresses'] = $this->returnAddresses;
+        if ($this->redirectUris !== Omitted::Field) {
+            $fields['redirectUris'] = $this->redirectUris;
         }
 
         return $fields;

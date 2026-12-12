@@ -90,7 +90,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'timing' => 'decentHour',
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']],
             'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage']],
-            'sharedPlaces' => [],
+            'destinations' => [],
         ], ...$overrides];
     }
 }

@@ -42,7 +42,7 @@ use Illuminate\Support\Facades\Route;
 $paying = [RefusalCode::PurchaseExpired, RefusalCode::PaymentUnderWay, RefusalCode::AgreementNeeded, ...PurchaseTypes::REFUSALS];
 
 // The refusals of beginning a checkout at a plugin, as the checkouts tag declares them.
-$beginning = [RefusalCode::ReturnAddressRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
+$beginning = [RefusalCode::RedirectUriRefused, RefusalCode::ChallengeNeeded, RefusalCode::CheckoutPaused, RefusalCode::OverLimit, RefusalCode::PluginNotOffered, RefusalCode::Unavailable];
 
 Route::get('/purchases/{purchaseId}', [ReadPurchase::class, '__invoke'])->middleware([
     CheckPermission::public(),

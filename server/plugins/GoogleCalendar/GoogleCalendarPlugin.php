@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\PublishedEventListing;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -71,30 +71,30 @@ final readonly class GoogleCalendarPlugin implements EventPublisherInterface
      * @throws PluginFailure When its answer is cut off past the size limit.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = GoogleCalendarSettings::read($this->context->settings);
         $refused = $settings->callRefusal();
         if ($refused !== null) {
-            return new SelfTestOutcome(false, $refused->message);
+            return new SelfTestResult(false, $refused->message);
         }
         $token = $this->api->token($settings, $this->clock->now());
         if ($token instanceof Refusal) {
-            return new SelfTestOutcome(false, $token->message);
+            return new SelfTestResult(false, $token->message);
         }
         $response = $this->api->call('GET', self::eventsPath($settings), ['maxResults' => 1], null, $token);
         if ($response instanceof Refusal) {
-            return new SelfTestOutcome(false, $response->message);
+            return new SelfTestResult(false, $response->message);
         }
         if (! $response->ok()) {
-            return new SelfTestOutcome(false, self::refusalOf($response, $settings)->message);
+            return new SelfTestResult(false, self::refusalOf($response, $settings)->message);
         }
         if (! in_array($response->body['accessRole'] ?? null, self::WRITES, true)) {
-            return new SelfTestOutcome(false, "The calendar is shared with {$settings->clientEmail} to read only. Give it permission to make changes to events.");
+            return new SelfTestResult(false, "The calendar is shared with {$settings->clientEmail} to read only. Give it permission to make changes to events.");
         }
         $summary = is_string($response->body['summary'] ?? null) ? mb_substr(preg_replace('/[^\pL\pN .,&\'-]/u', '', $response->body['summary']) ?? '', 0, 100) : '';
 
-        return new SelfTestOutcome(true, "Google Calendar took the key of {$settings->clientEmail}, for the calendar ".($summary === '' ? 'its ID names' : $summary).'.');
+        return new SelfTestResult(true, "Google Calendar took the key of {$settings->clientEmail}, for the calendar ".($summary === '' ? 'its ID names' : $summary).'.');
     }
 
     /**

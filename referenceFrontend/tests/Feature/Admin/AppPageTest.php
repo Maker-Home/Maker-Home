@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -45,7 +45,7 @@ final class AppPageTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/clients', 200, A::list([A::client('app', 'Sample app')]));
         $this->api->respond('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
         $this->api->respond('GET', '/api/v1/clients/'.A::id('app').'/neighbors', 200, self::neighbors());
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/clients');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/clients');
 
         $list = (string) $this->get('/admin/clients')->assertOk()->getContent();
         $html = (string) $this->get('/admin/clients/'.A::id('app').'?'.$kept)->assertOk()->getContent();
@@ -75,7 +75,7 @@ final class AppPageTest extends AdminScreenTestCase
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId);
         $this->assertCount(1, $sent);
-        $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/a', 'https://app.example.org/b']], $sent[0]['body'], 'The name and the addresses, as the old form sent them, and nothing a tampered form adds.');
+        $this->assertSame(['name' => 'Renamed app', 'redirectUris' => ['https://app.example.org/a', 'https://app.example.org/b']], $sent[0]['body'], 'The name and the addresses, as the old form sent them, and nothing a tampered form adds.');
         $this->assertSame(self::SAMPLE_TAG, $sent[0]['headers']['If-Match'] ?? null);
     }
 
@@ -84,9 +84,9 @@ final class AppPageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
         $this->api->respond('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
-        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('invalidArgument', 'The client could not be changed.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->respond('PATCH', '/api/v1/clients/'.$clientId, 400, A::refusal('invalidArgument', 'The client could not be changed.', ['redirectUris.0' => 'This is not an https address.']));
 
-        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/back', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Sample app'])
+        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'Sample app', 'redirectUris' => 'http://app.example.org/back', 'etag' => self::SAMPLE_TAG, 'drawnName' => 'Sample app'])
             ->assertRedirect('/admin/clients/'.$clientId);
         $details = InPlace::part((string) $this->get('/admin/clients/'.$clientId)->assertOk()->getContent(), 'clientDetails');
 
@@ -98,7 +98,7 @@ final class AppPageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $clientId = A::id('app');
-        $page = '/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/clients');
+        $page = '/admin/clients/'.$clientId.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/clients');
         $this->api->respond('GET', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Sample app'));
         $this->api->fallback('GET', '/api/v1/clients/'.$clientId.'/neighbors', 200, self::neighbors());
         $drawn = self::fieldsOf((string) $this->get($page)->assertOk()->getContent());
@@ -126,9 +126,9 @@ final class AppPageTest extends AdminScreenTestCase
         $this->api->respond('DELETE', '/api/v1/clients/'.$clientId, 204, null);
         $this->api->respond('DELETE', '/api/v1/clients/'.$clientId, 204, null);
 
-        $this->delete('/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/clients?cursor=abc'), ['etag' => self::SAMPLE_TAG])
+        $this->delete('/admin/clients/'.$clientId.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/clients?cursor=abc'), ['etag' => self::SAMPLE_TAG])
             ->assertRedirect(url('/admin/clients?cursor=abc'))->assertSessionMissing(AdminFeedback::DONE);
-        $this->delete('/admin/clients/'.$clientId.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/clients'), ['etag' => self::SAMPLE_TAG])
+        $this->delete('/admin/clients/'.$clientId.'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/clients'), ['etag' => self::SAMPLE_TAG])
             ->assertRedirect(url('/admin/clients'));
 
         $sent = $this->api->callsTo('DELETE', '/api/v1/clients/'.$clientId);

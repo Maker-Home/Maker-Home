@@ -82,7 +82,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
         $this->set($payment, $id, $as)->assertStatus(200)->assertJsonPath('id', $payment->public_id)->assertJsonPath('providerReference', $id)->assertHeader('Cache-Control', 'no-store');
         $this->set($payment, $id, $as)->assertStatus(200)->assertJsonPath('providerReference', $id);
 
-        $this->assertSame($id, $this->stored(ImportedPaymentDetail::class)->where('payment_id', $payment->id)->sole()->company_reference);
+        $this->assertSame($id, $this->stored(ImportedPaymentDetail::class)->where('payment_id', $payment->id)->sole()->provider_reference);
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $as)->assertStatus(200)->assertJsonPath('providerReference', $id);
         [, $own] = $this->signedIn(person: $payer);
         $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, null, $own)->assertStatus(200);
@@ -130,7 +130,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
             'not at the company' => ['unknown'.bin2hex(random_bytes(6)), 'The payment company has no charge with that ID.'],
             'not taken' => [$this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now(), taken: false), 'That charge did not go through.'],
             'voided' => [$voided, 'That charge was voided, so nothing of it was kept.'],
-            'made here' => [(string) $own['charge']->company_reference, null],
+            'made here' => [(string) $own['charge']->provider_reference, null],
             'another amount' => [$this->provider->chargedElsewhere(1700, self::CURRENCY, $this->now()), 'That charge is for $17.00, and this payment is $18.00.'],
             'another currency' => [$this->provider->chargedElsewhere(1800, 'EUR', $this->now()), 'That charge is for €18.00, and this payment is $18.00.'],
             'days apart' => [$this->provider->chargedElsewhere(1800, self::CURRENCY, $this->now()->modify('-3 days')), null],
@@ -145,7 +145,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
                 $this->assertSame($words, $refused->json('error.message'), $how);
             }
         }
-        $this->assertNull($this->app->make(ImportedPaymentDetails::class)->of($payment)?->company_reference, 'Nothing is kept.');
+        $this->assertNull($this->app->make(ImportedPaymentDetails::class)->of($payment)?->provider_reference, 'Nothing is kept.');
     }
 
     public function test_a_payment_not_imported_a_source_with_no_plugin_that_can_a_plugin_off_and_a_company_not_answering_are_refused(): void
@@ -169,7 +169,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
         $this->forgetWorkers();
         $this->set($payment, $id, $as)->assertStatus(422)->assertJsonPath('error.code', 'pluginNotOffered');
 
-        $this->assertNull($this->app->make(ImportedPaymentDetails::class)->of($payment)?->company_reference);
+        $this->assertNull($this->app->make(ImportedPaymentDetails::class)->of($payment)?->provider_reference);
     }
 
     public function test_once_a_refund_is_confirmed_the_id_is_not_changed_and_a_member_or_one_with_no_reauthentication_changes_nothing(): void
@@ -189,7 +189,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
         $this->set($payment, $id, $stranger)->assertStatus(403);
         $this->callOperationFromRead('PUT', '/api/v1/payments/'.$payment->public_id.'/providerReference', ['providerReference' => $id, 'extra' => 1], $as)->assertStatus(400);
 
-        $this->assertSame($id, $this->app->make(ImportedPaymentDetails::class)->of($payment)?->company_reference);
+        $this->assertSame($id, $this->app->make(ImportedPaymentDetails::class)->of($payment)?->provider_reference);
     }
 
     public function test_with_its_id_a_payment_is_given_back_through_a_plugin_with_a_no_in_every_column_in_part_and_then_the_rest(): void
@@ -304,7 +304,7 @@ final class PaymentProviderReferenceTest extends PaymentReportsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

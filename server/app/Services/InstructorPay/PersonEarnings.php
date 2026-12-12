@@ -17,7 +17,7 @@ use App\Models\Reimbursements\ReimbursementRequest;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Reimbursements\ReimbursementRequests;
 use App\Support\ActedBy;
-use App\Support\InstructorPay\EarningFacts;
+use App\Support\InstructorPay\EarningDetails;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -248,7 +248,7 @@ final readonly class PersonEarnings
         if ($lines === []) {
             return $this->payLines($event, $figures);
         }
-        $percents = array_map(static fn (array $figure): int => $figure['facts']->percent, $figures);
+        $percents = array_map(static fn (array $figure): int => $figure['details']->percent, $figures);
         $added = 0;
         foreach ($figures as $personKey => $figure) {
             $theirs = array_values(array_filter($lines, static fn (PersonEarning $line): bool => $line->person_id === $personKey));
@@ -262,10 +262,10 @@ final readonly class PersonEarnings
             if (array_filter($theirs, static fn (PersonEarning $line): bool => $line->madeByHand()) !== []) {
                 $workedOut = array_values(array_filter($theirs, static fn (PersonEarning $line): bool => $line->worked_out));
                 $before = $workedOut === [] ? null : $workedOut[count($workedOut) - 1]->getDetails();
-                if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents, $currency)->amount === EarningFigures::amountOf($figure['facts'], $personKey, $percents, $currency)->amount) {
+                if ($before !== null && EarningFigures::amountOf($before, $personKey, $percents, $currency)->amount === EarningFigures::amountOf($figure['details'], $personKey, $percents, $currency)->amount) {
                     continue;
                 }
-                PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money(0, $currency), $figure['facts'], $pay, self::reasonAfterSet($before, $figure['facts'], $currency))->save();
+                PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money(0, $currency), $figure['details'], $pay, self::reasonAfterSet($before, $figure['details'], $currency))->save();
                 $added++;
 
                 continue;
@@ -277,7 +277,7 @@ final readonly class PersonEarnings
             if ($difference === 0) {
                 continue;
             }
-            PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money($difference, $currency), $figure['facts'], $pay, self::reason($before, $figure['facts']))->save();
+            PersonEarning::line($figure['person'], $event, PersonEarningType::Correction, new Money($difference, $currency), $figure['details'], $pay, self::reason($before, $figure['details']))->save();
             $added++;
         }
 
@@ -305,13 +305,13 @@ final readonly class PersonEarnings
      * Write a `pay` line for each figure, none below nothing.
      *
      * @param  Event  $event  The class.
-     * @param  array<int, array{person: Person, amount: Money, facts: EarningFacts}>  $figures  The figures.
+     * @param  array<int, array{person: Person, amount: Money, details: EarningDetails}>  $figures  The figures.
      * @return int How many lines were written.
      */
     private function payLines(Event $event, array $figures): int
     {
         foreach ($figures as $figure) {
-            PersonEarning::line($figure['person'], $event, PersonEarningType::Pay, new Money(max(0, $figure['amount']->amount), $figure['amount']->currency), $figure['facts'])->save();
+            PersonEarning::line($figure['person'], $event, PersonEarningType::Pay, new Money(max(0, $figure['amount']->amount), $figure['amount']->currency), $figure['details'])->save();
         }
 
         return count($figures);
@@ -320,11 +320,11 @@ final readonly class PersonEarnings
     /**
      * Which of the facts changed, by the words a reason names each by.
      *
-     * @param  EarningFacts  $before  The facts of the last line worked out.
-     * @param  EarningFacts  $now  The facts as they stand.
+     * @param  EarningDetails  $before  The facts of the last line worked out.
+     * @param  EarningDetails  $now  The facts as they stand.
      * @return list<string>
      */
-    private static function changes(EarningFacts $before, EarningFacts $now): array
+    private static function changes(EarningDetails $before, EarningDetails $now): array
     {
         return array_keys(array_filter([
             'the arrangement' => $before->terms->columns() !== $now->terms->columns(),
@@ -341,10 +341,10 @@ final readonly class PersonEarnings
      * The reason a line worked out again gives: which of the facts changed since the instructor's last line
      * worked out.
      *
-     * @param  ?EarningFacts  $before  The facts of their last line worked out.
-     * @param  EarningFacts  $now  The facts as they stand.
+     * @param  ?EarningDetails  $before  The facts of their last line worked out.
+     * @param  EarningDetails  $now  The facts as they stand.
      */
-    private static function reason(?EarningFacts $before, EarningFacts $now): string
+    private static function reason(?EarningDetails $before, EarningDetails $now): string
     {
         $changed = $before === null ? [] : self::changes($before, $now);
         if ($changed === []) {
@@ -360,11 +360,11 @@ final readonly class PersonEarnings
      * The reason of the line of nothing that brings a figure the treasurer set before them again: what
      * changed since the instructor's last line worked out, a sentence for each fact the arrangement reads.
      *
-     * @param  ?EarningFacts  $before  The facts of their last line worked out.
-     * @param  EarningFacts  $now  The facts as they stand.
+     * @param  ?EarningDetails  $before  The facts of their last line worked out.
+     * @param  EarningDetails  $now  The facts as they stand.
      * @param  string  $currency  The currency of the fees.
      */
-    private static function reasonAfterSet(?EarningFacts $before, EarningFacts $now, string $currency): string
+    private static function reasonAfterSet(?EarningDetails $before, EarningDetails $now, string $currency): string
     {
         if ($before === null) {
             return 'What this was worked out from changed after this was set.';

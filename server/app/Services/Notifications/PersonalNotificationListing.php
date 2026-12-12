@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * The notifications a person chooses for, as a list (docs/design.md NTF-3, POR-9, API-5): every one of the
  * catalogue that tells people one by one, in key order, held whole, filtered and then paged by the shared
- * pager. A post to a shared place is nobody's to choose, so it is not listed, and a notice to a role is
+ * pager. A post to a destination is nobody's to choose, so it is not listed, and a notice to a role is
  * listed only for a person it tells now ({@see NotificationRoles::toldTo()}), so a person who holds no role
  * holds no choice of one.
  */

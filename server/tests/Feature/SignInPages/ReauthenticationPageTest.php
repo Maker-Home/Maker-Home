@@ -37,7 +37,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
     {
         $signedIn = $this->browserSignedIn();
         $asked = $this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']);
-        $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationAddress'), PHP_URL_PATH));
+        $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationUrl'), PHP_URL_PATH));
         $reauthentication = $this->app->make(ReauthenticationRepository::class)->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']);
         $this->assertNotNull($reauthentication);
 
@@ -60,7 +60,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
         $asked = $this->ask($signedIn, 'registerClient', []);
         $this->assertTrue($this->app->make(Passwords::class)->forget($signedIn['person']));
 
-        $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationAddress'), PHP_URL_PATH));
+        $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationUrl'), PHP_URL_PATH));
 
         $page->assertStatus(200)->assertDontSee('reauthentication-password')->assertDontSee('/password"', false)->assertSee('Email me a link');
     }
@@ -139,7 +139,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
-            'returnAddress' => $caller['client']->redirect_uris[0],
+            'redirectUri' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);

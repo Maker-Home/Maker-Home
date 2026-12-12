@@ -12,17 +12,17 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Tests\Feature\Notifications\NotificationsPermissions;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the channels part's tests: the notifications part's, under which an
  * directory sync is anyone's who passed the operation's permission, as the real function has a record
  * that is no person's.
  */
-final readonly class DirectorySyncsPermissions implements AnswersOneKey, Authorizer
+final readonly class DirectorySyncsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  NotificationsPermissions  $permissions  What each person holds, as the test says.

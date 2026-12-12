@@ -32,7 +32,7 @@
     @endif
     @foreach ($found as $shown)
         @php
-            $stepFrom = $area->steps($shown->group) ? route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text], false) : null;
+            $stepFrom = $area->steps($shown->group) ? route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupPath::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text], false) : null;
         @endphp
         <x-card :title="\App\Support\Search\SearchGroupWords::heading($shown->group)" :id="'searchGroup-'.$shown->group->value" flush testid="searchGroup" data-mh-combobox-group>
             <div class="list-group list-group-flush">
@@ -40,7 +40,7 @@
                     <x-feature::search.line :line="$line" :group="$shown->group" :area="$area" :from="$stepFrom" :at="$loop->iteration" />
                 @endforeach
                 @if ($shown->more)
-                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupAddress::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-combobox-option data-testid="searchSeeAll">
+                    <a class="list-group-item list-group-item-action mh-search__line mh-search__see-all" href="{{ route($area->groupRoute(), ['searchGroupKey' => \App\Support\Search\SearchGroupPath::of($shown->group), \App\Support\Search\TypedWords::FIELD => $words->text]) }}" data-mh-combobox-option data-testid="searchSeeAll">
                         <span class="mh-search__title">{{ $shown->seeAll() }}</span>
                     </a>
                 @endif

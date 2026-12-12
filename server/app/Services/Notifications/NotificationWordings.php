@@ -9,20 +9,20 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\WordingVersion;
 use App\Models\Integrations\PluginRecord;
-use App\Models\Notifications\NotificationSharedPlace;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationWording;
 use App\Support\Api\StandardRefusals;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * A notification's wording and its shared places, as an admin left them (docs/design.md NTF-1, SLK-5,
+ * A notification's wording and its destinations, as an admin left them (docs/design.md NTF-1, SLK-5,
  * D201): a row over the default its part declares for each version, the long or the short, that an
- * admin changed, and the places a notification to a shared place is posted to. Wording is never kept
+ * admin changed, and the destinations a notification to a destination is posted to. Wording is never kept
  * for a channel: a channel carries one of the two versions. Wording set back to the default leaves no
  * row, so a later change to the default reaches it.
  *
@@ -37,7 +37,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class NotificationWordings
 {
-    /** The lock a change of one notification's wording and places holds, followed by its key. */
+    /** The lock a change of one notification's wording and destinations holds, followed by its key. */
     private const string LOCK_PREFIX = 'notifications.wording:';
 
     /** How long a change waits for another change of the same notification to end, in seconds. */
@@ -45,7 +45,7 @@ final readonly class NotificationWordings
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
-     * @param  MessageTransports  $transports  The transports a shared place may be at.
+     * @param  MessageTransports  $transports  The transports a destination may be at.
      * @param  NamedLock  $locks  Takes one change of a notification at a time.
      * @param  WordingVersionColumn  $column  Whether the wording is kept by version yet.
      */
@@ -116,47 +116,47 @@ final readonly class NotificationWordings
     }
 
     /**
-     * The shared places it is posted to, in the order they were chosen.
+     * The destinations it is posted to, in the order they were chosen.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @return list<SharedPlace>
+     * @return list<TransportDestination>
      *
-     * @throws \LogicException When a place's transport has no public id, which only a broken row can be.
+     * @throws \LogicException When a destination's transport has no public id, which only a broken row can be.
      */
-    public function sharedPlacesOf(NotificationEntry $entry): array
+    public function destinationsOf(NotificationEntry $entry): array
     {
-        return $this->sharedPlacesOfEach([$entry])[$entry->key];
+        return $this->destinationsOfEach([$entry])[$entry->key];
     }
 
     /**
-     * The shared places each of some notifications is posted to, in the order they were chosen, as
-     * {@see sharedPlacesOf()} answers one: the places of them all and their transports read once.
+     * The destinations each of some notifications is posted to, in the order they were chosen, as
+     * {@see destinationsOf()} answers one: the destinations of them all and their transports read once.
      *
      * @param  list<NotificationEntry>  $entries  The notifications.
-     * @return array<string, list<SharedPlace>> By the notification's key.
+     * @return array<string, list<TransportDestination>> By the notification's key.
      *
-     * @throws \LogicException When a place's transport has no public id, which only a broken row can be.
+     * @throws \LogicException When a destination's transport has no public id, which only a broken row can be.
      */
-    public function sharedPlacesOfEach(array $entries): array
+    public function destinationsOfEach(array $entries): array
     {
-        $places = [];
+        $destinations = [];
         foreach ($entries as $entry) {
-            $places[$entry->key] = [];
+            $destinations[$entry->key] = [];
         }
-        if ($places === []) {
+        if ($destinations === []) {
             return [];
         }
-        $rows = NotificationSharedPlace::query()->whereIn('notification_key', array_keys($places))->orderBy('id')->get();
+        $rows = NotificationDestination::query()->whereIn('notification_key', array_keys($destinations))->orderBy('id')->get();
         $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
         foreach ($rows as $row) {
             $id = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
             if (! $id instanceof PublicId) {
-                throw new \LogicException('A shared place names its transport.');
+                throw new \LogicException('A destination names its transport.');
             }
-            $places[$row->notification_key][] = new SharedPlace($id, $row->place);
+            $destinations[$row->notification_key][] = new TransportDestination($id, $row->destination);
         }
 
-        return $places;
+        return $destinations;
     }
 
     /**
@@ -274,27 +274,27 @@ final readonly class NotificationWordings
     }
 
     /**
-     * Change the wording in the versions sent, and replace the shared places when they are sent.
+     * Change the wording in the versions sent, and replace the destinations when they are sent.
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  list<Wording>  $wordings  The new wording, each of a version of its own; empty to leave it.
-     * @param  ?list<SharedPlace>  $places  The new shared places, whole; null to leave them.
-     * @return true|Refusal A refusal as {@see judge()} answers, `invalidArgument` also for a shared place given
-     *                      to a notification that tells people (SLK-9); `unknownReference` for a place at
+     * @param  ?list<TransportDestination>  $destinations  The new destinations, whole; null to leave them.
+     * @return true|Refusal A refusal as {@see judge()} answers, `invalidArgument` also for a destination given
+     *                      to a notification that tells people (SLK-9); `unknownReference` for a destination at
      *                      a plugin that is not a transport able to post to one; `unavailable` while the
      *                      migration that keeps wording by version is pending, or while another change of
      *                      the notification holds it for longer than the wait.
      *
      * @throws \LogicException When two wordings sent are of one version, which the request prevents.
      */
-    public function change(NotificationEntry $entry, array $wordings, ?array $places): true|Refusal
+    public function change(NotificationEntry $entry, array $wordings, ?array $destinations): true|Refusal
     {
         $versions = array_map(static fn (Wording $wording): string => $wording->version->value, $wordings);
         if (count(array_unique($versions)) !== count($versions)) {
             throw new \LogicException('Each version of a wording is sent once.');
         }
-        $placeProblems = $places !== null && $places !== [] && $entry->audience->isPersonal()
-            ? ['sharedPlaces' => 'A notification to people is never posted to a shared place.']
+        $placeProblems = $destinations !== null && $destinations !== [] && $entry->audience->isPersonal()
+            ? ['destinations' => 'A notification to people is never posted to a destination.']
             : [];
         $judged = self::judge($entry, $wordings, $placeProblems);
         if ($judged instanceof Refusal) {
@@ -303,16 +303,16 @@ final readonly class NotificationWordings
         if (! $this->column->isThere()) {
             return new Refusal(RefusalCode::Unavailable, 'The wording can be changed once the system\'s upgrade is done. Try again shortly.', 'A migration that keeps the wording by version is still pending.');
         }
-        $placeRows = [];
-        foreach ($places ?? [] as $index => $place) {
-            $plugin = $this->transports->installed($place->pluginId);
+        $destinationRows = [];
+        foreach ($destinations ?? [] as $index => $destination) {
+            $plugin = $this->transports->installed($destination->pluginId);
             if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
+                return new Refusal(RefusalCode::UnknownReference, 'One of the destinations is at no transport that can post to it.', 'Each destination names an installed message transport that declares it carries chat to a destination.', ["destinations.{$index}.pluginId" => 'No such transport posts to a destination.']);
             }
-            $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
+            $destinationRows[] = ['plugin_id' => $plugin->recordId, 'destination' => $destination->destination];
         }
 
-        return $this->connections->connection()->transaction(function () use ($entry, $wordings, $places, $placeRows): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($entry, $wordings, $destinations, $destinationRows): true|Refusal {
             // Before any row is read, so a second change waits and then finds the row the first one made.
             if (! $this->lockToChange($entry)) {
                 return new Refusal(RefusalCode::Unavailable, 'Another change of this notification is still being saved. Try again shortly.', 'Another change of the notification held it for longer than the wait.');
@@ -320,8 +320,8 @@ final readonly class NotificationWordings
             foreach ($wordings as $wording) {
                 $this->keepWording($entry, $wording);
             }
-            if ($places !== null) {
-                $this->replacePlaces($entry, $placeRows);
+            if ($destinations !== null) {
+                $this->replaceDestinations($entry, $destinationRows);
             }
 
             return true;
@@ -351,19 +351,19 @@ final readonly class NotificationWordings
     }
 
     /**
-     * Replace the shared places with the ones given, keeping those that stay.
+     * Replace the destinations with the ones given, keeping those that stay.
      *
      * @param  NotificationEntry  $entry  The notification.
-     * @param  list<array{plugin_id: int, place: string}>  $placeRows  The places, by transport row key.
+     * @param  list<array{plugin_id: int, destination: string}>  $destinationRows  The destinations, by transport row key.
      */
-    private function replacePlaces(NotificationEntry $entry, array $placeRows): void
+    private function replaceDestinations(NotificationEntry $entry, array $destinationRows): void
     {
         $wanted = [];
-        foreach ($placeRows as $row) {
-            $wanted[$row['plugin_id'].':'.$row['place']] = $row;
+        foreach ($destinationRows as $row) {
+            $wanted[$row['plugin_id'].':'.$row['destination']] = $row;
         }
-        foreach (NotificationSharedPlace::query()->where('notification_key', $entry->key)->orderBy('id')->lockForUpdate()->get() as $existing) {
-            $key = $existing->plugin_id.':'.$existing->place;
+        foreach (NotificationDestination::query()->where('notification_key', $entry->key)->orderBy('id')->lockForUpdate()->get() as $existing) {
+            $key = $existing->plugin_id.':'.$existing->destination;
             if (isset($wanted[$key])) {
                 unset($wanted[$key]);
 
@@ -372,7 +372,7 @@ final readonly class NotificationWordings
             $existing->delete();
         }
         foreach ($wanted as $row) {
-            (new NotificationSharedPlace(['notification_key' => $entry->key, ...$row]))->save();
+            (new NotificationDestination(['notification_key' => $entry->key, ...$row]))->save();
         }
     }
 }

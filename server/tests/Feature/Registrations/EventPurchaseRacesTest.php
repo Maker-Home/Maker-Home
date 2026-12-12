@@ -11,8 +11,8 @@ use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\WaitlistMode;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Checkouts\Checkout;
@@ -261,9 +261,9 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $this->travelTo($this->purchase($lateId)->expires_at->addSecond());
         // The company took it after all, and says so; the seat it held is free again.
         $held = $this->provider->charges[$charge->public_id];
-        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentStatus::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         DB::transaction(function () use ($charge): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$charge->public_id, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentStatus::Succeeded, null));
         });
         $gate = 'test.gate:latePaymentAndLastSeat-'.bin2hex(random_bytes(4));
         $tail = bin2hex(random_bytes(4));

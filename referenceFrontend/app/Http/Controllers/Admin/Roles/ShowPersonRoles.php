@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/roles/people/{personId}`: the roles one person holds, with what each is limited to, its end
- * and the way to change it ({@see ShowChangeGivenRole}, in a modal) or end it; what the person may do and which role gives each; and the way to give them a role,
+ * and the way to change it ({@see ShowChangeRoleGrant}, in a modal) or end it; what the person may do and which role gives each; and the way to give them a role,
  * whose form is a page of its own ({@see ShowGiveRole}) shown in a modal (docs/design.md PRM-4, PRM-6,
  * PRM-5, PRM-7, PRM-8). A holding's limit is named from the areas, courses or mailing lists the page reads,
  * each only where a holding is limited to one of its type ({@see RoleLimitChoices::readForGrants()}). The roles held now are the person's own record's, which carries them whole; what they
@@ -45,11 +45,11 @@ final readonly class ShowPersonRoles
     /**
      * The name of the form of a role's End it, by the given role, whose refusal its line draws.
      *
-     * @param  string  $givenRoleId  The given role's id.
+     * @param  string  $roleGrantId  The given role's id.
      */
-    public static function endForm(string $givenRoleId): string
+    public static function endForm(string $roleGrantId): string
     {
-        return 'endRole-'.$givenRoleId;
+        return 'endRole-'.$roleGrantId;
     }
 
     /**
@@ -132,7 +132,7 @@ final readonly class ShowPersonRoles
             $from[] = PowerWords::certificationSource($certification->name, $certification->countsUntil).($limit === '' ? '' : ', '.$limit);
         }
         $parts = $from === [] ? [] : ['From '.implode(', ', $from)];
-        if ($permission->heldInGoodStanding) {
+        if ($permission->grantedInGoodStanding) {
             $parts[] = 'Member';
         }
         $within = [];

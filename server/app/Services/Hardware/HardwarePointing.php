@@ -18,7 +18,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Pointing hardware at an event, and releasing it (docs/design.md HW-11): the one place a check-in tablet,
- * or a piece of any type that is pointed at an event ({@see HardwareType::pointsAtAnEvent()}), is pointed
+ * or a piece of any type that is pointed at an event ({@see HardwareType::isPointedAtEvent()}), is pointed
  * and released, and where the pieces that may be pointed at one event are listed. Pointing is a person's or
  * a key's act, kept on the piece with who did it and when; what the piece reaches now is read from it and
  * the event's window at each call ({@see PointedEvents}), and nothing is ended by hand.
@@ -54,7 +54,7 @@ final readonly class HardwarePointing
      */
     public function pieces(): array
     {
-        $types = array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->pointsAtAnEvent())));
+        $types = array_values(array_map(static fn (HardwareType $type): string => $type->value, array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->isPointedAtEvent())));
         $pieces = array_values(Hardware::query()->whereIn('type', $types)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
 
         return ['pieces' => $pieces, 'reached' => $this->pointed->reachedBy($pieces)];
@@ -144,6 +144,6 @@ final readonly class HardwarePointing
     {
         $locked = Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
 
-        return $locked === null || $locked->retired_at !== null || ! $locked->typeOf()->pointsAtAnEvent() ? null : $locked;
+        return $locked === null || $locked->retired_at !== null || ! $locked->typeOf()->isPointedAtEvent() ? null : $locked;
     }
 }

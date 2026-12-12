@@ -11,9 +11,9 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Models\Billing\AccountBillingDay;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -830,10 +830,10 @@ final class BillingDaysTest extends MembershipsTestCase
     private function inStanding(Person $payer, string $status): array
     {
         [$from, $through, $expected] = match ($status) {
-            'grace' => [-33, -3, Standing::Grace],
-            'good' => [-10, 20, Standing::Good],
-            'lapsedYesterday' => [-46, -16, Standing::Lapsed],
-            'endedSuspended' => [-91, -61, Standing::Lapsed],
+            'grace' => [-33, -3, MembershipStatus::Grace],
+            'good' => [-10, 20, MembershipStatus::Good],
+            'lapsedYesterday' => [-46, -16, MembershipStatus::Lapsed],
+            'endedSuspended' => [-91, -61, MembershipStatus::Lapsed],
             default => throw new \LogicException("No such standing: {$status}."),
         };
         $membership = $this->paid($payer, $from, $through);
@@ -843,8 +843,8 @@ final class BillingDaysTest extends MembershipsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->assertSame($expected, $statuses->getOwnStatusesAt([$membership], $days->now())[$membership->id]);
         if ($status === 'lapsedYesterday') {
-            $this->assertSame(Standing::Grace, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
-            $this->assertSame(Standing::Lapsed, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
+            $this->assertSame(MembershipStatus::Grace, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
+            $this->assertSame(MembershipStatus::Lapsed, $statuses->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
         }
 
         return [$membership, $day];

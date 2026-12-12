@@ -108,7 +108,7 @@ final readonly class ImportRecordsMadeNotices
         if ($run->dryRun || $made['plans'] + $made['certifications'] + $made['courses'] === 0) {
             return 0;
         }
-        $page = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
+        $page = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/admin/plugins/'.$source->id->value.'/runs/'.$run->publicId->value;
         $told = 0;
         foreach ($this->roles->holdersOfRoles([StartingRoles::keyOf(StartingRoles::MEMBERSHIP) ?? throw new \LogicException('The membership role is a starting role with a key.')]) as $person) {
             try {

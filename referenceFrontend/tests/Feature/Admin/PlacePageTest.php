@@ -7,9 +7,9 @@ namespace Tests\Feature\Admin;
 use App\Http\Controllers\Admin\Places\AreaList;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ToolList;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListFilter;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -83,7 +83,7 @@ final class PlacePageTest extends AdminScreenTestCase
 
         $declared = app(ListRegistry::class)->named(ToolList::ROUTE, ToolList::OPERATION);
         $this->assertSame(ToolList::class, $declared->neighbors);
-        $kept = ListAddress::FIELD.'='.rawurlencode($list);
+        $kept = ListUrl::FIELD.'='.rawurlencode($list);
         $rows->assertSee('<a href="http://localhost/admin/tools/'.A::id('saw').'?'.$kept.'" data-testid="placeName">Track saw</a>', false);
 
         $this->api->respond('GET', '/api/v1/tools/'.A::id('saw'), 200, ['hardware' => [], 'certifications' => []] + PlaceScreensTest::tool('saw', 'Track saw', $room));
@@ -114,7 +114,7 @@ final class PlacePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
         $this->api->fallback('GET', '/api/v1/tools', 200, A::list([]));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/areas');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/areas');
 
         $rows = $this->get('/admin/areas')->assertOk();
 

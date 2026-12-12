@@ -17,14 +17,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 use Tests\Support\DirectorySyncs\KeepingTransport;
-use Tests\Support\DirectorySyncs\KeptPlaces;
+use Tests\Support\DirectorySyncs\KeptChatChannels;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
  * The lists a broadcast's or an announcement's form draws its choices from (docs/design.md MSG-4, MSG-12,
  * INT-13): the message transports that are on and fit, by name, with the channels each carries now, which
- * asks no transport anything; and the shared places a post may go to at one transport, which asks it now,
+ * asks no transport anything; and the destinations a post may go to at one transport, which asks it now,
  * through the plugin guard, so a transport that fails is answered unavailable. Both are for a holder of
  * the permission to write a broadcast.
  */
@@ -57,25 +57,25 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
         $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200);
         $few = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
-        $this->outbox->destinations[$this->transport->name()] = array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-place-{$at}", "Placeholder place {$at}", false), range(1, 20));
+        $this->outbox->destinations[$this->transport->name()] = array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-destination-{$at}", "Placeholder destination {$at}", false), range(1, 20));
 
         $many = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
 
         $this->assertSame($few, $many);
-        $this->assertSame(0, $this->outbox->destinationsAsked, 'No transport is asked its places.');
+        $this->assertSame(0, $this->outbox->destinationsAsked, 'No transport is asked its destinations.');
     }
 
     public function test_the_places_of_a_transport_are_listed_as_it_names_them_a_page_at_a_time(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
         $this->outbox->destinations[$this->transport->name()] = [new MessageDestination('placeholder-one', 'First placeholder', false), new MessageDestination('placeholder-two', 'Second placeholder', true)];
-        $path = '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces';
+        $path = '/api/v1/messageTransports/'.$this->transport->id->value.'/destinations';
 
         $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
 
-        $this->assertSame([['place' => 'placeholder-one', 'name' => 'First placeholder', 'persistentMost' => null]], self::withoutTags($first->json('items')));
-        $this->assertSame([['place' => 'placeholder-two', 'name' => 'Second placeholder', 'persistentMost' => null]], self::withoutTags($second->json('items')));
+        $this->assertSame([['destination' => 'placeholder-one', 'name' => 'First placeholder', 'pinMaxLength' => null]], self::withoutTags($first->json('items')));
+        $this->assertSame([['destination' => 'placeholder-two', 'name' => 'Second placeholder', 'pinMaxLength' => null]], self::withoutTags($second->json('items')));
         $this->assertNull($second->json('nextCursor'));
         $this->assertSame(2, $this->outbox->destinationsAsked, 'The transport is asked at each call.');
     }
@@ -83,11 +83,11 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     public function test_a_place_of_a_transport_that_keeps_persistent_places_is_listed_with_its_most(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
-        $kept = new KeptPlaces;
+        $kept = new KeptChatChannels;
         $kept->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
         $kept->fake->chatChannels = ['C0PERSISTENT' => ['name' => 'notices', 'private' => false, 'members' => []], 'C0POSTED' => ['name' => 'shop-news', 'private' => false, 'members' => []]];
-        $kept->fake->persistent = ['C0PERSISTENT' => ''];
-        $this->swap(KeptPlaces::class, $kept);
+        $kept->fake->descriptions = ['C0PERSISTENT' => ''];
+        $this->swap(KeptChatChannels::class, $kept);
         $name = $this->folders->place(['class' => KeepingTransport::class, 'services' => [], 'abilities' => ['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
         $this->swap(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);
@@ -95,9 +95,9 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $keeper = DB::transaction(fn (): mixed => $administration->changeState($this->findByName($name), PluginState::InUse));
         $this->assertInstanceOf(InstalledPlugin::class, $keeper);
 
-        $items = $this->callOperation('GET', '/api/v1/messageTransports/'.$keeper->id->value.'/sharedPlaces', headers: $as)->assertStatus(200)->json('items');
+        $items = $this->callOperation('GET', '/api/v1/messageTransports/'.$keeper->id->value.'/destinations', headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame([['place' => 'C0PERSISTENT', 'name' => 'notices', 'persistentMost' => FakeMessageTransportPlugin::DESCRIPTION_MOST], ['place' => 'C0POSTED', 'name' => 'shop-news', 'persistentMost' => null]], self::withoutTags($items));
+        $this->assertSame([['destination' => 'C0PERSISTENT', 'name' => 'notices', 'pinMaxLength' => FakeMessageTransportPlugin::DESCRIPTION_MOST], ['destination' => 'C0POSTED', 'name' => 'shop-news', 'pinMaxLength' => null]], self::withoutTags($items));
     }
 
     public function test_a_transport_that_fails_is_answered_unavailable_one_off_is_not_found_and_one_with_no_places_lists_none(): void
@@ -107,10 +107,10 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $off = $this->placeOff(['carriesChat', 'postsToDestinations']);
         $this->outbox->destinationsThrow = true;
 
-        $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        $this->callOperation('GET', '/api/v1/messageTransports/'.$off->id->value.'/sharedPlaces', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', '/api/v1/messageTransports/'.$emailOnly->id->value.'/sharedPlaces', headers: $as)->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
-        $this->assertSame(1, $this->outbox->destinationsAsked, 'A transport that does not post to shared places is asked nothing.');
+        $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/destinations', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->callOperation('GET', '/api/v1/messageTransports/'.$off->id->value.'/destinations', headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperation('GET', '/api/v1/messageTransports/'.$emailOnly->id->value.'/destinations', headers: $as)->assertStatus(200)->assertExactJson(['items' => [], 'nextCursor' => null, 'previousCursor' => null]);
+        $this->assertSame(1, $this->outbox->destinationsAsked, 'A transport that does not post to destinations is asked nothing.');
     }
 
     /**
@@ -124,13 +124,13 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $before = $faults($this->transport);
         $this->outbox->destinationsAnswer = $answer;
 
-        $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->callOperation('GET', '/api/v1/messageTransports/'.$this->transport->id->value.'/destinations', headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
 
         $this->assertSame($before + 1, $faults($this->transport));
     }
 
     /**
-     * Lists of places a transport may not answer: more than the most, one place twice, and something that is not a place.
+     * Lists of destinations a transport may not answer: more than the most, one destination twice, and something that is not a destination.
      *
      * @return array<string, array{0: list<mixed>}>
      */
@@ -138,25 +138,25 @@ final class MessageTransportListsTest extends BroadcastsTestCase
     {
         return [
             'more than the most' => [array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-{$at}", "Placeholder {$at}", false), range(1, 26))],
-            'one place twice' => [[new MessageDestination('placeholder-one', 'One', false), new MessageDestination('placeholder-one', 'One again', false)]],
-            'not a place' => [['placeholder-one']],
+            'one destination twice' => [[new MessageDestination('placeholder-one', 'One', false), new MessageDestination('placeholder-one', 'One again', false)]],
+            'not a destination' => [['placeholder-one']],
         ];
     }
 
     public function test_both_lists_need_the_permission_to_view_message_transports_and_a_credential(): void
     {
         [, $viewer] = $this->signedIn([Permission::MessagesBroadcastView]);
-        $places = '/api/v1/messageTransports/'.$this->transport->id->value.'/sharedPlaces';
+        $destinations = '/api/v1/messageTransports/'.$this->transport->id->value.'/destinations';
 
         $this->callOperation('GET', '/api/v1/messageTransports', headers: $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.messageTransport.view');
-        $this->callOperation('GET', $places, headers: $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.messageTransport.view');
+        $this->callOperation('GET', $destinations, headers: $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.messageTransport.view');
         $this->callOperation('GET', '/api/v1/messageTransports')->assertStatus(401);
-        $this->callOperation('GET', $places)->assertStatus(401);
+        $this->callOperation('GET', $destinations)->assertStatus(401);
         $this->assertSame(0, $this->outbox->destinationsAsked);
     }
 
     /**
-     * Place a message transport of the test's own and leave it off, with the registry made again.
+     * Destination a message transport of the test's own and leave it off, with the registry made again.
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */

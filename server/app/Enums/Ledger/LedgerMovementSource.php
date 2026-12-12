@@ -40,16 +40,16 @@ enum LedgerMovementSource: string
      * and its donation, received on the day it was taken. It is kept beside the ledger and is no payment
      * of it.
      */
-    case OutsideSale = 'outsideSale';
+    case ExternalSale = 'externalSale';
 
     /** What was given back of a sale read in: its price, its tax and its donation, on the day it went back. */
-    case OutsideSaleRefund = 'outsideSaleRefund';
+    case ExternalSaleRefund = 'externalSaleRefund';
 
     /**
      * Whether it is of a sale read in, or of what was given back of one, and not of a row of the ledger.
      */
     public function isOutside(): bool
     {
-        return $this === self::OutsideSale || $this === self::OutsideSaleRefund;
+        return $this === self::ExternalSale || $this === self::ExternalSaleRefund;
     }
 }

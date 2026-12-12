@@ -35,7 +35,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     private const string TASK_LIST = 'http://localhost/admin/taskLists/paymentsWithNoMember';
 
     /** The two forms opened from the item, by their page's last step. */
-    private const array FORMS = ['refund', 'outsideRefund'];
+    private const array FORMS = ['refund', 'externalRefund'];
 
     /** The order's page, opened from the task list. */
     private const string ORDER_FROM_TASK_LIST = 'http://localhost/admin/refundOrders/orderxxxxxxxxxxxxxxxxx?from=taskList';
@@ -46,7 +46,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     public function test_each_cause_says_why_with_the_amount_and_refund_is_not_offered_for_money_paid_outside(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed'), self::item('outside', 'paidOutside'), self::item('refused', 'refundRefused')]));
+        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed'), self::item('outside', 'paidExternally'), self::item('refused', 'refundRefused')]));
 
         $html = (string) $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk()->getContent();
 
@@ -55,8 +55,8 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('$25.00 for a canceled event could not be refunded through the payment company. Refund it, or record a refund made outside.', $html);
         $this->assertSame(2, substr_count($html, 'data-testid="itemRefund"'), 'No Refund for the payment made outside.');
         $this->assertStringNotContainsString('href="http://localhost/admin/payments/'.A::id('outside').'/refund', $html);
-        $this->assertSame(3, substr_count($html, 'data-testid="itemOutsideRefund"'));
-        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowTaskList::ITEMS.'"', $html);
+        $this->assertSame(3, substr_count($html, 'data-testid="itemExternalRefund"'));
+        $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/externalRefund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowTaskList::ITEMS.'"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/payments/'.A::id('failed').'/refund?lines%5B'.A::id('line').'%5D=2500" data-mh-modal="" data-mh-target="'.ShowTaskList::ITEMS.'"', $html);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.A::id('payer').'" data-testid="itemPerson">Sample Payer</a>', $html, 'The payer\'s name leads to them.');
     }
@@ -69,7 +69,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/taskLists/paymentsWithNoMember')->assertOk();
 
         self::assertControlDisabled($page, 'itemRefund');
-        self::assertControlDisabled($page, 'itemOutsideRefund');
+        self::assertControlDisabled($page, 'itemExternalRefund');
         $this->assertControlsDisabledNotLeftOut('/admin/taskLists/paymentsWithNoMember', [PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView, PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView], function (): void {
             $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('failed', 'refundFailed')]));
         });
@@ -79,8 +79,8 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('outside'), 200, self::payment('outside'));
-        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidOutside')]));
-        $form = (string) $this->get('/admin/payments/'.A::id('outside').'/outsideRefund?lines['.A::id('line').']=2500')->assertOk()->getContent();
+        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidExternally')]));
+        $form = (string) $this->get('/admin/payments/'.A::id('outside').'/externalRefund?lines['.A::id('line').']=2500')->assertOk()->getContent();
         $this->assertMatchesRegularExpression('/name="amount"[^>]*value="25\.00"/', $form);
         $this->assertStringContainsString('name="itemLines['.A::id('line').']" value="2500"', $form);
         $this->assertStringContainsString('At most $25.00, what is owed back for the canceled event.', $form);
@@ -89,7 +89,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', $path, 201, M::refund('refund', 2500));
         $this->api->respond('GET', self::ITEMS, 200, A::list([]));
 
-        $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
+        $this->call('POST', '/admin/payments/'.A::id('outside').'/externalRefunds', [
             'amount' => '25.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('k', 32),
             'itemLines' => [A::id('line') => '2500'],
         ], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, self::TASK_LIST);
@@ -107,14 +107,14 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('outside'), 200, self::payment('outside'));
         $this->api->respond('POST', '/api/v1/payments/'.A::id('outside').'/refunds', 422, A::refusal('refundTooLarge', 'That is more than is left of the payment to refund.'));
-        $form = 'http://localhost/admin/payments/'.A::id('outside').'/outsideRefund?lines%5B'.A::id('line').'%5D=2500';
+        $form = 'http://localhost/admin/payments/'.A::id('outside').'/externalRefund?lines%5B'.A::id('line').'%5D=2500';
 
-        $this->call('POST', '/admin/payments/'.A::id('outside').'/outsideRefunds', [
+        $this->call('POST', '/admin/payments/'.A::id('outside').'/externalRefunds', [
             'amount' => '25.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash handed back.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('m', 32),
             'itemLines' => [A::id('line') => '2500'],
         ], [], [], InPlace::fromModal(self::TASK_LIST))->assertRedirect($form);
 
-        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidOutside')]));
+        $this->api->respond('GET', self::ITEMS, 200, A::list([self::item('outside', 'paidExternally')]));
         $page = (string) $this->get($form)->assertOk()->getContent();
         $this->assertStringContainsString('That is more than is left of the payment to refund.', $page);
         $this->assertStringContainsString('data-mh-modal-body', $page);
@@ -159,7 +159,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/payments/'.A::id('failed').'/refunds', 201, M::refund('refund', 3500));
 
         $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '35.00', 'reason' => 'Canceled.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('p', 32), ...$sentLines], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent();
-        $this->call('POST', '/admin/payments/'.A::id('failed').'/outsideRefunds', ['amount' => '35.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('q', 32), ...$sentLines], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent();
+        $this->call('POST', '/admin/payments/'.A::id('failed').'/externalRefunds', ['amount' => '35.00', 'givenBackOn' => '2030-01-14', 'reason' => 'Cash.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('q', 32), ...$sentLines], [], [], InPlace::fromModal(self::TASK_LIST))->assertNoContent();
 
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders')[0]['body']['lines'] ?? null);
         $this->assertSame($wanted, $this->api->callsTo('POST', '/api/v1/payments/'.A::id('failed').'/refunds')[0]['body']['lines'] ?? null);

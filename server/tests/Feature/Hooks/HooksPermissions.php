@@ -13,8 +13,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Hooks\WebhookDeliveryRecord;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the hooks part's tests: the test says which permissions a person or a key
@@ -22,9 +22,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * field of a person is shown. Managing subscriptions is for a person only (PRM-14), so it is refused to a
  * caller with no person, whatever the test gave the key.
  */
-final class HooksPermissions implements AnswersOneKey, Authorizer
+final class HooksPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's or a key's public id to what it holds. */
     private array $granted = [];

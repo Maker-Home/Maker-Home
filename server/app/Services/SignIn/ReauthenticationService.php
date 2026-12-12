@@ -29,7 +29,7 @@ use App\Support\Refusal;
 use App\Support\SignIn\CurrentAccessToken;
 use App\Support\SignIn\PendingReauthenticationUses;
 use App\Support\SignIn\ReauthenticationSwitch;
-use App\Support\SignIn\SignInPageAddresses;
+use App\Support\SignIn\SignInPageUrls;
 use App\Support\SignIn\SignInSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -77,7 +77,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
      * @param  PendingReauthenticationUses  $pending  The reauthentications the current call will use.
      * @param  Router  $router  The operations, to find the one a reauthentication is asked for.
      * @param  OperationDeclarations  $operations  What each operation declares.
-     * @param  SignInPageAddresses  $pages  Where a reauthentication is given.
+     * @param  SignInPageUrls  $pages  Where a reauthentication is given.
      * @param  SecondFactorStates  $secondFactors  Whether a person proves with a second factor.
      * @param  ReauthenticationSwitch  $switch  Whether a reauthentication is asked at all.
      * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
@@ -91,7 +91,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
         private PendingReauthenticationUses $pending,
         private Router $router,
         private OperationDeclarations $operations,
-        private SignInPageAddresses $pages,
+        private SignInPageUrls $pages,
         private SecondFactorStates $secondFactors,
         private ReauthenticationSwitch $switch,
         private DevelopmentSignIns $development,
@@ -221,10 +221,10 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
         $client = $returnUrl === null || $token->clientId === null ? null : Client::query()->where('revoked', false)->find($token->clientId);
         if ($returnUrl !== null && (! $client instanceof Client || ! in_array($returnUrl, $client->redirect_uris, true))) {
             return new Refusal(
-                RefusalCode::ReturnAddressRefused,
+                RefusalCode::RedirectUriRefused,
                 'That address to come back to is not one this app registered.',
-                'The returnAddress is not exactly one of the addresses the token\'s client registered.',
-                ['returnAddress' => 'This is not an address the client registered.'],
+                'The redirectUri is not exactly one of the addresses the token\'s client registered.',
+                ['redirectUri' => 'This is not an address the client registered.'],
             );
         }
         $recordIds = array_values(array_map(static fn (string $name): string => $pathParameters[$name], $names));
@@ -238,7 +238,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
                 'sign_in_session_id' => $token->session->id,
                 'operation' => $operationId,
                 'record_ids' => $recordIds,
-                'return_address' => $returnUrl,
+                'redirect_uri' => $returnUrl,
                 'state' => $state,
                 'expires_at' => $this->now()->addSeconds($this->settings->integer(SignInSettings::REAUTHENTICATION_REQUEST_SECONDS)),
                 'given_at' => null,
@@ -358,7 +358,7 @@ final readonly class ReauthenticationService implements ReauthenticationReposito
     private function waitingInDialog(SignInSession $session, string $operationId, array $recordIds): ?Reauthentication
     {
         $candidates = Reauthentication::query()->where('sign_in_session_id', $session->id)->where('operation', $operationId)
-            ->whereNull('return_address')->whereNull('given_at')->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))
+            ->whereNull('redirect_uri')->whereNull('given_at')->where('expires_at', '>', $this->now()->format(SignInSessionService::MOMENT_FORMAT))
             ->orderByDesc('id')->get();
         foreach ($candidates as $reauthentication) {
             if ($reauthentication->record_ids === $recordIds && $this->isWaitingFor($reauthentication, $session)) {

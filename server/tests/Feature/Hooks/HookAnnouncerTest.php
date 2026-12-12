@@ -93,7 +93,7 @@ final class HookAnnouncerTest extends HooksTestCase
         $this->assertIsArray($ids);
         ksort($ids);
         $this->assertSame(['mergedPersonId' => $mergedId, 'personId' => $personId], $ids, 'A key ending in Id is an id; a null one is left out.');
-        $this->assertSame(['reason' => 'duplicate'], json_decode((string) $row->facts, true), 'Every other key is a fact.');
+        $this->assertSame(['reason' => 'duplicate'], json_decode((string) $row->details, true), 'Every other key is a fact.');
         $this->assertMatchesRegularExpression('/^[0-9A-Za-z]{22}$/', (string) $row->request_id);
         $this->assertSame(1, DB::table('jobs')->where('queue', $this->queue)->count());
         $payload = (array) json_decode((string) DB::table('jobs')->where('queue', $this->queue)->value('payload'), true);

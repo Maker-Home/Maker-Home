@@ -40,10 +40,10 @@ use Psr\Log\LoggerInterface;
  * person named: its key is then free, as one past `idempotencyKeyHours` is.
  *
  *     mh oneoff remove-unreadable-value keptApartValue <value id>                                 What would be removed
- *     mh oneoff remove-unreadable-value keptAnswer <row> --dry-run=no --for=<person id>           Remove it
- *     mh oneoff remove-unreadable-value keptAnswer <row> --key-lost=6 --dry-run=no --for=<id>     Remove one under master key 6, lost for good
+ *     mh oneoff remove-unreadable-value storedResponse <row> --dry-run=no --for=<person id>           Remove it
+ *     mh oneoff remove-unreadable-value storedResponse <row> --key-lost=6 --dry-run=no --for=<id>     Remove one under master key 6, lost for good
  */
-#[Signature('mh:oneoff:remove-unreadable-value {store : keptApartValue, for a value the audit trail keeps apart, or keptAnswer, for a kept idempotent answer} {valueId : The value, as mh oneoff reencrypt-secrets names it} {--key-lost= : The version of the master key the value names, said to be lost for good, for a value under a key this process does not hold}')]
+#[Signature('mh:oneoff:remove-unreadable-value {store : keptApartValue, for a value the audit trail keeps apart, or storedResponse, for a kept idempotent answer} {valueId : The value, as mh oneoff reencrypt-secrets names it} {--key-lost= : The version of the master key the value names, said to be lost for good, for a value under a key this process does not hold}')]
 #[Description('Remove a stored value that no key decrypts')]
 final class RemoveUnreadableValueCommand extends OneOffCommand
 {
@@ -51,7 +51,7 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
     public const string KEPT_APART_VALUE = 'keptApartValue';
 
     /** The store of kept idempotent answers, as the command names it. */
-    public const string KEPT_ANSWER = 'keptAnswer';
+    public const string STORED_RESPONSE = 'storedResponse';
 
     /**
      * @param  AuditSensitiveValueSecrets  $keptApart  The values the audit trail keeps apart.
@@ -94,8 +94,8 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
     {
         $store = (string) $this->argument('store');
         $valueId = (string) $this->argument('valueId');
-        if (! in_array($store, [self::KEPT_APART_VALUE, self::KEPT_ANSWER], true)) {
-            $this->error('The store is '.self::KEPT_APART_VALUE.' or '.self::KEPT_ANSWER.'. Nothing was done.');
+        if (! in_array($store, [self::KEPT_APART_VALUE, self::STORED_RESPONSE], true)) {
+            $this->error('The store is '.self::KEPT_APART_VALUE.' or '.self::STORED_RESPONSE.'. Nothing was done.');
 
             return self::FAILURE;
         }
@@ -132,8 +132,8 @@ final class RemoveUnreadableValueCommand extends OneOffCommand
 
             return self::FAILURE;
         }
-        if ($removed && $store === self::KEPT_ANSWER) {
-            $this->log->info('A kept answer no key decrypts was removed', ['keptAnswer' => $valueId, 'operationId' => $reading->record, 'forPersonId' => $run->forPerson?->value]);
+        if ($removed && $store === self::STORED_RESPONSE) {
+            $this->log->info('A kept answer no key decrypts was removed', ['storedResponse' => $valueId, 'operationId' => $reading->record, 'forPersonId' => $run->forPerson?->value]);
         }
         $this->info($removed ? "Removed {$valueId}." : "{$valueId} was gone already.");
 

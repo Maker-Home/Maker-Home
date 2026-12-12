@@ -119,9 +119,9 @@ final class EventPagesTest extends EventsScreenTestCase
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([
             'state' => 'published', 'private' => true, 'instructorsNotCertified' => ['Avery Example'],
             'access' => ['areas' => [['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop']], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
-            'listings' => [['publisher' => ['id' => A::id('board'), 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board'], 'posted' => true, 'status' => 'posted', 'due' => null, 'address' => null, 'postedAt' => null, 'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null]],
+            'listings' => [['publisher' => ['id' => A::id('board'), 'etag' => '"rb36997a1d236dcfbb4361d66a41384ec"', 'name' => 'Sample board'], 'posted' => true, 'status' => 'posted', 'due' => null, 'url' => null, 'postedAt' => null, 'postedByIntegrationKey' => null, 'failure' => null, 'prepared' => null]],
         ], [
-            'registeredCount' => 4, 'registeredGuestCount' => 1, 'seats' => ['limit' => 6, 'left' => 2, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'registeredCount' => 4, 'registeredGuestCount' => 1, 'seats' => ['limit' => 6, 'left' => 2, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'instructors' => [['id' => A::id('avery'), 'etag' => '"rc5312c879eaa508e533084fd7dc0ab1d"', 'name' => 'Avery Example', 'photoUrl' => null]],
             'agreements' => [['documentId' => A::id('rules'), 'versionNumber' => 1, 'title' => 'Shop rules']],
         ]));

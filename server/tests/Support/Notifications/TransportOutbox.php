@@ -11,7 +11,7 @@ use App\Support\Refusal;
 /**
  * What every {@see RecordingTransport} of one test carried, the addresses the test makes them refuse,
  * find unavailable for a number of tries, or throw for, the accounts they find by email address, the
- * places a post may go to at each, and the persistent places a {@see RecordingPersistentTransport} keeps,
+ * places a post may go to at each, and the pinned destinations a {@see RecordingPinTransport} keeps,
  * with every read and write of them (docs/design.md INT-5, MSG-12): one per test,
  * bound in the container, since the registry makes a plugin afresh for each hand-out.
  */
@@ -62,22 +62,22 @@ final class TransportOutbox
     /** Whether every transport throws when it is asked the places a post may go to, as an outside system's client can. */
     public bool $destinationsThrow = false;
 
-    /** @var array<string, string> The text each persistent place holds, by the place's id; each is listed with the most characters below. */
-    public array $persistent = [];
+    /** @var array<string, string> The text each description holds, by the place's id; each is listed with the most characters below. */
+    public array $descriptions = [];
 
-    /** The most characters each persistent place holds, as listed; a longer text is refused at a write. */
+    /** The most characters each description holds, as listed; a longer text is refused at a write. */
     public int $descriptionMaxLength = 250;
 
-    /** @var list<string> Every persistent place read, by its id, in order. */
-    public array $persistentReads = [];
+    /** @var list<string> Every description read, by its id, in order. */
+    public array $descriptionReads = [];
 
-    /** @var list<array{place: string, text: string}> Every write of a persistent place, the text as handed, in order. */
-    public array $persistentWrites = [];
+    /** @var list<array{destination: string, text: string}> Every write of a description, the text as handed, in order. */
+    public array $descriptionWrites = [];
 
-    /** What every read and write of a persistent place answers while it is set; null for none. */
+    /** What every read and write of a pinned destination answers while it is set; null for none. */
     public ?Refusal $persistentRefusal = null;
 
-    /** What a write of a persistent place answers once it has written the text, as an outside system whose answer is lost on the way back; null for none. */
+    /** What a write of a pinned destination answers once it has written the text, as an outside system whose answer is lost on the way back; null for none. */
     public ?Refusal $persistentWriteLost = null;
 
     /** What a text written passes through before it is kept and answered, a function of the text that answers a text, as an outside system that normalizes it; null for none. */

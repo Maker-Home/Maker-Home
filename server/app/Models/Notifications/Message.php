@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One message the system sent, or tried to (docs/design.md MSG-8, NTF-8, R42): who it was for, the
- * notification it was, the channel, the address or the shared place, the transport that took it and its
+ * notification it was, the channel, the address or the destination, the transport that took it and its
  * own id for it, its state and when that last changed, when it was sent, and the plain parameters its
  * wording was filled with, and the subject and the text as they were handed to the transport. The kept
  * text is filled in a second time from masked values, each secret parameter written as its name, so no
@@ -43,13 +43,13 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property ?int $person_id Who it was for; null for a post to a shared place.
+ * @property ?int $person_id Who it was for; null for a post to a destination.
  * @property ?string $notification_key The notification it was.
  * @property Channel $channel
  * @property ?string $address The address it went to, for a person.
- * @property ?string $place The shared place it went to.
+ * @property ?string $destination The destination it went to.
  * @property ?int $plugin_id The transport that took it, or was tried.
- * @property ?string $outside_message_ref The transport's own id for it, once taken.
+ * @property ?string $external_message_ref The transport's own id for it, once taken.
  * @property MessageState $state
  * @property CarbonImmutable $state_changed_at When its state last changed.
  * @property ?CarbonImmutable $sent_at When a transport took it.
@@ -65,7 +65,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id', 'origin', 'reply_token_fingerprint', 'subject', 'body'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'destination', 'plugin_id', 'external_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id', 'origin', 'reply_token_fingerprint', 'subject', 'body'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -86,9 +86,9 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'notification_key' => AuditClass::Ordinary,
             'channel' => AuditClass::Ordinary,
             'address' => AuditClass::Sensitive,
-            'place' => AuditClass::Ordinary,
+            'destination' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'outside_message_ref' => AuditClass::Ordinary,
+            'external_message_ref' => AuditClass::Ordinary,
             'state' => AuditClass::Ordinary,
             'state_changed_at' => AuditClass::Ordinary,
             'sent_at' => AuditClass::Ordinary,
@@ -142,12 +142,12 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
     /**
      * The row key of the person it was for.
      *
-     * @throws \LogicException For a post to a shared place, which belongs to nobody and no path names.
+     * @throws \LogicException For a post to a destination, which belongs to nobody and no path names.
      */
     #[\Override]
     public function personKey(): int
     {
-        return $this->person_id ?? throw new \LogicException('A post to a shared place belongs to no person.');
+        return $this->person_id ?? throw new \LogicException('A post to a destination belongs to no person.');
     }
 
     /**

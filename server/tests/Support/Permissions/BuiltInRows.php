@@ -19,7 +19,7 @@ final class BuiltInRows
         'access.badgeEnrollment.mine.delete' => 'own',
         'access.badgeEnrollment.mine.view' => 'own',
         'certifications.certificationHolding.mine.view' => 'householdAdult own',
-        'events.calendarFeed.mine.resetAddress' => 'own',
+        'events.calendarFeed.mine.resetUrl' => 'own',
         'events.checkInSignatureRequest.mine.create' => 'instructor',
         'events.checkInTablet.mine.create' => 'instructor',
         'events.checkInTablet.mine.delete' => 'instructor',

@@ -23,7 +23,7 @@ use PHPUnit\Framework\TestCase;
  */
 abstract class AccountingExporterInterfaceConformance extends TestCase
 {
-    use FactCases;
+    use DetailCases;
 
     /**
      * The plugin, as its facts are read.

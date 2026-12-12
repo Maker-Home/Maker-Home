@@ -69,14 +69,14 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_registering_a_client_asks_for_a_reauthentication_and_shows_its_secret_once_and_keeps_it_nowhere(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->get('/admin/clients/new')->assertOk()->assertSee('name="returnAddresses"', false);
-        $input = ['name' => 'Sample app', 'returnAddresses' => "https://app.example.org/signedIn\r\n\r\nhttps://app.example.org/reauthenticated\r\n"];
+        $this->get('/admin/clients/new')->assertOk()->assertSee('name="redirectUris"', false);
+        $input = ['name' => 'Sample app', 'redirectUris' => "https://app.example.org/signedIn\r\n\r\nhttps://app.example.org/reauthenticated\r\n"];
 
         $response = $this->sendThroughReauthentication('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::SECRET], '/admin/clients/new', 'POST', '/admin/clients', $input, 'registerClient', []);
 
         self::assertAdminPage($response, 201);
         $response->assertSee('value="'.self::SECRET.'"', false)->assertSee('value="'.A::id('app').'"', false);
-        $this->assertSame(['name' => 'Sample app', 'returnAddresses' => ['https://app.example.org/signedIn', 'https://app.example.org/reauthenticated']], $this->api->callsTo('POST', '/api/v1/clients')[1]['body']);
+        $this->assertSame(['name' => 'Sample app', 'redirectUris' => ['https://app.example.org/signedIn', 'https://app.example.org/reauthenticated']], $this->api->callsTo('POST', '/api/v1/clients')[1]['body']);
         $this->assertStringNotContainsString(self::SECRET, serialize($this->app['session.store']->all()));
         $this->api->respond('GET', '/api/v1/clients/'.A::id('app'), 200, A::client('app', 'Sample app'));
         $this->get('/admin/clients/'.A::id('app'))->assertOk()->assertDontSee(self::SECRET);
@@ -85,9 +85,9 @@ final class ClientsScreensTest extends AdminScreenTestCase
     public function test_an_address_the_api_refuses_comes_back_marked_on_the_form(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->respond('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->respond('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['redirectUris.0' => 'This is not an https address.']));
 
-        $response = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn']);
+        $response = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'redirectUris' => 'http://app.example.org/signedIn']);
 
         $this->assertBackWithRefusal($response, '/admin/clients/new', 'This is not an https address.', 'clientAddresses');
     }
@@ -146,10 +146,10 @@ final class ClientsScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $clientId = A::id('app');
 
-        $response = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'returnAddresses' => 'https://app.example.org/signedIn', 'etag' => self::SAMPLE_TAG], 'changeClient', ['clientId' => $clientId]);
+        $response = $this->sendThroughReauthentication('PATCH', '/api/v1/clients/'.$clientId, 200, A::client('app', 'Renamed app'), '/admin/clients/'.$clientId, 'PATCH', '/admin/clients/'.$clientId, ['name' => 'Renamed app', 'redirectUris' => 'https://app.example.org/signedIn', 'etag' => self::SAMPLE_TAG], 'changeClient', ['clientId' => $clientId]);
 
         $response->assertRedirect('/admin/clients/'.$clientId)->assertSessionHas(AdminFeedback::DONE, 'App saved');
-        $this->assertSame(['name' => 'Renamed app', 'returnAddresses' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
+        $this->assertSame(['name' => 'Renamed app', 'redirectUris' => ['https://app.example.org/signedIn']], $this->api->callsTo('PATCH', '/api/v1/clients/'.$clientId)[1]['body']);
     }
 
     public function test_removing_a_client_asks_for_a_reauthentication_and_goes_on_to_the_clients(): void
@@ -192,7 +192,7 @@ final class ClientsScreensTest extends AdminScreenTestCase
     {
         /** @var array<string, mixed> $configuration */
         $configuration = config('frontend');
-        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...$configuration, 'frontend_addresses' => 'https://members.example.org,https://door.example.org:8443']));
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...$configuration, 'frontend_origins' => 'https://members.example.org,https://door.example.org:8443']));
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->respond('GET', '/api/v1/clients/'.A::id('frontendClient'), 200, A::client('frontendClient', 'Reference frontend', ['https://members.example.org/signIn/return']));
 

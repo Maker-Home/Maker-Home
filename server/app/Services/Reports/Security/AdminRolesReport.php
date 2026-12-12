@@ -9,7 +9,7 @@ use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Permissions\GivenRoleStatus;
+use App\Enums\Permissions\RoleGrantStatus;
 use App\Enums\Permissions\UnmetNeedReason;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
@@ -28,9 +28,9 @@ use App\Services\Permissions\RoleGrantService;
 use App\Support\Api\Caller;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money;
-use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
+use App\Support\Permissions\RoleGrantView;
 use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
@@ -50,7 +50,7 @@ use App\Support\Reports\ReportRowValues;
  * stop on that day (Stops on, Training due), when it was given, when it ends, and when the role last
  * allowed the person something, so that powers nobody uses can be taken back, stopped ones are seen and
  * those due to stop are seen before they do. Whether a holding counts, what it lacks and when it stops
- * are the list's answer, each holding's needs ({@see GivenRoleView::$needs}), never worked out here. It
+ * are the list's answer, each holding's needs ({@see RoleGrantView::$needs}), never worked out here. It
  * is read as things stand, so it takes no day ({@see ReportPeriodType::Now}).
  *
  * After the roles come the holdings of certifications that carry a permission and count now, as the list
@@ -290,7 +290,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     public function rows(ReportQuery $query, int $limit): array
     {
         $rows = [];
-        foreach ([GivenRoleStatus::Counting, GivenRoleStatus::Stopped] as $status) {
+        foreach ([RoleGrantStatus::Counting, RoleGrantStatus::Stopped] as $status) {
             $cursor = null;
             do {
                 $page = $this->grants->page(new PageRequest($cursor, self::BATCH), status: $status);
@@ -436,10 +436,10 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     /**
      * The row of one holding.
      *
-     * @param  GivenRoleView  $view  The holding, with its needs as the list answers them.
+     * @param  RoleGrantView  $view  The holding, with its needs as the list answers them.
      * @param  array<string, array<string, string>>  $names  The names of the records the batch's holdings are limited to ({@see limitNames()}).
      */
-    private function rowOf(GivenRoleView $view, array $names): ReportRowValues
+    private function rowOf(RoleGrantView $view, array $names): ReportRowValues
     {
         $limitOf = $view->grant->limit();
         $limitedTo = $limitOf instanceof GrantLimit ? $limitOf->type : null;
@@ -457,7 +457,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
             'area' => $limitedTo === HoldingLimitType::Area ? $name : null,
             'course' => $limitedTo === HoldingLimitType::Course ? $name : null,
             'mailingList' => $limitedTo === HoldingLimitType::MailingList ? $name : null,
-            'status' => $view->needs?->status === GivenRoleStatus::Stopped ? 'Stopped by training' : 'Counts',
+            'status' => $view->needs?->status === RoleGrantStatus::Stopped ? 'Stopped by training' : 'Counts',
             'training' => $unmet === [] ? null : implode(', ', array_map(static fn (UnmetNeed $need): string => $need->certification->name.' ('.self::reasonWords($need->reason).')', $unmet)),
             'stoppedOn' => $days === [] ? null : min($days),
             'stopsOn' => $view->needs?->stopsOn,
@@ -487,7 +487,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
     /**
      * The names of the records some holdings of roles are limited to, read once for each type.
      *
-     * @param  list<GivenRoleView>  $views  The holdings.
+     * @param  list<RoleGrantView>  $views  The holdings.
      * @return array<string, array<string, string>> Each record's name by its public id, by the type's value.
      */
     private static function limitNames(array $views): array

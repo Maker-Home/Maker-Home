@@ -103,7 +103,7 @@ final readonly class ListSubscriptions
         SELECT sent.mailing_list_id, count(*) AS size
         FROM (:standing) sent
         JOIN message_addresses addresses ON addresses.id = sent.message_address_id
-        WHERE NOT EXISTS (SELECT 1 FROM do_not_send_addresses listed WHERE lower(listed.address) = lower(addresses.address))
+        WHERE NOT EXISTS (SELECT 1 FROM suppressed_addresses listed WHERE lower(listed.address) = lower(addresses.address))
         GROUP BY sent.mailing_list_id
         SQL;
 

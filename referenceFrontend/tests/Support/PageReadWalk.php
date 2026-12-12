@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The walk of every page the frontend declares, each read by a person signed in who holds every
- * permission, against an API that answers every call with a sample success ({@see SampleAnswersTransport}),
+ * permission, against an API that answers every call with a sample success ({@see SampleResponsesTransport}),
  * to see how each page sends its reads (docs/codingStandards.md, Pages: a page that needs several answers
  * asks for them at once). A page is every route of the web group that answers a GET, each id of its path
  * filled with a sample id; what it answers does not matter, only the calls it made, read from the
@@ -53,7 +53,7 @@ trait PageReadWalk
             }
             $this->asANewRequest();
             $now = \DateTimeImmutable::createFromInterface($this->app->make(ClockInterface::class)->now());
-            $api = new SampleAnswersTransport($now);
+            $api = new SampleResponsesTransport($now);
             $this->app->instance(ApiTransport::class, $api);
             // A page that opens no session does not begin the record of its calls, so it is begun here.
             $this->app->make(ApiCallLog::class)->begin([]);
@@ -81,7 +81,7 @@ trait PageReadWalk
         $before = '';
         foreach ($made as $index => $record) {
             $asked = $sent[$index] ?? ['path' => $record->path, 'query' => [], 'answer' => ''];
-            preg_match_all(SampleAnswersTransport::SAMPLE, $asked['path'].' '.implode(' ', $asked['query']), $carried);
+            preg_match_all(SampleResponsesTransport::SAMPLE, $asked['path'].' '.implode(' ', $asked['query']), $carried);
             $fromBefore = false;
             foreach ($carried[0] as $id) {
                 $fromBefore = $fromBefore || str_contains($before, $id);

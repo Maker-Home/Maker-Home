@@ -164,7 +164,7 @@ services:
             MH_SOURCE_URL: https://example.org/makerhome
             MH_FRONT_ADDRESS_HEADER: ""
             MH_FRONT_SCHEME_HEADER: ""
-            MH_FRONTEND_ADDRESSES: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191,https://${MH_DEV_SECOND_ADDRESS:-frontend.localhost}:8191
+            MH_FRONTEND_ORIGINS: https://frontend.localhost:8191,https://${MH_DEV_ADDRESS:-frontend.localhost}:8191,https://${MH_DEV_SECOND_ADDRESS:-frontend.localhost}:8191
             # The most reads of a page in flight at once: four, (10 - 2) / 2 for the server's ten workers
             # (dev/phpFpmServer.conf), so two pages loading at once leave two workers free.
             MH_FRONTEND_CONCURRENCY: "4"

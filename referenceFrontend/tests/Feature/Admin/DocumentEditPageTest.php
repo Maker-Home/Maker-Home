@@ -72,7 +72,7 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /** The document's page. */
@@ -291,9 +291,9 @@ final class DocumentEditPageTest extends AdminScreenTestCase
     public function test_a_links_edit_by_a_person_whose_roles_do_not_manage_it_answers_the_menus_tick_posted_anyway_as_its_disabled_control(): void
     {
         $this->signInHolding(self::STEWARD);
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => '', 'bodyFormat' => 'link', 'linkAddress' => 'https://video.example.org/laser-basics']));
+        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['body' => '', 'bodyFormat' => 'link', 'linkUrl' => 'https://video.example.org/laser-basics']));
 
-        $this->patch(self::page(), ['title' => 'Sample shop rules', 'linkAddress' => 'https://video.example.org/laser-basics', 'audience' => 'goodStanding', 'inMenu' => '0', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
+        $this->patch(self::page(), ['title' => 'Sample shop rules', 'linkUrl' => 'https://video.example.org/laser-basics', 'audience' => 'goodStanding', 'inMenu' => '0', 'etag' => self::TAG, 'idempotencyKey' => self::KEY])
             ->assertRedirect(self::page());
 
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'The menu\'s tick posted anyway sends nothing.');

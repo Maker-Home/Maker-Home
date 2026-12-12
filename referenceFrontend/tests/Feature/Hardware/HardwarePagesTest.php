@@ -141,7 +141,7 @@ final class HardwarePagesTest extends TestCase
     {
         $this->withSession([HardwareKeys::SESSION => self::kept()]);
         $this->api->respond('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
-        $signing = ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null,
+        $signing = ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'grantedPermissions' => ['events.signatureRequest.create'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null,
             'hardware' => self::hardware(['screen' => ['layout' => 'signAgreement', 'values' => new \stdClass, 'url' => null]])];
         $this->api->fallback('GET', '/api/v1/integrationKeys/current', 200, $signing);
 
@@ -196,7 +196,7 @@ final class HardwarePagesTest extends TestCase
      */
     public static function current(array $hardware = []): array
     {
-        return ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => self::hardware($hardware)];
+        return ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'grantedPermissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => self::hardware($hardware)];
     }
 
     /**

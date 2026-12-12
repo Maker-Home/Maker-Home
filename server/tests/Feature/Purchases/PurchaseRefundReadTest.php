@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PluginState;
 use App\Models\Checkouts\Checkout;
 use App\Models\Integrations\PluginRecord;
@@ -134,9 +134,9 @@ final class PurchaseRefundReadTest extends PurchasesTestCase
         $this->type->notGiven = self::NOT_GIVEN;
         $this->pay($started);
         // The company took the first charge after all, and says so; an admin settles it as taken.
-        $this->provider->charges[$first->public_id] = new PaymentCharge($first->public_id, 'fake-ch-'.$first->public_id, PaymentOutcome::Succeeded, null, new Money(1800, self::CURRENCY), now()->toDateTimeImmutable());
+        $this->provider->charges[$first->public_id] = new PaymentCharge($first->public_id, 'fake-ch-'.$first->public_id, PaymentStatus::Succeeded, null, new Money(1800, self::CURRENCY), now()->toDateTimeImmutable());
         DB::transaction(function () use ($first): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$first->public_id, now()->subMinute()->toDateTimeImmutable(), $first->public_id, null, PaymentOutcome::Succeeded, null));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, 'fake-ch-'.$first->public_id, now()->subMinute()->toDateTimeImmutable(), $first->public_id, null, PaymentStatus::Succeeded, null));
         });
         DB::transaction(fn (): Charge|Refusal => $this->actors->actingAs(FakeActorContext::person(), fn (): Charge|Refusal => $this->app->make(ChargeWorker::class)->settleByHand($first, 'fake-ch-'.$first->public_id, $this->ledgerRows->day(0))));
         $this->work();

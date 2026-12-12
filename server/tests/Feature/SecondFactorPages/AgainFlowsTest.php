@@ -16,7 +16,7 @@ use App\Services\SecondFactorPages\AgainFlows;
 use App\Services\SignIn\SignInSessionService;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SecondFactorPages\AgainOutcome;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Http\Request;
@@ -38,7 +38,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $session = $this->signInWithCode($made);
         $before = $this->stored($session)->authenticator_code_proven_at;
         $this->assertNotNull($before);
-        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', SecondFactorPagesAddresses::AGAIN)), 'The page asks nothing with no way back.');
+        $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', SecondFactorPagesUrls::AGAIN)), 'The page asks nothing with no way back.');
         $this->travel(60)->seconds();
         $code = $this->nextCode($made['secret']);
 
@@ -68,7 +68,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $this->assertFalse($wrong->given);
         $this->assertNotNull($wrong->refusal);
         $this->assertTrue($wrong->back);
-        $this->assertSame(SecondFactorPagesAddresses::AGAIN, $wrong->next);
+        $this->assertSame(SecondFactorPagesUrls::AGAIN, $wrong->next);
     }
 
     public function test_a_role_holder_with_no_second_factor_is_told_a_set_up_is_due_and_anyone_else_with_none_is_asked_nothing(): void
@@ -84,7 +84,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $this->assertNull($nothing->refusal);
         $this->assertNull($nothing->next);
         $this->assertSame(SecondFactorAgainState::SetUpDue, $due->state);
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $due->next);
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $due->next);
     }
 
     public function test_a_person_who_teaches_a_class_and_holds_no_role_with_no_second_factor_is_told_a_set_up_is_due(): void
@@ -95,7 +95,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $due = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
 
         $this->assertSame(SecondFactorAgainState::SetUpDue, $due->state);
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $due->next);
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $due->next);
     }
 
     public function test_a_browser_signed_in_to_nothing_is_told_to_sign_in_again(): void

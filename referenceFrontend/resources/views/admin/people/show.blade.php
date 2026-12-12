@@ -78,7 +78,7 @@
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $paidThrough = $person->paidThrough === null ? null : \App\Support\Admin\MembershipWords::day($person->paidThrough);
-    $standing = $person->standing instanceof \BackedEnum ? (\App\ApiClient\Standing::tryFrom((string) $person->standing->value) ?? (string) $person->standing->value) : $person->standing;
+    $standing = $person->status instanceof \BackedEnum ? (\App\ApiClient\MembershipStatus::tryFrom((string) $person->status->value) ?? (string) $person->status->value) : $person->status;
     $tone = $person->suspended === true ? \App\Enums\Tone::Danger : ($standing !== null ? \App\Support\Admin\MembershipWords::standingTone($standing) : \App\Enums\Tone::Neutral);
     $pagedParts = ShowPerson::PAGED;
     // The list the page was opened from, which every act that redraws the head carries back, so its stepping stays.
@@ -109,8 +109,8 @@
             @if ($person->legalName !== null && $person->legalName !== $person->displayName)
                 <span data-testid="legalNameLine">Legal name: {{ $person->legalName }}</span>
             @endif
-            @if ($person->standing !== null)
-                @include('admin.people.standing', ['standing' => $person->standing])
+            @if ($person->status !== null)
+                @include('admin.people.standing', ['standing' => $person->status])
             @endif
             @if ($person->suspended === true)
                 <x-status tone="danger" data-testid="suspendedBadge">Suspended</x-status>

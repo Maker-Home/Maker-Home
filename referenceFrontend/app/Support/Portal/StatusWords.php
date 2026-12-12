@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 use App\ApiClient\Membership;
-use App\ApiClient\Standing;
+use App\ApiClient\MembershipStatus;
 use App\Support\Admin\MembershipWords;
 
 /**
@@ -31,7 +31,7 @@ final class StatusWords
     public static function told(array $memberships): ?Membership
     {
         foreach ($memberships as $membership) {
-            if ($membership->standing !== Standing::Ended) {
+            if ($membership->status !== MembershipStatus::Ended) {
                 return $membership;
             }
         }
@@ -50,19 +50,19 @@ final class StatusWords
             return self::NONE;
         }
 
-        if ($membership->standing === Standing::Pending && MembershipChoices::firstTermWaits($membership)) {
+        if ($membership->status === MembershipStatus::Pending && MembershipChoices::firstTermWaits($membership)) {
             // Pending until the first term starts, a member for classes and events meanwhile (MEM-24).
             return MembershipWords::firstTermStarts($membership);
         }
 
-        return match ($membership->standing) {
-            Standing::Good => 'Your membership is in good standing.',
-            Standing::Grace => 'A payment is late. Your membership is in its grace period and still counts until the grace period ends.',
-            Standing::Pending => 'Your membership has not started yet.',
-            Standing::Lapsed => 'Your membership has lapsed: it is no longer paid for.',
-            Standing::Suspended => 'Your membership is suspended.',
-            Standing::Ended => self::ENDED,
-            default => 'Your membership stands as the member system says: '.$membership->standing.'.',
+        return match ($membership->status) {
+            MembershipStatus::Good => 'Your membership is in good standing.',
+            MembershipStatus::Grace => 'A payment is late. Your membership is in its grace period and still counts until the grace period ends.',
+            MembershipStatus::Pending => 'Your membership has not started yet.',
+            MembershipStatus::Lapsed => 'Your membership has lapsed: it is no longer paid for.',
+            MembershipStatus::Suspended => 'Your membership is suspended.',
+            MembershipStatus::Ended => self::ENDED,
+            default => 'Your membership stands as the member system says: '.$membership->status.'.',
         };
     }
 }

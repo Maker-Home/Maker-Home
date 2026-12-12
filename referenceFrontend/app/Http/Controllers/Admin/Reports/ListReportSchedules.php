@@ -18,7 +18,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/reportSchedules`: the reports sent on a schedule (docs/design.md REP-5), as
  * `listReportSchedules` answers them, the oldest first, a page at a time: the report, the saved view it
- * was made from, how often, to which role or shared place, who made it, and whether it still sends, which
+ * was made from, how often, to which role or destination, who made it, and whether it still sends, which
  * the API derives. The report, the view, the role and the transport are named from their own lists
  * ({@see ScheduleChoices}); the API names the maker by id alone, so the page says You, or links to the
  * person's page where the person may open it (`makerLinks`, by schedule, null where it leads nowhere). New schedule opens its form in a modal; Delete asks first.

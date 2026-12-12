@@ -20,7 +20,7 @@ final readonly class PreparedListing
      * @param  string  $text  What the listing says of the event, as plain text.
      * @param  string  $link  The address of the event's page here.
      * @param  list<EventListingMeeting>  $meetings  The meetings it names, in time order.
-     * @param  string  $place  Where it is, in words; empty where a visitor is not told.
+     * @param  string  $location  Where it is, in words; empty where a visitor is not told.
      * @param  EventRegistration  $registration  How a person comes.
      * @param  string  $digest  The digest of all of the above, the picture by its id.
      * @param  ?EventListingPicture  $picture  The event's picture; null for none, and where a visitor is not
@@ -31,7 +31,7 @@ final readonly class PreparedListing
         public string $text,
         public string $link,
         public array $meetings,
-        public string $place,
+        public string $location,
         public EventRegistration $registration,
         public string $digest,
         public ?EventListingPicture $picture = null,
@@ -44,6 +44,6 @@ final readonly class PreparedListing
      */
     public function request(string $idempotencyKey): EventListingRequest
     {
-        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->meetings, $this->place, $this->registration, $this->picture);
+        return new EventListingRequest($idempotencyKey, $this->title, $this->text, $this->link, $this->meetings, $this->location, $this->registration, $this->picture);
     }
 }

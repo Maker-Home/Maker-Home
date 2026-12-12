@@ -32,7 +32,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
         $this->askTheDoubleForAuthorization();
         $chat = $this->keeper();
-        $channel = $this->synced($chat, $this->place(), $this->role());
+        $channel = $this->synced($chat, $this->channelId(), $this->role());
         $course = $this->course();
         $before = $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->assertStatus(200)->assertJsonPath('removesPeople', true);
 
@@ -40,7 +40,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
             ->assertJsonPath('id', $channel->public_id)
             ->assertJsonPath('peopleSet', ['set' => 'completedCourse', 'record' => ['id' => $course->public_id, 'name' => $course->name]])
             ->assertJsonPath('removesPeople', false)
-            ->assertJsonPath('place', $channel->place)
+            ->assertJsonPath('channelId', $channel->channel_reference)
             ->assertJsonPath('channelName', $channel->channel_name);
 
         $this->assertNotSame($before->json('etag'), $changed->json('etag'));
@@ -53,7 +53,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
         $this->askTheDoubleForAuthorization();
-        $channel = $this->synced($this->keeper(), $this->place(), $this->role());
+        $channel = $this->synced($this->keeper(), $this->channelId(), $this->role());
         $read = (string) $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->json('etag');
 
         $this->callOperation('PATCH', '/api/v1/directorySyncs/'.$channel->public_id, ['peopleSet' => ['set' => 'instructors']], $as)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
@@ -69,7 +69,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         [, $narrowed] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit], TokenScope::MessagesRead);
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
         $this->askTheDoubleForAuthorization();
-        $channel = $this->synced($this->keeper(), $this->place(), $this->role());
+        $channel = $this->synced($this->keeper(), $this->channelId(), $this->role());
         $body = ['peopleSet' => ['set' => 'instructors']];
 
         $this->changed($channel, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.directorySync.edit');
@@ -85,7 +85,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncView, Permission::MessagesDirectorySyncEdit]);
         $this->askTheDoubleForAuthorization();
         $role = $this->role();
-        $channel = $this->synced($this->keeper(), $this->place(), $role);
+        $channel = $this->synced($this->keeper(), $this->channelId(), $role);
 
         $this->changed($channel, ['peopleSet' => ['set' => 'roleHolders', 'recordId' => $this->unknownId()->value]], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
@@ -103,7 +103,7 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         $role = $this->role();
         $syncs = [];
         foreach ([1, 2, 3] as $ignored) {
-            $sync = $this->synced($chat, $this->place(), $role);
+            $sync = $this->synced($chat, $this->channelId(), $role);
             $syncs[$sync->channel_name] = $sync->public_id;
         }
         ksort($syncs, SORT_STRING);
@@ -129,21 +129,21 @@ final class DirectorySyncChangeTest extends DirectorySyncsTestCase
         $this->grantRoleTo($joining, $new);
         $leavingAccount = $this->tieChat($leaving, $chat);
         $joiningAccount = $this->tieChat($joining, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $leavingAccount]);
-        $channel = $this->synced($chat, $place, $old);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $leavingAccount]);
+        $channel = $this->synced($chat, $channelId, $old);
         $this->syncOnce($channel);
 
         $this->changed($channel, ['peopleSet' => ['set' => 'roleHolders', 'recordId' => $new->public_id]], $as)->assertStatus(200);
         $this->syncOnce($channel);
 
-        $this->assertSame(self::sorted([FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount]), $this->membersOf($place), 'The new set\'s people are added and the old set\'s removed.');
+        $this->assertSame(self::sorted([FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount]), $this->membersOf($channelId), 'The new set\'s people are added and the old set\'s removed.');
         $this->assertSame([DirectorySyncNotices::REMOVED], array_map(static fn (SendDirectorySyncNotice $job): string => $job->key, $this->workNotices()));
         $this->assertCount(1, $this->outbox->to($this->emailOf($leaving)), 'The person removed is told.');
 
         $this->changed($channel, ['peopleSet' => ['set' => 'completedCourse', 'recordId' => $this->course()->public_id]], $as)->assertStatus(200);
         $this->syncOnce($channel);
 
-        $this->assertSame(self::sorted([FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount]), $this->membersOf($place), 'A set that only grows removes nobody.');
+        $this->assertSame(self::sorted([FakeMessageTransportPlugin::OWN_ACCOUNT, $joiningAccount]), $this->membersOf($channelId), 'A set that only grows removes nobody.');
         $this->assertSame(1, $this->kept->removals);
     }
 

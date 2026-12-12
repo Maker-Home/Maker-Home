@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Integrations\PaymentDisputeState;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\WebhookVerificationStatus;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
@@ -136,7 +136,7 @@ final class PayPalReadBackTest extends TestCase
         $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
-        $this->assertSame([PaymentReportType::Refund, self::REFUND, self::CAPTURE, PaymentOutcome::Succeeded, 250, '2027-01-15T09:30:00+00:00'], [$report->type, $report->providerReference, $report->chargeProviderReference, $report->outcome, $report->amount?->amount, $report->at->format('c')], 'The amount and the moment are PayPal\'s, not the body\'s.');
+        $this->assertSame([PaymentReportType::Refund, self::REFUND, self::CAPTURE, PaymentStatus::Succeeded, 250, '2027-01-15T09:30:00+00:00'], [$report->type, $report->providerReference, $report->chargeProviderReference, $report->outcome, $report->amount?->amount, $report->at->format('c')], 'The amount and the moment are PayPal\'s, not the body\'s.');
         $this->assertSame([], $this->errors());
     }
 

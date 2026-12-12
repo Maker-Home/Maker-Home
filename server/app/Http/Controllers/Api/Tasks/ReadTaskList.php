@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Tasks;
 
 use App\Http\Resources\Tasks\TaskList;
 use App\Services\Tasks\Tasks;
-use App\Services\Tasks\TasksGiven;
+use App\Services\Tasks\VisibleTasks;
 use App\Support\Api\Caller;
 use App\Support\Tasks\TaskListInPath;
 use Illuminate\Http\Request;
@@ -19,9 +19,9 @@ final readonly class ReadTaskList
 {
     /**
      * @param  Tasks  $items  Counts its tasks.
-     * @param  TasksGiven  $shown  Which tasks the caller is given.
+     * @param  VisibleTasks  $shown  Which tasks the caller is given.
      */
-    public function __construct(private Tasks $items, private TasksGiven $shown) {}
+    public function __construct(private Tasks $items, private VisibleTasks $shown) {}
 
     /**
      * Read it.

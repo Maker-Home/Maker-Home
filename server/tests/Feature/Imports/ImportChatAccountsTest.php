@@ -9,7 +9,7 @@ use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Models\Imports\ImportLink;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
@@ -52,7 +52,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $tied = $this->tiedTo($this->person($source, 's1'));
         $this->assertNotNull($tied);
-        $this->assertSame([$chat->recordId, $account, TiedBy::Import], [$tied->plugin_id, $tied->account, $tied->tied_by]);
+        $this->assertSame([$chat->recordId, $account, LinkedBy::Import], [$tied->plugin_id, $tied->account, $tied->linked_by]);
         $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
 
         $again = $this->importFrom($source);
@@ -104,7 +104,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $account = self::account();
         $holder = $this->people->person();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, LinkedBy::Hand)));
         $this->held->hold($source->name(), self::personRecord('s2', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
@@ -125,7 +125,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $first]), self::personRecord('s4', 'Senna Sample'));
         $this->importFrom($source);
         $byHand = self::account();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's4'), $chat, $byHand, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's4'), $chat, $byHand, LinkedBy::Hand)));
         $moved = self::account();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $moved]), self::personRecord('s4', 'Senna Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
@@ -143,7 +143,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample'));
         $this->importFrom($source);
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's5'), $chat, self::account(), TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's5'), $chat, self::account(), LinkedBy::Match)));
         $brought = self::account();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $brought]));
@@ -151,7 +151,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $tied = $this->tiedTo($this->person($source, 's5'));
-        $this->assertSame([$brought, TiedBy::Import], [$tied?->account, $tied?->tied_by], 'The import ties over a match.');
+        $this->assertSame([$brought, LinkedBy::Import], [$tied?->account, $tied?->linked_by], 'The import ties over a match.');
         $this->assertSame([], $this->unplacedOf($run));
     }
 
@@ -161,12 +161,12 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $account = self::account();
         $holder = $this->people->person();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, LinkedBy::Match)));
         $this->held->hold($source->name(), self::personRecord('t1', 'Tansy Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([$account, TiedBy::Import], [$this->tiedTo($this->person($source, 't1'))?->account, $this->tiedTo($this->person($source, 't1'))?->tied_by]);
+        $this->assertSame([$account, LinkedBy::Import], [$this->tiedTo($this->person($source, 't1'))?->account, $this->tiedTo($this->person($source, 't1'))?->linked_by]);
         $this->assertNull($this->tiedTo($holder));
         $this->assertEquals([new UnplacedEntry('people', 't1', 'Its chat account was linked to another person here by a match, and is now linked to this one: look at whether the source holds the right account for this record.')], $this->unplacedOf($run));
         $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
@@ -180,13 +180,13 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->importFrom($source);
         $person = $this->person($source, 't2');
         $account = self::account();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, LinkedBy::Match)));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('t2', 'Teasel Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([$account, TiedBy::Import], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->tied_by], 'The tie is the import\'s now.');
+        $this->assertSame([$account, LinkedBy::Import], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->linked_by], 'The tie is the import\'s now.');
         $this->assertSame([], $this->unplacedOf($run));
         $signsIn = $this->signsInHere();
         $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccountService::class)->tieMatch($signsIn, $chat, $account, true));
@@ -203,7 +203,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('t3', 'Thyme Sample', [ImportFields::EMAIL => $first]));
         $this->importFrom($source);
         $person = $this->person($source, 't3');
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, self::account(), TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, self::account(), LinkedBy::Match)));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('t3', 'Thyme Sample', [ImportFields::EMAIL => 'second-'.bin2hex(random_bytes(4)).'@example.org']));
 
@@ -231,7 +231,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $tied = $this->tiedTo($right);
-        $this->assertSame([$account, TiedBy::Import], [$tied?->account, $tied?->tied_by], 'The right person is tied.');
+        $this->assertSame([$account, LinkedBy::Import], [$tied?->account, $tied?->linked_by], 'The right person is tied.');
         $this->assertSame([], $this->unplacedOf($run), 'And nothing differs.');
         $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
     }
@@ -244,12 +244,12 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('v2', 'Violet Sample', [ImportFields::CHAT_ACCOUNT => $account]));
         $this->importFrom($source);
         $person = $this->person($source, 'v2');
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, LinkedBy::Hand)));
         $links = $this->app->make(HandLinks::class);
 
         $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $person))));
 
-        $this->assertSame([$account, TiedBy::Hand], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->tied_by], 'A tie made by hand is the person\'s own.');
+        $this->assertSame([$account, LinkedBy::Hand], [$this->tiedTo($person)?->account, $this->tiedTo($person)?->linked_by], 'A tie made by hand is the person\'s own.');
     }
 
     public function test_with_no_transport_named_the_one_chat_transport_in_use_is_taken(): void

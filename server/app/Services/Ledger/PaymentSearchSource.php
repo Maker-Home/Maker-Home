@@ -152,8 +152,8 @@ final readonly class PaymentSearchSource implements SearchSource
         }
         $payments = Payment::query()->whereIn('public_id', $ids)->orderBy('id')->get(['id', 'public_id', 'reference'])->all();
         $references = array_map(static fn (Payment $payment): string => $payment->reference, $payments);
-        $charged = Charge::query()->whereIn('public_id', $references)->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
-        $brought = ImportedPaymentDetail::query()->whereIn('payment_id', array_map(static fn (Payment $payment): int => $payment->id, $payments))->whereNotNull('company_reference')->pluck('company_reference', 'payment_id')->all();
+        $charged = Charge::query()->whereIn('public_id', $references)->whereNotNull('provider_reference')->pluck('provider_reference', 'public_id')->all();
+        $brought = ImportedPaymentDetail::query()->whereIn('payment_id', array_map(static fn (Payment $payment): int => $payment->id, $payments))->whereNotNull('provider_reference')->pluck('provider_reference', 'payment_id')->all();
         $documents = [];
         foreach ($payments as $payment) {
             $fields = ['reference' => $payment->reference];

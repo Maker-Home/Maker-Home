@@ -45,7 +45,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_a_plugin_in_use_built_for_another_version_is_one_fault_however_often_it_is_looked_for(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
         $registry = $this->app->make(PluginRegistry::class);
@@ -70,7 +70,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $names = [];
         foreach ([1, 2] as $each) {
             $plugin = $this->enable($this->placePlugin());
-            $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+            $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
             $names[] = $plugin->name();
         }
         $log = new MemoryLogger;
@@ -79,7 +79,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         $this->app->forgetInstance(PluginRegistry::class);
         $this->app->make(PluginRegistry::class)->ofCapability(Capability::MessageTransportInterface);
         $alerts = new RecordingAlerts;
-        $settings = new StaticSettings([SystemSettings::ORGANIZATION_NAME => 'Sample Organization', SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp', SystemSettings::ALERT_PLACE => 'placeholderAlerts', SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS, IntegrationSettings::CALL_SECONDS => 30]);
+        $settings = new StaticSettings([SystemSettings::ORGANIZATION_NAME => 'Sample Organization', SystemSettings::ALERT_TRANSPORT => 'h4Tq9ZsLw2RxK7nVb5McJp', SystemSettings::ALERT_DESTINATION => 'placeholderAlerts', SystemSettings::ALERT_REPEAT_SECONDS => SystemSettings::DEFAULT_ALERT_REPEAT_SECONDS, IntegrationSettings::CALL_SECONDS => 30]);
         $cache = $this->app->make(Cache::class);
         $handler = new AlertHandler(static fn (): StaticSettings => $settings, static fn (): RecordingAlerts => $alerts, static fn (): Cache => $cache, $this->app->make(ClockInterface::class), static fn (): MemoryLogger => new MemoryLogger);
 
@@ -99,14 +99,14 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_one_line_stands_past_the_claim_a_changed_reason_and_a_purged_line_are_each_reported_again(): void
     {
         $plugin = $this->enable($this->placePlugin());
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $registry = $this->registryLogging();
 
         $this->lookFor($registry);
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();
         $this->lookFor($registry);
         $afterTheClaim = count($this->lines($plugin->name()));
-        $this->updateManifest($plugin->name(), ['contractVersion' => '7']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '8']);
         $registry = $this->registryLogging();
         $this->lookFor($registry);
         $afterANewReason = count($this->lines($plugin->name()));
@@ -127,13 +127,13 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
         // Another transport in use carries email, so email does not depend on this one (INT-13).
         $this->enable($this->placePlugin());
         $plugin = $this->enable($this->placePlugin());
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $this->lookFor($this->registryLogging());
         $first = $this->lines($plugin->name());
         $this->updateManifest($plugin->name(), ['contractVersion' => MessageTransportInterface::VERSION]);
         $this->enable($plugin->name(), PluginState::Off);
         $this->enable($plugin->name());
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $this->travel(UnfitPluginReports::CLAIM_SECONDS + 1)->seconds();
         $this->lookFor($this->registryLogging());
         $lines = $this->lines($plugin->name());
@@ -148,7 +148,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_an_unfit_plugin_nobody_has_looked_for_is_reported_by_the_faults_task_list_and_by_its_door(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 
@@ -166,7 +166,7 @@ final class UnfitPluginFaultTest extends IntegrationsTestCase
     public function test_the_door_reports_an_unfit_plugin_whose_calls_it_cannot_take(): void
     {
         $plugin = $this->enable($this->placePlugin(), settings: ['signingSecret' => 'unfit-secret']);
-        $this->updateManifest($plugin->name(), ['contractVersion' => '9']);
+        $this->updateManifest($plugin->name(), ['contractVersion' => '99']);
         $this->swap(LoggerInterface::class, $this->app->make('log'));
         $this->app->forgetInstance(PluginRegistry::class);
 

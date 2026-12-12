@@ -94,9 +94,9 @@ final readonly class Disputes
      */
     public function record(InstalledPlugin $plugin, Charge $charge, string $providerReference, PaymentDisputeState $state, \DateTimeImmutable $at, ?Money $amount): Dispute
     {
-        $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('company_reference', $providerReference)->lockForUpdate()->first();
+        $dispute = Dispute::query()->where('plugin_id', $plugin->recordId)->where('provider_reference', $providerReference)->lockForUpdate()->first();
         if ($dispute === null) {
-            $dispute = new Dispute(['plugin_id' => $plugin->recordId, 'company_reference' => $providerReference, 'charge_id' => $charge->id, 'person_id' => $charge->person_id]);
+            $dispute = new Dispute(['plugin_id' => $plugin->recordId, 'provider_reference' => $providerReference, 'charge_id' => $charge->id, 'person_id' => $charge->person_id]);
             $dispute->save();
             $payer = Person::query()->whereKey($charge->person_id)->value('public_id');
             $this->hooks->announce(HookName::PaymentDisputed, [

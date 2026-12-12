@@ -14,7 +14,7 @@ use Tests\ApiTestCase;
  * The operations listTaskLists, readTaskList and changeTaskList (docs/design.md QUE-1, QUE-3, QUE-4, D155): a
  * person's home lists the task lists given to a role they hold, with a count on each; which roles work a
  * task list is data on the task list, so changing them changes who sees it; and a task list posts where it is set
- * to, to transports that post to a shared place.
+ * to, to transports that post to a destination.
  */
 final class TaskListOperationsTest extends TasksTestCase
 {
@@ -108,11 +108,11 @@ final class TaskListOperationsTest extends TasksTestCase
         $manager = $this->manager();
         $worker = $this->signedIn();
         $transport = $this->transport();
-        $before = DB::table('audit_entries')->whereIn('record_table', ['task_lists', 'task_list_roles', 'task_list_shared_places'])->count();
+        $before = DB::table('audit_entries')->whereIn('record_table', ['task_lists', 'task_list_roles', 'task_list_destinations'])->count();
 
         $changed = $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', [
             'roleIds' => [$worker['role']->public_id],
-            'posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
+            'posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => $transport->id->value, 'destination' => 'placeholderChannel']]],
         ], $manager['headers']);
         $read = $this->callOperation('GET', '/api/v1/taskLists/goneQuiet', headers: $manager['headers']);
 
@@ -124,12 +124,12 @@ final class TaskListOperationsTest extends TasksTestCase
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->assertSame($changed->json(), $read->json());
         $this->assertSame([$worker['role']->public_id], $read->json('roleIds'));
-        $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]], ApiTestCase::withoutTags($read->json('posting')));
-        $this->assertGreaterThan($before, DB::table('audit_entries')->whereIn('record_table', ['task_lists', 'task_list_roles', 'task_list_shared_places'])->count());
+        $this->assertSame(['mode' => 'dailySummary', 'destinations' => [['pluginId' => $transport->id->value, 'destination' => 'placeholderChannel']]], ApiTestCase::withoutTags($read->json('posting')));
+        $this->assertGreaterThan($before, DB::table('audit_entries')->whereIn('record_table', ['task_lists', 'task_list_roles', 'task_list_destinations'])->count());
 
-        $afterRoles = $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers']);
+        $afterRoles = $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', ['posting' => ['mode' => 'none', 'destinations' => []]], $manager['headers']);
         $this->assertSame([$worker['role']->public_id], $afterRoles->json('roleIds'), 'What is not sent is left as it was.');
-        $this->assertSame(['mode' => 'none', 'sharedPlaces' => []], ApiTestCase::withoutTags($afterRoles->json('posting')));
+        $this->assertSame(['mode' => 'none', 'destinations' => []], ApiTestCase::withoutTags($afterRoles->json('posting')));
     }
 
     public function test_a_change_naming_a_role_or_a_transport_that_is_not_there_is_refused_and_changes_nothing(): void
@@ -141,12 +141,12 @@ final class TaskListOperationsTest extends TasksTestCase
 
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['roleIds' => [$this->ids->next()->value]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => $emailOnly->id->value, 'destination' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.sharedPlaces.0.pluginId']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['posting' => ['mode' => 'dailySummary', 'destinations' => [['pluginId' => $emailOnly->id->value.'x', 'destination' => 'placeholderChannel']]]], $manager['headers'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.destinations.0.pluginId']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', [], $manager['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);

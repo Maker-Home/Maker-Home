@@ -9,8 +9,8 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Memberships\RefundedMembershipTerms;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\SuspensionRepository;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\Plan;
@@ -27,7 +27,7 @@ use App\Support\Memberships\StatusConditions;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Standing, derived when it is asked and never stored (docs/design.md MEM-6, MEM-17, P6): it reads a
+ * MembershipStatus, derived when it is asked and never stored (docs/design.md MEM-6, MEM-17, P6): it reads a
  * membership's facts, hands them to {@see MembershipDetails}, the one function that decides, and asks the
  * people part whether the holder was suspended at the moment asked about (MEM-10).
  *
@@ -55,9 +55,9 @@ final readonly class MembershipStatusService implements MembershipStatuses
     /**
      * The own standings of a membership that make the person it covers a member already.
      *
-     * @var list<Standing>
+     * @var list<MembershipStatus>
      */
-    private const array IN_FORCE = [Standing::Pending, Standing::Good, Standing::Grace];
+    private const array IN_FORCE = [MembershipStatus::Pending, MembershipStatus::Good, MembershipStatus::Grace];
 
     /**
      * @param  MembershipDays  $days  The organization's days and the time now.
@@ -91,7 +91,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): Standing
+    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): MembershipStatus
     {
         return $this->getMembershipStatusesAt([$membership], $at)[$membership->id];
     }
@@ -166,8 +166,8 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * Where each of some people stands now.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, ?Standing> By the people's row keys; null for one no membership covers and
-     *                               who is not suspended.
+     * @return array<int, ?MembershipStatus> By the people's row keys; null for one no membership covers and
+     *                                       who is not suspended.
      */
     #[\Override]
     public function getStatusesNow(array $people): array
@@ -180,13 +180,13 @@ final readonly class MembershipStatusService implements MembershipStatuses
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, ?Standing> By the people's row keys; null for one no membership covered and who
-     *                               was not suspended then.
+     * @return array<int, ?MembershipStatus> By the people's row keys; null for one no membership covered and who
+     *                                       was not suspended then.
      */
     #[\Override]
     public function getStatusesAt(array $people, \DateTimeImmutable $at): array
     {
-        return array_map(static fn (PersonStatus $status): ?Standing => $status->standing, $this->getPersonStatusesAt($people, $at));
+        return array_map(static fn (PersonStatus $status): ?MembershipStatus => $status->status, $this->getPersonStatusesAt($people, $at));
     }
 
     /**
@@ -220,12 +220,12 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * Where each of some people stood at each of some moments, as {@see getStatusesAt()} answers for one moment.
      *
      * @param  list<array{people: list<Person>, at: \DateTimeImmutable}>  $asked  The people asked about at each moment.
-     * @return list<array<int, ?Standing>> In the order asked, by the people's row keys.
+     * @return list<array<int, ?MembershipStatus>> In the order asked, by the people's row keys.
      */
     #[\Override]
     public function getStatusesAtMoments(array $asked): array
     {
-        return array_map(static fn (array $statuses): array => array_map(static fn (PersonStatus $status): ?Standing => $status->standing, $statuses), $this->getPeopleStatusesAtMoments($asked));
+        return array_map(static fn (array $statuses): array => array_map(static fn (PersonStatus $status): ?MembershipStatus => $status->status, $statuses), $this->getPeopleStatusesAtMoments($asked));
     }
 
     /**
@@ -294,7 +294,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
         $best = null;
         $bestStatus = null;
         foreach ($this->getOwnStatusesAt($memberships, $this->days->now()) as $id => $status) {
-            if ($status !== Standing::Ended && ($bestStatus === null || $status->rank() >= $bestStatus->rank())) {
+            if ($status !== MembershipStatus::Ended && ($bestStatus === null || $status->rank() >= $bestStatus->rank())) {
                 [$best, $bestStatus] = [$id, $status];
             }
         }
@@ -318,7 +318,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, Standing>
+     * @return array<int, MembershipStatus>
      */
     public function getMembershipStatusesAt(array $memberships, \DateTimeImmutable $at): array
     {
@@ -372,7 +372,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, Standing>
+     * @return array<int, MembershipStatus>
      */
     #[\Override]
     public function getOwnStatusesAt(array $memberships, \DateTimeImmutable $at): array
@@ -597,7 +597,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * @param  array<int, list<Membership>>  $covering  The memberships that cover each person, by the people's row keys.
      * @param  \DateTimeImmutable  $at  The moment.
      * @param  array<int, MembershipDetails>  $details  The facts of every membership in `covering`, by row key ({@see getDetailsByMembership()}).
-     * @return array{0: array<int, array<int, Standing>>, 1: array<int, list<int>>} The standings by the people's row keys, then by the memberships'; and the memberships whose first term waits for each person ({@see waitingOn()}).
+     * @return array{0: array<int, array<int, MembershipStatus>>, 1: array<int, list<int>>} The standings by the people's row keys, then by the memberships'; and the memberships whose first term waits for each person ({@see waitingOn()}).
      */
     private function getPersonalStatusesAt(array $covering, \DateTimeImmutable $at, array $details): array
     {
@@ -670,7 +670,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * @param  array<int, MembershipDetails>  $details  The facts of every membership in `covering` as they stood at the moment, by row key.
      * @param  array<int, array<int, string>>  $placesBegan  The day each person first had a place in each household ({@see HouseholdRepository::getMemberSinceDates()}).
      * @param  array<string, true>  $held  The keys of the covers a standing condition holds at pending at the moment.
-     * @return array<int, array<int, Standing>> By the people's row keys, then by the memberships'.
+     * @return array<int, array<int, MembershipStatus>> By the people's row keys, then by the memberships'.
      */
     private static function getPersonalStatusesOn(array $covering, string $day, array $details, array $placesBegan, array $held): array
     {
@@ -788,8 +788,8 @@ final readonly class MembershipStatusService implements MembershipStatuses
      * given beside it with its standing for the person.
      *
      * @param  list<Membership>  $covering  The memberships that cover the person, in row-key order.
-     * @param  array<int, Standing>  $own  Each one's standing for the person, by row key: its own, made
-     *                                     pending where a standing condition holds the person for it.
+     * @param  array<int, MembershipStatus>  $own  Each one's standing for the person, by row key: its own, made
+     *                                             pending where a standing condition holds the person for it.
      * @param  bool  $suspended  Whether the person is suspended at the moment asked about.
      * @param  array<int, MembershipDetails>  $details  The facts of the memberships in `covering`, by row key.
      * @param  list<int>  $waiting  The memberships in `covering` whose paid first term waits for the person ({@see waitingOn()}).
@@ -801,15 +801,15 @@ final readonly class MembershipStatusService implements MembershipStatuses
         $each = [];
         foreach ($covering as $membership) {
             $status = $own[$membership->id];
-            $each[] = ['membership' => $membership, 'standing' => $status];
+            $each[] = ['membership' => $membership, 'status' => $status];
             if ($bestStatus === null || $status->rank() >= $bestStatus->rank()) {
                 [$best, $bestStatus] = [$membership, $status];
             }
         }
 
-        $status = $suspended ? Standing::Suspended : $bestStatus;
+        $status = $suspended ? MembershipStatus::Suspended : $bestStatus;
 
-        return new PersonStatus($status, $best, $best === null ? null : $details[$best->id]->paidThrough(), $each, $status === Standing::Pending && $waiting !== []);
+        return new PersonStatus($status, $best, $best === null ? null : $details[$best->id]->paidThrough(), $each, $status === MembershipStatus::Pending && $waiting !== []);
     }
 
     /**

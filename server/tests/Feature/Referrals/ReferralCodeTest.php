@@ -38,7 +38,7 @@ final class ReferralCodeTest extends MembershipsTestCase
     {
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org/');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org/');
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 
@@ -55,7 +55,7 @@ final class ReferralCodeTest extends MembershipsTestCase
 
     public function test_the_link_is_null_while_the_frontends_address_is_not_set(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $this->settings->set(SystemSettings::FRONTEND_URL, '');
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Notifications\Channel;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Models\Ledger\Invoice;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
@@ -99,8 +99,8 @@ final class RecoveryReportsTest extends RecoveryTestCase
             ['No saved method', 1, 0, 0, 1, 1000, 0, '0.0%', null, 1000, 0],
             ['All causes', 3, 1, 1, 1, 7500, 2500, '33.3%', '2', 1000, 4000],
         ], $this->table(RecoveryResultsReport::class, $first, $last));
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($noMethod), 'Now it is recovered.');
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($declined));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($noMethod), 'Now it is recovered.');
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($declined));
 
         $this->assertSame([['All causes', 0, 0, 0, 0, 0, 0, null, null, 0, 0]], $this->table(RecoveryResultsReport::class, $this->after($first, -9), $this->after($first, -1)), 'Where nothing failed the rate is empty.');
     }
@@ -112,9 +112,9 @@ final class RecoveryReportsTest extends RecoveryTestCase
         foreach ([1000, 1100, 1200, 1300] as $amount) {
             $invoices[] = $this->donationCase($amount)['invoice'];
         }
-        foreach ([1, 1, 3, 1] as $place => $days) {
+        foreach ([1, 1, 3, 1] as $destination => $days) {
             $this->travel($days)->days();
-            $this->ledgerRows->pay($invoices[$place]);
+            $this->ledgerRows->pay($invoices[$destination]);
         }
         $this->travel(2)->days();
 
@@ -146,7 +146,7 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $this->ledgerRows->pay($contactedInvoice);
         $this->ledgerRows->pay($messagedInvoice);
         $this->runRetries();
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($retried), 'The retry of day three paid it.');
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($retried), 'The retry of day three paid it.');
         $this->travel(5)->days();
 
         $this->assertSame([
@@ -176,7 +176,7 @@ final class RecoveryReportsTest extends RecoveryTestCase
             [$newer->display_name, $this->wordsOf($laterInvoice), 'No saved method', 'Waiting on member', $first, 0, 800, false],
         ], $this->listOf($first, [$older, $newer]));
         $this->assertSame([[$older->display_name, $this->wordsOf($invoice), 'No saved method', 'Waiting on member', $first, 6, 2000, false]], $this->listOf($second, [$older, $newer]), 'Two days on, the part paid is off and the case paid in full is not open.');
-        $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($later));
+        $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($later));
     }
 
     public function test_a_case_closed_now_stood_open_before_it_was_closed(): void
@@ -189,9 +189,9 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $this->close($case);
         $reader = $this->app->make(RecoveryReader::class);
 
-        $this->assertSame(RecoveryCaseStanding::Ended, $this->standing($case));
-        $this->assertSame(RecoveryCaseStanding::WaitingOnMember, $reader->standingFrom($reader->getDetailsAt([$case], $before)[$case->id]), 'Before it was closed it waited on the member.');
-        $this->assertSame(RecoveryCaseStanding::Ended, $reader->standingFrom($reader->getDetailsAt([$case], $this->app->make(MembershipDays::class)->now())[$case->id]));
+        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case));
+        $this->assertSame(RecoveryCaseStatus::WaitingOnMember, $reader->standingFrom($reader->getDetailsAt([$case], $before)[$case->id]), 'Before it was closed it waited on the member.');
+        $this->assertSame(RecoveryCaseStatus::Ended, $reader->standingFrom($reader->getDetailsAt([$case], $this->app->make(MembershipDays::class)->now())[$case->id]));
     }
 
     public function test_a_case_of_a_canceled_membership_whose_renewal_stays_unpaid_has_ended_today_on_its_page_and_in_each_report_and_was_open_before_the_cancel(): void
@@ -212,7 +212,7 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $today = $this->app->make(MembershipDays::class)->today();
 
         // The membership is still good to its last day, and nothing more is charged.
-        $this->assertSame(RecoveryCaseStanding::Ended, $this->standing($case), 'The case\'s page.');
+        $this->assertSame(RecoveryCaseStatus::Ended, $this->standing($case), 'The case\'s page.');
         $this->assertSame([], $this->listOf($today, [$payer]), 'Not open today.');
         $this->assertSame(['All causes', 1, 0, 1, 0, 2500, 0, '0.0%', null, 0, 2500], array_last($this->table(RecoveryResultsReport::class, $first, $today)), 'Ended unpaid, and not at risk.');
 

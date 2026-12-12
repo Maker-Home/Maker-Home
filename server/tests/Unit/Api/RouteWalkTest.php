@@ -230,7 +230,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('POST api/v1/keyNotKept: declares RequireIdempotencyKey, and does not keep idempotency: it declares KeepIdempotency beside it', $findings);
         $this->assertContains('POST api/v1/nestedTarget: counts its limit by the field price.amount, which is not at the top of its input', $findings);
         $this->assertContains('POST api/v1/keptFile: declares KeepIdempotency, and its answer may be a stored file, whose bytes are streamed and cannot be kept to answer a repeat', $findings);
-        $this->assertContains("GET|HEAD api/v1/markedWithAnotherWord: declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedAnswers", $findings);
+        $this->assertContains("GET|HEAD api/v1/markedWithAnotherWord: declares its rate limit class with the word 'countsEverything', where it takes only countsMarkedResponses", $findings);
     }
 
     public function test_the_walk_fails_an_operation_open_to_a_personal_token_that_answers_a_secret_or_acts_on_the_callers_own_sign_in(): void
@@ -239,8 +239,8 @@ final class RouteWalkTest extends TestCase
 
         $findings = $walk->findings($walk->load(base_path('tests/Support/Api/BadRoutes')));
 
-        $this->assertContains('makeSampleFeedAddress: its answer CalendarFeedAddress carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
-        $this->assertContains('listSampleFeedAddresses: its answer SampleFeedAddresses, through CalendarFeedAddress carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings, 'A secret below the answer\'s top level is found.');
+        $this->assertContains('makeSampleFeedUrl: its answer CalendarFeedUrl carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
+        $this->assertContains('listSampleFeedUrls: its answer SampleFeedUrls, through CalendarFeedUrl carries a value marked SensitiveParameter, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings, 'A secret below the answer\'s top level is found.');
         $this->assertContains('forgetSamplePerson: acts on the caller\'s own sign-in, and it neither declares ChangesCredentials nor is on the list of operations open to a personal token and a key with its reason', $findings);
     }
 
@@ -450,7 +450,7 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $lists = $walk->listFilters($walk->load(base_path('routes/api')));
 
-        $this->assertSame(['search', 'standing', 'firstTermWaits', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForCourseId', 'completedCourseId', 'notCompletedCourseId', 'hasComingRegistration'], $lists['listPeople']['filters']);
+        $this->assertSame(['search', 'status', 'firstTermWaits', 'planId', 'suspended', 'hasSignIn', 'savedMethod', 'holdsCertificationsToEnter', 'registeredForCourseId', 'completedCourseId', 'notCompletedCourseId', 'hasComingRegistration'], $lists['listPeople']['filters']);
         $this->assertSame($lists['listPeople']['filters'], $lists['listPeople']['declared']);
         $this->assertTrue($lists['readPersonNeighbors']['sorted']);
         foreach (array_keys(RouteWalk::filtersEveryoneSees()) as $letOff) {

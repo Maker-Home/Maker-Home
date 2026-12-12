@@ -13,11 +13,11 @@ use App\Enums\Tasks\PostingMode;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Permissions\Role;
 use App\Models\Tasks\TaskList;
+use App\Models\Tasks\TaskListDestination;
 use App\Models\Tasks\TaskListRole;
-use App\Models\Tasks\TaskListSharedPlace;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Permissions\RoleGrantReader;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -38,11 +38,11 @@ use Psr\Log\LoggerInterface;
  * (PRM-3). A retired role gives nothing and is not listed. A task list declared after the starting task lists
  * were made has no record until a person sets something on it, and until then is given to no role and
  * posts as its starting mode says; {@see makeStarting()} makes a record for every declared task list that has none, the
- * security events task list posting each task to the alert place and every other posting nothing.
+ * security events task list posting each task to the alert destination and every other posting nothing.
  *
- * {@see eachItemPlaces()} is the one answer to where a task list posts each new task. A change that makes a
- * place begin to be posted each task records the tasks then waiting as told there, in the change's own
- * transaction, so the place is posted what comes after and not the whole backlog; nothing is inferred
+ * {@see eachItemDestinations()} is the one answer to where a task list posts each new task. A change that makes a
+ * destination begin to be posted each task records the tasks then waiting as told there, in the change's own
+ * transaction, so the destination is posted what comes after and not the whole backlog; nothing is inferred
  * from when the task list was last changed ({@see CountedTasks}).
  */
 final readonly class TaskListSettings
@@ -57,11 +57,11 @@ final readonly class TaskListSettings
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
      * @param  TaskListDeclarations  $declarations  The declared task lists.
      * @param  RoleGrantReader  $roles  Which roles are in use.
-     * @param  MessageTransports  $transports  The transports a shared place may be at.
+     * @param  MessageTransports  $transports  The transports a destination may be at.
      * @param  NamedLock  $locks  Keeps two processes making the starting task lists apart.
      * @param  LoggerInterface  $log  Names a starting role that is not found.
-     * @param  SettingsReader  $readSettings  The alert place.
-     * @param  Tasks  $items  The tasks waiting when a place begins to be posted each task.
+     * @param  SettingsReader  $readSettings  The alert destination.
+     * @param  Tasks  $items  The tasks waiting when a destination begins to be posted each task.
      * @param  CountedTasks  $counted  Records them as told.
      */
     public function __construct(
@@ -77,32 +77,32 @@ final readonly class TaskListSettings
     ) {}
 
     /**
-     * Where a task list posts each new task: the places set on it while it posts each task; the alert place
-     * the system settings name while it posts to the alert place; otherwise nowhere.
+     * Where a task list posts each new task: the destinations set on it while it posts each task; the alert destination
+     * the system settings name while it posts to the alert destination; otherwise nowhere.
      *
      * @param  TaskListInPath  $taskList  The task list.
-     * @return list<SharedPlace>
+     * @return list<TransportDestination>
      */
-    public function eachItemPlaces(TaskListInPath $taskList): array
+    public function eachItemDestinations(TaskListInPath $taskList): array
     {
         return match ($taskList->posting->mode) {
-            PostingMode::EachItem => $taskList->posting->places,
-            PostingMode::AlertPlace => $this->alertPlace(),
+            PostingMode::EachItem => $taskList->posting->destinations,
+            PostingMode::AlertDestination => $this->alertDestination(),
             PostingMode::None, PostingMode::DailySummary => [],
         };
     }
 
     /**
-     * The alert place the system settings name, while both its transport and its name are set.
+     * The alert destination the system settings name, while both its transport and its name are set.
      *
-     * @return list<SharedPlace>
+     * @return list<TransportDestination>
      */
-    private function alertPlace(): array
+    private function alertDestination(): array
     {
         $transport = PublicId::fromText($this->readSettings->text(SystemSettings::ALERT_TRANSPORT));
-        $place = trim($this->readSettings->text(SystemSettings::ALERT_PLACE));
+        $destination = trim($this->readSettings->text(SystemSettings::ALERT_DESTINATION));
 
-        return $transport instanceof PublicId && $place !== '' ? [new SharedPlace($transport, $place)] : [];
+        return $transport instanceof PublicId && $destination !== '' ? [new TransportDestination($transport, $destination)] : [];
     }
 
     /**
@@ -120,7 +120,7 @@ final readonly class TaskListSettings
      *
      * @param  TaskListDeclaration  $declaration  The task list.
      *
-     * @throws \LogicException When a shared place's transport has no public id, which only a broken row can be.
+     * @throws \LogicException When a destination's transport has no public id, which only a broken row can be.
      */
     public function of(TaskListDeclaration $declaration): TaskListInPath
     {
@@ -137,22 +137,22 @@ final readonly class TaskListSettings
             $roleKeys[] = $role->id;
             $roleIds[] = $role->publicId();
         }
-        $rows = TaskListSharedPlace::query()->where('task_list_id', $record->id)->orderBy('id')->get();
+        $rows = TaskListDestination::query()->where('task_list_id', $record->id)->orderBy('id')->get();
         $pluginIds = PluginRecord::query()->whereKey($rows->pluck('plugin_id')->all())->pluck('public_id', 'id')->all();
-        $places = [];
+        $destinations = [];
         foreach ($rows as $row) {
             $pluginId = PublicId::fromText((string) ($pluginIds[$row->plugin_id] ?? ''));
             if (! $pluginId instanceof PublicId) {
-                throw new \LogicException('A task list\'s shared place names its transport.');
+                throw new \LogicException('A task list\'s destination names its transport.');
             }
-            $places[] = new SharedPlace($pluginId, $row->place);
+            $destinations[] = new TransportDestination($pluginId, $row->destination);
         }
 
-        return new TaskListInPath($declaration, $record, $roleKeys, $roleIds, new TaskListPosting($record->posting_mode, $places));
+        return new TaskListInPath($declaration, $record, $roleKeys, $roleIds, new TaskListPosting($record->posting_mode, $destinations));
     }
 
     /**
-     * The names of the task lists that post to a shared place at a transport: what would stop being posted if
+     * The names of the task lists that post to a destination at a transport: what would stop being posted if
      * it took on no new work (INT-15, R213). A task list that posts nothing does not count.
      *
      * @param  int  $pluginRecordId  The transport's record.
@@ -161,7 +161,7 @@ final readonly class TaskListSettings
     public function postingAt(int $pluginRecordId): array
     {
         $keys = TaskList::query()->whereIn('posting_mode', [PostingMode::DailySummary->value, PostingMode::EachItem->value])
-            ->whereIn('id', TaskListSharedPlace::query()->where('plugin_id', $pluginRecordId)->select('task_list_id'))
+            ->whereIn('id', TaskListDestination::query()->where('plugin_id', $pluginRecordId)->select('task_list_id'))
             ->toBase()->pluck('task_list_key')->all();
         $names = [];
         foreach ($this->declarations->all() as $declaration) {
@@ -182,7 +182,7 @@ final readonly class TaskListSettings
      *                               them, null in place of an id that named none; null to leave them.
      * @param  ?TaskListPosting  $posting  Where it posts; null to leave it.
      * @return TaskListInPath|Refusal The task list as it now is; a refusal with code `unknownReference` for a
-     *                                role that is not in use, or a shared place at no installed transport
+     *                                role that is not in use, or a destination at no installed transport
      *                                that posts to one.
      */
     public function change(TaskListInPath $taskList, ?array $roles, ?TaskListPosting $posting): TaskListInPath|Refusal
@@ -194,18 +194,18 @@ final readonly class TaskListSettings
             }
             $roleKeys[$role->id] = $role->id;
         }
-        $placeRows = [];
-        foreach ($posting === null ? [] : $posting->places as $index => $place) {
-            $plugin = $this->transports->installed($place->pluginId);
+        $destinationRows = [];
+        foreach ($posting === null ? [] : $posting->destinations as $index => $destination) {
+            $plugin = $this->transports->installed($destination->pluginId);
             if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["posting.sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
+                return new Refusal(RefusalCode::UnknownReference, 'One of the destinations is at no transport that can post to it.', 'Each destination names an installed message transport that declares it carries chat to a destination.', ["posting.destinations.{$index}.pluginId" => 'No such transport posts to a destination.']);
             }
-            $placeRows[] = ['plugin_id' => $plugin->recordId, 'place' => $place->place];
+            $destinationRows[] = ['plugin_id' => $plugin->recordId, 'destination' => $destination->destination];
         }
 
-        $this->connections->connection()->transaction(function () use ($taskList, $roles, $roleKeys, $posting, $placeRows): void {
+        $this->connections->connection()->transaction(function () use ($taskList, $roles, $roleKeys, $posting, $destinationRows): void {
             $record = $this->recordFor($taskList->declaration, $posting->mode ?? self::startingMode($taskList->declaration));
-            $before = $this->eachItemPlaces($this->of($taskList->declaration));
+            $before = $this->eachItemDestinations($this->of($taskList->declaration));
             if ($posting !== null && $record->posting_mode !== $posting->mode) {
                 $record->posting_mode = $posting->mode;
                 $record->save();
@@ -214,8 +214,8 @@ final readonly class TaskListSettings
                 $this->replaceRoles($record, array_values($roleKeys));
             }
             if ($posting !== null) {
-                $this->replacePlaces($record, $placeRows);
-                $this->countWaitingAtNewPlaces($this->of($taskList->declaration), $before);
+                $this->replaceDestinations($record, $destinationRows);
+                $this->countWaitingAtNewDestinations($this->of($taskList->declaration), $before);
             }
         });
 
@@ -223,33 +223,33 @@ final readonly class TaskListSettings
     }
 
     /**
-     * Record the tasks waiting now as told at each place the task list has just begun to post each task to.
+     * Record the tasks waiting now as told at each destination the task list has just begun to post each task to.
      *
      * @param  TaskListInPath  $taskList  The task list as it now is.
-     * @param  list<SharedPlace>  $before  Where it posted each task before the change.
+     * @param  list<TransportDestination>  $before  Where it posted each task before the change.
      */
-    private function countWaitingAtNewPlaces(TaskListInPath $taskList, array $before): void
+    private function countWaitingAtNewDestinations(TaskListInPath $taskList, array $before): void
     {
-        $known = array_map(static fn (SharedPlace $place): string => $place->pluginId->value."\n".$place->place, $before);
+        $known = array_map(static fn (TransportDestination $destination): string => $destination->pluginId->value."\n".$destination->destination, $before);
         $origins = null;
-        foreach ($this->eachItemPlaces($taskList) as $place) {
-            if (in_array($place->pluginId->value."\n".$place->place, $known, true)) {
+        foreach ($this->eachItemDestinations($taskList) as $destination) {
+            if (in_array($destination->pluginId->value."\n".$destination->destination, $known, true)) {
                 continue;
             }
             $origins ??= array_map(static fn (TaskDetails $detail): string => CountedTasks::itemOrigin($taskList->declaration->key, $detail), $this->items->getDetails($taskList));
-            $this->counted->record($taskList->declaration->key, $place, $origins, null);
+            $this->counted->record($taskList->declaration->key, $destination, $origins, null);
         }
     }
 
     /**
      * The mode a task list's record starts with: the security events task list posts each task to the alert
-     * place, so a host installed as written hears of them (SEC-28, LOG-5); every other task list posts nothing.
+     * destination, so a host installed as written hears of them (SEC-28, LOG-5); every other task list posts nothing.
      *
      * @param  TaskListDeclaration  $declaration  The task list.
      */
     private static function startingMode(TaskListDeclaration $declaration): PostingMode
     {
-        return $declaration->key === TaskListKey::SecurityEvents ? PostingMode::AlertPlace : PostingMode::None;
+        return $declaration->key === TaskListKey::SecurityEvents ? PostingMode::AlertDestination : PostingMode::None;
     }
 
     /**
@@ -366,24 +366,24 @@ final readonly class TaskListSettings
     }
 
     /**
-     * Put exactly these shared places on the task list, in this order; nothing is written when they are the
+     * Put exactly these destinations on the task list, in this order; nothing is written when they are the
      * ones it has.
      *
      * @param  TaskList  $record  The task list's record.
-     * @param  list<array{plugin_id: int, place: string}>  $placeRows  The places.
+     * @param  list<array{plugin_id: int, destination: string}>  $destinationRows  The destinations.
      */
-    private function replacePlaces(TaskList $record, array $placeRows): void
+    private function replaceDestinations(TaskList $record, array $destinationRows): void
     {
-        $rows = TaskListSharedPlace::query()->where('task_list_id', $record->id)->orderBy('id')->get();
-        $stored = array_values(array_map(static fn (TaskListSharedPlace $row): array => ['plugin_id' => $row->plugin_id, 'place' => $row->place], $rows->all()));
-        if ($stored === $placeRows) {
+        $rows = TaskListDestination::query()->where('task_list_id', $record->id)->orderBy('id')->get();
+        $stored = array_values(array_map(static fn (TaskListDestination $row): array => ['plugin_id' => $row->plugin_id, 'destination' => $row->destination], $rows->all()));
+        if ($stored === $destinationRows) {
             return;
         }
         foreach ($rows as $row) {
             $row->delete();
         }
-        foreach ($placeRows as $placeRow) {
-            new TaskListSharedPlace(['task_list_id' => $record->id, ...$placeRow])->save();
+        foreach ($destinationRows as $destinationRow) {
+            new TaskListDestination(['task_list_id' => $record->id, ...$destinationRow])->save();
         }
     }
 }

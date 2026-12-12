@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\ReadIn\OutsideSaleChannel;
+use App\Enums\ReadIn\ExternalSaleChannel;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -33,7 +33,7 @@ final readonly class ExternalPayment
      * @param  Money  $amount  What was taken.
      * @param  ?Money  $tax  The tax the payment company collected, of the same currency; null where it does not report it.
      * @param  \DateTimeImmutable  $at  When it was taken.
-     * @param  ?string  $place  The payment company's name for where it was taken, such as a register's location.
+     * @param  ?string  $location  The payment company's name for where it was taken, such as a register's location.
      * @param  ?string  $payerAddress  The customer's email address, where the payment company knows the customer.
      * @param  ?string  $providerCustomerReference  The payment company's own id for the customer, where it knows one.
      * @param  ?Money  $givenBack  What has been given back of it, of the same currency and no more than was
@@ -47,8 +47,8 @@ final readonly class ExternalPayment
      *                                     was, and always where there is no donation.
      * @param  ?\DateTimeImmutable  $changedAt  When the payment company last changed it, not before it was
      *                                          taken; null where the payment company does not say.
-     * @param  OutsideSaleChannel  $channel  Where it was taken: at a register, unless the plugin reads it as
-     *                                       paid on one of the payment company's own invoices.
+     * @param  ExternalSaleChannel  $channel  Where it was taken: at a register, unless the plugin reads it as
+     *                                        paid on one of the payment company's own invoices.
      *
      * @throws PluginNonsense When a value is not of its shape.
      */
@@ -58,7 +58,7 @@ final readonly class ExternalPayment
         public Money $amount,
         public ?Money $tax,
         public \DateTimeImmutable $at,
-        public ?string $place = null,
+        public ?string $location = null,
         public ?string $payerAddress = null,
         public ?string $providerCustomerReference = null,
         public ?Money $givenBack = null,
@@ -66,7 +66,7 @@ final readonly class ExternalPayment
         public ?Money $donation = null,
         public ?Money $givenBackDonation = null,
         public ?\DateTimeImmutable $changedAt = null,
-        public OutsideSaleChannel $channel = OutsideSaleChannel::Register,
+        public ExternalSaleChannel $channel = ExternalSaleChannel::Register,
     ) {
         if (! PaymentFields::isProviderRecordId($providerReference) || ($referenceId !== null && ! PaymentFields::isReference($referenceId))
             || ($providerCustomerReference !== null && ! PaymentFields::isProviderReference($providerCustomerReference))) {
@@ -87,7 +87,7 @@ final readonly class ExternalPayment
         if ($changedAt !== null && $changedAt < $at) {
             throw new PluginNonsense('An external payment was not changed before it was taken.');
         }
-        if (! PaymentFields::isWords($place) || ! PaymentFields::isWords($payerAddress)) {
+        if (! PaymentFields::isWords($location) || ! PaymentFields::isWords($payerAddress)) {
             throw new PluginNonsense('An external payment gives its place and its payer\'s address as short text.');
         }
     }

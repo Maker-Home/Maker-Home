@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutResult;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalTranslation;
@@ -45,7 +45,7 @@ final class PayPalDeclineTest extends TestCase
     {
         $classes = [
             PaymentFailureReason::TryAgainLater->value => PayPalTranslation::DECLINE_TRY_AGAIN_LATER,
-            PaymentFailureReason::CompanyFault->value => PayPalTranslation::DECLINE_COMPANY_FAULT,
+            PaymentFailureReason::ProviderFault->value => PayPalTranslation::DECLINE_PROVIDER_FAULT,
             PaymentFailureReason::PayerMustAct->value => PayPalTranslation::DECLINE_PAYER_MUST_ACT,
             PaymentFailureReason::NeverWorks->value => ['0500', '0390', '1330', '5100', '5140', '5150', '5180', '9500', '9520', '9540', 'PP06', 'PPAB', 'ZZZZ'],
         ];
@@ -55,7 +55,7 @@ final class PayPalDeclineTest extends TestCase
                 $this->assertSame($reason, PayPalTranslation::declineReason(['status' => 'DECLINED', 'processor_response' => ['response_code' => $code]])->value, $code);
             }
         }
-        $all = [...PayPalTranslation::DECLINE_TRY_AGAIN_LATER, ...PayPalTranslation::DECLINE_COMPANY_FAULT, ...PayPalTranslation::DECLINE_PAYER_MUST_ACT];
+        $all = [...PayPalTranslation::DECLINE_TRY_AGAIN_LATER, ...PayPalTranslation::DECLINE_PROVIDER_FAULT, ...PayPalTranslation::DECLINE_PAYER_MUST_ACT];
         $this->assertSame(count($all), count(array_unique($all)), 'Each code has one reason.');
         $this->assertSame(PaymentFailureReason::NeverWorks, PayPalTranslation::declineReason(['status' => 'DECLINED']), 'A decline that names no code asks for another method.');
         $this->assertSame(PaymentFailureReason::NeverWorks, PayPalTranslation::declineReason(['status' => 'DECLINED', 'processor_response' => ['response_code' => '5120', 'payment_advice_code' => '21']]), 'An advice to stop charging the card wins.');
@@ -73,7 +73,7 @@ final class PayPalDeclineTest extends TestCase
             '0500' => PaymentFailureReason::NeverWorks,
             '9520' => PaymentFailureReason::NeverWorks,
             '5400' => PaymentFailureReason::PayerMustAct,
-            '8000' => PaymentFailureReason::CompanyFault,
+            '8000' => PaymentFailureReason::ProviderFault,
         ];
         foreach ($cases as $code => $reason) {
             $plugin = $this->harness->plugin();
@@ -88,7 +88,7 @@ final class PayPalDeclineTest extends TestCase
             $read = $plugin->getCharge($request->referenceId);
 
             $this->assertInstanceOf(PaymentCheckoutResult::class, $outcome, (string) $code);
-            $this->assertSame([PaymentOutcome::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], (string) $code);
+            $this->assertSame([PaymentStatus::Failed, $reason, 'DECLINED '.$code], [$outcome->charge?->outcome, $outcome->charge?->failureReason, $outcome->charge?->detail], (string) $code);
             $this->assertInstanceOf(PaymentCharge::class, $read);
             $this->assertSame($reason, $read->failureReason, 'A read answers the same reason.');
             $this->assertSame(0, $this->harness->paypal->timesTaken($request->referenceId));
@@ -115,7 +115,7 @@ final class PayPalDeclineTest extends TestCase
             $charge = $plugin->chargePaymentMethod(new PaymentChargeRequest('decline-renewal-'.$code, 'key-decline-renewal-'.$code, (string) $saved->savedMethod?->token, new Money(4500, 'USD'), 'Monthly dues'));
 
             $this->assertInstanceOf(PaymentCharge::class, $charge);
-            $this->assertSame([PaymentOutcome::Failed, $reason], [$charge->outcome, $charge->failureReason], (string) $code);
+            $this->assertSame([PaymentStatus::Failed, $reason], [$charge->outcome, $charge->failureReason], (string) $code);
         }
     }
 }

@@ -254,6 +254,8 @@ enum PermissionResource: string
 
     case MoneyDispute = 'money.dispute';
 
+    case MoneyExternalSale = 'money.externalSale';
+
     case MoneyGraceExtension = 'money.graceExtension';
 
     case MoneyHeldPayment = 'money.heldPayment';
@@ -265,8 +267,6 @@ enum PermissionResource: string
     case MoneyLegacySubscription = 'money.legacySubscription';
 
     case MoneyMembershipRenewal = 'money.membershipRenewal';
-
-    case MoneyOutsideSale = 'money.outsideSale';
 
     case MoneyPayArrangement = 'money.payArrangement';
 
@@ -485,13 +485,13 @@ enum PermissionResource: string
             self::MoneyDiscountCode => 'pricing',
             self::MoneyDiscountCodeClaim => 'discountCodeClaims',
             self::MoneyDispute => 'paymentReports',
+            self::MoneyExternalSale => 'paymentReports',
             self::MoneyGraceExtension => 'graceExtensions',
             self::MoneyHeldPayment => 'legacySubscriptions',
             self::MoneyInvoice => 'invoices',
             self::MoneyInvoiceAdjustment => 'invoiceAdjustments',
             self::MoneyLegacySubscription => 'legacySubscriptions',
             self::MoneyMembershipRenewal => 'membershipRenewals',
-            self::MoneyOutsideSale => 'paymentReports',
             self::MoneyPayArrangement => 'payArrangements',
             self::MoneyPayment => 'payments',
             self::MoneyPaymentMethod => 'charges',

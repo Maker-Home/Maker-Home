@@ -51,7 +51,7 @@ final class SampleAdminTest extends FrontendReauthenticationTestCase
             $renewed = $this->stored($browser['session'])->provenAt(SignInFactor::DevelopmentSignIn);
             $this->assertNotNull($renewed, 'The development sign-in is recorded again with the reauthentication.');
             $this->assertTrue($renewed->greaterThan(now()->subSeconds(5)));
-            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Sample client', 'returnAddresses' => ['https://sample.example.org/back']], $browser['token'])->assertStatus(201);
+            $this->callOperation('POST', '/api/v1/clients', ['name' => 'Sample client', 'redirectUris' => ['https://sample.example.org/back']], $browser['token'])->assertStatus(201);
         } finally {
             $this->endSessionsOf($admin);
         }

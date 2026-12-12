@@ -22,7 +22,7 @@ use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The second factor in a reauthentication (docs/design.md SEC-59, SEC-2): a person who has a second factor,
@@ -33,7 +33,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class ReauthenticationStepTest extends SecondFactorPagesTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_a_member_with_a_second_factor_gives_a_reauthentication_only_with_it(): void
     {
@@ -214,7 +214,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
-            'returnAddress' => $returnUrl,
+            'redirectUri' => $returnUrl,
             'state' => 'state-of-the-sample-client',
         ], $headers);
         $asked->assertStatus(201);

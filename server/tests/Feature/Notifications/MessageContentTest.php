@@ -95,7 +95,7 @@ final class MessageContentTest extends BroadcastsTestCase
         $text = $this->outbox->to($address)[0]->text;
         $this->assertSame(1, preg_match('/\?secret=([A-Za-z0-9_-]+)/', $text, $found), 'The email carries its manage link.');
         $message = $this->stored(Message::class)->where('broadcast_id', $broadcast->id)->where('address', $address)->sole();
-        $this->assertStringContainsString(BroadcastWords::MANAGE_LINE.' '.BroadcastWords::PREVIEW_LINK, (string) $message->body, 'The kept text names the recipient\'s own link in its place.');
+        $this->assertStringContainsString(BroadcastWords::MANAGE_LINE.' '.BroadcastWords::PREVIEW_LINK, (string) $message->body, 'The kept text names the recipient\'s own link in its destination.');
         $this->assertFalse(TableText::anyHolds(['messages', 'audit_sensitive_values'], $found[1] ?? ''), 'No kept row holds the manage link\'s secret.');
         $row = $this->callOperation('GET', '/api/v1/messages/'.$message->public_id, headers: $as)->assertStatus(200)
             ->assertJsonPath('source', 'broadcast')->assertJsonPath('from.id', $admin->public_id)->assertJsonPath('person.id', $member->public_id);

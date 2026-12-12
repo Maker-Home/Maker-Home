@@ -20,8 +20,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\MemoryPluginCache;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Integrations\PluginManifest;
@@ -99,7 +99,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
 
         $this->assertInstanceOf(PaymentCharge::class, $waiting);
         $this->assertInstanceOf(PaymentCharge::class, $settled);
-        $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$waiting->outcome, $settled->outcome]);
+        $this->assertSame([PaymentStatus::Pending, PaymentStatus::Succeeded], [$waiting->outcome, $settled->outcome]);
         $this->assertNotNull($settled->providerReference);
     }
 
@@ -134,14 +134,14 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
 
         $this->assertInstanceOf(PaymentCharge::class, $first);
         $this->assertInstanceOf(PaymentCharge::class, $second);
-        $this->assertSame([PaymentOutcome::Succeeded, PaymentOutcome::Succeeded], [$first->outcome, $second->outcome]);
+        $this->assertSame([PaymentStatus::Succeeded, PaymentStatus::Succeeded], [$first->outcome, $second->outcome]);
         $this->assertSame([1, 1], [$this->timesTaken($first->referenceId), $this->timesTaken($second->referenceId)]);
         $refund = $plugin->refund(new PaymentRefundRequest($this->reference('back'), $this->reference('back-key'), $first->referenceId, (string) $first->providerReference, new Money(2500, self::CURRENCY), new Money(2500, self::CURRENCY)));
         $this->assertInstanceOf(PaymentRefund::class, $refund);
-        $this->assertSame(PaymentOutcome::Succeeded, $refund->outcome);
+        $this->assertSame(PaymentStatus::Succeeded, $refund->outcome);
         $again = $plugin->refund(new PaymentRefundRequest($this->reference('back-again'), $this->reference('back-again-key'), $first->referenceId, (string) $first->providerReference, new Money(100, self::CURRENCY), new Money(2500, self::CURRENCY)));
         $this->assertInstanceOf(PaymentRefund::class, $again);
-        $this->assertSame(PaymentOutcome::Failed, $again->outcome, 'Nothing is left of the charge to give back.');
+        $this->assertSame(PaymentStatus::Failed, $again->outcome, 'Nothing is left of the charge to give back.');
     }
 
     public function test_a_token_made_on_another_machine_or_altered_is_no_method(): void
@@ -152,7 +152,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
         $elsewhere = $this->plugin()->chargePaymentMethod(new PaymentChargeRequest($this->reference('elsewhere'), $this->reference('elsewhere-key'), $saved->token, new Money(2500, self::CURRENCY), 'A class'));
 
         $this->assertInstanceOf(PaymentCharge::class, $elsewhere);
-        $this->assertSame([PaymentOutcome::Failed, PaymentFailureReason::NeverWorks], [$elsewhere->outcome, $elsewhere->failureReason], 'A machine whose own key did not seal the token takes nothing on it.');
+        $this->assertSame([PaymentStatus::Failed, PaymentFailureReason::NeverWorks], [$elsewhere->outcome, $elsewhere->failureReason], 'A machine whose own key did not seal the token takes nothing on it.');
         $this->assertSame(0, $this->timesTaken($elsewhere->referenceId));
     }
 
@@ -207,12 +207,12 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
      * What its test field gives for an outcome.
      *
      * @param  PaymentCheckout  $start  How the checkout began.
-     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  PaymentStatus  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentStatus $outcome, ?PaymentFailureReason $reason = null): array
     {
         return ['checkout' => $start->providerReference, 'testOutcome' => $reason->value ?? $outcome->value];
     }
@@ -220,12 +220,12 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     /**
      * What its refund field gives for how a refund of the charge ends.
      *
-     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  PaymentStatus  $outcome  How the refund is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function refundsEnd(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         return ['refundOutcome' => $reason->value ?? $outcome->value];
     }
@@ -233,12 +233,12 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     /**
      * What its second test field gives for how later charges end.
      *
-     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  PaymentStatus  $outcome  How a later charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function chargesLater(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         return ['laterOutcome' => $reason->value ?? $outcome->value];
     }

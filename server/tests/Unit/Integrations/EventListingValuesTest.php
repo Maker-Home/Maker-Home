@@ -23,7 +23,7 @@ final class EventListingValuesTest extends TestCase
     public function test_the_capability_names_the_contract_at_its_version_with_no_abilities(): void
     {
         $this->assertSame(EventPublisherInterface::class, Capability::EventPublisherInterface->contract());
-        $this->assertSame('2', Capability::EventPublisherInterface->contractVersion());
+        $this->assertSame('3', Capability::EventPublisherInterface->contractVersion());
         $this->assertSame([], Capability::EventPublisherInterface->abilities());
         $this->assertFalse(Capability::EventPublisherInterface->onlyReads(), 'A publisher writes at its place.');
     }
@@ -32,7 +32,7 @@ final class EventListingValuesTest extends TestCase
     {
         $fields = array_map(static fn (\ReflectionProperty $property): string => $property->getName(), (new \ReflectionClass(EventListingRequest::class))->getProperties());
 
-        $this->assertSame(['idempotencyKey', 'title', 'text', 'url', 'meetings', 'place', 'registration', 'picture'], $fields);
+        $this->assertSame(['idempotencyKey', 'title', 'text', 'url', 'meetings', 'location', 'registration', 'picture'], $fields);
     }
 
     public function test_a_listing_without_a_key_a_title_or_a_url_is_nonsense(): void

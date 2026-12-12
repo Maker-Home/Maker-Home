@@ -14,10 +14,10 @@ use App\Contracts\Capabilities\AccountingScope;
 use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Accounting\AccountingPayeeType;
 use App\Enums\Accounting\AccountingRecordType;
 use App\Support\Refusal;
@@ -39,9 +39,9 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
      * Always ready.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake books are open.');
+        return new SelfTestResult(true, 'The fake books are open.');
     }
 
     /**
@@ -184,7 +184,7 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
     /**
      * No details of itself.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array

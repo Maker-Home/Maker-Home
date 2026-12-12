@@ -25,8 +25,8 @@ use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\Hooks\WebhookSubscription;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationPreference;
-use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\Settings\Setting;
 use App\Services\Audit\WorkingStore;
@@ -34,6 +34,7 @@ use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -73,7 +74,7 @@ return new class extends Migration
                 [new Setting, 'name', [self::SETTING]],
                 [new NotificationWording, 'notification_key', [self::NOTICE]],
                 [new NotificationPreference, 'notification_key', [self::NOTICE]],
-                [new NotificationSharedPlace, 'notification_key', [self::NOTICE]],
+                [(new NotificationDestination)->setTable(Schema::hasTable('notification_shared_places') ? 'notification_shared_places' : 'notification_destinations'), 'notification_key', [self::NOTICE]],
             ];
             foreach ($kept as [$model, $column, $values]) {
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {

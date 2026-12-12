@@ -81,7 +81,7 @@ final readonly class AccountingFeedDifferences
     {
         $payments = Payment::query()->where('plugin', $publicId)->where('method', LedgerPaymentMethod::Plugin->value)
             ->whereBetween('received_on', [$query->from, $query->to])->where('created_at', '<=', $query->atText())->orderBy('id')->get()->all();
-        $references = Charge::query()->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $payments))->whereNotNull('company_reference')->pluck('company_reference', 'public_id')->all();
+        $references = Charge::query()->whereIn('public_id', array_map(static fn (Payment $payment): string => $payment->reference, $payments))->whereNotNull('provider_reference')->pluck('provider_reference', 'public_id')->all();
         $open = [];
         foreach ($payments as $payment) {
             $open[$payment->public_id] = $payment;

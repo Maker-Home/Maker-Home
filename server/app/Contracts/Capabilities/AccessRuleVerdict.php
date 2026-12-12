@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
-use App\Enums\Integrations\AccessRuleOutcome;
+use App\Enums\Integrations\AccessRuleDecision;
 use App\Support\Stubs\RuleCalls;
 
 /**
@@ -24,12 +24,12 @@ final readonly class AccessRuleVerdict
     public const int WORDS_MAX_LENGTH = 200;
 
     /**
-     * @param  AccessRuleOutcome  $outcome  What the rule answered.
+     * @param  AccessRuleDecision  $outcome  What the rule answered.
      * @param  ?string  $code  The rule's reason code for a denial; null for any other answer.
      * @param  ?string  $words  Why, in words for the log, for a denial or a failure; null for any other answer.
      */
     private function __construct(
-        public AccessRuleOutcome $outcome,
+        public AccessRuleDecision $outcome,
         public ?string $code,
         public ?string $words,
     ) {}
@@ -39,7 +39,7 @@ final readonly class AccessRuleVerdict
      */
     public static function allow(): self
     {
-        return new self(AccessRuleOutcome::Allow, null, null);
+        return new self(AccessRuleDecision::Allow, null, null);
     }
 
     /**
@@ -47,7 +47,7 @@ final readonly class AccessRuleVerdict
      */
     public static function noOpinion(): self
     {
-        return new self(AccessRuleOutcome::NoOpinion, null, null);
+        return new self(AccessRuleDecision::NoOpinion, null, null);
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class AccessRuleVerdict
             throw new PluginNonsense('An access rule denied with words that hold a control character or a line break, or are not text.');
         }
 
-        return new self(AccessRuleOutcome::Deny, $code, $words);
+        return new self(AccessRuleDecision::Deny, $code, $words);
     }
 
     /**
@@ -81,7 +81,7 @@ final readonly class AccessRuleVerdict
      */
     public static function failed(string $words): self
     {
-        return new self(AccessRuleOutcome::Failed, null, $words);
+        return new self(AccessRuleDecision::Failed, null, $words);
     }
 
     /**
@@ -99,6 +99,6 @@ final readonly class AccessRuleVerdict
      */
     public function isFailed(): bool
     {
-        return $this->outcome === AccessRuleOutcome::Failed;
+        return $this->outcome === AccessRuleDecision::Failed;
     }
 }

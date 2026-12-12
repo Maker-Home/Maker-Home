@@ -42,7 +42,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
 use App\Support\IntegrationKeys\KeyStatus;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Permissions\PersonGrants;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -65,8 +65,8 @@ use Psr\Log\LoggerInterface;
  * and its reader saves a copy of their own. Until the migration that adds a schedule's order has run
  * ({@see ReportOrderColumns}), a schedule keeps none and sends its list's own order. A schedule to a role is an
  * export path for a report that holds personal data, so its maker needs the permission to export
- * personal data as well as the report's own (REP-7). A shared place it posts to is at an installed
- * message transport that carries chat to a shared place.
+ * personal data as well as the report's own (REP-7). A destination it posts to is at an installed
+ * message transport that carries chat to a destination.
  *
  * What is due is worked out from the last day claimed (the working table `report_schedule_sends`), so a
  * day the scheduler missed is sent by its next run, the oldest first, once each, each day for the period
@@ -85,12 +85,12 @@ use Psr\Log\LoggerInterface;
  * one is gone it has outlived its maker, which is derived and not stored: nothing is sent, each day that
  * was due logs an error, which reaches the system faults list, and the list shows it. Each send is the
  * system's doing at its maker's request, so what it writes names the maker (AUD-4); a key's is the
- * system's for nobody, and its run for a place and its export name the key.
+ * system's for nobody, and its run for a destination and its export name the key.
  *
  * Holders are worked out when it is sent, not when it was made: each holder then is given a run of
  * their own, read through the permission function like any run, so each sees only what they may see,
  * and is told it is ready; the sending is recorded as one export, which names the schedule, its day and
- * its maker. A schedule to a shared place makes one run, for its maker, and posts only the report's name
+ * its maker. A schedule to a destination makes one run, for its maker, and posts only the report's name
  * and its day, with how many rows it found only for a report that holds no personal data (SLK-9).
  */
 final readonly class ReportSchedules
@@ -106,13 +106,13 @@ final readonly class ReportSchedules
      * @param  ReportEngine  $engine  Runs the reports.
      * @param  ReportRuns  $runs  Keeps a schedule's runs.
      * @param  ReportExports  $exports  Records a sending to a role.
-     * @param  ReportNotices  $notices  Tells the holders and posts to a place.
+     * @param  ReportNotices  $notices  Tells the holders and posts to a destination.
      * @param  ReportDefinitions  $definitions  The catalogue.
      * @param  Authorizer  $permissions  Whether the maker reaches the view they name.
      * @param  RoleGrantService  $grants  Who holds a role now.
      * @param  RoleGrantReader  $roleGrants  What the maker's roles give now.
      * @param  SuspensionRepository  $suspensions  Whether the maker is suspended.
-     * @param  MessageTransports  $transports  Whether a place is at a transport that posts to it.
+     * @param  MessageTransports  $transports  Whether a destination is at a transport that posts to it.
      * @param  ReportScheduleSends  $sends  The claims of the days sent.
      * @param  NamedLock  $locks  The lock a run holds.
      * @param  ActorContext  $actors  Each send acts as the system for the maker.
@@ -157,21 +157,21 @@ final readonly class ReportSchedules
      * @param  ?SavedView  $view  The view whose parameters and group it sends; null for the report with
      *                            no parameters.
      * @param  ReportScheduleFrequency  $frequency  How often.
-     * @param  ?Role  $role  The role whose holders it goes to; null for a place.
-     * @param  ?SharedPlace  $place  The shared place it is posted to; null for a role.
+     * @param  ?Role  $role  The role whose holders it goes to; null for a destination.
+     * @param  ?TransportDestination  $destination  The destination it is posted to; null for a role.
      * @return ReportSchedule|Refusal As {@see ReportEngine::mayRun()}, and as {@see ReportEngine::mayAsk()}
      *                                for the view's parameters and a day gone by; `exportPermissionNeeded` for a
      *                                report that holds personal data sent to a role by a maker without
      *                                the permission to export it; `unknownReference` for a view that is
      *                                not the maker's or not of the report, answered as one that is not
-     *                                there, or for a place at no transport that posts to a shared place.
+     *                                there, or for a destination at no transport that posts to a destination.
      *
-     * @throws \InvalidArgumentException When neither or both of a role and a place are given.
+     * @throws \InvalidArgumentException When neither or both of a role and a destination are given.
      */
-    public function create(Caller $caller, ActedBy $maker, ReportDefinition $definition, ?SavedView $view, ReportScheduleFrequency $frequency, ?Role $role, ?SharedPlace $place): ReportSchedule|Refusal
+    public function create(Caller $caller, ActedBy $maker, ReportDefinition $definition, ?SavedView $view, ReportScheduleFrequency $frequency, ?Role $role, ?TransportDestination $destination): ReportSchedule|Refusal
     {
-        if (($role === null) === ($place === null)) {
-            throw new \InvalidArgumentException('A schedule goes to one role or one place.');
+        if (($role === null) === ($destination === null)) {
+            throw new \InvalidArgumentException('A schedule goes to one role or one destination.');
         }
         $allowed = $this->engine->mayRun($caller, $definition);
         if ($allowed !== true) {
@@ -187,10 +187,10 @@ final readonly class ReportSchedules
         if ($asked !== true) {
             return $asked;
         }
-        if ($place !== null) {
-            $plugin = $this->transports->installed($place->pluginId);
+        if ($destination !== null) {
+            $plugin = $this->transports->installed($destination->pluginId);
             if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
-                return new Refusal(RefusalCode::UnknownReference, 'The shared place is at no message plugin that can post to it.', 'A schedule\'s place names an installed message transport that declares it carries chat to a shared place.', ['place.pluginId' => 'No such transport posts to a shared place.']);
+                return new Refusal(RefusalCode::UnknownReference, 'The destination is at no message plugin that can post to it.', 'A schedule\'s destination names an installed message transport that declares it carries chat to a destination.', ['destination.pluginId' => 'No such transport posts to a destination.']);
             }
         }
 
@@ -203,8 +203,8 @@ final readonly class ReportSchedules
             ...$this->keyColumns->columns($maker, 'report_schedules', 'made'),
             'frequency' => $frequency,
             'role_id' => $role?->id,
-            'place_plugin' => $place?->pluginId->value,
-            'place' => $place?->place,
+            'destination_plugin' => $destination?->pluginId->value,
+            'destination' => $destination?->destination,
         ]);
         $this->hooks->announce(HookName::ReportScheduleCreated, [
             'reportScheduleId' => $schedule->public_id,
@@ -437,10 +437,10 @@ final readonly class ReportSchedules
             $people = count(array_unique(array_filter(array_map(static fn (ReportRowValues $row): ?string => $row->personId?->value, $result->rows))));
             $this->exports->recordScheduled($definition, $schedule, $day, $maker, $done[0], count($result->rows), $people, 'role '.$role->public_id.': '.count($done).' holders');
             $this->tell($schedule, $definition, $done, $day);
-        } elseif ($schedule->place !== null && $schedule->place_plugin !== null) {
-            $pluginId = PublicId::fromText($schedule->place_plugin);
+        } elseif ($schedule->destination !== null && $schedule->destination_plugin !== null) {
+            $pluginId = PublicId::fromText($schedule->destination_plugin);
             if ($pluginId instanceof PublicId) {
-                $this->notices->posted(new SharedPlace($pluginId, $schedule->place), $definition->name(), $done[0], $definition->holdsPersonalData() ? null : count(array_filter($result->rows, static fn (ReportRowValues $row): bool => $row->shownWith === null)), $schedule->public_id.'.'.$day);
+                $this->notices->posted(new TransportDestination($pluginId, $schedule->destination), $definition->name(), $done[0], $definition->holdsPersonalData() ? null : count(array_filter($result->rows, static fn (ReportRowValues $row): bool => $row->shownWith === null)), $schedule->public_id.'.'.$day);
             }
         }
 

@@ -445,7 +445,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertNotSame(HardwareWords::KEY_WAY, HardwareWords::keyWay($type), 'Each type has words of its own.');
         $this->assertSame([$scanned, $scanned], [$page->querySelector('[data-testid="keyQr"]') !== null, $page->querySelector('[data-testid="wifi"]') !== null], 'A QR code and Wi-Fi only where the key is scanned.');
         $this->assertSame($command, $page->querySelector('[data-testid="setUpCommand"]')?->getAttribute('value'), 'The command that takes the key, where one does.');
-        $this->assertSame([self::KEY, self::SERVER], [$page->querySelector('[data-testid="shownKey"]')?->getAttribute('value'), $page->querySelector('[data-testid="serverAddress"]')?->getAttribute('value')], 'The key and the server\'s address to type after it.');
+        $this->assertSame([self::KEY, self::SERVER], [$page->querySelector('[data-testid="shownKey"]')?->getAttribute('value'), $page->querySelector('[data-testid="serverUrl"]')?->getAttribute('value')], 'The key and the server\'s address to type after it.');
     }
 
     public function test_replace_key_shows_the_new_key_once_headed_set_up_again(): void
@@ -1161,7 +1161,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         return [
             'integrationKey' => ['hardware' => $this->keyHardware($word, $name), 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]] + A::integrationKey('newKey', $name, ['access.access.check', 'access.toolSession.end']),
-            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverAddress' => self::SERVER, 'send' => null, 'qrCode' => self::IMAGE,
+            'key' => self::KEY, 'etag' => '"r7f3e2d1c0b9a8f7e6d5c4b3a29180706"', 'serverUrl' => self::SERVER, 'send' => null, 'qrCode' => self::IMAGE,
         ];
     }
 

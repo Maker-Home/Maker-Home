@@ -67,7 +67,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['messages', 'agreements', 'identityChecks', 'affiliations', 'accessCards', 'certificationHoldings', 'signatureRequests', 'recurringItems', 'signInSessions', 'personalTokens', 'badgeEnrollments', 'eventRegistrations', 'noShows'], array_keys($includable), 'In the order of the enum.');
-        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 11, 'size' => 10, 'continuedBy' => 'listPersonMessages'], $includable['messages']);
+        $this->assertSame(['type' => 'list', 'permission' => 'messages.message.view', 'reauthentication' => 'none', 'scopes' => ['everything'], 'statements' => 11, 'size' => 10, 'listOperationId' => 'listPersonMessages'], $includable['messages']);
         $this->assertSame([
             'messages' => ['$ref' => '#/components/schemas/messageRecordList'],
             'agreements' => ['$ref' => '#/components/schemas/personAgreementList'],
@@ -104,7 +104,7 @@ final class IncludesContractTest extends TestCase
         $this->assertIsArray($schemas);
 
         $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_keys((array) ($read['x-includable'] ?? null)));
-        $this->assertSame(['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments'], array_column((array) $read['x-includable'], 'continuedBy'));
+        $this->assertSame(['listPersonPaymentMethods', 'listPersonInvoices', 'listPersonPayments'], array_column((array) $read['x-includable'], 'listOperationId'));
         $this->assertSame([10, 50, 50], array_column((array) $read['x-includable'], 'size'));
         $this->assertContains('include', array_column((array) ($read['parameters'] ?? []), 'name'));
         $this->assertSame([
@@ -133,7 +133,7 @@ final class IncludesContractTest extends TestCase
             $read = $contract['paths'][$path]['get'] ?? null;
             $this->assertIsArray($read, $path);
             $this->assertSame(array_keys($includes), array_keys((array) ($read['x-includable'] ?? null)), $path);
-            $this->assertSame(array_column($includes, 0), array_column((array) $read['x-includable'], 'continuedBy'), $path);
+            $this->assertSame(array_column($includes, 0), array_column((array) $read['x-includable'], 'listOperationId'), $path);
             $this->assertSame(array_column($includes, 1), array_column((array) $read['x-includable'], 'size'), $path);
             $this->assertContains('include', array_column((array) ($read['parameters'] ?? []), 'name'), $path);
             $this->assertSame(array_map(static fn (array $include): array => ['$ref' => '#/components/schemas/'.$include[2]], $includes), $schemas[$schema]['properties'] ?? null, $path);

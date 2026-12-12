@@ -67,14 +67,14 @@ final readonly class ProfileFields
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The time now.
      * @param  RetiredProfileFieldUses  $uses  What else names a field, told as it is retired: the courses' lists of the fields their instructors may set.
-     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
         private RetiredProfileFieldUses $uses,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
     ) {}
 
     /**

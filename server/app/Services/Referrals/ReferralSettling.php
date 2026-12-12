@@ -161,7 +161,7 @@ final readonly class ReferralSettling
     {
         $source = ReferralStatusService::sourceRecordOf($referral);
         if (ReferralRewardType::tryFrom($this->settings->text(ReferralSettings::REWARD)) === ReferralRewardType::Credit) {
-            if (! ($status->standing?->isMember() ?? false)) {
+            if (! ($status->status?->isMember() ?? false)) {
                 return ReferralSettlement::ReferrerNotMember;
             }
             $amount = new Money($this->settings->integer(ReferralSettings::CREDIT_AMOUNT), $this->ledgerReader->currency());
@@ -198,7 +198,7 @@ final readonly class ReferralSettling
      */
     private function renewingMembership(PersonStatus $status): ?Membership
     {
-        foreach ($status->covering as ['membership' => $membership, 'standing' => $its]) {
+        foreach ($status->covering as ['membership' => $membership, 'status' => $its]) {
             if ($its->isMember() && ! $membership->isSponsored() && $membership->canceled_at === null) {
                 return $membership;
             }

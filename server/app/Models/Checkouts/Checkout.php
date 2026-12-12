@@ -52,10 +52,10 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $description What it is for, as the payer's statement may show it.
  * @property CheckoutMethodSaving $method_saving
  * @property string $secret_fingerprint The fingerprint of its secret.
- * @property ?string $company_reference The payment company's own id for it, as its beginning answered.
+ * @property ?string $provider_reference The payment company's own id for it, as its beginning answered.
  * @property ?string $return_state The value that names it on a payer's way back from the company's page.
- * @property ?string $return_address Where a payer sent away comes back after going through with it.
- * @property ?string $cancel_address Where a payer sent away comes back after turning back.
+ * @property ?string $return_url Where a payer sent away comes back after going through with it.
+ * @property ?string $cancel_url Where a payer sent away comes back after turning back.
  * @property ?CarbonImmutable $expires_at When the plugin lets it run out; null where it did not say.
  * @property string $attempt_address The caller's address, as the checkout guard counts it.
  * @property ?string $attempt_link The public id of the link the payment came through; null for none.
@@ -73,7 +73,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('checkouts')]
-#[Fillable(['person_id', 'purchase_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'company_reference', 'return_state', 'return_address', 'cancel_address', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason', 'started_by_integration_key_id', 'plugin_use'])]
+#[Fillable(['person_id', 'purchase_id', 'plugin_id', 'purpose', 'charge_reference', 'amount', 'currency', 'description', 'method_saving', 'secret_fingerprint', 'provider_reference', 'return_state', 'return_url', 'cancel_url', 'expires_at', 'attempt_address', 'attempt_link', 'attempt_signed_in', 'started_by_person_id', 'encrypted_entry', 'completed_at', 'sent_at', 'settled_at', 'saved_payment_method_id', 'failure_reason', 'started_by_integration_key_id', 'plugin_use'])]
 final class Checkout extends Model implements AuditedRecord
 {
     use Audited;
@@ -101,10 +101,10 @@ final class Checkout extends Model implements AuditedRecord
             'description' => AuditClass::Ordinary,
             'method_saving' => AuditClass::Ordinary,
             'secret_fingerprint' => AuditClass::Secret,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'return_state' => AuditClass::Secret,
-            'return_address' => AuditClass::Ordinary,
-            'cancel_address' => AuditClass::Ordinary,
+            'return_url' => AuditClass::Ordinary,
+            'cancel_url' => AuditClass::Ordinary,
             'expires_at' => AuditClass::Ordinary,
             'attempt_address' => AuditClass::Sensitive,
             'attempt_link' => AuditClass::Ordinary,

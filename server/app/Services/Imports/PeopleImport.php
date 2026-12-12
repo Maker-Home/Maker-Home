@@ -294,7 +294,7 @@ final readonly class PeopleImport
                 'payer' => $wholeRun || ! $known ? ($payer['personId'] ?? null) : null,
                 'leavers' => [],
                 'since' => $since,
-                'firstDay' => $payer === null ? null : ($firstDays[$payer['outsideId']] ?? null),
+                'firstDay' => $payer === null ? null : ($firstDays[$payer['externalId']] ?? null),
             ];
         }
         // A person leaves a household here only for none, or for one settled in this run: one moving to a household that cannot be placed stays where they are.

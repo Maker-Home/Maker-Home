@@ -6,7 +6,7 @@ namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
@@ -63,14 +63,14 @@ final readonly class StatusCandidates
      * then for suspended, and for any other standing the people a membership of it could cover then who
      * are not suspended.
      *
-     * @param  Standing  $status  The standing.
+     * @param  MembershipStatus  $status  The standing.
      * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Person> Unordered.
      */
-    public function people(Standing $status, \DateTimeImmutable $now): Builder
+    public function people(MembershipStatus $status, \DateTimeImmutable $now): Builder
     {
         $people = Person::query()->whereNull('merged_into_person_id');
-        if ($status === Standing::Suspended) {
+        if ($status === MembershipStatus::Suspended) {
             return $people->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
         }
         $today = $this->days->dayOf($now);
@@ -94,13 +94,13 @@ final readonly class StatusCandidates
      * The memberships a standing could hold for at a moment: for good and grace, those with a span paid
      * late enough, a correction of one, or an extension of grace in force; for any other, every one.
      *
-     * @param  Standing  $status  The standing.
+     * @param  MembershipStatus  $status  The standing.
      * @param  \DateTimeImmutable  $now  The moment.
      * @return Builder<Membership> Unordered.
      */
-    public function memberships(Standing $status, \DateTimeImmutable $now): Builder
+    public function memberships(MembershipStatus $status, \DateTimeImmutable $now): Builder
     {
-        if (! in_array($status, [Standing::Good, Standing::Grace], true)) {
+        if (! in_array($status, [MembershipStatus::Good, MembershipStatus::Grace], true)) {
             return Membership::query();
         }
         $today = $this->days->dayOf($now);

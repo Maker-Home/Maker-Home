@@ -103,8 +103,8 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'The answer is marked not to be stored.');
         $this->assertSame([$newest->recordId->value, $scan->recordId->value, $message->recordId->value, $payment->recordId->value, $oldest->recordId->value], $response->json('items.*.recordId'));
         $this->assertSame(['message', 'scan', 'message', 'payment', 'payment'], $response->json('items.*.type'));
-        $this->assertSame(['etag', 'type', 'what', 'at', 'recordId', 'facts', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
-        $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.facts', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
+        $this->assertSame(['etag', 'type', 'what', 'at', 'recordId', 'details', 'place', 'byKey'], array_keys((array) $response->json('items.0')));
+        $response->assertJsonPath('items.2.what', 'alsoHappened')->assertJsonPath('items.2.details', ['channel' => 'email'])->assertJsonPath('items.2.place', null)->assertJsonPath('items.2.byKey', null);
         $response->assertJsonPath('nextCursor', null)->assertJsonPath('offeredTypes', ['scan', 'message', 'payment'])->assertJsonPath('waitingOnReauthentication', []);
         $again = $this->callOperation('GET', $this->activityOf($person), headers: $as);
         $this->assertSame($response->json('items'), $again->json('items'), 'The order is fixed: the same call gives the same order.');
@@ -203,7 +203,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
     {
         [, $as] = $this->signedIn(self::READER);
         $person = $this->people->person();
-        $scan = $this->line(now()->subMinutes(5)->toDateTimeImmutable(), facts: ['reason' => 'membershipLapsed']);
+        $scan = $this->line(now()->subMinutes(5)->toDateTimeImmutable(), details: ['reason' => 'membershipLapsed']);
         $message = $this->line(now()->subHour()->toDateTimeImmutable());
         $this->scans->hold($person, [$scan]);
         $this->messages->hold($person, [$message]);
@@ -222,7 +222,7 @@ final class ListPersonActivityTest extends MembershipsTestCase
         $this->reauthentications->given = true;
         $with = $this->callOperation('GET', $this->activityOf($person), headers: $as);
 
-        $with->assertStatus(200)->assertJsonPath('waitingOnReauthentication', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.facts.reason', 'membershipLapsed');
+        $with->assertStatus(200)->assertJsonPath('waitingOnReauthentication', [])->assertJsonPath('items.0.recordId', $scan->recordId->value)->assertJsonPath('items.0.details.reason', 'membershipLapsed');
     }
 
     public function test_the_total_sums_the_sources_asked_and_counts_none_held_back_for_a_reauthentication(): void
@@ -393,10 +393,10 @@ final class ListPersonActivityTest extends MembershipsTestCase
      *
      * @param  \DateTimeImmutable  $at  Its moment.
      * @param  SampleActivityWhat  $what  What happened.
-     * @param  array<string, string>  $facts  Its facts.
+     * @param  array<string, string>  $details  Its facts.
      */
-    private function line(\DateTimeImmutable $at, SampleActivityWhat $what = SampleActivityWhat::Happened, array $facts = []): ActivityLine
+    private function line(\DateTimeImmutable $at, SampleActivityWhat $what = SampleActivityWhat::Happened, array $details = []): ActivityLine
     {
-        return new ActivityLine($what, $at, $this->ids->next(), $facts);
+        return new ActivityLine($what, $at, $this->ids->next(), $details);
     }
 }

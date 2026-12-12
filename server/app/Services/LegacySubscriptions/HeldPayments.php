@@ -188,7 +188,7 @@ final readonly class HeldPayments
         }
         $made = new LegacySubscription([
             'plugin_id' => $held->plugin_id,
-            'company_reference' => $held->subscription_reference,
+            'provider_reference' => $held->subscription_reference,
             'payer_email' => $held->payer_email,
             'person_id' => $membership->person_id,
             'membership_id' => $membership->id,

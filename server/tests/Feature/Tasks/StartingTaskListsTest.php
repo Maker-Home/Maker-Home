@@ -9,8 +9,8 @@ use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Models\Permissions\Role;
 use App\Models\Tasks\TaskList;
+use App\Models\Tasks\TaskListDestination;
 use App\Models\Tasks\TaskListRole;
-use App\Models\Tasks\TaskListSharedPlace;
 use App\Services\Permissions\RoleService;
 use App\Services\Tasks\StartingTaskListSeeder;
 use App\Services\Tasks\TaskListSettings;
@@ -68,7 +68,7 @@ final class StartingTaskListsTest extends TestCase
             $changes = DB::table('audit_entries')->where('record_table', 'task_lists')->where('record_public_id', $record)->where('action', 'created')->value('changes');
             $fields = array_column((array) json_decode((string) $changes, true, 512, JSON_THROW_ON_ERROR), 'after', 'field');
 
-            $this->assertSame($taskList === TaskListKey::SecurityEvents ? 'alertPlace' : 'none', $fields['postingMode'] ?? null, $taskList->value);
+            $this->assertSame($taskList === TaskListKey::SecurityEvents ? 'alertDestination' : 'none', $fields['postingMode'] ?? null, $taskList->value);
         }
     }
 
@@ -101,7 +101,7 @@ final class StartingTaskListsTest extends TestCase
                 foreach ((new TaskListRole)->newQuery()->where('task_list_id', $record->id)->get() as $row) {
                     $row->delete();
                 }
-                foreach ((new TaskListSharedPlace)->newQuery()->where('task_list_id', $record->id)->get() as $row) {
+                foreach ((new TaskListDestination)->newQuery()->where('task_list_id', $record->id)->get() as $row) {
                     $row->delete();
                 }
                 $record->delete();

@@ -219,7 +219,7 @@ abstract class EarningsTestCase extends InstructorPayTestCase
      */
     protected function refund(Payment $payment, int $amount): void
     {
-        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, ActedBy::system()));
+        $refund = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordExternalRefund($payment, new Money($amount, $payment->currency), now()->format('Y-m-d'), 'Left early.', null, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $refund);
     }
 

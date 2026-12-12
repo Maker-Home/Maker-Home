@@ -19,7 +19,7 @@
     ShowEvent::HOLDS, ShowEvent::INSTRUCTORS, ShowEvent::INSTRUCTORS_AND_PAY, ShowEvent::LISTING_MARKS).
 --}}
 @use('App\ApiClient\EventListingStatus')
-@use('App\ApiClient\EventSeatsStanding')
+@use('App\ApiClient\EventSeatsStatus')
 @use('App\Http\Controllers\Public\Events\TermsWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\MoneyWords')
@@ -32,9 +32,9 @@
     $prices = '#eventRegistrationSection';
     $seats = $event->seats;
     $seatWords = match (true) {
-        $seats !== null && $seats->standing === EventSeatsStanding::NotNeeded => 'Nobody registers here',
+        $seats !== null && $seats->status === EventSeatsStatus::NotNeeded => 'Nobody registers here',
         $seats !== null && $seats->limit !== null && $seats->left !== null => ($seats->limit - $seats->left).' of '.$seats->limit.' taken',
-        $seats !== null && $seats->standing === EventSeatsStanding::NoLimit => $event->registeredCount !== null ? $event->registeredCount.' taken, no limit' : 'No limit',
+        $seats !== null && $seats->status === EventSeatsStatus::NoLimit => $event->registeredCount !== null ? $event->registeredCount.' taken, no limit' : 'No limit',
         default => EventWords::seats($event),
     };
     $price = EventWords::lowestPrice($event->pricingLevels ?? []) ?? ($event->lowestPrice !== null ? MoneyWords::money($event->lowestPrice) : null);

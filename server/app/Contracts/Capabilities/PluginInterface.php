@@ -21,8 +21,8 @@ interface PluginInterface
      * Run the plugin's own test against its outside system, with its settings as saved (ADM-4): a
      * light call that proves the settings work, and changes nothing there.
      *
-     * @return SelfTestOutcome|Refusal A refusal with code `addressRefused` when an address in its settings
-     *                                 may not be called (SEC-65).
+     * @return SelfTestResult|Refusal A refusal with code `addressRefused` when an address in its settings
+     *                                may not be called (SEC-65).
      */
-    public function selfTest(): SelfTestOutcome|Refusal;
+    public function selfTest(): SelfTestResult|Refusal;
 }

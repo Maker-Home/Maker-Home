@@ -33,13 +33,13 @@ test('a plan is changed on its page by the head\'s Save, in place, and the peopl
     await expect(page).toHaveURL(new RegExp(`/admin/people\\?planId=${plan.publicId}$`));
     await expect(page.getByTestId('noPeople')).toContainText('No results.');
 
-    // A standing picked is sent with the plan by the bar's one Apply.
-    const standing = page.getByTestId('pill-standing');
-    await standing.locator('summary').click();
-    await standing.getByLabel('Lapsed').check();
+    // A status picked is sent with the plan by the bar's one Apply.
+    const status = page.getByTestId('pill-status');
+    await status.locator('summary').click();
+    await status.getByLabel('Lapsed').check();
     await page.getByTestId('apply').click();
-    await expect(page).toHaveURL(new RegExp(`standing=lapsed&planId=${plan.publicId}$`));
-    await expect(page.getByTestId('pill-standing').locator('summary')).toHaveText('Standing: Lapsed');
+    await expect(page).toHaveURL(new RegExp(`status=lapsed&planId=${plan.publicId}$`));
+    await expect(page.getByTestId('pill-status').locator('summary')).toHaveText('Status: Lapsed');
     await page.getByRole('link', { name: 'Show everyone' }).click();
     await expect(page).toHaveURL(/\/admin\/people$/);
 });

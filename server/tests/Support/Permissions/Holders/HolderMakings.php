@@ -14,7 +14,7 @@ use App\Services\SecondFactor\SecondFactorService;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionInterface;
 use Illuminate\Http\Request;
@@ -64,7 +64,7 @@ final readonly class HolderMakings
             'a store of files' => fn (): mixed => $this->storage($call),
             'a tax class' => fn (): array => [$call('changeTaxClass', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders goods', 'taxed' => false]), $call('addTaxRate', ['taxClassKey' => 'holdersGoods'], ['name' => 'Holders tax', 'rateMillionths' => 60000, 'startsOn' => '@date+0'])],
             'a profile field' => fn (): array => $call('createProfileField', [], ['key' => 'holdersField', 'name' => 'Holders field', 'type' => 'text', 'visibility' => 'profile']),
-            'a client' => fn (): array => $call('registerClient', [], ['name' => 'Holders client', 'returnAddresses' => ['https://frontend.example.org/signedIn']]),
+            'a client' => fn (): array => $call('registerClient', [], ['name' => 'Holders client', 'redirectUris' => ['https://frontend.example.org/signedIn']]),
             'a closure' => fn (): array => $call('declareClosure', [], ['startsAt' => '@time+60:0', 'endsAt' => '@time+61:0', 'reason' => 'Holders closure', 'announcement' => ['title' => 'Closed for a day', 'body' => 'The space is closed for a day.', 'websiteVisibility' => 'everyone'], 'events' => []]),
             'a webhook subscription' => fn (): array => $call('addWebhookSubscription', [], ['address' => 'https://listener.example.org/hooks', 'hooks' => ['person.created']]),
             'a report schedule' => fn (): array => $call('createReportSchedule', [], ['reportKey' => '@reportKey', 'frequency' => 'daily', 'roleId' => '@roleId']),
@@ -210,7 +210,7 @@ final readonly class HolderMakings
     private function paymentThroughCharge(): string
     {
         $found = $this->db->selectOne("select p.public_id from payments p join charges c on c.public_id = p.reference where p.method = 'plugin' and not p.brought_by_import"
-            ." and c.state = 'succeeded' and c.company_reference is not null and not exists (select 1 from disputes d where d.charge_id = c.id) order by p.created_at, p.id limit 1");
+            ." and c.state = 'succeeded' and c.provider_reference is not null and not exists (select 1 from disputes d where d.charge_id = c.id) order by p.created_at, p.id limit 1");
 
         return is_object($found) ? (string) ((array) $found)['public_id'] : throw new \LogicException('No payment was taken here through a charge.');
     }
@@ -224,7 +224,7 @@ final readonly class HolderMakings
      */
     private function passkey(int $person): mixed
     {
-        $origin = $this->app->make(PasskeyAddress::class)->serverOrigin();
+        $origin = $this->app->make(PasskeyOrigin::class)->serverOrigin();
         $this->app->instance('request', Request::create($origin.'/signIn/secondFactor'));
         $factors = $this->app->make(SecondFactorService::class);
         $holder = (new Person)->newQuery()->whereKey($person)->sole();

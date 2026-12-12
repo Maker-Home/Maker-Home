@@ -157,7 +157,7 @@ final readonly class DirectorySyncRuns
         if (! $transport->managesChatChannelMembers()) {
             return DirectorySyncProblem::NotKept;
         }
-        $members = $this->members($transport, $channel->place);
+        $members = $this->members($transport, $channel->channel_reference);
         if ($members instanceof DirectorySyncProblem) {
             return $members;
         }
@@ -178,15 +178,15 @@ final readonly class DirectorySyncRuns
      * Every member of a channel, page by page.
      *
      * @param  GuardedMessageTransportPlugin  $transport  The transport.
-     * @param  string  $place  The channel's id there.
+     * @param  string  $channelId  The channel's id there.
      * @return list<string>|DirectorySyncProblem The accounts; the problem when it could not be read whole.
      */
-    private function members(GuardedMessageTransportPlugin $transport, string $place): array|DirectorySyncProblem
+    private function members(GuardedMessageTransportPlugin $transport, string $channelId): array|DirectorySyncProblem
     {
         $members = [];
         $cursor = null;
         for ($pages = 0; $pages < self::MOST_MEMBER_PAGES; $pages++) {
-            $page = $transport->listMembers($place, $cursor);
+            $page = $transport->listMembers($channelId, $cursor);
             if ($page instanceof Refusal) {
                 return $page->code === RefusalCode::ChannelUnsupported ? DirectorySyncProblem::ChannelUnreadable : DirectorySyncProblem::Unavailable;
             }
@@ -243,7 +243,7 @@ final readonly class DirectorySyncRuns
         $absent = array_diff_key($new, $present);
         $people = array_flip($absent);
         foreach (array_chunk(array_values($absent), ChatChannelMembersAdded::MOST) as $accounts) {
-            $result = $transport->addMembers($channel->place, $accounts);
+            $result = $transport->addMembers($channel->channel_reference, $accounts);
             if ($result instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }
@@ -296,7 +296,7 @@ final readonly class DirectorySyncRuns
                 return DirectorySyncProblem::RemovalsLeftOver;
             }
             $calls++;
-            $result = $transport->removeMember($channel->place, $account);
+            $result = $transport->removeMember($channel->channel_reference, $account);
             if ($result instanceof Refusal) {
                 return DirectorySyncProblem::Unavailable;
             }

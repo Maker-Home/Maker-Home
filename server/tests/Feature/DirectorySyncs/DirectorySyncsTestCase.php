@@ -38,10 +38,10 @@ use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Notifications\NotificationsTestCase;
 use Tests\Support\DirectorySyncs\KeepingTransport;
-use Tests\Support\DirectorySyncs\KeptPlaces;
+use Tests\Support\DirectorySyncs\KeptChatChannels;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The base of the channels part's tests: the notifications part's base, with a chat transport that keeps
@@ -51,9 +51,9 @@ use Tests\Support\Roles\GivesPermissions;
  */
 abstract class DirectorySyncsTestCase extends NotificationsTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
-    protected KeptPlaces $kept;
+    protected KeptChatChannels $kept;
 
     protected FakeMessageTransportPlugin $fake;
 
@@ -65,9 +65,9 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     {
         parent::setUp();
         $this->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
-        $this->kept = new KeptPlaces;
+        $this->kept = new KeptChatChannels;
         $this->kept->fake = $this->fake;
-        $this->swap(KeptPlaces::class, $this->kept);
+        $this->swap(KeptChatChannels::class, $this->kept);
         $this->swap(Authorizer::class, new DirectorySyncsPermissions($this->permissions));
         Bus::fake([SendDirectorySyncNotice::class]);
     }
@@ -93,7 +93,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     }
 
     /**
-     * Place a chat transport of the test's own that keeps its channels' members, and give it a state.
+     * Channel a chat transport of the test's own that keeps its channels' members, and give it a state.
      *
      * @param  list<string>  $abilities  What it declares.
      * @param  PluginState  $state  The state an admin gives it.
@@ -118,12 +118,12 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     }
 
     /**
-     * A place at the transport in memory, with its members.
+     * A channel at the transport in memory, with its members.
      *
      * @param  list<string>  $members  The accounts in it, the app's own among them.
      * @return string Its id.
      */
-    protected function place(array $members = [FakeMessageTransportPlugin::OWN_ACCOUNT]): string
+    protected function channelId(array $members = [FakeMessageTransportPlugin::OWN_ACCOUNT]): string
     {
         $id = 'C'.strtoupper(bin2hex(random_bytes(5)));
         $this->fake->chatChannels[$id] = ['name' => 'channel-'.strtolower($id), 'private' => false, 'members' => $members];
@@ -132,14 +132,14 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     }
 
     /**
-     * The accounts in a place now, in order.
+     * The accounts in a channel now, in order.
      *
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The channel's id.
      * @return list<string>
      */
-    protected function membersOf(string $place): array
+    protected function membersOf(string $channelId): array
     {
-        $members = $this->fake->chatChannels[$place]['members'];
+        $members = $this->fake->chatChannels[$channelId]['members'];
         sort($members);
 
         return $members;
@@ -178,16 +178,16 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     }
 
     /**
-     * Make a place a directory sync for a role's holders, as an admin would.
+     * Make a channel a directory sync for a role's holders, as an admin would.
      *
      * @param  InstalledPlugin  $plugin  The transport.
-     * @param  string  $place  The place's id.
+     * @param  string  $channelId  The channel's id.
      * @param  Role  $role  The role whose holders it follows.
      */
-    protected function synced(InstalledPlugin $plugin, string $place, Role $role): DirectorySync
+    protected function synced(InstalledPlugin $plugin, string $channelId, Role $role): DirectorySync
     {
         $channel = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(DirectorySyncs::class)->create(
-            new DirectorySyncWriting($plugin->id->value, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id), $place, null, false),
+            new DirectorySyncWriting($plugin->id->value, new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id), $channelId, null, false),
         )));
         $this->assertInstanceOf(DirectorySync::class, $channel);
 

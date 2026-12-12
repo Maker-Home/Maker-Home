@@ -29,7 +29,7 @@ final class PersonPowersCardTest extends AdminTestCase
         $nothing = ['carries' => []] + CertificationPermissionsScreensTest::holding('laserHolding', 'other', 'Sample Person', 'laser', 'Laser engraver', null, null);
         $lapsed = ['state' => 'lapsed'] + CertificationPermissionsScreensTest::holding('oldHolding', 'other', 'Sample Person', 'old', 'Old steward', null, null);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
-            'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership', lastUsedAt: self::at('-2 days'))],
+            'roles' => [A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership', lastUsedAt: self::at('-2 days'))],
             'memberships' => [],
             'included' => ['certificationHoldings' => self::page([$guide, $nothing, $lapsed])], 'includable' => ['certificationHoldings'], 'includeWaiting' => [],
         ]));
@@ -56,8 +56,8 @@ final class PersonPowersCardTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::SystemRoleView);
         $this->api->respond('GET', self::PERSON, 200, self::person(self::OTHER, [
             'roles' => [
-                ['givenBy' => A::personSummary('giver', 'Sample Giver')] + A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership'),
-                A::givenRole('keyholderRole', 'other', 'Sample Person', 'keyholder', 'Keyholder'),
+                ['grantedBy' => A::personSummary('giver', 'Sample Giver')] + A::roleGrant('membershipRole', 'other', 'Sample Person', 'membership', 'Membership'),
+                A::roleGrant('keyholderRole', 'other', 'Sample Person', 'keyholder', 'Keyholder'),
             ],
             'memberships' => [],
         ]));

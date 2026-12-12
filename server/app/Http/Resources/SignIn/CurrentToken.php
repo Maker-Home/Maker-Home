@@ -37,7 +37,7 @@ final readonly class CurrentToken implements PersonRecordResource
     /**
      * @param  Reference  $person  The person it stands for.
      * @param  ?string  $signInAddress  The address they sign in with; null where they have none.
-     * @param  list<Permission>  $permissionsHeld  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
+     * @param  list<Permission>  $grantedPermissions  The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where it was given the admin work.
      * @param  ?PublicId  $clientId  The client it was issued to; null for a personal token.
      * @param  ?PublicId  $personalTokenId  The personal token it is; null for a client's token.
      * @param  list<TokenScope>  $scopes  Its scopes: everything, a link's or a hand-over's own, or the entries its person chose for a personal token.
@@ -59,7 +59,7 @@ final readonly class CurrentToken implements PersonRecordResource
     public function __construct(
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[References('person')] public Reference $person,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] #[Format(StringFormat::Email)] public ?string $signInAddress,
-        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $permissionsHeld,
+        #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $grantedPermissions,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?PublicId $clientId,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public ?PublicId $personalTokenId,
         #[Visibility(VisibilityClass::Private)] #[AlwaysPresent] public array $scopes,

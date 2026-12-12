@@ -43,7 +43,7 @@ enum CannotUnlockReason: string
     public static function of(Hardware $hardware, HardwareType $type, HardwareState $state, bool $inService): ?self
     {
         return match (true) {
-            ! $type->holdsLatch() => self::NoLatch,
+            ! $type->hasLatch() => self::NoLatch,
             $state === HardwareState::NotSetUp => self::NotSetUp,
             $state === HardwareState::Revoked, $state === HardwareState::Retired => self::Revoked,
             $hardware->tool_id === null && $hardware->area_id === null => self::NoLocation,

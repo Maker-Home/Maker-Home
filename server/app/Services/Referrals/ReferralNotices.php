@@ -119,7 +119,7 @@ final readonly class ReferralNotices
             'name' => $referrer->display_name,
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'reward' => self::rewardWords($reward),
-            'referralsLink' => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::REFERRALS_PATH,
+            'referralsLink' => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::REFERRALS_PATH,
         ]), self::REWARDED.'.'.$referralId);
 
         return true;

@@ -10,15 +10,15 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\FactTone;
+use App\Enums\Integrations\DetailTone;
 use App\Enums\Integrations\ImportType;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
@@ -197,33 +197,33 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
      * nothing.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $this->begin();
         $key = $this->context->settings->text('apiKey');
         if ($key === null) {
-            return new SelfTestOutcome(false, 'No API key is set.');
+            return new SelfTestResult(false, 'No API key is set.');
         }
         $account = $this->api->account($key);
         if ($account instanceof Refusal) {
-            return new SelfTestOutcome(false, $account->message);
+            return new SelfTestResult(false, $account->message);
         }
         $text = $this->context->settings->text('fieldMap');
         $map = FieldMap::read($text);
         if (is_string($map)) {
             // A map not yet set waits for the survey of the account's fields; one set that does not read is a fault to correct.
-            return new SelfTestOutcome($text === null || trim($text) === '', "The key was accepted for account {$account}. {$map}");
+            return new SelfTestResult($text === null || trim($text) === '', "The key was accepted for account {$account}. {$map}");
         }
         $wrong = $this->mapAgainstFields($map, $key, $this->context->settings->integer('accountId'));
         if ($wrong !== null) {
-            return new SelfTestOutcome(false, "The key was accepted for account {$account}, but {$wrong->message}");
+            return new SelfTestResult(false, "The key was accepted for account {$account}, but {$wrong->message}");
         }
         $unknown = $map->unknownDocumentNames();
         if ($unknown !== []) {
-            return new SelfTestOutcome(false, "The key was accepted for account {$account}, but the field map names what the account's invoices and payments have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
+            return new SelfTestResult(false, "The key was accepted for account {$account}, but the field map names what the account's invoices and payments have no property for: ".implode(', ', $unknown).'. Nothing is read until the map is corrected.');
         }
 
-        return new SelfTestOutcome(true, "The key was accepted for account {$account}. The field map reads, and the account has every field it names.");
+        return new SelfTestResult(true, "The key was accepted for account {$account}. The field map reads, and the account has every field it names.");
     }
 
     /**
@@ -234,7 +234,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
      * full in the last read, which is fewer than it begins with where the account was slow, and the least it
      * went down to in the same read of the contacts where that was fewer.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
@@ -246,23 +246,23 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         $least = $this->context->store->get(self::LEAST_SIZE);
 
         return [
-            new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
+            new PluginDetail('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
             $keySaved
-                ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was created with the read-only access setting.')
-                : new PluginFact('Key', 'Not saved yet', null, FactTone::Warning),
+                ? new PluginDetail('Key', 'Saved. It changes nothing at the account when it was created with the read-only access setting.')
+                : new PluginDetail('Key', 'Not saved yet', null, DetailTone::Warning),
             $this->context->settings->text('writeApiKey') !== null
-                ? new PluginFact('Key to write the member roll', 'Saved. It is used only to write the member roll, on a production site.')
-                : new PluginFact('Key to write the member roll', 'Not saved, so the member roll is not written'),
+                ? new PluginDetail('Key to write the member roll', 'Saved. It is used only to write the member roll, on a production site.')
+                : new PluginDetail('Key to write the member roll', 'Not saved, so the member roll is not written'),
             $map === null || trim($map) === ''
-                ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, FactTone::Warning)
-                : new PluginFact('Field map', 'Set'),
+                ? new PluginDetail('Field map', 'Not set yet, so nothing is read', null, DetailTone::Warning)
+                : new PluginDetail('Field map', 'Set'),
             match (true) {
-                ! is_int($settled) => new PluginFact('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
-                is_int($least) && $least < $settled => new PluginFact('Contacts read at a time', "{$settled} in the last read; reduced to {$least} earlier in the read because the account responded slowly", null, FactTone::Warning),
-                $settled === self::PAGE_SIZE => new PluginFact('Contacts read at a time', "{$settled} in the last read"),
-                default => new PluginFact('Contacts read at a time', "{$settled} in the last read, since the account was slow to answer more at once", null, FactTone::Warning),
+                ! is_int($settled) => new PluginDetail('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
+                is_int($least) && $least < $settled => new PluginDetail('Contacts read at a time', "{$settled} in the last read; reduced to {$least} earlier in the read because the account responded slowly", null, DetailTone::Warning),
+                $settled === self::PAGE_SIZE => new PluginDetail('Contacts read at a time', "{$settled} in the last read"),
+                default => new PluginDetail('Contacts read at a time', "{$settled} in the last read, since the account was slow to answer more at once", null, DetailTone::Warning),
             },
-            new PluginFact('Last write to the member roll', (new RollWriter($this->context, $this->api))->lastWrite() ?? 'None yet'),
+            new PluginDetail('Last write to the member roll', (new RollWriter($this->context, $this->api))->lastWrite() ?? 'None yet'),
         ];
     }
 

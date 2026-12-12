@@ -33,7 +33,7 @@ use Tests\Support\Reports\SampleReport;
  * permission to manage schedules makes one, once for a repeat with the same idempotency key, and the schedule
  * names the key as its maker and no person, with the key as its audit entry's actor, and is announced naming
  * the key. It sends while the key stands and holds what the report asks, as the system for nobody, with its
- * run for a place and its export to a role naming the key, and stops once the key is revoked, when it reads
+ * run for a destination and its export to a role naming the key, and stops once the key is revoked, when it reads
  * as having outlived its maker. The key is given only to a reader who may see integration keys.
  *
  * Its test that sends takes seconds and is in the group slow, which the default run leaves out and a landing
@@ -52,11 +52,11 @@ final class KeyReportScheduleTest extends ReportsTestCase
     {
         $sample = $this->plainSample();
         $made = $this->scheduleKey();
-        $place = $this->place();
+        $destination = $this->destination();
         $headers = KeysAlone::headers($made);
 
-        $first = $this->create($sample, $place, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('madeBy', null);
-        $second = $this->create($sample, $place, $headers)->assertStatus(201);
+        $first = $this->create($sample, $destination, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('madeBy', null);
+        $second = $this->create($sample, $destination, $headers)->assertStatus(201);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $schedule = $this->stored(ReportSchedule::class)->where('public_id', $first->json('id'))->sole();
@@ -82,7 +82,7 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $this->realNotifier();
         $sample = $this->plainSample();
         $made = $this->scheduleKey([Permission::ReportsReportRunExportPersonalData]);
-        $toPlace = (string) $this->create($sample, $this->place(), KeysAlone::headers($made))->assertStatus(201)->json('id');
+        $toDestination = (string) $this->create($sample, $this->destination(), KeysAlone::headers($made))->assertStatus(201)->json('id');
         $role = $this->role([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
         $holder = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, DB::transaction(fn (): object => $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system())));
@@ -91,8 +91,8 @@ final class KeyReportScheduleTest extends ReportsTestCase
 
         $this->runScheduled(SendReportSchedules::class);
 
-        $placeRun = DB::table('report_runs')->where('schedule_public_id', $toPlace)->sole();
-        $this->assertSame([null, $made->key->id], [$placeRun->person_id, $placeRun->integration_key_id], 'The run for a place is the key\'s.');
+        $placeRun = DB::table('report_runs')->where('schedule_public_id', $toDestination)->sole();
+        $this->assertSame([null, $made->key->id], [$placeRun->person_id, $placeRun->integration_key_id], 'The run for a destination is the key\'s.');
         $export = $this->stored(Export::class)->where('report_schedule', $toRole)->sole();
         $this->assertSame([ExportPath::Schedule, null, $made->key->id], [$export->path, $export->person_id, $export->integration_key_id]);
         $entry = DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'created')->sole();
@@ -104,16 +104,16 @@ final class KeyReportScheduleTest extends ReportsTestCase
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
-        $this->assertSame(1, DB::table('report_runs')->where('schedule_public_id', $toPlace)->count(), 'Nothing is sent once the key is revoked.');
+        $this->assertSame(1, DB::table('report_runs')->where('schedule_public_id', $toDestination)->count(), 'Nothing is sent once the key is revoked.');
         [, $manager] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
         $outlived = array_column((array) $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->assertStatus(200)->json('items'), 'outlivedMaker', 'id');
-        $this->assertSame([true, true], [$outlived[$toPlace], $outlived[$toRole]]);
+        $this->assertSame([true, true], [$outlived[$toDestination], $outlived[$toRole]]);
     }
 
     public function test_the_key_is_given_only_to_a_reader_who_may_see_integration_keys(): void
     {
         $made = $this->scheduleKey();
-        $id = (string) $this->create($this->plainSample(), $this->place(), KeysAlone::headers($made))->assertStatus(201)->json('id');
+        $id = (string) $this->create($this->plainSample(), $this->destination(), KeysAlone::headers($made))->assertStatus(201)->json('id');
         [, $seeing] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView]);
 
@@ -144,26 +144,26 @@ final class KeyReportScheduleTest extends ReportsTestCase
     }
 
     /**
-     * A shared place at a message transport of the test's own that posts to one.
+     * A destination at a message transport of the test's own that posts to one.
      *
-     * @return array{pluginId: string, place: string}
+     * @return array{pluginId: string, destination: string}
      */
-    private function place(): array
+    private function destination(): array
     {
-        return ['pluginId' => $this->transport()->id->value, 'place' => 'placeholderChannel'.$this->ids->next()->value];
+        return ['pluginId' => $this->transport()->id->value, 'destination' => 'placeholderChannel'.$this->ids->next()->value];
     }
 
     /**
-     * Schedule a report to a place, daily, through the API.
+     * Schedule a report to a destination, daily, through the API.
      *
      * @param  SampleReport  $sample  The report.
-     * @param  array{pluginId: string, place: string}  $place  The place.
+     * @param  array{pluginId: string, destination: string}  $destination  The destination.
      * @param  array<string, string>  $headers  The headers.
      * @return TestResponse<Response>
      */
-    private function create(SampleReport $sample, array $place, array $headers): TestResponse
+    private function create(SampleReport $sample, array $destination, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'daily', 'place' => $place], $headers);
+        return $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => $sample->key(), 'frequency' => 'daily', 'destination' => $destination], $headers);
     }
 
     /**

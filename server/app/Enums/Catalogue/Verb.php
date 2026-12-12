@@ -154,7 +154,7 @@ enum Verb: string
 
     case MarkPosted = 'markPosted';
 
-    case ResetAddress = 'resetAddress';
+    case ResetUrl = 'resetUrl';
 
     case ConfirmAddress = 'confirmAddress';
 

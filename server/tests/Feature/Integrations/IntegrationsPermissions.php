@@ -16,17 +16,17 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the integrations and incoming webhooks tests: the test says which
  * permissions a person holds, and which plugins and stored calls they reach. Anything not said is
  * refused, and no field of a person is shown.
  */
-final class IntegrationsPermissions implements AnswersOneKey, Authorizer
+final class IntegrationsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's public id to what they hold. */
     private array $granted = [];

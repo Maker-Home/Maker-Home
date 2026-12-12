@@ -47,7 +47,7 @@ final class ChannelGuardTest extends DirectorySyncsTestCase
 
         $this->assertFalse($poster->managesChatChannelMembers());
         $this->expectException(\LogicException::class);
-        $poster->removeMember($this->place(), 'U0');
+        $poster->removeMember($this->channelId(), 'U0');
     }
 
     public function test_a_transport_that_throws_is_a_fault_answered_as_unavailable(): void

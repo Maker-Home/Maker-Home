@@ -474,7 +474,7 @@ final class LinkPagesTest extends TestCase
         $form = $this->get('/signIn');
 
         $form->assertOk()->assertSee('data-testid="signInLinkError"', false)->assertSee('data-code="overLimit"', false);
-        $form->assertSeeInOrder(['With a link sent to your email', 'Too many links asked for. Try again in 40 minutes.', 'id="linkAddress" name="address" value="member@example.org"'], false);
+        $form->assertSeeInOrder(['With a link sent to your email', 'Too many links asked for. Try again in 40 minutes.', 'id="linkUrl" name="address" value="member@example.org"'], false);
         $form->assertSee('id="signInAddress" name="address" value=""', false)->assertDontSee('data-testid="signInError"', false);
     }
 

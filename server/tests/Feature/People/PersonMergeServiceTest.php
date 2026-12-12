@@ -137,7 +137,7 @@ final class PersonMergeServiceTest extends PeopleTestCase
         $announced = $this->announced(HookName::MembershipSuspended);
         $this->assertSame([['personId' => $kept->public_id, 'suspensionId' => $suspension->public_id]], $announced);
 
-        ['ids' => $ids, 'facts' => $facts] = HookAnnouncement::split($announced[0]);
+        ['ids' => $ids, 'details' => $facts] = HookAnnouncement::split($announced[0]);
         $this->app->make(EndSessionsOnSuspension::class)->handle(new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::MembershipSuspended, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], $facts, null, null, null));
         $this->assertTrue($suspensions->reinstate($kept, ActedBy::person($this->fixture->person())));
         $this->assertFalse($sessions->isLive($this->stored(SignInSession::class)->whereKey($session->id)->firstOrFail()), 'A session made before the suspension arrived stays ended after it is lifted.');

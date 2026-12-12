@@ -6,7 +6,7 @@ namespace App\Contracts\People;
 
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
-use App\Support\People\UntiedChatAccountView;
+use App\Support\People\UnlinkedChatAccountView;
 
 /**
  * The accounts people have tied at a chat transport (docs/design.md SLK-2, MSG-6), as the people part
@@ -28,7 +28,7 @@ interface ChatAccounts
      * ties to them again.
      *
      * @param  Person  $person  The person.
-     * @return list<UntiedChatAccountView>
+     * @return list<UnlinkedChatAccountView>
      */
     public function getUnlinkedAccounts(Person $person): array;
 
@@ -45,7 +45,7 @@ interface ChatAccounts
      * number of reads.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, list<UntiedChatAccountView>> By the people's row keys; a person with none is not there.
+     * @return array<int, list<UnlinkedChatAccountView>> By the people's row keys; a person with none is not there.
      */
     public function getUnlinkedAccountsByPerson(array $people): array;
 }

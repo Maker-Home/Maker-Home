@@ -46,7 +46,7 @@ final readonly class TwilioSettings
      * @param  ?string  $apiKeySid  The API key's id, which opens nothing alone.
      * @param  ?string  $apiKeySecret  The API key's secret.
      * @param  ?string  $messagingServiceSid  The Messaging Service's id.
-     * @param  ?string  $callAddress  The plugin's own address for Twilio's calls, as it is given to Twilio.
+     * @param  ?string  $webhookUrl  The plugin's own address for Twilio's calls, as it is given to Twilio.
      * @param  ?string  $signingSecret  The secret Twilio signs its calls with.
      * @param  ?string  $signingKeyId  The id of a signing key of the account's own; null for the account's token.
      * @param  ?int  $validitySeconds  How long a text may wait at Twilio; null when the setting is not
@@ -57,7 +57,7 @@ final readonly class TwilioSettings
         public ?string $apiKeySid,
         #[\SensitiveParameter] public ?string $apiKeySecret,
         public ?string $messagingServiceSid,
-        public ?string $callAddress,
+        public ?string $webhookUrl,
         #[\SensitiveParameter] public ?string $signingSecret,
         public ?string $signingKeyId,
         public ?int $validitySeconds,
@@ -77,7 +77,7 @@ final readonly class TwilioSettings
             self::filled($settings->text('apiKeySid')),
             self::filled($settings->text('apiKeySecret')),
             self::filled($settings->text('messagingServiceSid')),
-            self::filled($settings->text('callAddress')),
+            self::filled($settings->text('webhookUrl')),
             self::filled($settings->text('signingSecret')),
             self::filled($settings->text('signingKeyId')),
             $validity >= self::FEWEST_VALIDITY_SECONDS && $validity <= self::MOST_VALIDITY_SECONDS ? $validity : null,
@@ -117,7 +117,7 @@ final readonly class TwilioSettings
         }
         $address = $this->addressFault();
         if ($address !== null) {
-            $faults['callAddress'] = $address;
+            $faults['webhookUrl'] = $address;
         }
         if ($this->validitySeconds === null) {
             $faults['validitySeconds'] = 'How long a text may wait is not a whole number of seconds from '.self::FEWEST_VALIDITY_SECONDS.' to '.self::MOST_VALIDITY_SECONDS.'.';
@@ -153,7 +153,7 @@ final readonly class TwilioSettings
      */
     public function signedAddress(): string
     {
-        $address = (string) $this->callAddress;
+        $address = (string) $this->webhookUrl;
         $at = strpos($address, '#');
 
         return $at === false ? $address : substr($address, 0, $at);
@@ -176,7 +176,7 @@ final readonly class TwilioSettings
     private function addressFault(): ?string
     {
         $address = $this->signedAddress();
-        $parts = $this->callAddress === null ? false : parse_url($address);
+        $parts = $this->webhookUrl === null ? false : parse_url($address);
         if (! is_array($parts) || ($parts['scheme'] ?? '') !== 'https' || ($parts['host'] ?? '') === '' || isset($parts['query']) || isset($parts['user']) || filter_var($address, FILTER_VALIDATE_URL) === false) {
             return 'The plugin\'s address for Twilio\'s calls is not set, or is not an https address with no query.';
         }

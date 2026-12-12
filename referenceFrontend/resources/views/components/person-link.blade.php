@@ -9,7 +9,7 @@
 
     `person` is the mention as the API gives it (a PersonReference: id, name, photoUrl), or `id`, `name` and
     `photoUrl` are given apart where the answer gives no mention. The picture is drawn where the API gives its
-    address (`photoUrl`), from the frontend's address for pictures (App\Support\Kit\PictureAddress), in the kit's
+    address (`photoUrl`), from the frontend's address for pictures (App\Support\Kit\PictureUrl), in the kit's
     round avatar; where it gives none, or leaves it out, the person's initials stand in the circle
     (App\Support\Kit\AccountMark::initials()), and the kit's person icon where the name has no letter. The
     picture's text is empty and the initials are hidden from a screen reader, since the name stands beside
@@ -24,7 +24,7 @@
 --}}@props(['person' => null, 'id' => null, 'name' => null, 'photoUrl' => null, 'size' => 'sm', 'plain' => false, 'href' => null, 'words' => null])@php
     $id = (string) ($person?->id ?? $id);
     $name = (string) ($person?->name ?? $name);
-    $photo = \App\Support\Kit\PictureAddress::of($person !== null ? ($person->photoUrl ?? null) : $photoUrl);
+    $photo = \App\Support\Kit\PictureUrl::of($person !== null ? ($person->photoUrl ?? null) : $photoUrl);
     $avatar = 'avatar avatar-'.($size === 'md' ? 'md' : 'sm');
     $initials = \App\Support\Kit\AccountMark::initials($name);
     $href = $href ?? (app(\App\Services\Admin\CurrentPerson::class)->mayOpenPersonUnread($id) ? route('admin.people.show', ['personId' => $id]) : false);

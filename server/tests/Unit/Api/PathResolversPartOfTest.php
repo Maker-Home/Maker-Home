@@ -30,7 +30,7 @@ final class PathResolversPartOfTest extends TestCase
      * record.
      */
     private const array PARTS = [
-        'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'givenRoleId' => 'personId',
+        'accessCardId' => 'personId', 'authenticatorId' => 'personId', 'badgeEnrollmentId' => 'personId', 'roleGrantId' => 'personId',
         'passkeyId' => 'personId', 'paymentMethodId' => 'personId', 'personalTokenId' => 'personId', 'affiliationId' => 'personId', 'signInSessionId' => 'personId',
         'documentFileId' => 'documentId', 'documentVersionNumber' => 'documentId',
         'coursePictureId' => 'courseId', 'eventPictureId' => 'eventId', 'itemPictureId' => 'itemId', 'violationFileId' => 'violationId', 'receiptId' => 'reimbursementRequestId', 'planChangeId' => 'membershipId', 'taskId' => 'taskListKey',

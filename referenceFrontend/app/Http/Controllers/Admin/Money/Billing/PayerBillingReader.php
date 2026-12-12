@@ -122,7 +122,7 @@ final class PayerBillingReader implements PooledReader
         $this->asked = true;
         $this->account = $this->pool->readAccount($person->id, implode(',', array_map(static fn (AccountInclude $include): string => $include->value, AccountInclude::cases())));
         if ($this->access->mayCallAs('listPersonRecoveryCases', Relationships::toPerson($person, $this->access))) {
-            $this->cases = $this->pool->listPersonRecoveryCases($person->id, limit: ShowPayments::LIST_LIMIT, standing: PaymentProblems::standings());
+            $this->cases = $this->pool->listPersonRecoveryCases($person->id, limit: ShowPayments::LIST_LIMIT, status: PaymentProblems::standings());
         }
     }
 

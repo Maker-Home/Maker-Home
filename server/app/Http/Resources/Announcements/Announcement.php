@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * and every write to it. Its title and body are an admin's, the body with the documents' marks, which a
  * client draws as its own markup. It is shown from its start to its end, and where it stands is worked out
  * from them at each read. Who posted it, the broadcast that sent it beyond the homes, when it was retired and the
- * persistent places it is kept in, each with where it stands there, are given only to a caller who reads
+ * pinned destinations it is kept in, each with where it stands there, are given only to a caller who reads
  * every broadcast; where its broadcast went, and how each place a post went to stands, are that broadcast's read.
  */
 final readonly class Announcement
@@ -34,9 +34,9 @@ final readonly class Announcement
      * @param  \DateTimeInterface  $postedAt  When it was posted.
      * @param  ?Reference  $postedBy  Who posted it; null to a caller not signed in, or where an integration key posted it.
      * @param  ?Reference  $postedByIntegrationKey  The integration key that posted it, where a key did; null where a person did.
-     * @param  ?PublicId  $broadcastId  The broadcast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
+     * @param  ?PublicId  $broadcastId  The broadcast that sent it by email, by text or to destinations, which tells where it went and how each place stands; null where it went to the homes alone.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, which ended it at once; null where it was not.
-     * @param  list<AnnouncementPersistentPlace>  $persistentPlaces  The persistent places it is kept in from its start to its end, such as a channel's description, in the order they were chosen, each with where it stands there; none where none was chosen.
+     * @param  list<AnnouncementPin>  $pinnedDestinations  The pinned destinations it is kept in from its start to its end, such as a channel's description, in the order they were chosen, each with where it stands there; none where none was chosen.
      */
     public function __construct(
         public PublicId $id,
@@ -51,7 +51,7 @@ final readonly class Announcement
         #[References('integrationKey')] public ?Reference $postedByIntegrationKey,
         #[ShownWith(Permission::MessagesBroadcastView)] public ?PublicId $broadcastId,
         #[ShownWith(Permission::MessagesBroadcastView)] public ?\DateTimeInterface $retiredAt,
-        /** @var list<AnnouncementPersistentPlace> The persistent places it is kept in from its start to its end, each with where it stands there. */
-        #[ShownWith(Permission::MessagesBroadcastView)] public array $persistentPlaces = [],
+        /** @var list<AnnouncementPin> The pinned destinations it is kept in from its start to its end, each with where it stands there. */
+        #[ShownWith(Permission::MessagesBroadcastView)] public array $pinnedDestinations = [],
     ) {}
 }

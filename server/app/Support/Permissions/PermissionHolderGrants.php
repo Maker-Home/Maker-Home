@@ -18,7 +18,7 @@ final readonly class PermissionHolderGrants
      * @param  Person  $person  The person.
      * @param  list<Role>  $roles  The roles of theirs that give it.
      * @param  list<GrantLimit>  $limitedTo  The limits it is held under; empty where it is held everywhere.
-     * @param  list<CertificationGiven>  $certifications  The certifications of theirs that count now and give it, each with where.
+     * @param  list<CertificationGrantSource>  $certifications  The certifications of theirs that count now and give it, each with where.
      */
     public function __construct(
         public Person $person,

@@ -46,11 +46,11 @@ final readonly class SaveShellAccess
         $patch = ShellAccess::patch(FormInput::values($request, ShellAccess::FIELD), FormInput::values($request, ShellAccess::LISTED_FIELD));
         $etag = RecordTags::sent($request);
         if ($etag === null) {
-            return $this->responses->untagged('changeSetting', $request, $backTo, ListGivenRoles::SHELL_FORM);
+            return $this->responses->untagged('changeSetting', $request, $backTo, ListRoleGrants::SHELL_FORM);
         }
         $saved = $this->api->changeSetting(ShellAccess::SETTING, new ChangeSettingRequest($patch), $etag);
         if ($saved instanceof Refusal) {
-            return $this->responses->actionRefused($saved, 'changeSetting', ['settingKey' => ShellAccess::SETTING], $request, $backTo, ListGivenRoles::SHELL_FORM);
+            return $this->responses->actionRefused($saved, 'changeSetting', ['settingKey' => ShellAccess::SETTING], $request, $backTo, ListRoleGrants::SHELL_FORM);
         }
 
         return $this->responses->done($this->urls->route('admin.roles.holdings'), 'Server access saved');

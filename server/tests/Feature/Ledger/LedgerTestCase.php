@@ -15,7 +15,7 @@ use App\Http\Requests\Invoices\ListInvoicesRequest;
 use App\Http\Requests\Invoices\RaiseInvoiceRequest;
 use App\Http\Requests\Invoices\ReadInvoiceNeighborsRequest;
 use App\Http\Requests\Payments\ListPaymentsRequest;
-use App\Http\Requests\Payments\RecordOutsidePaymentRequest;
+use App\Http\Requests\Payments\RecordExternalPaymentRequest;
 use App\Jobs\Ledger\SendLedgerNotice;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -52,7 +52,7 @@ abstract class LedgerTestCase extends MembershipsTestCase
     protected const string CURRENCY = 'USD';
 
     /** The form requests an operation of the tag binds, forgotten after each call. */
-    private const array FORM_REQUESTS = [RaiseInvoiceRequest::class, CreateInvoiceAdjustmentRequest::class, RecordOutsidePaymentRequest::class, OrderCreditPayoutRequest::class, ListInvoicesRequest::class, ListPaymentsRequest::class, ReadInvoiceNeighborsRequest::class];
+    private const array FORM_REQUESTS = [RaiseInvoiceRequest::class, CreateInvoiceAdjustmentRequest::class, RecordExternalPaymentRequest::class, OrderCreditPayoutRequest::class, ListInvoicesRequest::class, ListPaymentsRequest::class, ReadInvoiceNeighborsRequest::class];
 
     protected LedgerFixture $ledgerRows;
 

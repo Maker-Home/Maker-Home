@@ -44,7 +44,7 @@ use Tests\Support\Integrations\MovingClock;
  *
  * The single-use tokens of a test are `cnon:<word>-<anything>`, the word choosing the payment's end:
  * `ok`, `pending`, or a failure reason (`tryAgainLater` is `INSUFFICIENT_FUNDS`, `neverWorks`
- * `CARD_NOT_SUPPORTED`, `payerMustAct` `CVV_FAILURE`, `companyFault` `PAYMENT_LIMIT_EXCEEDED`); a token
+ * `CARD_NOT_SUPPORTED`, `payerMustAct` `CVV_FAILURE`, `providerFault` `PAYMENT_LIMIT_EXCEEDED`); a token
  * `cnon:later_<word>-<anything>` saves a card whose later payments end as the word chooses; and a token
  * `cnon:refunds_<word>-<anything>` completes a payment whose refunds end as the word chooses, `pending`
  * or a failure reason, Square then failing them.
@@ -70,7 +70,7 @@ final class RecordedSquare
     public const string REGISTER_LOCATION = 'LDESK002REGISTER';
 
     /** The codes each failure word is declined with. */
-    private const array DECLINES = ['tryAgainLater' => 'INSUFFICIENT_FUNDS', 'neverWorks' => 'CARD_NOT_SUPPORTED', 'payerMustAct' => 'CVV_FAILURE', 'companyFault' => 'PAYMENT_LIMIT_EXCEEDED'];
+    private const array DECLINES = ['tryAgainLater' => 'INSUFFICIENT_FUNDS', 'neverWorks' => 'CARD_NOT_SUPPORTED', 'payerMustAct' => 'CVV_FAILURE', 'providerFault' => 'PAYMENT_LIMIT_EXCEEDED'];
 
     /** The HTTP client, faked. */
     public readonly Factory $http;

@@ -105,7 +105,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $this->notify($entry, $person, $origin);
 
         $this->assertSame([['chatDirectMessage', 'sent']], $this->channelStates($person));
-        $this->assertSame('D0123ABCDE:1800000000.000100', $this->messagesOf($person)[0]->outside_message_ref, 'The outside system\'s id is on the message\'s record.');
+        $this->assertSame('D0123ABCDE:1800000000.000100', $this->messagesOf($person)[0]->external_message_ref, 'The outside system\'s id is on the message\'s record.');
         $this->assertCount(1, $listener->requests(), 'The message was posted once.');
         $this->assertSame('POST /api/chat.postMessage HTTP/1.1', $listener->requests()[0]['line']);
         $this->assertSame(0, DB::table('plugin_faults')->where('plugin_id', $slack->recordId)->count());
@@ -168,7 +168,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::URL,
+            'signingCertUrl' => SigningKey::URL,
         ]);
         $person = $this->people->person();
         $entry = $this->declareNotification();
@@ -179,7 +179,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $message = $this->messagesOf($person)[0];
         $this->assertSame([['email', 'sent']], $this->channelStates($person));
         $this->assertCount(1, $amazon->sends());
-        $sesId = (string) $message->outside_message_ref;
+        $sesId = (string) $message->external_message_ref;
         $this->assertStringStartsWith('0100018f', $sesId, 'SES\'s id is on the message\'s record.');
         $this->assertSame(0, DB::table('plugin_store_entries')->where('plugin_id', $ses->recordId)->count());
 
@@ -192,7 +192,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
 
         $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([['email', 'bounced']], $this->channelStates($person));
-        $listed = DB::table('do_not_send_addresses')->pluck('address')->all();
+        $listed = DB::table('suppressed_addresses')->pluck('address')->all();
         $this->assertContains($this->emailOf($person), $listed, 'The address the message was sent to is listed.');
         $this->assertNotContains('forwarded-to@elsewhere.example.org', $listed, 'The address it was forwarded to is not.');
     }
@@ -217,7 +217,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::URL,
+            'signingCertUrl' => SigningKey::URL,
         ]);
         $at = CarbonImmutable::now()->toDateTimeImmutable();
         $prove = function (string $noticeId) use ($ses, $key, $at): mixed {
@@ -267,7 +267,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             'secretAccessKey' => 'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY',
             'fromAddress' => 'Notices <notices@example.org>',
             'topicArn' => SigningKey::TOPIC,
-            'signingCertificateAddress' => SigningKey::URL,
+            'signingCertUrl' => SigningKey::URL,
         ]);
         $at = CarbonImmutable::now()->toDateTimeImmutable();
         $prove = function (string $noticeId) use ($ses, $key, $at): mixed {

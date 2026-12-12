@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Photos;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
 
@@ -14,7 +14,7 @@ use Illuminate\Http\Response;
  * `GET /photos/{path}`: a picture the API gives as the URL of its read (docs/design.md MEM-13, EVT-1, SVC-1,
  * SEC-62, `photoUrl` and `picture`), passed on with the caller's own credentials, as the signed-in person
  * where there is one and as a visitor otherwise, so the server alone decides who is given it. Its path is the
- * API's path, one of the picture reads alone ({@see PictureAddress::PATTERN}), so nothing else is ever passed
+ * API's path, one of the picture reads alone ({@see PictureUrl::PATTERN}), so nothing else is ever passed
  * on; its query (`v`) is the version the API gave a person's photo, which changes with the picture, and an
  * event's, a course's or an item's picture is a new path each time it changes. Its bytes are given with the
  * type the server read from them, inline, with the header that stops a browser guessing another type. A
@@ -48,7 +48,7 @@ final readonly class ShowPhoto
      */
     public function __invoke(string $path): Response
     {
-        $file = PictureAddress::read($this->api, $path);
+        $file = PictureUrl::read($this->api, $path);
         $type = $file instanceof FileAnswer ? PictureData::typeOf($file) : null;
         if (! $file instanceof FileAnswer || $type === null) {
             return new Response('', 404, ['Cache-Control' => self::NOT_KEPT, 'X-Content-Type-Options' => 'nosniff']);

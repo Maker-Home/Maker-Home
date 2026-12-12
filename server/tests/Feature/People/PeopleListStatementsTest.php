@@ -9,12 +9,12 @@ use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Notifications\TiedBy;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\Notifications\LinkedBy;
+use App\Enums\People\SuppressionReason;
 use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Notifications\ChatAccount;
-use App\Models\Notifications\UntiedChatAccount;
+use App\Models\Notifications\UnlinkedChatAccount;
 use App\Models\People\Person;
 use App\Services\Notifications\SuppressionListService;
 use App\Support\ActedBy;
@@ -122,11 +122,11 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
     {
         DB::transaction(function () use ($member, $plugins): void {
             foreach ($plugins as $plugin) {
-                (new ChatAccount(['person_id' => $member->id, 'plugin_id' => $plugin->id, 'account' => 'U'.$this->unknownId(), 'tied_by' => TiedBy::Hand]))->save();
+                (new ChatAccount(['person_id' => $member->id, 'plugin_id' => $plugin->id, 'account' => 'U'.$this->unknownId(), 'linked_by' => LinkedBy::Hand]))->save();
             }
-            (new UntiedChatAccount(['person_id' => $member->id, 'plugin_id' => $plugins[0]->id, 'account' => 'X'.$this->unknownId()]))->save();
+            (new UnlinkedChatAccount(['person_id' => $member->id, 'plugin_id' => $plugins[0]->id, 'account' => 'X'.$this->unknownId()]))->save();
             (new ImportLink(['plugin_id' => $plugins[0]->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.$this->unknownId(), 'person_id' => $member->id]))->save();
-            $this->app->make(SuppressionListService::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, NotWorkingReason::Complained, null);
+            $this->app->make(SuppressionListService::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, SuppressionReason::Complained, null);
         });
     }
 

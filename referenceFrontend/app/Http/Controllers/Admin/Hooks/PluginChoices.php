@@ -72,7 +72,7 @@ final class PluginChoices implements RecordChoices
         }
         $choices = [];
         foreach ($plugins->items as $plugin) {
-            if (PluginPage::settings($plugin)?->incomingWebhookAddress !== null) {
+            if (PluginPage::settings($plugin)?->incomingWebhookUrl !== null) {
                 $choices[$plugin->id] = $plugin->name;
             }
         }

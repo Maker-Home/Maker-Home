@@ -13,8 +13,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Imports\ImportedPaymentDetail;
 use App\Models\Ledger\Credit;
@@ -97,7 +97,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame([6375, LedgerPaymentMethod::Plugin, $this->day(-29)], [$paid->amount, $paid->method, $paid->received_on]);
         $this->assertSame(6375, (int) $this->stored(PaymentAllocation::class)->where('payment_id', $paid->id)->sum('amount'), 'It pays the lines of the invoice it names.');
         $detail = $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole();
-        $this->assertSame(['ch_00000000000000000001', '4242'], [$detail->company_reference, $detail->card_last_digits]);
+        $this->assertSame(['ch_00000000000000000001', '4242'], [$detail->provider_reference, $detail->card_last_digits]);
 
         $over = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-3'))->sole();
         $credit = $this->stored(Credit::class)->where('from_payment_id', $over->id)->sole();
@@ -148,7 +148,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $this->assertSame([1, 1], [$third->madeCount, $third->changedCount], 'The new invoice is made and the payment\'s company id is brought up to date.');
         $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
-        $this->assertSame('ch_00000000000000000009', $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole()->company_reference);
+        $this->assertSame('ch_00000000000000000009', $this->stored(ImportedPaymentDetail::class)->where('payment_id', $paid->id)->sole()->provider_reference);
         $this->assertSame($before[2], $this->rows('payments'));
     }
 
@@ -357,7 +357,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame(700, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->sole()->amount);
         $this->assertSame([], $this->app->make(LedgerReader::class)->creditsToSpend($payer), 'Credit an import brought is spent on nothing.');
         $admin = $this->stored(Person::class)->whereKeyNot($payer->id)->orderBy('id')->firstOrFail();
-        $payout = $this->actors->actingAs(FakeActorContext::person(), fn (): CreditPayoutOrder|Refusal => DB::transaction(fn (): CreditPayoutOrder|Refusal => $this->app->make(Ledger::class)->orderPayout($payer, new Money(700, $this->app->make(LedgerReader::class)->currency()), LedgerOutsideMethod::Cash, null, ActedBy::person($admin))));
+        $payout = $this->actors->actingAs(FakeActorContext::person(), fn (): CreditPayoutOrder|Refusal => DB::transaction(fn (): CreditPayoutOrder|Refusal => $this->app->make(Ledger::class)->orderPayout($payer, new Money(700, $this->app->make(LedgerReader::class)->currency()), LedgerExternalMethod::Cash, null, ActedBy::person($admin))));
         $this->assertInstanceOf(Refusal::class, $payout, 'Nor is it paid out.');
         $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code);
     }
@@ -576,7 +576,7 @@ final class ImportMoneyTest extends ImportsTestCase
     {
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments', ...$more],
             'settings' => [],

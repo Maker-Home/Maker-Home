@@ -25,10 +25,10 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\SecondFactorPages\AgainOutcome;
 use App\Support\SecondFactorPages\AgainReturn;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SecondFactorPages\SecondPress;
 use App\Support\SecondFactorPages\SetUpReturn;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Psr\Clock\ClockInterface;
@@ -106,7 +106,7 @@ final readonly class AgainFlows
     {
         $client = $this->clients->find($clientId);
         if ($client === null || ! $client->isRegistered() || ! in_array($returnUrl, $client->redirect_uris, true)) {
-            return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         $browser = $this->signIns->current();
         if ($browser === null) {
@@ -166,7 +166,7 @@ final readonly class AgainFlows
     {
         $browser = $this->signIns->current();
         if ($browser === null) {
-            return AgainOutcome::onTo(self::signInNeeded(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return AgainOutcome::onTo(self::signInNeeded(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         if (SecondPress::pressed($request->session(), self::STEP, $browser->public_id, $this->now())) {
             return AgainOutcome::given(SecondPress::recall($request->session(), self::STEP, $browser->public_id, $this->now()));
@@ -178,7 +178,7 @@ final readonly class AgainFlows
         [$session, $back] = $gate;
         $checked = $this->step->check($session, $way, $answer, $ceremony);
         if ($checked instanceof Refusal) {
-            return AgainOutcome::back($checked, SecondFactorPagesAddresses::AGAIN, $this->wrongAnswers->waitOf($checked, $session->signedInPerson(), $session));
+            return AgainOutcome::back($checked, SecondFactorPagesUrls::AGAIN, $this->wrongAnswers->waitOf($checked, $session->signedInPerson(), $session));
         }
         $this->takeWayBack($request, $session);
         SetUpReturn::forget($request->session());
@@ -209,20 +209,20 @@ final readonly class AgainFlows
         $session = $gate[0];
         $person = $session->signedInPerson();
         if (! $this->development->standsInForSecondFactor()) {
-            return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         $countedAs = $this->signInAddresses->findForPerson($person)->value ?? '';
         $checked = $this->passwords->check($request, $person, $countedAs, $password);
         if ($checked === PasswordCheck::Held) {
             $words = $this->passwords->heldWords($request, $countedAs);
 
-            return AgainOutcome::back(new Refusal(RefusalCode::OverLimit, $words, 'Guesses at this person\'s password are held for now (SEC-20).', ['password' => $words]), SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back(new Refusal(RefusalCode::OverLimit, $words, 'Guesses at this person\'s password are held for now (SEC-20).', ['password' => $words]), SecondFactorPagesUrls::AGAIN);
         }
         if ($checked === PasswordCheck::Wrong) {
-            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => 'That is not your password.'], 'The password is not the person\'s.'), SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => 'That is not your password.'], 'The password is not the person\'s.'), SecondFactorPagesUrls::AGAIN);
         }
         if ($checked === PasswordCheck::TooShort) {
-            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesAddresses::AGAIN);
+            return AgainOutcome::back(StandardRefusals::invalidArgument(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesUrls::AGAIN);
         }
         $this->sessions->verifyFactor($session, SignInFactor::DevelopmentSignIn);
         SetUpReturn::forget($request->session());
@@ -242,14 +242,14 @@ final readonly class AgainFlows
     {
         $browser = $this->signIns->current();
         if ($browser === null) {
-            return AgainOutcome::onTo(self::signInNeeded(), SignInPagesAddresses::LINK_NOT_WORKING);
+            return AgainOutcome::onTo(self::signInNeeded(), SignInPagesUrls::LINK_NOT_WORKING);
         }
         if ($this->isFirstParty($request)) {
             return [$browser, null];
         }
         $back = AgainReturn::waiting($request->session(), $browser, $this->now());
 
-        return $back === null ? AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING) : [$browser, $back];
+        return $back === null ? AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesUrls::LINK_NOT_WORKING) : [$browser, $back];
     }
 
     /**

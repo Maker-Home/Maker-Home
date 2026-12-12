@@ -13,7 +13,7 @@ use App\Contracts\Capabilities\PluginStore;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareLocationType;
-use App\Enums\Integrations\AccessRuleOutcome;
+use App\Enums\Integrations\AccessRuleDecision;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginFaultType;
 use App\Enums\Integrations\PluginOwnAbility;
@@ -78,7 +78,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $noVersion = $this->placeRule(['accessRuleVersion' => null]);
         $noAbility = $this->placePlugin(['accessRuleVersion' => AccessRule::RULE_VERSION]);
         $nothing = $this->placeRule(['abilities' => [], 'accessRuleVersion' => null]);
-        $versionAlone = $this->placeRule(['contractVersion' => '1']);
+        $versionAlone = $this->placeRule(['contractVersion' => '2']);
         $names = array_map(static fn (InstalledPlugin $one): string => $one->name(), $this->app->make(PluginRegistry::class)->installed());
 
         $this->assertNotContains($noVersion, $names);
@@ -183,10 +183,10 @@ final class AccessRulePluginTest extends IntegrationsTestCase
         $denied = $this->rule($plugin)->check($request, IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
         $allowed = $this->rule($plugin)->check(new AccessRuleRequest($request->personId, HardwareLocationType::Area, 'someArea', [], $request->at, null), IntegrationSettings::DEFAULT_ACCESS_RULES_SECONDS);
 
-        $this->assertSame(AccessRuleOutcome::Deny, $denied->outcome);
+        $this->assertSame(AccessRuleDecision::Deny, $denied->outcome);
         $this->assertSame('twoPeopleNeeded', $denied->code);
         $this->assertSame('Nobody else is at the tool.', $denied->words);
-        $this->assertSame(AccessRuleOutcome::Allow, $allowed->outcome);
+        $this->assertSame(AccessRuleDecision::Allow, $allowed->outcome);
         $this->assertSame($request, $this->script->accessRequests[$plugin->name()][0] ?? null);
         $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
         $this->assertFalse($this->log->has('error', 'An access rule failed and counts as a denial'));
@@ -436,7 +436,7 @@ final class AccessRulePluginTest extends IntegrationsTestCase
     private function assertFailed(InstalledPlugin $plugin, AccessRuleVerdict $verdict, string $type, ?string $thrown): void
     {
         $this->assertTrue($verdict->isFailed());
-        $this->assertSame(AccessRuleOutcome::Failed, $verdict->outcome);
+        $this->assertSame(AccessRuleDecision::Failed, $verdict->outcome);
         $this->assertNull($verdict->code);
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['type', 'action'])->all();
         $this->assertCount(1, $faults);

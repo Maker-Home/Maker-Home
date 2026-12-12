@@ -288,7 +288,7 @@ final class EventFormsTest extends EventsScreenTestCase
             PricingLevelAnswers::level('LevelLevelLevelLevel02', 'VIP', ['amount' => 4000, 'currency' => 'USD'], null, null, ['limit' => 2]),
         ];
         $whole = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
-        $each = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'pricingLevels' => $levels, 'seats' => ['limit' => 10, 'left' => 10, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
+        $each = self::managed([], ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening', 'pricingLevels' => $levels, 'seats' => ['limit' => 10, 'left' => 10, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $whole);
         $this->api->respond('GET', '/api/v1/events/'.self::EVENT, 200, $each);
         $this->api->fallback('POST', '/api/v1/events', 201, self::managed());

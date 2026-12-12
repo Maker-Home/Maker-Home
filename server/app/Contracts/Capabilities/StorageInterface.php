@@ -22,7 +22,7 @@ use App\Support\Refusal;
 interface StorageInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Keep one object at its path. Putting it again at a path it already holds with the same checksum

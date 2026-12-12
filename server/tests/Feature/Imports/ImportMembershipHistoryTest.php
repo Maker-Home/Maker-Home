@@ -10,7 +10,7 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Imports\ImportedMembershipRecord;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -43,8 +43,8 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'a1:level');
         $this->assertSame([[$this->day(0), $this->day(20)]], $this->spansOf($membership), 'One span, from the day of the run to the last paid day.');
-        $this->assertSame(Standing::Good, $this->getStatusOn($membership, 0));
-        $this->assertSame(Standing::Pending, $this->getStatusOn($membership, -1), 'No paid day before the first run is claimed.');
+        $this->assertSame(MembershipStatus::Good, $this->getStatusOn($membership, 0));
+        $this->assertSame(MembershipStatus::Pending, $this->getStatusOn($membership, -1), 'No paid day before the first run is claimed.');
     }
 
     public function test_a_last_paid_day_already_passed_is_brought_as_that_one_day_so_its_standing_is_derived(): void
@@ -57,7 +57,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'b1:level');
         $this->assertSame([[$this->day(-3), $this->day(-3)]], $this->spansOf($membership));
-        $this->assertSame(Standing::Grace, $this->getStatusOn($membership, 0), 'A record in force whose last paid day has passed is brought as a member, and reads grace.');
+        $this->assertSame(MembershipStatus::Grace, $this->getStatusOn($membership, 0), 'A record in force whose last paid day has passed is brought as a member, and reads grace.');
     }
 
     public function test_a_last_paid_day_moved_later_begins_a_span_after_the_last_and_one_moved_earlier_corrects_it(): void
@@ -98,7 +98,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $this->importFrom($source);
 
         $this->assertSame([[$this->day(-30), $this->day(-30)], [$this->day(0), $this->day(30)]], $this->spansOf($membership));
-        $this->assertSame(Standing::Lapsed, $this->getStatusOn($membership, -1), 'The days between are not claimed as paid.');
+        $this->assertSame(MembershipStatus::Lapsed, $this->getStatusOn($membership, -1), 'The days between are not claimed as paid.');
     }
 
     public function test_a_record_in_force_with_no_last_paid_day_opens_a_membership_with_no_span_that_reads_pending(): void
@@ -111,7 +111,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
 
         $membership = $this->linkedMembership($source, 'e1:level');
         $this->assertSame([], $this->spansOf($membership));
-        $this->assertSame(Standing::Pending, $this->getStatusOn($membership, 0));
+        $this->assertSame(MembershipStatus::Pending, $this->getStatusOn($membership, 0));
     }
 
     public function test_a_record_with_no_first_day_ends_the_membership_its_person_moved_away_from_on_the_day_before_the_run(): void
@@ -244,7 +244,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
      * @param  Membership  $membership  The membership.
      * @param  int  $days  How many days on.
      */
-    private function getStatusOn(Membership $membership, int $days): Standing
+    private function getStatusOn(Membership $membership, int $days): MembershipStatus
     {
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         $this->assertInstanceOf(\DateTimeImmutable::class, $day);

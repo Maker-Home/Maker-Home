@@ -10,15 +10,15 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Models\Billing\AccountBillingDay;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\Audit\RecordGone;
 use App\Support\Billing\BillingAccount;
 use App\Support\Billing\BillingDay;
@@ -84,17 +84,17 @@ final readonly class BillingDays implements PersonReferenceHolder
     public const string LOCK = 'billing.day';
 
     /** The standings of a membership, its holder's suspension left out, that has not ended. */
-    private const array NOT_ENDED = [Standing::Good, Standing::Grace];
+    private const array NOT_ENDED = [MembershipStatus::Good, MembershipStatus::Grace];
 
     /** The standings of a membership, its holder's suspension left out, that has ended. */
-    private const array ENDED = [Standing::Lapsed, Standing::Ended];
+    private const array ENDED = [MembershipStatus::Lapsed, MembershipStatus::Ended];
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The account's lock.
      * @param  MembershipRepository  $memberships  A span's paid-through day as read now.
      * @param  MembershipStatuses  $statuses  Whether a membership has ended, and its facts.
-     * @param  StandingPeople  $people  The person whose account a write is, held.
+     * @param  UnmergedPeople  $people  The person whose account a write is, held.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  float  $lockWaitSeconds  How long a write waits for another write of the same account, in seconds.
      */
@@ -103,7 +103,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         private NamedLock $locks,
         private MembershipRepository $memberships,
         private MembershipStatuses $statuses,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private MembershipDays $days,
         private float $lockWaitSeconds = 10.0,
     ) {}
@@ -844,7 +844,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * Whether one of some memberships has not ended, by their standings.
      *
      * @param  list<Membership>  $memberships  The memberships.
-     * @param  array<int, Standing>  $statuses  Their own standings at the moment asked, by row key.
+     * @param  array<int, MembershipStatus>  $statuses  Their own standings at the moment asked, by row key.
      */
     private static function runningAmong(array $memberships, array $statuses): bool
     {

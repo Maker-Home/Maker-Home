@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationPermission;
 use App\Models\Courses\Course;
@@ -93,7 +93,7 @@ final readonly class CertificationPermissions
             if ($refused !== null) {
                 return $refused;
             }
-            $locked->permissions_within = $set->within === GivenWithin::Everywhere ? null : $set->within->value;
+            $locked->permissions_within = $set->within === GrantedWithin::Everywhere ? null : $set->within->value;
             $wanted = array_map(static fn (Permission $permission): string => $permission->value, $set->permissions);
             $listChanged = false;
             foreach (CertificationPermission::query()->where('certification_id', $locked->id)->orderBy('id')->get() as $row) {
@@ -249,10 +249,10 @@ final readonly class CertificationPermissions
                 ['permissions' => 'A certification cannot hold this permission.'],
             );
         }
-        if ($set->within === GivenWithin::Course && ! Course::query()->where('instructor_certification_id', $certification->id)->whereNull('retired_at')->exists()) {
+        if ($set->within === GrantedWithin::Course && ! Course::query()->where('instructor_certification_id', $certification->id)->whereNull('retired_at')->exists()) {
             return new Refusal(RefusalCode::LimitNotAllowed, 'Only a course\'s instructor certification can carry permissions within its course.', 'within is course, and no course in use names the certification for its instructors.');
         }
-        if ($set->within === GivenWithin::Area && $certification->area_id === null) {
+        if ($set->within === GrantedWithin::Area && $certification->area_id === null) {
             return self::noAreaToReach();
         }
         $person = $this->responsible->of($by);
@@ -305,14 +305,14 @@ final readonly class CertificationPermissions
     /**
      * Where a set reaches, as the certification stores it: null for everywhere.
      *
-     * @param  GivenWithin  $within  Where it reaches.
+     * @param  GrantedWithin  $within  Where it reaches.
      */
-    private static function storedWithin(GivenWithin $within): ?PermissionsWithin
+    private static function storedWithin(GrantedWithin $within): ?PermissionsWithin
     {
         return match ($within) {
-            GivenWithin::Everywhere => null,
-            GivenWithin::Area => PermissionsWithin::Area,
-            GivenWithin::Course => PermissionsWithin::Course,
+            GrantedWithin::Everywhere => null,
+            GrantedWithin::Area => PermissionsWithin::Area,
+            GrantedWithin::Course => PermissionsWithin::Course,
         };
     }
 

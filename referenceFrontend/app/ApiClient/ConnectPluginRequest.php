@@ -12,10 +12,10 @@ final readonly class ConnectPluginRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $returnAddress  The https address the company sends the admin back to, with the code and the state, once access is granted. The plugin's app at the company must list it exactly. The frontend that sent it passes what comes back to finishPluginConnection.
+     * @param  string  $returnUrl  The https address the company sends the admin back to, with the code and the state, once access is granted. The plugin's app at the company must list it exactly. The frontend that sent it passes what comes back to finishPluginConnection.
      */
     public function __construct(
-        public string $returnAddress,
+        public string $returnUrl,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class ConnectPluginRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            returnAddress: Decode::asString(Decode::field($data, 'returnAddress')),
+            returnUrl: Decode::asString(Decode::field($data, 'returnUrl')),
         );
     }
 
@@ -40,7 +40,7 @@ final readonly class ConnectPluginRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['returnAddress'] = $this->returnAddress;
+        $fields['returnUrl'] = $this->returnUrl;
 
         return $fields;
     }

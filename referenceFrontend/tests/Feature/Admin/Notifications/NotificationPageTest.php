@@ -100,7 +100,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $response->assertSee('name="longVersion[subject]" value="Your membership has lapsed"', false)->assertDontSee('name="shortVersion[subject]"', false);
         $response->assertSee('name="drawn[longVersion][subject]" value="Your membership has lapsed"', false);
         $response->assertSee('name="drawn[shortVersion][body]" value="Your membership lapsed."', false)->assertDontSee('name="drawn[shortVersion][subject]"', false);
-        $response->assertDontSee('data-testid="sharedPlaces"', false)->assertDontSee('name="channel"', false);
+        $response->assertDontSee('data-testid="destinations"', false)->assertDontSee('name="channel"', false);
         $this->assertSame(1, substr_count((string) $response->getContent(), '>'.self::KEY.'<'), 'The key is shown once, as the name it is found by.');
         $this->assertStringNotContainsString('mh-record-section__title', (string) $response->getContent(), 'Each section is its card, with no second heading.');
     }
@@ -147,26 +147,26 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     {
         $this->holding(...self::ADMIN);
         $this->api->respond('GET', self::PATH, 200, self::notification(['longVersion' => ['subject' => 'Changed by another admin', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']]]));
-        $this->api->respond('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'placeAddedMeanwhile']]));
-        $this->api->respond('GET', self::PATH, 200, self::notification(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]]));
+        $this->api->respond('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'destination' => 'placeAddedMeanwhile']]));
+        $this->api->respond('GET', self::PATH, 200, self::notification(['destinations' => [['pluginId' => 'ChatPluginId0000000001', 'destination' => 'sampleChannel']]]));
         $this->api->respond('PATCH', self::PATH, 200, self::notification());
         $drawn = ['longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.'], 'shortVersion' => ['body' => 'Your membership lapsed.']];
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, ...$drawn, 'shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.'], 'drawn' => $drawn]);
-        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'places' => [['pluginId' => '', 'place' => '']], 'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0']])
+        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'destinations' => [['pluginId' => '', 'destination' => '']], 'drawn' => ['shortVersion' => ['body' => 'A class was published.'], 'placeCount' => '0']])
             ->assertSessionHas('admin.done', 'Nothing changed');
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']]);
 
         $calls = $this->api->callsTo('PATCH', self::PATH);
         $this->assertCount(2, $calls);
         $this->assertSame(['shortVersion' => ['body' => 'Your membership has lapsed: renew it to come back.']], $calls[0]['body'], 'What another admin changed is not sent back.');
-        $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $calls[1]['body'], 'A form that showed no shared places sends none.');
+        $this->assertSame(['longVersion' => ['subject' => 'Your membership has ended', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.']], $calls[1]['body'], 'A form that showed no destinations sends none.');
     }
 
     public function test_a_notification_told_to_a_chat_channel_draws_its_places_and_its_short_version_alone(): void
     {
         $this->holding(...self::ADMIN);
-        $shared = self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]);
+        $shared = self::posted([['pluginId' => 'ChatPluginId0000000001', 'destination' => 'sampleChannel']]);
         $this->api->always('GET', self::PATH, 200, $shared);
         $this->api->respond('PATCH', self::PATH, 200, $shared);
 
@@ -174,29 +174,29 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->post('/admin/notifications/'.self::KEY, [
             'etag' => self::TAG,
             'shortVersion' => ['body' => 'A class was published.'],
-            'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']],
+            'destinations' => [['pluginId' => '', 'destination' => ''], ['pluginId' => 'ChatPluginId0000000001', 'destination' => 'anotherChannel']],
         ]);
 
-        $page->assertSee('data-testid="sharedPlaces"', false)->assertSee('href="#notificationPlacesSection"', false)->assertSee('Sent by chat channel.')->assertDontSee('Long version');
-        $page->assertSee('name="places[0][place]" value="sampleChannel"', false)->assertDontSee('name="places[1][place]"', false);
-        $page->assertSee('value="add places" formnovalidate data-mh-repeater-add>+ Add channel</button>', false);
-        $page->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[places][0][place]" value="sampleChannel"', false);
-        $this->assertSame(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+        $page->assertSee('data-testid="destinations"', false)->assertSee('href="#notificationPlacesSection"', false)->assertSee('Sent by chat channel.')->assertDontSee('Long version');
+        $page->assertSee('name="destinations[0][destination]" value="sampleChannel"', false)->assertDontSee('name="destinations[1][destination]"', false);
+        $page->assertSee('value="add destinations" formnovalidate data-mh-repeater-add>+ Add channel</button>', false);
+        $page->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[destinations][0][destination]" value="sampleChannel"', false);
+        $this->assertSame(['destinations' => [['pluginId' => 'ChatPluginId0000000001', 'destination' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
     }
 
     public function test_with_script_off_add_channel_sends_nothing_and_draws_the_rows_as_typed_with_the_tag_they_were_sent_with(): void
     {
         $this->holding(...self::ADMIN);
-        $this->api->always('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]));
+        $this->api->always('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'destination' => 'sampleChannel']]));
         $older = '"r00000000000000000000000000000abc"';
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => $older, 'shortVersion' => ['body' => 'A class was published.'],
-            'places' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']], 'mhRepeater' => 'add places'])
+            'destinations' => [['pluginId' => 'ChatPluginId0000000001', 'destination' => 'anotherChannel']], 'mhRepeater' => 'add destinations'])
             ->assertRedirect(self::PAGE);
 
         $this->assertSame([], $this->api->callsTo('PATCH', self::PATH), 'Add saves nothing.');
         $page = $this->get('/admin/notifications/'.self::KEY)->assertOk()->assertDontSee('data-testid="refusal"', false);
-        $page->assertSee('name="places[0][place]" value="anotherChannel"', false)->assertSee('name="places[1][place]" value=""', false);
+        $page->assertSee('name="destinations[0][destination]" value="anotherChannel"', false)->assertSee('name="destinations[1][destination]" value=""', false);
         $page->assertSee('<input type="hidden" name="etag" value="'.e($older).'">', false);
     }
 
@@ -211,22 +211,22 @@ final class NotificationPageTest extends IntegrationScreenTestCase
         $this->api->always('GET', '/api/v1/plugins', 200, ['items' => [self::transport()], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['shortVersion.body' => 'It names a field the notification does not have.']));
         $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'The wording needs another look.', ['longVersion' => 'The notification has no long version.']));
-        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A shared place needs another look.', ['sharedPlaces.0.place' => 'There is no such place.']));
+        $this->api->respond('PATCH', self::PATH, 400, self::refusal('invalidArgument', 'A destination needs another look.', ['destinations.0.destination' => 'There is no such destination.']));
 
         $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Your membership has lapsed.'], 'shortVersion' => ['body' => 'Hello {unknown}, typed and not saved.']])
             ->assertRedirect(self::PAGE);
         $body = $this->get('/admin/notifications/'.self::KEY);
         $this->post('/admin/notifications/'.self::KEY, ['longVersion' => ['subject' => 'Changed', 'body' => 'Changed.'], 'etag' => self::TAG]);
         $long = $this->get('/admin/notifications/'.self::KEY);
-        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'noSuchChannel']]]);
-        $place = $this->get('/admin/notifications/'.self::KEY);
+        $this->post('/admin/notifications/'.self::KEY, ['etag' => self::TAG, 'shortVersion' => ['body' => 'A class was published.'], 'destinations' => [['pluginId' => '', 'destination' => ''], ['pluginId' => 'ChatPluginId0000000001', 'destination' => 'noSuchChannel']]]);
+        $destination = $this->get('/admin/notifications/'.self::KEY);
 
         $this->assertSame(['longVersion', 'shortVersion'], array_keys((array) $this->api->callsTo('PATCH', self::PATH)[0]['body']), 'Both versions changed, so both are sent.');
         $body->assertSee('The wording needs another look.')->assertSee('It names a field the notification does not have.')->assertSee('Hello {unknown}, typed and not saved.');
         $body->assertSee('class="form-control is-invalid" id="body1"', false)->assertDontSee('class="form-control is-invalid" id="body0"', false);
         $long->assertSee('class="form-control is-invalid" id="body0"', false)->assertSee('The notification has no long version.');
-        $place->assertSee('There is no such place.')->assertSee('class="form-control is-invalid" id="placeName1" name="places[1][place]" value="noSuchChannel"', false);
-        $place->assertSee('<option value="ChatPluginId0000000001" selected>Sample chat</option>', false);
+        $destination->assertSee('There is no such destination.')->assertSee('class="form-control is-invalid" id="placeName1" name="destinations[1][destination]" value="noSuchChannel"', false);
+        $destination->assertSee('<option value="ChatPluginId0000000001" selected>Sample chat</option>', false);
     }
 
     public function test_save_goes_through_the_dialog_that_confirms_it_is_you_and_its_cancel_puts_what_was_typed_back(): void
@@ -404,7 +404,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
     }
 
     /**
-     * The notification's place in the catalogue, as readNotificationNeighbors answers it, for every read.
+     * The notification's destination in the catalogue, as readNotificationNeighbors answers it, for every read.
      */
     private function neighborsAnswered(): void
     {
@@ -430,19 +430,19 @@ final class NotificationPageTest extends IntegrationScreenTestCase
             'timing' => 'decentHour',
             'longVersion' => ['subject' => 'Your membership has lapsed', 'body' => 'Hello {name}, your membership lapsed on {lapsedOn}.', 'channels' => ['email']],
             'shortVersion' => ['body' => 'Your membership lapsed.', 'channels' => ['chatDirectMessage']],
-            'sharedPlaces' => [],
+            'destinations' => [],
         ], ...$overrides];
     }
 
     /**
-     * A notification posted to shared places as `readNotification` answers it: a short version alone.
+     * A notification posted to destinations as `readNotification` answers it: a short version alone.
      *
-     * @param  list<array{pluginId: string, place: string}>  $places  Its shared places.
+     * @param  list<array{pluginId: string, destination: string}>  $destinations  Its destinations.
      * @return array<string, mixed>
      */
-    private static function posted(array $places): array
+    private static function posted(array $destinations): array
     {
-        $posted = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'shortVersion' => ['body' => 'A class was published.', 'channels' => ['chatChannel']], 'sharedPlaces' => $places]);
+        $posted = self::notification(['audience' => 'channel', 'channels' => ['chatChannel'], 'shortVersion' => ['body' => 'A class was published.', 'channels' => ['chatChannel']], 'destinations' => $destinations]);
         unset($posted['longVersion']);
 
         return $posted;
@@ -469,7 +469,7 @@ final class NotificationPageTest extends IntegrationScreenTestCase
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => null,
+            'incomingWebhookUrl' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
         ]);

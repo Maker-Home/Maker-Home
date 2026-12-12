@@ -221,18 +221,18 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/tools/'.$lathe->public_id.'/requirements', ['certificationIds' => [$turning->public_id]], $keeper)->assertStatus(200);
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$old->public_id, null, $keeper)->assertStatus(200);
         $people = [$lapsed, $expired, $due, $current, $revoked, $turner, $oldOnly, $nothing, $doorOnly];
-        $places = [$saw, $lathe, $bench, $loose, $this->stored(Area::class)->where('public_id', $shop)->firstOrFail(), $this->stored(Area::class)->where('public_id', $building)->firstOrFail()];
+        $destinations = [$saw, $lathe, $bench, $loose, $this->stored(Area::class)->where('public_id', $shop)->firstOrFail(), $this->stored(Area::class)->where('public_id', $building)->firstOrFail()];
         $decision = $this->app->make(AccessDecision::class);
         $at = now()->toDateTimeImmutable();
 
         $seen = [];
-        foreach ($places as $place) {
-            $together = $decision->certifiedAmong($place, $people, $at);
+        foreach ($destinations as $destination) {
+            $together = $decision->certifiedAmong($destination, $people, $at);
             foreach ([true, false] as $inService) {
                 foreach ($people as $person) {
-                    $alone = $decision->decide(new AccessQuestion($person, $at, $inService, null, AccessCredentialType::Badge, 1, $place));
+                    $alone = $decision->decide(new AccessQuestion($person, $at, $inService, null, AccessCredentialType::Badge, 1, $destination));
                     $certified = in_array($person->id, $together, true);
-                    $this->assertSame($alone->shortfalls === [], $certified, "The two agree for person {$person->id} at {$place->name}, in service or not.");
+                    $this->assertSame($alone->shortfalls === [], $certified, "The two agree for person {$person->id} at {$destination->name}, in service or not.");
                     $seen[$certified ? 'certified' : 'not'] = true;
                 }
             }

@@ -16,8 +16,8 @@
     place), with $etag, its refusal and the place it was opened from as a hidden field, so it survives the dialog
     that confirms it is you. Its first section, Text, holds the long and the short version, each where the
     notification has it, with the channels that carry it; its second, Chat channels, where the notification is
-    told to a channel or has some, the places saved, or one empty row where there are none, with Remove on each
-    and "+ Add channel" under them (<x-repeater>, admin.notifications.placeRow). Each field carries the value the
+    told to a channel or has some, the destinations saved, or one empty row where there are none, with Remove on each
+    and "+ Add channel" under them (<x-repeater>, admin.notifications.destinationRow). Each field carries the value the
     page drew it with (`drawn[...]`), so only what the person changes is sent. Where the person may neither change
     nor preview the text ($textOpen) the fields are drawn inside a disabled fieldset, with the kit's words.
     After the form stands the section What it is, as text: what triggers it, who is told, by what, when, whether
@@ -32,7 +32,7 @@
 @use('App\Http\Controllers\Admin\Notifications\ShowNotification')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\IntegrationWords')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\NotificationVersions')
 @use('App\Support\Kit\NoPermission')
 @php
@@ -46,7 +46,7 @@
     if ($notification->shortVersion !== null) {
         $versions[] = ['version' => WordingVersion::Short, 'subject' => null, 'body' => $notification->shortVersion->body, 'channels' => $notification->shortVersion->channels];
     }
-    $places = $notification->sharedPlaces;
+    $destinations = $notification->destinations;
     // Dotted parts in words, each but the first in small letters, as the catalogue writes them.
     $spoken = static fn (string $key, string $between): string => ucfirst(implode($between, array_map(
         static fn (string $part): string => mb_strtolower(\App\Support\Admin\Words::of($part)),
@@ -55,7 +55,7 @@
     $title = $spoken($notification->key, ': ');
     $trigger = $notification->hook === null ? '—' : $spoken(is_string($notification->hook) ? $notification->hook : $notification->hook->value, ' ');
     $sections = ['notificationTextSection' => 'Text'];
-    if ($showPlaces) {
+    if ($showDestinations) {
         $sections['notificationPlacesSection'] = 'Chat channels';
     }
     $sections['notificationAboutSection'] = 'What it is';
@@ -103,8 +103,8 @@
                   data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::DETAILS }}" data-testid="notificationForm">
                 @csrf
                 <x-record-tag :etag="$etag" />
-                @isset($kept[ListAddress::FIELD])
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @isset($kept[ListUrl::FIELD])
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endisset
                 @if ($refusal !== null)
                     <div class="mh-record__refusal" data-testid="notificationRefused"><x-refusal :refusal="$refusal" /></div>
@@ -140,30 +140,30 @@
                             </fieldset>
                         @endforeach
                     </x-record-section>
-                    @if ($showPlaces)
-                        <x-record-section id="notificationPlacesSection" title="Chat channels" card testid="sharedPlaces">
+                    @if ($showDestinations)
+                        <x-record-section id="notificationPlacesSection" title="Chat channels" card testid="destinations">
                             <p class="form-hint">A message with personal details cannot go to a channel.</p>
-                            <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
-                            @foreach ($places as $drawnRow => $drawnPlace)
-                                <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
-                                <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
+                            <input type="hidden" name="drawn[placeCount]" value="{{ count($destinations) }}">
+                            @foreach ($destinations as $drawnRow => $drawnPlace)
+                                <input type="hidden" name="drawn[destinations][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
+                                <input type="hidden" name="drawn[destinations][{{ $drawnRow }}][destination]" value="{{ $drawnPlace->destination }}">
                             @endforeach
                             @php
-                                // The places saved, or the rows the form sent back.
-                                $sentRows = old('places');
-                                $placeRows = [];
+                                // The destinations saved, or the rows the form sent back.
+                                $sentRows = old('destinations');
+                                $destinationRows = [];
                                 if (is_array($sentRows)) {
                                     foreach ($sentRows as $at => $sentRow) {
                                         $sentRow = is_array($sentRow) ? $sentRow : [];
-                                        $placeRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'place' => is_string($sentRow['place'] ?? null) ? $sentRow['place'] : ''];
+                                        $destinationRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'destination' => is_string($sentRow['destination'] ?? null) ? $sentRow['destination'] : ''];
                                     }
                                 } else {
-                                    foreach ($places as $savedPlace) {
-                                        $placeRows[] = ['pluginId' => $savedPlace->pluginId, 'place' => $savedPlace->place];
+                                    foreach ($destinations as $savedPlace) {
+                                        $destinationRows[] = ['pluginId' => $savedPlace->pluginId, 'destination' => $savedPlace->destination];
                                     }
                                 }
                             @endphp
-                            <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.notifications.placeRow"
+                            <x-repeater name="destinations" thing="channel" :rows="$destinationRows" :blank="['pluginId' => '', 'destination' => '']" row="admin.notifications.destinationRow"
                                         :with="['transports' => $transports, 'refusal' => $refusal]" />
                         </x-record-section>
                     @endif

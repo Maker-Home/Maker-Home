@@ -18,7 +18,7 @@ use App\Models\Courses\Course;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Permissions\CertificationSource;
 use App\Support\Permissions\CountingHolding;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\RequiredStatus;
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
  *
  * What a certification gives is worked out here once ({@see readGrantsByCertification()}), from the permissions it holds
- * ({@see GivenPermissions::listGrantedBy()}) within its limit ({@see PermissionGrant::within()}):
+ * ({@see GrantedPermissions::listGrantedBy()}) within its limit ({@see PermissionGrant::within()}):
  * everywhere; the area it belongs to, while that area is not retired; or each course not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
@@ -235,7 +235,7 @@ final class CertificationSources implements CertificationGrantSources
         if ($certification->retired_at !== null || $this->missing) {
             return [];
         }
-        $carried = GivenPermissions::listGrantedBy(array_values(array_filter($held, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
+        $carried = GrantedPermissions::listGrantedBy(array_values(array_filter($held, static fn (Permission $permission): bool => $permission !== Permission::SystemGlobalAdmin)));
         if ($carried === []) {
             return [];
         }
@@ -500,7 +500,7 @@ final class CertificationSources implements CertificationGrantSources
         $limits = $this->limitsOf($certifications);
         $permissionGrants = [];
         foreach ($certifications as $certification) {
-            $carried = GivenPermissions::listGrantedBy($held[$certification->id] ?? []);
+            $carried = GrantedPermissions::listGrantedBy($held[$certification->id] ?? []);
             $permissionGrants[$certification->id] = $carried === [] ? [] : PermissionGrant::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
         }
 

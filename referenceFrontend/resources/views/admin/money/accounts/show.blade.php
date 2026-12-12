@@ -80,7 +80,7 @@
                                     <td>{{ MoneyWords::lineType($case->type) }}</td>
                                     <td>{{ MoneyWords::money($case->owed) }}</td>
                                     <td>{{ BillingWords::cause($case->cause) }}</td>
-                                    <td><x-status :tone="BillingWords::caseTone($case->standing)">{{ BillingWords::caseStanding($case->standing) }}</x-status></td>
+                                    <td><x-status :tone="BillingWords::caseTone($case->status)">{{ BillingWords::caseStanding($case->status) }}</x-status></td>
                                 </tr>
                             @endforeach
                         </x-table>
@@ -104,7 +104,7 @@
                                 <tr data-testid="payoutRow">
                                     <td><a href="{{ route('admin.creditPayouts.show', ['creditPayoutOrderId' => $order->id, ...$payoutFrom]) }}" data-testid="payoutLink"><x-moment :at="$order->orderedAt" /></a></td>
                                     <td>{{ MoneyWords::money($order->amount) }}</td>
-                                    <td>{{ MoneyWords::outsideMethod($order->method) }}</td>
+                                    <td>{{ MoneyWords::externalMethod($order->method) }}</td>
                                     <td>{{ MoneyWords::payoutState($order->state) }}</td>
                                 </tr>
                             @endforeach

@@ -29,7 +29,7 @@ final readonly class Permission
      * @param  string|null  $tick  The extra tick of its row it is drawn on, where it is drawn on one.
      * @param  bool|null  $builtIn  True for a permission the code gives and no admin does; left out otherwise.
      * @param  list<BuiltInPermissionHolder>|null  $builtInFor  Whom a built-in permission is built in for, any one of whom holds it.
-     * @param  bool|null  $heldInGoodStanding  True where good standing gives it; left out otherwise.
+     * @param  bool|null  $grantedInGoodStanding  True where good standing gives it; left out otherwise.
      * @param  list<HoldingLimitType|string>|null  $mayBeLimitedTo  The types of record a holding of it may be limited to (PRM-5).
      * @param  list<Relationship|string>|null  $relationshipsUnder18  Of the relationships a built-in permission is built in for, those that hold only while a person is under 18. Each ends by itself on the eighteenth birthday where a date of birth is on record.
      */
@@ -49,7 +49,7 @@ final readonly class Permission
         public ?string $tick,
         public ?bool $builtIn,
         public ?array $builtInFor,
-        public ?bool $heldInGoodStanding,
+        public ?bool $grantedInGoodStanding,
         public ?array $mayBeLimitedTo,
         public ?array $relationshipsUnder18,
     ) {}
@@ -79,7 +79,7 @@ final readonly class Permission
             tick: ($data['tick'] ?? null) === null ? null : Decode::asString($data['tick'] ?? null),
             builtIn: ($data['builtIn'] ?? null) === null ? null : Decode::asBool($data['builtIn'] ?? null),
             builtInFor: ($data['builtInFor'] ?? null) === null ? null : array_map(static fn (mixed $item): BuiltInPermissionHolder => BuiltInPermissionHolder::fromArray(Decode::asObject($item)), Decode::asList($data['builtInFor'] ?? null)),
-            heldInGoodStanding: ($data['heldInGoodStanding'] ?? null) === null ? null : Decode::asBool($data['heldInGoodStanding'] ?? null),
+            grantedInGoodStanding: ($data['grantedInGoodStanding'] ?? null) === null ? null : Decode::asBool($data['grantedInGoodStanding'] ?? null),
             mayBeLimitedTo: ($data['mayBeLimitedTo'] ?? null) === null ? null : array_map(static fn (mixed $item): HoldingLimitType|string => Decode::caseOrValue(HoldingLimitType::class, Decode::asString($item)), Decode::asList($data['mayBeLimitedTo'] ?? null)),
             relationshipsUnder18: ($data['relationshipsUnder18'] ?? null) === null ? null : array_map(static fn (mixed $item): Relationship|string => Decode::caseOrValue(Relationship::class, Decode::asString($item)), Decode::asList($data['relationshipsUnder18'] ?? null)),
         );
@@ -108,7 +108,7 @@ final readonly class Permission
         $fields['tick'] = $this->tick;
         $fields['builtIn'] = $this->builtIn;
         $fields['builtInFor'] = $this->builtInFor === null ? null : array_map(static fn (BuiltInPermissionHolder $item): array => $item->toArray(), $this->builtInFor);
-        $fields['heldInGoodStanding'] = $this->heldInGoodStanding;
+        $fields['grantedInGoodStanding'] = $this->grantedInGoodStanding;
         $fields['mayBeLimitedTo'] = $this->mayBeLimitedTo === null ? null : array_map(static fn (HoldingLimitType|string $item): string => ($item instanceof HoldingLimitType ? $item->value : $item), $this->mayBeLimitedTo);
         $fields['relationshipsUnder18'] = $this->relationshipsUnder18 === null ? null : array_map(static fn (Relationship|string $item): string => ($item instanceof Relationship ? $item->value : $item), $this->relationshipsUnder18);
 

@@ -1,5 +1,5 @@
 {{--
-    The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListGivenRoles), with when
+    The report of every holding of a role (App\Http\Controllers\Admin\Roles\ListRoleGrants), with when
     each ends and was last used, so powers nobody uses can be taken back; and, where $shell is given, who
     has a shell on the server: a ShellAccess, or the refusal of a read it is made from. The ticks and
     their Save are drawn disabled where the person may not change the list ($mayChangeShell). Where they
@@ -8,12 +8,12 @@
     certification that carries permissions, with until when it counts and its last use, ten at a time.
     $stopped, the roles stopped by training (a page of the API's list, or the refusal of its read), ten at
     a time; under a holding of either list, what its role needs that the holder lacks now and, where one is
-    due for renewal, the day it stops (App\Support\Admin\Roles\GivenRoleNeeds); under the role's name in
+    due for renewal, the day it stops (App\Support\Admin\Roles\RoleGrantNeeds); under the role's name in
     both, what the holding is limited to (admin.roles.holdingLimit), named from $limits.
     Save redraws its card in place
-    (ListGivenRoles::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
+    (ListRoleGrants::SHELL, public/assets/parts.js), with the dialog that confirms it is you.
     Over the cards stands the list's bar (<x-list-bar>, $bar), drawn from what the list of the holdings declares
-    (App\Http\Controllers\Admin\Roles\GivenRolesList): Role and Status, sent by its Apply, then Clear all; they
+    (App\Http\Controllers\Admin\Roles\RoleGrantsList): Role and Status, sent by its Apply, then Clear all; they
     narrow the first card, and the cards are the list's results, which the bar redraws in place.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
@@ -44,7 +44,7 @@
                                     @include('admin.roles.holdingLimit', ['holding' => $holding, 'limits' => $limits])
                                     @include('admin.roles.holdingNeeds', ['holding' => $holding])
                                 </td>
-                                <td>{{ $moments->show($holding->givenAt) }}</td>
+                                <td>{{ $moments->show($holding->grantedAt) }}</td>
                                 <td>{{ $moments->show($holding->endsAt, 'No end date') }}</td>
                                 <td>{{ $moments->show($holding->lastUsedAt, 'Not used yet') }}</td>
                             </tr>
@@ -73,7 +73,7 @@
                     </x-table>
                 @endif
                 @unless ($stopped instanceof \App\Support\Api\ShownRefusal)
-                    <x-pager :target="$pagedParts" :list="$stopped" :cursor="$stopped->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::STOPPED_CURSOR" label="Pages of the roles stopped by training" :footer="true" />
+                    <x-pager :target="$pagedParts" :list="$stopped" :cursor="$stopped->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListRoleGrants::STOPPED_CURSOR" label="Pages of the roles stopped by training" :footer="true" />
                 @endunless
             </x-card>
             @if ($certificationHoldings !== null)
@@ -95,27 +95,27 @@
                         </x-table>
                     @endif
                     @unless ($certificationHoldings instanceof \App\Support\Api\ShownRefusal)
-                        <x-pager :target="$pagedParts" :list="$certificationHoldings" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListGivenRoles::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
+                        <x-pager :target="$pagedParts" :list="$certificationHoldings" :cursor="$certificationHoldings->nextCursor" :name="\App\Http\Controllers\Admin\Roles\ListRoleGrants::CERTIFICATION_HOLDINGS_CURSOR" label="Pages of the certifications that carry permissions" :footer="true" />
                     @endunless
                 </x-card>
             @endif
             @if ($outlivingKeys !== null)
-                @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::OUTLIVING_KEYS_CURSOR])
+                @include('admin.roles.keysCard', ['keys' => $outlivingKeys, 'cardId' => 'keysOutlivingMaker', 'title' => 'Keys whose maker can no longer back them', 'empty' => 'Every active key still has its maker behind it.', 'hint' => 'Active keys whose maker has left, is suspended or has lost a permission the key was given.', 'cursorName' => \App\Http\Controllers\Admin\Roles\ListRoleGrants::OUTLIVING_KEYS_CURSOR])
             @endif
             @if ($shell !== null)
                 <x-card title="Who has command-line access to the server" id="shellAccessTitle" part="shellAccess" testid="shellAccess" flush>
                     @if ($shell instanceof \App\Support\Api\ShownRefusal)
                         <div class="card-body"><x-refusal :refusal="$shell" /></div>
                     @else
-                        <form method="post" action="{{ route('admin.roles.shellAccess') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL }}">
+                        <form method="post" action="{{ route('admin.roles.shellAccess') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Roles\ListRoleGrants::SHELL }}">
                             @csrf
-                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL_FORM, $shell->etag)" />
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Roles\ListRoleGrants::SHELL_FORM, $shell->etag)" />
                             @method('PUT')
                             @foreach ($shell->listed() as $personId)
                                 <input type="hidden" name="{{ \App\Support\Admin\Roles\ShellAccess::LISTED_FIELD }}[]" value="{{ $personId }}">
                             @endforeach
                             <fieldset class="card-body" {{ $mayChangeShell ? '' : 'disabled' }}>
-                                @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Roles\ListGivenRoles::SHELL_FORM])
+                                @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Roles\ListRoleGrants::SHELL_FORM])
                                 <p class="text-secondary">Tick each system admin who has command-line access to the server. This list is only a record: ticking a name gives nobody access.</p>
                                 @forelse ($shell->admins as $admin)
                                     <label class="form-check">

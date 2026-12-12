@@ -38,7 +38,7 @@ final readonly class MessageWords
     }
 
     /**
-     * The choices of the channel filter: each a message to a person can go by, a post to a shared place being
+     * The choices of the channel filter: each a message to a person can go by, a post to a destination being
      * no message to a person.
      *
      * @return array<string, string>

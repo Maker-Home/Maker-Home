@@ -38,14 +38,14 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $entries = $this->auditEntries();
 
         foreach ([[$payer, $asPayer], [$adult, $asAdult], [$minor, $asMinor]] as [$person, $as]) {
-            $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('standing', 'good');
+            $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('status', 'good');
         }
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('standing', 'good');
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asPayer)->assertStatus(200)->assertJsonPath('status', 'good');
         $this->assertSame($entries, $this->auditEntries(), 'Reading stored nothing.');
 
         $this->travel(60)->days();
         [, $asAdultLater] = $this->signedIn(person: $adult);
-        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asAdultLater)->assertStatus(200)->assertJsonPath('standing', 'lapsed');
+        $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $asAdultLater)->assertStatus(200)->assertJsonPath('status', 'lapsed');
     }
 
     public function test_the_standing_is_seen_only_by_whoever_may_see_the_person_s_memberships(): void
@@ -59,11 +59,11 @@ final class StandingInAnswersTest extends MembershipsTestCase
         [, $asGuardian] = $this->signedIn(person: $guardian);
         [, $accounts] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
 
-        $this->callOperation('GET', '/api/v1/people/'.$nobody->public_id, headers: $asNobody)->assertStatus(200)->assertJsonPath('standing', null);
+        $this->callOperation('GET', '/api/v1/people/'.$nobody->public_id, headers: $asNobody)->assertStatus(200)->assertJsonPath('status', null);
         $byGuardian = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $asGuardian)->assertStatus(200)->json();
         $this->assertArrayHasKey('email', $byGuardian, 'A guardian sees the child\'s profile.');
-        $this->assertArrayNotHasKey('standing', $byGuardian, 'A guardian does not see the child\'s account (PRM-15).');
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('standing', 'good');
+        $this->assertArrayNotHasKey('status', $byGuardian, 'A guardian does not see the child\'s account (PRM-15).');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $accounts)->assertStatus(200)->assertJsonPath('status', 'good');
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $asMinor)->assertStatus(403);
         $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $asMinor)->assertStatus(403)->getContent(), 'A person under 18 reads nothing of the payer\'s record.');
     }
@@ -75,7 +75,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
         $page = $this->callOperation('GET', '/api/v1/people?search='.urlencode($adult->display_name), headers: $as)->assertStatus(200);
 
-        $this->assertSame([$adult->public_id => 'good'], array_column((array) $page->json('items'), 'standing', 'id'), 'A person their household\'s membership covers stands in good standing on the list.');
+        $this->assertSame([$adult->public_id => 'good'], array_column((array) $page->json('items'), 'status', 'id'), 'A person their household\'s membership covers stands in good standing on the list.');
     }
 
     public function test_the_people_list_derives_everyone_s_standing_as_each_is_read_alone_in_reads_that_do_not_grow_with_the_page(): void
@@ -95,11 +95,11 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
         $few = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'));
         $many = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$wider, headers: $as)->assertStatus(200)->json('items'));
-        $kept = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&standing=suspended', headers: $as)->assertStatus(200);
+        $kept = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&status=suspended', headers: $as)->assertStatus(200);
 
-        $this->assertSame([$good->public_id => 'good', $none->public_id => null, $suspended->public_id => 'suspended'], array_column((array) $few['answer'], 'standing', 'id'));
+        $this->assertSame([$good->public_id => 'good', $none->public_id => null, $suspended->public_id => 'suspended'], array_column((array) $few['answer'], 'status', 'id'));
         foreach ([$good, $none, $suspended] as $person) {
-            $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('standing'), array_column((array) $few['answer'], 'standing', 'id')[$person->public_id]);
+            $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('status'), array_column((array) $few['answer'], 'status', 'id')[$person->public_id]);
         }
         $this->assertCount(6, (array) $many['answer']);
         $this->assertSame($few['reads'], $many['reads'], 'Twice the people, the same reads of the memberships.');
@@ -153,7 +153,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(MembershipRepository::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
 
         $this->callOperation('GET', '/api/v1/people?search='.urlencode($member->display_name), headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.0.paidThrough', $this->fixture->day(5))->assertJsonPath('items.0.standing', 'good');
+            ->assertJsonPath('items.0.paidThrough', $this->fixture->day(5))->assertJsonPath('items.0.status', 'good');
     }
 
     public function test_a_caller_who_may_not_see_a_person_s_membership_is_given_neither_its_plan_nor_its_day(): void
@@ -168,7 +168,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
 
         foreach ([$listed, $read] as $answer) {
             $this->assertSame($member->public_id, $answer['id'] ?? null, 'The person is answered.');
-            foreach (['standing', 'plan', 'paidThrough'] as $field) {
+            foreach (['status', 'plan', 'paidThrough'] as $field) {
                 $this->assertArrayNotHasKey($field, $answer);
             }
         }
@@ -217,7 +217,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $key)->assertStatus(200)->json();
 
         $this->assertSame($adult->public_id, $read['id'] ?? null);
-        $this->assertArrayNotHasKey('standing', $read);
+        $this->assertArrayNotHasKey('status', $read);
         $this->assertArrayNotHasKey('householdId', $read);
     }
 
@@ -228,7 +228,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $key = $this->key([Permission::MembersReferralView]);
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
-        foreach (['', 'standing=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
+        foreach (['', 'status=good', 'planId='.$plan->public_id, 'householdId='.$household->public_id, 'sort=paidThrough'] as $asked) {
             $this->callOperation('GET', '/api/v1/memberships?'.$asked, headers: $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
                 ->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         }

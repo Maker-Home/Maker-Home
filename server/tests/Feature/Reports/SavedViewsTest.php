@@ -26,12 +26,12 @@ final class SavedViewsTest extends ReportsTestCase
     {
         [, $owner] = $this->signedIn(self::LISTS_PEOPLE);
         [, $other] = $this->signedIn(self::LISTS_PEOPLE);
-        $body = ['reportKey' => 'peopleList', 'name' => 'Good standing', 'parameters' => ['standing' => 'good']];
+        $body = ['reportKey' => 'peopleList', 'name' => 'Good standing', 'parameters' => ['status' => 'good']];
 
         $made = $this->callOperation('POST', '/api/v1/savedViews', $body, [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->assertRespondsAsDeclared($made);
         $viewId = (string) $made->json('id');
-        $this->assertSame([['standing' => 'good'], null, true], ApiTestCase::withoutTags([$made->json('parameters'), $made->json('sort'), $made->json('shared')]), 'A view is shared to start with.');
+        $this->assertSame([['status' => 'good'], null, true], ApiTestCase::withoutTags([$made->json('parameters'), $made->json('sort'), $made->json('shared')]), 'A view is shared to start with.');
 
         $listed = $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $owner)->assertStatus(200);
         $this->assertRespondsAsDeclared($listed);
@@ -41,9 +41,9 @@ final class SavedViewsTest extends ReportsTestCase
 
         $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);
-        $changed = $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['groupBy' => 'standing', 'parameters' => []], $owner)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['groupBy' => 'status', 'parameters' => []], $owner)->assertStatus(200);
         $this->assertRespondsAsDeclared($changed);
-        $this->assertSame(['Good standing', 'standing', []], [$changed->json('name'), $changed->json('groupBy'), $changed->json('parameters')]);
+        $this->assertSame(['Good standing', 'status', []], [$changed->json('name'), $changed->json('groupBy'), $changed->json('parameters')]);
 
         $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
         $this->assertFalse($this->stored(SavedView::class)->where('public_id', $viewId)->exists());

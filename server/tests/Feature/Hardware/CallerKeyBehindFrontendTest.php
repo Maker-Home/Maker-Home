@@ -53,7 +53,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         $current = $this->asBrowser('GET', '/api/v1/integrationKeys/current', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/presences', $screen['key'], $frontend, self::INSIDE)->assertStatus(200);
 
-        $this->assertSame([$screen['id'], 'wallDisplay', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('permissionsHeld')]);
+        $this->assertSame([$screen['id'], 'wallDisplay', ['access.presence.view']], [$current->json('hardware.id'), $current->json('hardware.type'), $current->json('grantedPermissions')]);
         $this->callOperation('GET', '/api/v1/hardware/'.$screen['id'], headers: $admin['headers'])->assertStatus(200)->assertJsonPath('state', 'online');
     }
 
@@ -141,7 +141,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, '203.0.113.9')->assertStatus(200);
         $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
 
-        $this->assertSame([['system.job.view', 'system.scheduledJob.view'], null], [$current->json('permissionsHeld'), $current->json('hardware')], 'The carried key is the caller.');
+        $this->assertSame([['system.job.view', 'system.scheduledJob.view'], null], [$current->json('grantedPermissions'), $current->json('hardware')], 'The carried key is the caller.');
         $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $general['id'].' '.self::OUTSIDE), 'The carried key is held to its networks against the address stated for it.');
     }
 
@@ -154,7 +154,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
 
         $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => $frontend['key'], 'MH-Hardware-Key' => $screen['key'], 'MH-Caller-Address' => self::INSIDE])->assertStatus(200);
 
-        $this->assertSame([['system.callerAddress.state'], null], [$read->json('permissionsHeld'), $read->json('hardware')]);
+        $this->assertSame([['system.callerAddress.state'], null], [$read->json('grantedPermissions'), $read->json('hardware')]);
     }
 
     public function test_the_screens_key_holds_the_rosters_permission_alone_whatever_it_was_given_and_a_frontend_adds_nothing(): void
@@ -170,7 +170,7 @@ final class CallerKeyBehindFrontendTest extends HardwareTestCase
         });
 
         $this->assertSame([Permission::AccessPresenceView], HardwareType::WallDisplay->shapeShowing(HardwareLayout::WhosHere->value));
-        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('permissionsHeld', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
+        $this->current($screen['key'])->assertStatus(200)->assertJsonPath('grantedPermissions', ['access.presence.view'])->assertJsonPath('hardware.inService', true);
         $this->callOperation('POST', '/api/v1/access/check', ['credential' => 'code_'.str_repeat('A', 43), 'action' => 'start'], $this->withKey($screen['key']))
             ->assertStatus(403)->assertJsonPath('error.permission', 'access.access.check');
         $this->asBrowser('GET', '/api/v1/people', $screen['key'], $frontend, self::INSIDE)

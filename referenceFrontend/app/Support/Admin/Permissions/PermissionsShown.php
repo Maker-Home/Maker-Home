@@ -199,9 +199,9 @@ final readonly class PermissionsShown
      *
      * @param  GridBox  $box  The cell or the tick.
      */
-    public function givenOf(GridBox $box): Given
+    public function givenOf(GridBox $box): GrantCoverage
     {
-        return $this->allGiven && ! $box->isEmpty() ? Given::All : $this->grid->givenOf($box, $this->keys());
+        return $this->allGiven && ! $box->isEmpty() ? GrantCoverage::All : $this->grid->givenOf($box, $this->keys());
     }
 
     /**
@@ -209,9 +209,9 @@ final readonly class PermissionsShown
      *
      * @param  GridRow  $row  The row.
      */
-    public function givenOfRow(GridRow $row): Given
+    public function givenOfRow(GridRow $row): GrantCoverage
     {
-        return $this->allGiven ? Given::All : $this->grid->givenOfRow($row, $this->keys());
+        return $this->allGiven ? GrantCoverage::All : $this->grid->givenOfRow($row, $this->keys());
     }
 
     /**
@@ -249,7 +249,7 @@ final readonly class PermissionsShown
         return match (true) {
             $lacks => self::LACKS_SOME,
             $unreached => 'Some of these can\'t be limited to '.$this->limitNoun().'.',
-            $this->givenOf($box) === Given::Some => self::SOME,
+            $this->givenOf($box) === GrantCoverage::Some => self::SOME,
             default => null,
         };
     }
@@ -289,16 +289,16 @@ final readonly class PermissionsShown
      * What a read-only mark says to a screen reader: given, in part, not, or given and not usable now; and
      * on the list of permissions, that it is there.
      *
-     * @param  Given  $given  How much is given.
+     * @param  GrantCoverage  $given  How much is given.
      * @param  bool  $unusable  Whether some of it is given and can't be used now.
      */
-    public function markWords(Given $given, bool $unusable = false): string
+    public function markWords(GrantCoverage $given, bool $unusable = false): string
     {
         return match (true) {
             $this->mode === PermissionsMode::Catalogue => 'A permission',
-            $unusable => 'Given, not usable now',
-            $given === Given::All => 'Given',
-            $given === Given::Some => self::SOME,
+            $unusable => 'GrantCoverage, not usable now',
+            $given === GrantCoverage::All => 'Given',
+            $given === GrantCoverage::Some => self::SOME,
             default => 'Not given',
         };
     }

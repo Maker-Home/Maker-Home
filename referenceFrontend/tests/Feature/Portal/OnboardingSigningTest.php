@@ -326,7 +326,7 @@ final class OnboardingSigningTest extends PortalTestCase
     {
         return self::personResponse(self::NEW_MEMBER, [
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'privatePhoto' => null,
-            'standing' => 'good', 'guardians' => [],
+            'status' => 'good', 'guardians' => [],
             'included' => [
                 'agreements' => A::list($agreements ?? [$this->agreement(false), $this->houseRules(false)]),
                 'identityChecks' => A::list([]), 'certificationHoldings' => A::list([]), 'signatureRequests' => A::list($requests),

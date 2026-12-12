@@ -46,7 +46,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [
-            PluginAnswers::section('facts', ['lines' => [['label' => 'Waiting for a person', 'value' => '2 records', 'at' => null, 'tone' => 'warning']]]),
+            PluginAnswers::section('details', ['lines' => [['label' => 'Waiting for a person', 'value' => '2 records', 'at' => null, 'tone' => 'warning']]]),
             self::runsSection(true),
         ]));
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
@@ -731,7 +731,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'abilities' => [],
             'settings' => [],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => null,
+            'incomingWebhookUrl' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
         ], ...$overrides], $more);

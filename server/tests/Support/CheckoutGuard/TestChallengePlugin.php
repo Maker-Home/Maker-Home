@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -42,9 +42,9 @@ final class TestChallengePlugin implements ChallengeInterface
      * It is ready unless it refuses.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(! self::$refusing, self::$refusing ? 'The test challenge refuses.' : 'The test challenge is ready.');
+        return new SelfTestResult(! self::$refusing, self::$refusing ? 'The test challenge refuses.' : 'The test challenge is ready.');
     }
 
     /**

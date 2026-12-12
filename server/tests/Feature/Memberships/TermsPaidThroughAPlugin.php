@@ -7,8 +7,8 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Models\Ledger\Credit;
@@ -67,7 +67,7 @@ trait TermsPaidThroughAPlugin
             $this->assertSame($fromCredit, $this->ledger()->spendCredit($invoice));
         }
         if ($fromCash > 0) {
-            $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, new Money($fromCash, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system()));
+            $this->assertInstanceOf(Payment::class, $this->ledger()->recordExternalPayment($invoice, new Money($fromCash, self::CURRENCY), LedgerExternalMethod::Cash, $start, null, ActedBy::system()));
         }
         $charge = $this->payments->charge($invoice);
         $this->provider->refundsEnd[$charge->public_id] = $refunds;

@@ -78,7 +78,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::BODY, 'bodyFormat' => 'markdown',
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], ...$fields];
     }
 
     /**
@@ -369,7 +369,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::BOTH);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text());
-        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['linkAddress' => 'https://example.org/guide', 'body' => '']));
+        $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::text(['linkUrl' => 'https://example.org/guide', 'body' => '']));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page'), 200, self::agreement());
 
         $text = (string) $this->get(self::page())->assertOk()->getContent();
@@ -382,7 +382,7 @@ final class DocumentPageFormTest extends AdminScreenTestCase
         }
         $this->assertSame(['#documentDetailsSection', '#documentVersions'], array_map(static fn (Element $a): string => $a->getAttribute('href') ?? '', iterator_to_array(self::dom($link)->querySelectorAll('[data-testid="sectionLinks"] a'))));
         $this->assertStringNotContainsString('stacks-editor', $link, 'A link does not load the editor.');
-        $this->assertNotNull(self::dom($link)->querySelector('input[name="linkAddress"][value="https://example.org/guide"]'), 'A link\'s web address is a field.');
+        $this->assertNotNull(self::dom($link)->querySelector('input[name="linkUrl"][value="https://example.org/guide"]'), 'A link\'s web address is a field.');
         $this->assertNull(self::dom($link)->querySelector('[data-testid="documentSigning"]'), 'A link is never signed.');
         $this->assertSame('', trim(InPlace::part($link, 'documentFiles') === '<div id="documentFiles" data-mh-part=""></div>' ? '' : 'drawn'), 'A link\'s files part is drawn empty.');
         $this->assertNotNull(self::dom($agreement)->querySelector('[data-testid="audienceGroup"]'), 'Who can read an agreement is chosen as on any document.');

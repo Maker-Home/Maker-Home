@@ -48,11 +48,11 @@ final class RolesMergeTest extends PermissionsTestCase
         $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
         $this->assertInstanceOf(Person::class, $result);
-        $this->assertSame(0, DB::table('role_grants')->where('person_id', $merged->id)->orWhere('given_by_person_id', $merged->id)->count());
+        $this->assertSame(0, DB::table('role_grants')->where('person_id', $merged->id)->orWhere('granted_by_person_id', $merged->id)->count());
         $this->assertNull($this->stored(RoleGrant::class)->find($duplicate->id));
         $this->assertSame($kept->id, $moving->fresh()?->person_id);
         $this->assertSame($kept->id, $keptHolding->fresh()?->person_id);
-        $this->assertSame($kept->id, $given->fresh()?->given_by_person_id);
+        $this->assertSame($kept->id, $given->fresh()?->granted_by_person_id);
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $duplicate->public_id)->orderBy('sequence')->pluck('action')->all());
     }
 
@@ -97,7 +97,7 @@ final class RolesMergeTest extends PermissionsTestCase
         $result = $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged));
 
         $this->assertInstanceOf(Person::class, $result);
-        $granted = array_column(array_slice($this->grantedTo($kept), $before), 'roleId', 'givenRoleId');
+        $granted = array_column(array_slice($this->grantedTo($kept), $before), 'roleId', 'roleGrantId');
         $this->assertCount(2, $granted, 'The two holdings that counted and moved, the admin role until tomorrow and the one only the merged person held.');
         $this->assertSame($onlyMerged->public_id, $granted[$moving->public_id] ?? null);
         $this->assertArrayNotHasKey($duplicate->public_id, $granted, 'A holding folded into the kept one is not announced.');

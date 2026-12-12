@@ -7,13 +7,13 @@ namespace App\Services\EventListings;
 use App\Enums\Events\EventType;
 use App\Models\EventListings\EventPublisherDefault;
 use App\Models\Integrations\PluginRecord;
-use App\Support\EventListings\EventListingPlace;
+use App\Support\EventListings\EventListingDestination;
 use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The default of each place an event is posted to, by type of event (docs/design.md EVT-38, P6): the one
- * writer of `event_publisher_defaults` and the one reader of it. A place with no row for a type posts it.
- * While the migration that adds the table is pending ({@see EventPublisherDefaultsTable}), every place posts
+ * The default of each destination an event is posted to, by type of event (docs/design.md EVT-38, P6): the one
+ * writer of `event_publisher_defaults` and the one reader of it. A destination with no row for a type posts it.
+ * While the migration that adds the table is pending ({@see EventPublisherDefaultsTable}), every destination posts
  * every type and nothing is read.
  */
 final readonly class EventPublisherDefaultRepository
@@ -28,9 +28,9 @@ final readonly class EventPublisherDefaultRepository
     ) {}
 
     /**
-     * Whether a place posts a type of event by default.
+     * Whether a destination posts a type of event by default.
      *
-     * @param  int  $pluginRecordId  The place's plugin's row key.
+     * @param  int  $pluginRecordId  The destination's plugin's row key.
      * @param  EventType  $type  The type of event.
      */
     public function posts(int $pluginRecordId, EventType $type): bool
@@ -39,20 +39,20 @@ final readonly class EventPublisherDefaultRepository
     }
 
     /**
-     * Whether a place posts each type of event by default; both for a plugin with no row yet.
+     * Whether a destination posts each type of event by default; both for a plugin with no row yet.
      *
-     * @param  EventListingPlace  $place  The place.
+     * @param  EventListingDestination  $destination  The destination.
      * @return array<value-of<EventType>, bool> By the type's value.
      */
-    public function ofPlace(EventListingPlace $place): array
+    public function ofPlace(EventListingDestination $destination): array
     {
-        return $place->plugin->recordId === null ? $this->of(0) : $this->of($place->plugin->recordId);
+        return $destination->plugin->recordId === null ? $this->of(0) : $this->of($destination->plugin->recordId);
     }
 
     /**
-     * Whether a place posts each type of event by default.
+     * Whether a destination posts each type of event by default.
      *
-     * @param  int  $pluginRecordId  The place's plugin's row key.
+     * @param  int  $pluginRecordId  The destination's plugin's row key.
      * @return array<value-of<EventType>, bool> By the type's value.
      */
     public function of(int $pluginRecordId): array
@@ -72,17 +72,17 @@ final readonly class EventPublisherDefaultRepository
     }
 
     /**
-     * Set a place's defaults whole, one row for each type of event. A row that already says the same is
+     * Set a destination's defaults whole, one row for each type of event. A row that already says the same is
      * left as it is, so a repeat writes nothing. Events already published keep their listings as they are.
      *
-     * @param  EventListingPlace  $place  The place.
+     * @param  EventListingDestination  $destination  The destination.
      * @param  array<value-of<EventType>, bool>  $posted  Whether it posts each type, by the type's value.
      *
-     * @throws \LogicException When the place's plugin has no row or a type is missing.
+     * @throws \LogicException When the destination's plugin has no row or a type is missing.
      */
-    public function set(EventListingPlace $place, array $posted): void
+    public function set(EventListingDestination $destination, array $posted): void
     {
-        $recordId = $place->plugin->recordId ?? throw new \LogicException('A place is a plugin on record.');
+        $recordId = $destination->plugin->recordId ?? throw new \LogicException('A destination is a plugin on record.');
         $this->connections->connection()->transaction(function () use ($recordId, $posted): void {
             // The plugin's row is held first, so two settings at once are written one after the other.
             PluginRecord::query()->whereKey($recordId)->lockForUpdate()->first();

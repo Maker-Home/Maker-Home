@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
@@ -201,7 +201,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     }
 
     /**
-     * Another channel a shared place and an address that is not one have no working channel.
+     * Another channel a destination and an address that is not one have no working channel.
      */
     public function test_another_channel_a_shared_place_and_an_address_that_is_not_one_have_no_working_channel(): void
     {
@@ -279,7 +279,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     {
         $outcome = $this->harness->transport()->selfTest();
 
-        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
+        $this->assertInstanceOf(SelfTestResult::class, $outcome);
         $this->assertTrue($outcome->passed);
         $this->assertStringContainsString('out of the sandbox', $outcome->detail);
         $this->assertStringContainsString('50000', $outcome->detail);
@@ -297,11 +297,11 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     {
         $stale = 'https://sns.us-east-1.amazonaws.com/SimpleNotificationService-0000stale.pem';
 
-        $missing = $this->harness->transport(['signingCertificateAddress' => $stale])->selfTest();
+        $missing = $this->harness->transport(['signingCertUrl' => $stale])->selfTest();
         $this->harness->outbound->refuse(SigningKey::URL);
         $refused = $this->harness->transport()->selfTest();
 
-        $this->assertInstanceOf(SelfTestOutcome::class, $missing);
+        $this->assertInstanceOf(SelfTestResult::class, $missing);
         $this->assertFalse($missing->passed, 'A notice would be refused for this address, so the test does not pass.');
         $this->assertStringContainsString('signing certificate could not be had', $missing->detail);
         $this->assertInstanceOf(Refusal::class, $refused);
@@ -314,7 +314,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     public function test_its_own_test_says_what_is_missing_without_calling(): void
     {
         $outcome = $this->harness->transport(['fromAddress' => null])->selfTest();
-        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
+        $this->assertInstanceOf(SelfTestResult::class, $outcome);
 
         $this->assertFalse($outcome->passed);
         $this->assertStringContainsString('address messages come from', $outcome->detail);
@@ -327,7 +327,7 @@ final class SesEmailTransportTest extends MessageTransportInterfaceConformance
     public function test_its_own_test_says_when_notices_cannot_be_heard(): void
     {
         $outcome = $this->harness->transport(['topicArn' => null])->selfTest();
-        $this->assertInstanceOf(SelfTestOutcome::class, $outcome);
+        $this->assertInstanceOf(SelfTestResult::class, $outcome);
 
         $this->assertTrue($outcome->passed);
         $this->assertStringContainsString('Bounces and complaints cannot be heard yet', $outcome->detail);

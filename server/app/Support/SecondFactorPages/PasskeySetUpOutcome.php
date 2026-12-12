@@ -46,7 +46,7 @@ final readonly class PasskeySetUpOutcome
      */
     public static function registered(FactorSetUp $setUp): self
     {
-        return new self($setUp, SecondFactorPagesAddresses::RECOVERY_CODES, false, false, null);
+        return new self($setUp, SecondFactorPagesUrls::RECOVERY_CODES, false, false, null);
     }
 
     /**
@@ -80,6 +80,6 @@ final readonly class PasskeySetUpOutcome
      */
     public static function wrong(Refusal $refusal): self
     {
-        return new self($refusal, SecondFactorPagesAddresses::PASSKEY, true, false, null);
+        return new self($refusal, SecondFactorPagesUrls::PASSKEY, true, false, null);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MemberRegisterScreens;
 
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Events\Event;
 use App\Services\Memberships\MembershipStatusService;
 use App\Services\Payments\PaymentMethods;
@@ -53,7 +53,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the agreement holds nobody back.');
         $this->assertSame([['documentId' => $made['placeAgreement']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['placeAgreement']])[$made['placeAgreement']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the agreement to sign, then or later.');
         $full = $read($made['fullClass']);
-        $this->assertSame(['limit' => 1, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
+        $this->assertSame(['limit' => 1, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null], ApiTestCase::withoutTags($full['seats']));
         $this->assertSame('eventFull', $full['yours']['missing']['code']);
     }
 
@@ -64,7 +64,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $member = $fixture->member(self::PASSWORD);
 
         $statuses = $this->app->make(MembershipStatusService::class)->getMembershipStatusesAt([$member['membership']], $this->app->make(ClockInterface::class)->now());
-        $this->assertSame(Standing::Good, $statuses[$member['membership']->id]);
+        $this->assertSame(MembershipStatus::Good, $statuses[$member['membership']->id]);
         $this->assertFalse($member['card']);
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($member['person']));
     }

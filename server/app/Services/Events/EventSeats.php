@@ -6,7 +6,7 @@ namespace App\Services\Events;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventSeatsStanding;
+use App\Enums\Events\EventSeatsStatus;
 use App\Http\Resources\Calendar\CalendarSeats;
 use App\Models\Events\Event;
 use App\Support\Events\EventRuleSet;
@@ -100,17 +100,17 @@ final readonly class EventSeats
     public static function standing(Event $event, ?int $limit, int $taken, int $few): CalendarSeats
     {
         if ($event->registration !== EventRegistration::Here) {
-            return new CalendarSeats(null, null, EventSeatsStanding::NotNeeded);
+            return new CalendarSeats(null, null, EventSeatsStatus::NotNeeded);
         }
         if ($limit === null) {
-            return new CalendarSeats(null, null, EventSeatsStanding::NoLimit);
+            return new CalendarSeats(null, null, EventSeatsStatus::NoLimit);
         }
         $left = max(0, $limit - max(0, $taken));
 
         return new CalendarSeats($limit, $left, match (true) {
-            $left === 0 => EventSeatsStanding::Full,
-            $left <= $few => EventSeatsStanding::Few,
-            default => EventSeatsStanding::Many,
+            $left === 0 => EventSeatsStatus::Full,
+            $left <= $few => EventSeatsStatus::Few,
+            default => EventSeatsStatus::Many,
         });
     }
 }

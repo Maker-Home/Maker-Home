@@ -95,7 +95,7 @@ final readonly class CheckoutEntries
             $checkout->method_saving->saves(),
             $checkout->description,
             $fields,
-            $checkout->company_reference,
+            $checkout->provider_reference,
         );
     }
 

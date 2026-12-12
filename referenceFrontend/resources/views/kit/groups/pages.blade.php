@@ -41,7 +41,7 @@
             <x-slot:side>
                 <x-card title="Summary" id="sampleSummary" level="3">
                     <dl class="mb-0">
-                        <dt>Standing</dt>
+                        <dt>Status</dt>
                         <dd><x-status tone="success">Current</x-status></dd>
                         <dt>Plan</dt>
                         <dd class="mb-0">First plan</dd>

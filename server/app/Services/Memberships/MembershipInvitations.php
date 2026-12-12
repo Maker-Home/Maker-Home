@@ -18,8 +18,8 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Memberships\MembershipInvitationResponse;
 use App\Enums\Memberships\MembershipInvitationState;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanChangeState;
-use App\Enums\Memberships\Standing;
 use App\Jobs\Memberships\SendPlanPeopleNotice;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Ledger\Credit;
@@ -39,7 +39,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\People\PeopleAnnouncements;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
@@ -118,7 +118,7 @@ final readonly class MembershipInvitations
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  MembershipDays  $days  The moment now.
      * @param  NamedLock  $locks  Holds the address while an accept reads who signs in with it.
-     * @param  StandingPeople  $standing  Holds a person who came to sign in with the address meanwhile.
+     * @param  UnmergedPeople  $standing  Holds a person who came to sign in with the address meanwhile.
      * @param  KeyColumns  $keyColumns  Writes who invited a person.
      * @param  PresentTerms  $terms  What is left of the present term of a membership a person ends as they accept.
      * @param  Ledger  $ledger  Its payers' locks, and the void of what is left of it.
@@ -146,7 +146,7 @@ final readonly class MembershipInvitations
         private Dispatcher $jobs,
         private MembershipDays $days,
         private NamedLock $locks,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private KeyColumns $keyColumns,
         private PresentTerms $terms,
         private Ledger $ledger,
@@ -880,7 +880,7 @@ final readonly class MembershipInvitations
             static fn (Membership $membership): bool => $membership->payer_person_id === $person->id,
         ));
         $statuses = $own === [] ? [] : $this->statuses->getOwnStatusesAt($own, $this->days->now());
-        $inForce = array_values(array_filter($own, static fn (Membership $membership): bool => in_array($statuses[$membership->id] ?? null, [Standing::Pending, Standing::Good, Standing::Grace], true)));
+        $inForce = array_values(array_filter($own, static fn (Membership $membership): bool => in_array($statuses[$membership->id] ?? null, [MembershipStatus::Pending, MembershipStatus::Good, MembershipStatus::Grace], true)));
         if ($inForce === []) {
             return null;
         }

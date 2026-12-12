@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Membership;
 
 use App\Contracts\Memberships\MembershipStatuses;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Memberships\PersonStatus;
@@ -106,6 +106,6 @@ final readonly class MemberCounts
      */
     public static function isMember(?PersonStatus $status): bool
     {
-        return in_array($status?->standing, [Standing::Good, Standing::Grace], true);
+        return in_array($status?->status, [MembershipStatus::Good, MembershipStatus::Grace], true);
     }
 }

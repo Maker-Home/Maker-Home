@@ -54,7 +54,7 @@ final class HardwareKeySendTest extends HardwareTestCase
             $this->app->when(HardwareKeySend::class)->needs(BuildingHttp::class)->give(fn (): FakeBuildingHttp => $this->building);
         }
         BuildingNetwork::allowLoopback($this->address, '192.0.2.1/16');
-        PlainHttpSetting::serverAddress(self::SERVER);
+        PlainHttpSetting::serverUrl(self::SERVER);
     }
 
     public function test_a_key_is_made_sent_with_the_settings_and_each_answer_of_the_piece_is_said(): void
@@ -131,10 +131,10 @@ final class HardwareKeySendTest extends HardwareTestCase
         $keys = (new IntegrationKey)->newQuery()->count();
         $this->setUpWithKey($admin['headers'], $pieceId, HardwareType::LegacyReader, ['sendTo' => '192.0.2.1'])->assertStatus(201);
 
-        PlainHttpSetting::serverAddress('');
+        PlainHttpSetting::serverUrl('');
         $other = $this->addLegacyReader($admin['headers']);
         $this->setUpWithKey($admin['headers'], $other, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'Set the server\'s address for legacy hardware in Settings first.');
-        PlainHttpSetting::serverAddress(self::SERVER);
+        PlainHttpSetting::serverUrl(self::SERVER);
         PlainHttpSetting::set(false);
         $this->setUpWithKey($admin['headers'], $other, HardwareType::LegacyReader, ['sendTo' => self::PIECE])->assertStatus(400)->assertJsonPath('error.fields.sendTo', 'Turn on plain HTTP for legacy hardware in Settings first.');
 

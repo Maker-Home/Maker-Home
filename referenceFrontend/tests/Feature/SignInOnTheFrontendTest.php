@@ -327,7 +327,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('personToken', 'renewal', time() + 600))->toArray()]);
         $this->api->respond('GET', self::CURRENT_TOKEN, 200, [
             'etag' => '"ra66878937808b105b9989496b97ae93f"',
-            'person' => ['id' => 'PersonId00000000000001', 'etag' => '"r0536e40c17a7be457702dcd3945910af"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => 'PersonId00000000000001', 'etag' => '"r0536e40c17a7be457702dcd3945910af"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => gmdate('Y-m-d\TH:i:s\Z', time() - 60), 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600), 'signInSessionId' => 'SignInSessionId0000001',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);
@@ -392,7 +392,7 @@ final class SignInOnTheFrontendTest extends TestCase
 
     public function test_on_the_connectors_listener_the_form_and_the_return_address_are_https(): void
     {
-        config(['frontend.frontend_addresses' => 'http://localhost, https://localhost']);
+        config(['frontend.frontend_origins' => 'http://localhost, https://localhost']);
         $this->app->forgetInstance(FrontendWiring::class);
         $this->fakeTokenUrl();
         $this->api->respondWithHeaders('POST', self::PASSWORDS, 200, ['state' => 'signedIn'], ['MH-Browser-Session' => self::NEW_HANDLE]);

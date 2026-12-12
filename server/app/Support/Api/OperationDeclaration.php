@@ -77,7 +77,7 @@ final readonly class OperationDeclaration
      * @param  bool  $builtInAlone  Whether it asks its built-in key alone, and nothing a role is given.
      * @param  list<string>  $alsoAsks  The keys its own code asks a second time, or that only a field, a report or a
      *                                  page of it reads ({@see AlsoAsks}).
-     * @param  bool  $heldInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
+     * @param  bool  $grantedInGoodStanding  Whether good standing gives the every-record key it asks, beside a role.
      * @param  array<string, list<string>>  $alsoAsksBuiltIn  Of the keys it also asks, each mine key that no path names
      *                                                        with whom it is built in for, by the key.
      * @param  bool  $builtInForFewer  Whether it is built in for fewer of its mine key's people than the key's other
@@ -113,7 +113,7 @@ final readonly class OperationDeclaration
         public array $builtInForEach = [],
         public bool $builtInAlone = false,
         public array $alsoAsks = [],
-        public bool $heldInGoodStanding = false,
+        public bool $grantedInGoodStanding = false,
         public array $alsoAsksBuiltIn = [],
         public bool $builtInForFewer = false,
     ) {}
@@ -173,7 +173,7 @@ final readonly class OperationDeclaration
         if ($this->builtInAlone) {
             return [$this->permissionKey => ['roles' => false, 'builtIn' => $holders], ...$alsoBuiltIn];
         }
-        $held = [$this->permissionKey => ['roles' => true, 'builtIn' => $this->heldInGoodStanding ? [BuiltInHolder::GoodStanding->value] : []]];
+        $held = [$this->permissionKey => ['roles' => true, 'builtIn' => $this->grantedInGoodStanding ? [BuiltInHolder::GoodStanding->value] : []]];
         if ($holders !== []) {
             $held[RoutePermission::mineKeyOf($this->permissionKey)] = ['roles' => false, 'builtIn' => $holders];
         }

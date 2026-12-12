@@ -22,7 +22,7 @@ use App\Models\PaymentReports\Dispute;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Models\ReadIn\OutsideSale;
+use App\Models\ReadIn\ExternalSale;
 use App\Services\Ledger\LedgerPeriods;
 use App\Services\Ledger\PayerLegalNames;
 use App\Support\Ledger\LedgerMovement;
@@ -178,7 +178,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyOutsideSaleView];
+        return [Permission::MoneyExternalSaleView];
     }
 
     /**
@@ -241,7 +241,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
     {
         $movements = array_slice(array_values(array_filter($this->periods->movements($query->from, $query->to), static fn (LedgerMovement $movement): bool => ! $movement->net()->isZero())), 0, $limit + 1);
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->payerKey, $movements))))->get()->keyBy('id');
-        $sales = OutsideSale::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->outsideSaleKey, $movements))))->get()->keyBy('id');
+        $sales = ExternalSale::query()->whereIn('id', array_values(array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->externalSaleKey, $movements))))->get()->keyBy('id');
         $payments = Payment::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey, $movements)))->get()->keyBy('id');
         $refunds = Refund::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->refundKey, $movements)))->get()->keyBy('id');
         $fromLines = Credit::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->paymentKey === null && $movement->invoiceKey === null ? $movement->creditKey : null, $movements)))
@@ -250,16 +250,16 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
         $invoices = Invoice::query()->whereIn('id', [...array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->invoiceKey, $movements)), ...array_values($lineInvoices)])->get()->keyBy('id');
         $plugins = PluginRecord::query()->whereIn('public_id', $payments->pluck('plugin')->filter()->all())->pluck('name', 'public_id')->all();
         $salePlugins = PluginRecord::query()->whereIn('id', $sales->pluck('plugin_id')->all())->pluck('name', 'id')->all();
-        $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
-        $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('company_reference', 'public_id')->all();
-        $disputes = Dispute::query()->whereIn('id', $refunds->pluck('dispute_id')->filter()->all())->pluck('company_reference', 'id')->all();
+        $charges = Charge::query()->whereIn('public_id', $payments->pluck('reference')->all())->pluck('provider_reference', 'public_id')->all();
+        $orders = RefundOrder::query()->whereIn('public_id', $refunds->pluck('reference')->all())->pluck('provider_reference', 'public_id')->all();
+        $disputes = Dispute::query()->whereIn('id', $refunds->pluck('dispute_id')->filter()->all())->pluck('provider_reference', 'id')->all();
         $payouts = CreditPayout::query()->whereIn('id', array_filter(array_map(static fn (LedgerMovement $movement): ?int => $movement->payoutKey, $movements)))->pluck('credit_payout_order_id', 'id')->all();
         $payoutOrders = CreditPayoutOrder::query()->whereIn('id', array_values($payouts))->get()->keyBy('id');
         $rows = [];
         foreach ($movements as $movement) {
             if ($movement->isOutside()) {
-                $sale = $sales->get($movement->outsideSaleKey);
-                if ($sale instanceof OutsideSale) {
+                $sale = $sales->get($movement->externalSaleKey);
+                if ($sale instanceof ExternalSale) {
                     $rows[] = self::outsideRow($movement, $sale, $movement->payerKey === null ? null : $people->get($movement->payerKey), $salePlugins[$sale->plugin_id] ?? null);
                 }
 
@@ -298,11 +298,11 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
      * nobody where it belongs to nobody or its member is no longer on file.
      *
      * @param  LedgerMovement  $movement  The amount.
-     * @param  OutsideSale  $sale  The sale it is of.
+     * @param  ExternalSale  $sale  The sale it is of.
      * @param  ?Person  $person  The member it belongs to; null for nobody.
      * @param  ?string  $company  The name of the plugin that reported it.
      */
-    private static function outsideRow(LedgerMovement $movement, OutsideSale $sale, ?Person $person, ?string $company): ReportRowValues
+    private static function outsideRow(LedgerMovement $movement, ExternalSale $sale, ?Person $person, ?string $company): ReportRowValues
     {
         return new ReportRowValues($person?->publicId(), [
             'day' => $movement->day,
@@ -311,7 +311,7 @@ final readonly class AccountingExportReport implements DownloadableReport, RowPe
             'method' => null,
             'company' => $company,
             'reference' => null,
-            'providerReference' => $sale->company_reference,
+            'providerReference' => $sale->provider_reference,
             'invoice' => null,
             'account' => MoneyReportWords::account($movement),
             'words' => $movement->words,

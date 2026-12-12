@@ -9,7 +9,7 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\People\Person;
@@ -224,7 +224,7 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
             $statuses = $this->statuses->getStatusesAt($batch, $query->at);
-            $members = array_values(array_filter($batch, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
+            $members = array_values(array_filter($batch, static fn (Person $person): bool => in_array($statuses[$person->id] ?? null, [MembershipStatus::Good, MembershipStatus::Grace], true)));
             if ($members === []) {
                 continue;
             }

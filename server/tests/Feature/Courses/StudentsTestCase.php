@@ -8,7 +8,7 @@ use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Enums\Requirements\RequirementType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Certifications\Certification;
@@ -116,7 +116,7 @@ abstract class StudentsTestCase extends AttendanceTestCase
     protected function carries(Course $course, array $permissions): void
     {
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->sole()->instructor_certification_id)->sole();
-        $set = $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet($permissions, GivenWithin::Course), ActedBy::system());
+        $set = $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet($permissions, GrantedWithin::Course), ActedBy::system());
         $this->assertNotInstanceOf(Refusal::class, $set);
     }
 

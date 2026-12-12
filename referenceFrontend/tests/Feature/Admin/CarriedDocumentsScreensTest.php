@@ -358,7 +358,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([self::certification()]));
         $version = static fn (int $number, bool $signed): array => ['etag' => self::TAG, 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown',
-            'linkAddress' => null, 'pdf' => null, 'files' => [], 'madeByPersonId' => null, 'signAgainBy' => null, 'createdAt' => A::MOMENT, 'signed' => $signed];
+            'linkUrl' => null, 'pdf' => null, 'files' => [], 'madeByPersonId' => null, 'signAgainBy' => null, 'createdAt' => A::MOMENT, 'signed' => $signed];
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions', 200, A::list([$version(1, true), $version(2, false), $version(3, false)]));
 
         $versions = InPlace::part((string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent(), 'versionsList');
@@ -545,7 +545,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
      */
     private static function summary(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**
@@ -559,7 +559,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, array $fields = []): array
     {
         return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1,
-            'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], ...$fields];
+            'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], ...$fields];
     }
 
     /**
@@ -572,7 +572,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n",
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'type' => 'pdf', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], 'courses' => [], 'certifications' => [], ...$fields];
     }
 
     /**

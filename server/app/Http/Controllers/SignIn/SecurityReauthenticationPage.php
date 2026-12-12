@@ -10,10 +10,10 @@ use App\Http\Requests\SignInPages\PressRequest;
 use App\Models\SignInPages\SignInLink;
 use App\Services\SignInPages\SignInLinks;
 use App\Services\SignInPages\SignIns;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use App\Support\SignInPages\OpenedLink;
 use App\Support\SignInPages\SecurityLinkMark;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -59,7 +59,7 @@ final readonly class SecurityReauthenticationPage extends SignInPageController
     {
         $link = $this->ownLink($request->session());
         if ($link === null || $link->security_change === null) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.securityLink', ['change' => $link->security_change->words()]);
@@ -78,7 +78,7 @@ final readonly class SecurityReauthenticationPage extends SignInPageController
         if ($link === null || $link->security_change === null || $browser === null || ! $this->links->claim($link, $session)) {
             $again = $this->links->recentPress($session, LinkType::SecurityReauthentication);
 
-            return $this->onTo($again?->security_change === null ? SignInPagesAddresses::LINK_NOT_WORKING : self::changePage($again->security_change));
+            return $this->onTo($again?->security_change === null ? SignInPagesUrls::LINK_NOT_WORKING : self::changePage($again->security_change));
         }
         SecurityLinkMark::keep($session, $browser, $link->security_change, CarbonImmutable::instance($this->clock->now())->utc());
         OpenedLink::forget($session);
@@ -107,6 +107,6 @@ final readonly class SecurityReauthenticationPage extends SignInPageController
      */
     private static function changePage(SecurityChange $change): string
     {
-        return $change === SecurityChange::SecondFactor ? SecondFactorPagesAddresses::FACTORS : SignInPagesAddresses::SECURITY;
+        return $change === SecurityChange::SecondFactor ? SecondFactorPagesUrls::FACTORS : SignInPagesUrls::SECURITY;
     }
 }

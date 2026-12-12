@@ -662,7 +662,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $rules = A::id('laserRules');
         $this->scriptEvent(['etag' => '"rc99ae0cef6342e1c53616a6f39f32777"', 'agreementsAsked' => true, 'pricingLevels' => PricingLevelAnswers::one(C::money(0), C::money(0), null),
-            'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null]]]);
+            'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null]]]);
         $this->hold(1);
         $laser = static fn (int $attendee, bool $signed): array => ['documentId' => $rules, 'versionNumber' => 2, 'title' => 'Laser safety rules', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => false];
         $this->scriptPurchase(['agreements' => [self::agreement(0, true), $laser(0, false), self::agreement(1), $laser(1, false)], 'price' => self::price(0)]);
@@ -886,7 +886,7 @@ final class NonmemberRegisterTest extends PortalTestCase
             'id' => $checkoutId,
             'etag' => '"r69ef49f5fd48f076aaabc59e53547b01"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $this->purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(3500), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
-            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'url' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 

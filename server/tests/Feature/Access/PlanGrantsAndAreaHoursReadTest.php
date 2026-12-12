@@ -9,8 +9,8 @@ use App\Contracts\Access\AccessPlans;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ClassRequests\Weekday;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
-use App\Enums\Memberships\Standing;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -70,8 +70,8 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
         $grants = $this->grantsAt($person, CarbonImmutable::now()->toDateTimeImmutable());
 
         $this->assertSame([
-            [Standing::Grace, $limited->id, [$this->keyOf($wood), $this->keyOf($annex)], [$this->keyOf($building)], [[Weekday::Monday, 540, 1020]]],
-            [Standing::Good, $every->id, [], [], []],
+            [MembershipStatus::Grace, $limited->id, [$this->keyOf($wood), $this->keyOf($annex)], [$this->keyOf($building)], [[Weekday::Monday, 540, 1020]]],
+            [MembershipStatus::Good, $every->id, [], [], []],
         ], array_map(self::shape(...), $grants), 'The lapsed one is left out; the retired annex is still granted, and nothing is above it.');
     }
 
@@ -80,7 +80,7 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
         $family = $this->memberships->family();
         $now = CarbonImmutable::now()->toDateTimeImmutable();
 
-        $this->assertSame([[Standing::Good, $family['membership']->plan_id, [], [], []]], array_map(self::shape(...), $this->grantsAt($family['minor'], $now)));
+        $this->assertSame([[MembershipStatus::Good, $family['membership']->plan_id, [], [], []]], array_map(self::shape(...), $this->grantsAt($family['minor'], $now)));
         $this->assertSame([], $this->grantsAt($this->app->make(PersonFixture::class)->person(), $now));
         $this->assertSame([], $this->grantsAt($family['adult'], $now->modify('-60 days')), 'Before the membership was paid for.');
     }
@@ -135,14 +135,14 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
      * A grant as plain values: its standing, its plan's row key, the areas, the areas above and the hours.
      *
      * @param  PlanGrant  $grant  The grant.
-     * @return array{0: Standing, 1: int, 2: list<int>, 3: list<int>, 4: list<array{0: Weekday, 1: int, 2: int}>}
+     * @return array{0: MembershipStatus, 1: int, 2: list<int>, 3: list<int>, 4: list<array{0: Weekday, 1: int, 2: int}>}
      */
     private static function shape(PlanGrant $grant): array
     {
         $keys = $grant->areaKeys;
         sort($keys);
 
-        return [$grant->standing, $grant->plan->id, $keys, $grant->aboveKeys, array_map(static fn (WeeklyPeriod $period): array => [$period->dayOfWeek, $period->opensMinute, $period->closesMinute], $grant->hours->all())];
+        return [$grant->status, $grant->plan->id, $keys, $grant->aboveKeys, array_map(static fn (WeeklyPeriod $period): array => [$period->dayOfWeek, $period->opensMinute, $period->closesMinute], $grant->hours->all())];
     }
 
     /**

@@ -18,8 +18,8 @@ final readonly class PersonPermission
      * @param  string  $permission  The permission.
      * @param  list<Reference>  $roles  The roles of the person's that give it.
      * @param  list<PermissionCertification>  $certifications  The certifications of the person's that give it now, beside the roles.
-     * @param  list<GivenRoleLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
-     * @param  bool  $heldInGoodStanding  Whether the person holds it now by being in good standing or in grace, with or without a role.
+     * @param  list<RoleGrantLimit>  $limitedTo  The records it is given on alone, where only limited holdings give it; empty where it is given everywhere.
+     * @param  bool  $grantedInGoodStanding  Whether the person holds it now by being in good standing or in grace, with or without a role.
      */
     public function __construct(
         public string $etag,
@@ -27,7 +27,7 @@ final readonly class PersonPermission
         public array $roles,
         public array $certifications,
         public array $limitedTo,
-        public bool $heldInGoodStanding,
+        public bool $grantedInGoodStanding,
     ) {}
 
     /**
@@ -44,8 +44,8 @@ final readonly class PersonPermission
             permission: Decode::asString(Decode::field($data, 'permission')),
             roles: array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'roles'))),
             certifications: array_map(static fn (mixed $item): PermissionCertification => PermissionCertification::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'certifications'))),
-            limitedTo: array_map(static fn (mixed $item): GivenRoleLimit => GivenRoleLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
-            heldInGoodStanding: Decode::asBool(Decode::field($data, 'heldInGoodStanding')),
+            limitedTo: array_map(static fn (mixed $item): RoleGrantLimit => RoleGrantLimit::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'limitedTo'))),
+            grantedInGoodStanding: Decode::asBool(Decode::field($data, 'grantedInGoodStanding')),
         );
     }
 
@@ -61,8 +61,8 @@ final readonly class PersonPermission
         $fields['permission'] = $this->permission;
         $fields['roles'] = array_map(static fn (Reference $item): array => $item->toArray(), $this->roles);
         $fields['certifications'] = array_map(static fn (PermissionCertification $item): array => $item->toArray(), $this->certifications);
-        $fields['limitedTo'] = array_map(static fn (GivenRoleLimit $item): array => $item->toArray(), $this->limitedTo);
-        $fields['heldInGoodStanding'] = $this->heldInGoodStanding;
+        $fields['limitedTo'] = array_map(static fn (RoleGrantLimit $item): array => $item->toArray(), $this->limitedTo);
+        $fields['grantedInGoodStanding'] = $this->grantedInGoodStanding;
 
         return $fields;
     }

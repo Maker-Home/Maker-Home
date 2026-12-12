@@ -14,7 +14,7 @@ use App\ApiClient\RegistrationState;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\RosterLine;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 
 /**
  * An event's roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
@@ -109,7 +109,7 @@ final readonly class RosterReader
             $registrant->person->name,
             $registrant->guestCount,
             $registrant->toSign === [],
-            PictureAddress::of($registrant->photoUrl),
+            PictureUrl::of($registrant->photoUrl),
             $checkIn?->id,
             $checkIn?->checkedInAt,
             $checkIn !== null && $checkIn->late,

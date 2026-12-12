@@ -8,9 +8,9 @@ use App\Contracts\Permissions\StatusPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Reference;
-use App\Http\Resources\Roles\GivenRoleLimit;
 use App\Http\Resources\Roles\PersonPermission;
 use App\Http\Resources\Roles\PersonPermissionList;
+use App\Http\Resources\Roles\RoleGrantLimit;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -18,7 +18,7 @@ use App\Services\Permissions\CertificationSourceResources;
 use App\Services\Permissions\RoleGrantReader;
 use App\Support\Api\Caller;
 use App\Support\Api\SectionPager;
-use App\Support\Permissions\CertificationGiven;
+use App\Support\Permissions\CertificationGrantSource;
 use App\Support\Permissions\LimitedGrant;
 use App\Support\Permissions\PersonGrants;
 use App\Support\Refusal;
@@ -78,7 +78,7 @@ final readonly class ListPersonPermissions
         if ($page instanceof Refusal) {
             return $page;
         }
-        /** @var list<array{0: Permission, 1: list<Reference>, 2: list<CertificationGiven>, 3: list<GivenRoleLimit>, 4: bool}> $items */
+        /** @var list<array{0: Permission, 1: list<Reference>, 2: list<CertificationGrantSource>, 3: list<RoleGrantLimit>, 4: bool}> $items */
         $items = $page->items;
         $certifications = $this->certifications->of(array_map(static fn (array $row): array => $row[2], $items), Caller::of($request));
         $resources = [];
@@ -94,7 +94,7 @@ final readonly class ListPersonPermissions
      *
      * @param  PersonGrants  $held  What the person holds.
      * @param  Permission  $permission  The permission.
-     * @return list<CertificationGiven>
+     * @return list<CertificationGrantSource>
      */
     private static function certificationsEverywhere(PersonGrants $held, Permission $permission): array
     {
@@ -105,7 +105,7 @@ final readonly class ListPersonPermissions
             }
         }
 
-        return CertificationGiven::gathered($permissionGrants);
+        return CertificationGrantSource::gathered($permissionGrants);
     }
 
     /**
@@ -113,7 +113,7 @@ final readonly class ListPersonPermissions
      * gives it.
      *
      * @param  list<LimitedGrant>  $limited  The limited holdings.
-     * @return list<CertificationGiven>
+     * @return list<CertificationGrantSource>
      */
     private static function certificationsOf(array $limited): array
     {
@@ -124,7 +124,7 @@ final readonly class ListPersonPermissions
             }
         }
 
-        return CertificationGiven::gathered($permissionGrants);
+        return CertificationGrantSource::gathered($permissionGrants);
     }
 
     /**
@@ -150,13 +150,13 @@ final readonly class ListPersonPermissions
      * The limits of some limited holdings, each once, in the order first met.
      *
      * @param  list<LimitedGrant>  $limited  The limited holdings.
-     * @return list<GivenRoleLimit>
+     * @return list<RoleGrantLimit>
      */
     private static function limitsOf(array $limited): array
     {
         $limits = [];
         foreach ($limited as $permissionGrant) {
-            $limits[$permissionGrant->limit->key()] ??= GivenRoleLimit::of($permissionGrant->limit);
+            $limits[$permissionGrant->limit->key()] ??= RoleGrantLimit::of($permissionGrant->limit);
         }
 
         return array_values($limits);

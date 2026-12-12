@@ -33,7 +33,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $call = [
             'body' => ['title' => $title, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']],
             'headers' => [...$as, 'Idempotency-Key' => 'announcement-'.$this->unknownId()->value],
-            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
+            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_URL => $this->settings->text(SystemSettings::FRONTEND_URL)],
             'pluginFolder' => $this->folders->root,
         ];
 
@@ -69,7 +69,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $path = '/api/v1/announcements/'.$id;
         $tag = (string) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('etag');
         $common = [
-            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
+            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_URL => $this->settings->text(SystemSettings::FRONTEND_URL)],
             'pluginFolder' => $this->folders->root,
         ];
 
@@ -101,7 +101,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $path = '/api/v1/announcements/'.$id;
         $tag = (string) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('etag');
         $common = [
-            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
+            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_URL => $this->settings->text(SystemSettings::FRONTEND_URL)],
             'pluginFolder' => $this->folders->root,
             'at' => $this->moment($startsAt),
         ];

@@ -25,9 +25,9 @@ use Illuminate\Validation\Validator;
  */
 #[Describes('The whole text of the next version. A text that is the current version\'s again writes nothing, and the version the document stands at is answered.')]
 #[Describes('What the document is called, one line; a document always has a title.', field: 'title', checkedBeyondRules: true)]
-#[Describes('The document\'s text, whole, written in the Markdown that the body of createDocument defines and held to the same characters; it may be empty. A link refuses it. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'body', checkedBeyondRules: true)]
-#[Describes('The version given as a PDF, in place of body: the PDF\'s bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'pdfBase64', checkedBeyondRules: true)]
-#[Describes('The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkAddress alone, and every other document refuses linkAddress. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'linkAddress')]
+#[Describes('The document\'s text, whole, written in the Markdown that the body of createDocument defines and held to the same characters; it may be empty. A link refuses it. Exactly one of body, pdfBase64 and linkUrl is given.', field: 'body', checkedBeyondRules: true)]
+#[Describes('The version given as a PDF, in place of body: the PDF\'s bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body, pdfBase64 and linkUrl is given.', field: 'pdfBase64', checkedBeyondRules: true)]
+#[Describes('The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkUrl alone, and every other document refuses linkUrl. Exactly one of body, pdfBase64 and linkUrl is given.', field: 'linkUrl')]
 #[Describes('The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization\'s time zone, a signature of an earlier version no longer counts. It is after today in the organization\'s time zone, so that people have time to sign, it is taken only on a document that must be signed, and it is refused while the server\'s update has not finished. Null or left out where earlier signatures still count.', field: 'signAgainBy', checkedBeyondRules: true)]
 #[Example(['title' => 'Workshop rules', 'body' => "# Before you start\n\n- Sign in at the desk.\n- Wear safety glasses."])]
 final class PublishDocumentVersionRequest extends ApiRequest
@@ -48,7 +48,7 @@ final class PublishDocumentVersionRequest extends ApiRequest
             ...DocumentFields::textRules(),
             'body' => ['sometimes', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
             'pdfBase64' => ['sometimes', 'string', 'min:1', 'max:'.DocumentVersionPdfs::BASE64_MAX],
-            'linkAddress' => DocumentFields::linkAddressRules(),
+            'linkUrl' => DocumentFields::linkAddressRules(),
             'signAgainBy' => ['sometimes', 'nullable', 'string', AgreementFields::DAY_FORMAT],
         ];
     }
@@ -73,7 +73,7 @@ final class PublishDocumentVersionRequest extends ApiRequest
 
         return [
             ...DocumentFields::titleCheck($this),
-            ...DocumentFields::givenOnceCheck($this, ['body' => 'the text', 'pdfBase64' => 'a PDF', 'linkAddress' => 'a web address']),
+            ...DocumentFields::givenOnceCheck($this, ['body' => 'the text', 'pdfBase64' => 'a PDF', 'linkUrl' => 'a web address']),
             'pdfBase64' => function (Validator $validator) use ($hasBody, $hasPdf): void {
                 if (! $hasPdf || $hasBody || $validator->errors()->has('pdfBase64')) {
                     return;

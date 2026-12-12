@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\RequestMemo;
-use App\Support\Api\SeenClasses;
+use App\Support\Api\VisibleClasses;
 use App\Support\PublicId;
 
 /**
@@ -33,7 +33,7 @@ final readonly class PersonReads
 
     /**
      * @param  RecordAuthorization  $authorization  The permission function, asked without stamping a use.
-     * @param  SeenClasses  $seen  What the request's caller was already answered.
+     * @param  VisibleClasses  $seen  What the request's caller was already answered.
      * @param  Authorizer  $classes  The classes a token issued for one record sees of its own subject. Where it
      *                               answers records too, as the permission function does, it is the one asked
      *                               in place of `$authorization`, so the person check and the rest of the request ask
@@ -42,7 +42,7 @@ final readonly class PersonReads
      */
     public function __construct(
         private RecordAuthorization $authorization,
-        private SeenClasses $seen,
+        private VisibleClasses $seen,
         private Authorizer $classes,
         private RequestMemo $memo,
     ) {}

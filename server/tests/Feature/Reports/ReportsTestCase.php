@@ -73,7 +73,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     /** What the test's message transports carried, once it asks for the real notifier. */
     protected TransportOutbox $outbox;
 
-    /** The test's plugin folders, made when it first places a plugin. */
+    /** The test's plugin folders, made when it first destinations a plugin. */
     private ?TestPluginFolders $folders = null;
 
     /** The real actor context, once a test asks for it; null while the base class's fake is used. */
@@ -91,7 +91,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
 
     /**
      * Send through the real notifier, over a message transport of the test's own that carries email and
-     * chat to a person and posts to a shared place, from now on.
+     * chat to a person and posts to a destination, from now on.
      *
      * @return InstalledPlugin The transport.
      */
@@ -103,7 +103,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     }
 
     /**
-     * Place a message transport of the test's own and put it in use.
+     * Destination a message transport of the test's own and put it in use.
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */

@@ -23,7 +23,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 {
     public function test_a_visitor_reads_every_published_event_one_entry_a_meeting_with_its_place_and_page(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org/');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org/');
         $area = $this->ground->area('Sample workshop');
         $series = $this->events->event('Sample series', [$this->category], EventFixture::area($area), $this->at(5), ['registration' => EventRegistration::None], 90, meetings: 3);
         $online = $this->events->onlineClass($this->category, $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0)), $this->at(6));
@@ -57,7 +57,7 @@ final class PublicCalendarFeedTest extends CalendarFeedsTestCase
 
     public function test_an_event_for_members_is_given_by_its_title_times_and_status_alone_to_anyone_a_member_too(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://frontend.example.org');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://frontend.example.org');
         $social = $this->events->membersSocial($this->ground->area('Sample lounge'), $this->category, $this->at(3));
         [, $member] = $this->signedIn(person: $this->member());
 

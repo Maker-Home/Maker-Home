@@ -57,7 +57,7 @@ final readonly class StartSignIn
             'address' => '',
             'refusal' => null,
             'linkRefusal' => FormFaults::fromSession($request->session())->refusalFor(AskForLink::SIGN_IN_FORM),
-            'linkAddress' => is_string($linkUrl) ? $linkUrl : '',
+            'linkUrl' => is_string($linkUrl) ? $linkUrl : '',
         ])->render());
     }
 }

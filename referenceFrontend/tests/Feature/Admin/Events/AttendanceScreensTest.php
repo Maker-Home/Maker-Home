@@ -541,7 +541,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $rules = A::id('laserRules');
         $toSign = [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => $rules, 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
         $waiting = ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => $toSign];
-        $this->scriptRoster(self::readable(fields: ['documents' => [['id' => $rules, 'etag' => '"r8ab6e22de199de1454acbc19e9905869"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkAddress' => null]]]), [self::registrant('zed', 'Zed Waiting', $waiting)], [
+        $this->scriptRoster(self::readable(fields: ['documents' => [['id' => $rules, 'etag' => '"r8ab6e22de199de1454acbc19e9905869"', 'title' => 'Laser safety rules', 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => true, 'linkUrl' => null]]]), [self::registrant('zed', 'Zed Waiting', $waiting)], [
             self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, ...$waiting]),
         ]);
 

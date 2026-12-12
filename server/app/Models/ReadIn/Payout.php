@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $plugin_id The plugin that reported it.
- * @property string $company_reference The payment company's own id for it.
+ * @property string $provider_reference The payment company's own id for it.
  * @property CarbonImmutable $paid_out_at When it was paid out.
  * @property string $currency
  * @property int $gross What the charges it carried came to, in minor units, not below nothing.
@@ -39,7 +39,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('payouts')]
-#[Fillable(['plugin_id', 'company_reference', 'paid_out_at', 'currency', 'gross', 'returned', 'fees', 'adjustments', 'net'])]
+#[Fillable(['plugin_id', 'provider_reference', 'paid_out_at', 'currency', 'gross', 'returned', 'fees', 'adjustments', 'net'])]
 final class Payout extends Model implements AuditedRecord
 {
     use Audited;
@@ -57,7 +57,7 @@ final class Payout extends Model implements AuditedRecord
         return [
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
-            'company_reference' => AuditClass::Ordinary,
+            'provider_reference' => AuditClass::Ordinary,
             'paid_out_at' => AuditClass::Ordinary,
             'currency' => AuditClass::Ordinary,
             'gross' => AuditClass::Ordinary,

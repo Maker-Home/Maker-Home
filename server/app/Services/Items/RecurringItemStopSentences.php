@@ -69,7 +69,7 @@ final readonly class RecurringItemStopSentences
 
             return $lead.' by asking '.($organization === '' ? 'us' : $organization).'.';
         }
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $sentence = $frontend === '' ? $lead.' by signing in.' : $lead.' by signing in at '.$frontend.self::STORE_PATH.'.';
         if ($signIn->confirmed_at !== null || $this->passwords->hasSetUpSignIn($person)) {
             return $sentence;

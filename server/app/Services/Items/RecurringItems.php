@@ -20,7 +20,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Items\SendRecurringItemNotice;
@@ -710,7 +710,7 @@ final readonly class RecurringItems
             throw new TakeRefused($refusal);
         }
         if (($by->isPerson($view->holder) || $by->isPerson($view->payer)) && $item->taken_by !== ItemTakenBy::Anyone
-            && $this->statuses->getStatusNow($view->holder)->standing !== Standing::Good) {
+            && $this->statuses->getStatusNow($view->holder)->status !== MembershipStatus::Good) {
             throw new TakeRefused(new Refusal(RefusalCode::NotInGoodStanding, 'You can\'t renew this until your membership is in good standing.', 'The holder\'s standing is not good (SVC-1).'));
         }
         // Priced by the read's own path, under the locks: what it would charge now is held to what was shown.
@@ -907,7 +907,7 @@ final readonly class RecurringItems
             return null;
         }
         $orderedBy = $actor->isPerson($payer) ? null : $actor;
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::ItemTaken, $words, $orderedBy === null, $originKey, $orderedBy));
+        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::ItemTaken, $words, $orderedBy === null, $originKey, $orderedBy));
         if ($charge instanceof Refusal) {
             throw new TakeRefused($charge);
         }
@@ -1011,7 +1011,7 @@ final readonly class RecurringItems
         if ($term->price_amount !== null && $amount !== null) {
             return new Refusal(RefusalCode::InvalidArgument, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
-        if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->statuses->getStatusNow($holder)->standing !== Standing::Good) {
+        if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->statuses->getStatusNow($holder)->status !== MembershipStatus::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'This item is taken by a member in good standing.', 'The holder\'s standing is not good (SVC-1).');
         }
 

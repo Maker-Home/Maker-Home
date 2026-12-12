@@ -54,12 +54,12 @@ final class LegacySubscriptionRacesTest extends LegacySubscriptionsTestCase
         ]);
 
         $this->assertSame(['taken', 'taken'], $responses);
-        $this->assertSame(1, $this->stored(LegacySubscription::class)->where('company_reference', 'I-SUB-RACE-TWO')->count(), 'The subscription is linked once.');
+        $this->assertSame(1, $this->stored(LegacySubscription::class)->where('provider_reference', 'I-SUB-RACE-TWO')->count(), 'The subscription is linked once.');
         $this->assertSame(2, $this->stored(Payment::class)->whereIn('reference', [LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-ONE'), LegacySubscriptionPayments::reference($this->plugin, 'PAY-RACE-TWO')])->count());
         $renewals = $this->renewals($person);
         $this->assertCount(2, $renewals, 'Each pays a term of its own.');
         $this->assertGreaterThan($before, (string) $this->paidThrough($membership));
-        $this->assertSame(0, DB::table('legacy_subscriptions')->where('membership_id', $membership->id)->where('company_reference', '!=', 'I-SUB-RACE-TWO')->count());
+        $this->assertSame(0, DB::table('legacy_subscriptions')->where('membership_id', $membership->id)->where('provider_reference', '!=', 'I-SUB-RACE-TWO')->count());
     }
 
     public function test_the_end_of_a_subscription_reported_beside_a_payment_ends_it_once_and_records_the_payment_once(): void

@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Ledger\Invoice;
@@ -77,7 +77,7 @@ final class EarningsWorkedOutAgainTest extends EarningsTestCase
         $this->assertSame([$teacher->id => 0], $this->totalsOf($event));
 
         $invoice = $this->stored(Invoice::class)->whereKey($later->invoice_id)->sole();
-        $paid = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordOutsidePayment($invoice, new Money(2000, $invoice->currency), LedgerOutsideMethod::Cash, now()->format('Y-m-d'), null, ActedBy::system()));
+        $paid = DB::transaction(fn (): object => $this->app->make(Ledger::class)->recordExternalPayment($invoice, new Money(2000, $invoice->currency), LedgerExternalMethod::Cash, now()->format('Y-m-d'), null, ActedBy::system()));
         $this->assertInstanceOf(Payment::class, $paid);
         $this->workEarnings();
 

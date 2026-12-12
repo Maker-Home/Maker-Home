@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Integrations\ImportType;
 use App\Support\Refusal;
 use Illuminate\Support\Carbon;
@@ -67,7 +67,7 @@ final class RecordedSources
      *
      * @throws \LogicException When no source stands behind the name.
      */
-    public function selfTest(string $plugin): SelfTestOutcome|Refusal
+    public function selfTest(string $plugin): SelfTestResult|Refusal
     {
         return $this->sourceOf($plugin)->selfTest();
     }

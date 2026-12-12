@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Audit\AuditReference;
-use App\Support\InstructorPay\EarningFacts;
+use App\Support\InstructorPay\EarningDetails;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Memberships\Money;
 use Carbon\CarbonImmutable;
@@ -83,13 +83,13 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
      * @param  ?Event  $event  The class; null only for a reimbursement line of a request that names none.
      * @param  PersonEarningType  $type  Its type.
      * @param  Money  $amount  Its amount, with its sign.
-     * @param  ?EarningFacts  $facts  What the system worked it out from; null for a line made by hand.
+     * @param  ?EarningDetails  $facts  What the system worked it out from; null for a line made by hand.
      * @param  ?self  $corrects  The line a correction corrects.
      * @param  ?string  $reason  Why a correction is made.
      * @param  array<string, ?int>  $madeBy  Who made a correction by hand, as the pair of columns that keep it, from
      *                                       {@see KeyColumns::columns()}; none for the system.
      */
-    public static function line(Person|int $person, ?Event $event, PersonEarningType $type, Money $amount, ?EarningFacts $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
+    public static function line(Person|int $person, ?Event $event, PersonEarningType $type, Money $amount, ?EarningDetails $facts, ?self $corrects = null, ?string $reason = null, array $madeBy = []): self
     {
         $line = new self([
             'person_id' => $person instanceof Person ? $person->id : $person,
@@ -154,7 +154,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
     /**
      * The facts the system worked it out from; null for a line made by hand.
      */
-    public function getDetails(): ?EarningFacts
+    public function getDetails(): ?EarningDetails
     {
         if (! $this->worked_out || $this->terms_type === null) {
             return null;
@@ -168,7 +168,7 @@ final class PersonEarning extends Model implements AuditedRecord, RecordOfPerson
             $this->terms_materials_fee_counts,
         );
 
-        return new EarningFacts($terms, (int) $this->meetings, (int) $this->scheduled_seconds, (int) $this->taught_seconds, (int) $this->head_count, (int) $this->fees_collected, (int) $this->share_percent);
+        return new EarningDetails($terms, (int) $this->meetings, (int) $this->scheduled_seconds, (int) $this->taught_seconds, (int) $this->head_count, (int) $this->fees_collected, (int) $this->share_percent);
     }
 
     /**

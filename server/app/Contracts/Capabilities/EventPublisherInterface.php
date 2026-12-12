@@ -29,7 +29,7 @@ use App\Support\Refusal;
 interface EventPublisherInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Publish an event to the place, as a new listing.

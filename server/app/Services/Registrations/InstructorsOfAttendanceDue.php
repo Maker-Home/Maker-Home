@@ -84,7 +84,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
         $values = [
             self::CLASS_TITLE => $this->rules->one($event)->title,
             self::DAY => is_string($first) ? $this->days->local(new \DateTimeImmutable($first))->format(self::DAY_WORDS) : 'the day it was held',
-            self::LINK => rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::ROSTER_PATH.$event->public_id,
+            self::LINK => rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').self::ROSTER_PATH.$event->public_id,
         ];
         $targets = [];
         foreach ($people as $person) {

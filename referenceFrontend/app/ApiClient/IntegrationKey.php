@@ -28,7 +28,7 @@ final readonly class IntegrationKey
      * @param  \DateTimeImmutable|null  $revokedAt  When it was revoked; null while it is not.
      * @param  IntegrationKeyState|string  $state  Whether the key is accepted now. Derived.
      * @param  IntegrationKeyType|string  $type  What the key is for, from what it was given. A frontend's key is shown by a frontend on every call, so revoking or replacing it stops that frontend until it is given the new value (API-17). Derived.
-     * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
+     * @param  list<string>  $grantedPermissions  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived.
      * @param  bool  $outlivesMaker  True where the key is working and its maker is gone, suspended or no longer holds every permission the key was given (PRM-8). False for a key that is revoked or past its end, which has outlived nobody. Derived.
      * @param  list<KeyUnusualUse>  $unusualUses  The recent unusual uses counted about the key, the newest first: a call from a new address, a day far above its norm (SEC-28).
      * @param  bool  $firstParty  True where the key is a first-party frontend's: a frontend's key that holds `system.signIn.pass`, so the frontend that holds it may pass on what a person typed to sign in, to prove it is them, or to change how they sign in (API-13). Derived.
@@ -53,7 +53,7 @@ final readonly class IntegrationKey
         public ?\DateTimeImmutable $revokedAt,
         public IntegrationKeyState|string $state,
         public IntegrationKeyType|string $type,
-        public array $permissionsHeld,
+        public array $grantedPermissions,
         public bool $outlivesMaker,
         public array $unusualUses,
         public bool $firstParty,
@@ -88,7 +88,7 @@ final readonly class IntegrationKey
             revokedAt: (Decode::field($data, 'revokedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'revokedAt')),
             state: Decode::caseOrValue(IntegrationKeyState::class, Decode::asString(Decode::field($data, 'state'))),
             type: Decode::caseOrValue(IntegrationKeyType::class, Decode::asString(Decode::field($data, 'type'))),
-            permissionsHeld: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'permissionsHeld'))),
+            grantedPermissions: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'grantedPermissions'))),
             outlivesMaker: Decode::asBool(Decode::field($data, 'outlivesMaker')),
             unusualUses: array_map(static fn (mixed $item): KeyUnusualUse => KeyUnusualUse::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unusualUses'))),
             firstParty: Decode::asBool(Decode::field($data, 'firstParty')),
@@ -122,7 +122,7 @@ final readonly class IntegrationKey
         $fields['revokedAt'] = $this->revokedAt === null ? null : Decode::moment($this->revokedAt);
         $fields['state'] = ($this->state instanceof IntegrationKeyState ? $this->state->value : $this->state);
         $fields['type'] = ($this->type instanceof IntegrationKeyType ? $this->type->value : $this->type);
-        $fields['permissionsHeld'] = $this->permissionsHeld;
+        $fields['grantedPermissions'] = $this->grantedPermissions;
         $fields['outlivesMaker'] = $this->outlivesMaker;
         $fields['unusualUses'] = array_map(static fn (KeyUnusualUse $item): array => $item->toArray(), $this->unusualUses);
         $fields['firstParty'] = $this->firstParty;

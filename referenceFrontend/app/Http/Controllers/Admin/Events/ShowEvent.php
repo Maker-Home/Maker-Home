@@ -21,7 +21,7 @@ use App\Services\Events\CheckInTabletsCard;
 use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
@@ -255,7 +255,7 @@ final readonly class ShowEvent
      */
     private static function asListAddress(string $here): array
     {
-        return strlen($here) <= ListAddress::LENGTH ? [ListAddress::FIELD => $here] : [];
+        return strlen($here) <= ListUrl::LENGTH ? [ListUrl::FIELD => $here] : [];
     }
 
     /**

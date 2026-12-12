@@ -7,7 +7,7 @@ namespace App\Services\Billing;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
@@ -39,7 +39,7 @@ use App\Support\Memberships\MembershipDetails;
 final readonly class EndedTerms
 {
     /** The standings of a membership whose term has ended; in every other, good among them, it has not. */
-    private const array ENDED = [Standing::Lapsed, Standing::Ended];
+    private const array ENDED = [MembershipStatus::Lapsed, MembershipStatus::Ended];
 
     /** The states of a holding whose term has ended. */
     private const array HOLDING_ENDED = [RecurringItemState::Expired, RecurringItemState::Ended];
@@ -311,7 +311,7 @@ final readonly class EndedTerms
         $runOut = [];
         foreach ($memberships as $membership) {
             $one = $details[$membership->id];
-            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->getStatusOn($today, false) === Standing::Pending && $today > MembershipDetails::addDays($termStartsOn, $one->grace->on($today));
+            $runOut[$membership->id] = static fn (string $termStartsOn): bool => $one->spans === [] && $one->getStatusOn($today, false) === MembershipStatus::Pending && $today > MembershipDetails::addDays($termStartsOn, $one->grace->on($today));
         }
 
         return $runOut;

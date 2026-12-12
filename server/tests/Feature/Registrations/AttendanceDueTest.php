@@ -75,7 +75,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame([AttendanceDueNotices::DUE], array_map(static fn (NotificationEntry $entry): string => $entry->key, $this->app->make(NotificationCatalogue::class)->ofHook(HookName::EventAttendanceDue)));
         $entry = $this->entry();
         $this->assertFalse($entry->canBeTurnedOff);
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org/');
+        $this->settings->set(SystemSettings::FRONTEND_URL, 'https://members.example.org/');
         $this->travelTo(CarbonImmutable::instance($due->modify('+1 minute')));
         $targets = $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($class));
         $names = array_map(static fn (NotificationTarget $target): string => $target->parameters['name'], $targets);

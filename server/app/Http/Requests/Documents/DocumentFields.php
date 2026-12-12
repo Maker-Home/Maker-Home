@@ -11,7 +11,7 @@ use App\Support\Documents\DocumentText;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\WebAddress;
+use App\Support\WebUrl;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -20,7 +20,7 @@ use Illuminate\Validation\Validator;
  * version holds; an audience, which is an object naming a set of people and, for a set that names one, the
  * plan, role or certification, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
  * the fields whose whole value is the caller's own ({@see OWN_VALUES}). A link's version holds a web address in
- * place of a body, read by {@see WebAddress}.
+ * place of a body, read by {@see WebUrl}.
  */
 final class DocumentFields
 {
@@ -60,7 +60,7 @@ final class DocumentFields
      */
     public static function linkAddressRules(): array
     {
-        return ['sometimes', 'string', 'min:1', 'max:'.WebAddress::MAX, new WebAddress];
+        return ['sometimes', 'string', 'min:1', 'max:'.WebUrl::MAX, new WebUrl];
     }
 
     /**
@@ -96,10 +96,10 @@ final class DocumentFields
     public static function writing(ApiRequest $request): DocumentWriting
     {
         $title = (string) $request->validated('title');
-        $address = $request->validated('linkAddress');
+        $address = $request->validated('linkUrl');
 
         return is_string($address)
-            ? DocumentWriting::link($title, WebAddress::read($address) ?? throw new \LogicException('A web address is read before it is taken.'))
+            ? DocumentWriting::link($title, WebUrl::read($address) ?? throw new \LogicException('A web address is read before it is taken.'))
             : new DocumentWriting($title, DocumentText::body((string) $request->validated('body')));
     }
 

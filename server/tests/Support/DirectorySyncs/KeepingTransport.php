@@ -14,7 +14,7 @@ use App\Contracts\Capabilities\MessageDestinations;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Enums\Integrations\ChatChannelMemberChange;
 use App\Enums\Integrations\ChatChannelNotCreated;
@@ -31,20 +31,20 @@ final readonly class KeepingTransport implements ChatChannelDescription, ChatCha
 {
     /**
      * @param  PluginContext  $context  Its name and its settings.
-     * @param  KeptPlaces  $kept  The test's places.
+     * @param  KeptChatChannels  $kept  The test's places.
      */
     public function __construct(
         private PluginContext $context,
-        private KeptPlaces $kept,
+        private KeptChatChannels $kept,
     ) {}
 
     /**
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, "The keeping transport {$this->context->name} is ready.");
+        return new SelfTestResult(true, "The keeping transport {$this->context->name} is ready.");
     }
 
     /**
@@ -81,7 +81,7 @@ final readonly class KeepingTransport implements ChatChannelDescription, ChatCha
     }
 
     /**
-     * The text a place's persistent part holds.
+     * The text a place's pin holds.
      *
      * @param  string  $channelId  The chat channel's id.
      */
@@ -92,7 +92,7 @@ final readonly class KeepingTransport implements ChatChannelDescription, ChatCha
     }
 
     /**
-     * Write a text in a place's persistent part.
+     * Write a text in a place's pin.
      *
      * @param  string  $channelId  The chat channel's id.
      * @param  string  $text  The text.

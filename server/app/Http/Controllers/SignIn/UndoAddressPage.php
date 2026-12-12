@@ -9,7 +9,7 @@ use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkActOutcome;
 use App\Support\SignInPages\LinkDetails;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -47,7 +47,7 @@ final readonly class UndoAddressPage extends SignInPageController
     public function show(Request $request): Response|RedirectResponse
     {
         if (! $this->flows->getOpenedDetails($request, LinkType::UndoSignInAddress) instanceof LinkDetails) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.undoAddress');
@@ -62,7 +62,7 @@ final readonly class UndoAddressPage extends SignInPageController
     {
         $outcome = $this->flows->undoSignInAddress($form, null);
 
-        return $this->onTo($outcome instanceof LinkActOutcome ? $outcome->next : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($outcome instanceof LinkActOutcome ? $outcome->next : SignInPagesUrls::LINK_NOT_WORKING);
     }
 
     /**

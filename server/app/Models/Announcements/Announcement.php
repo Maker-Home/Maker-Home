@@ -92,13 +92,13 @@ final class Announcement extends Model implements AuditedRecord
     }
 
     /**
-     * The persistent places it was posted to, each kept from its start to its end (MSG-12).
+     * The pinned destinations it was posted to, each kept from its start to its end (MSG-12).
      *
-     * @return HasMany<AnnouncementPersistentPlace, $this>
+     * @return HasMany<AnnouncementPin, $this>
      */
-    public function persistentPlaces(): HasMany
+    public function pinnedDestinations(): HasMany
     {
-        return $this->hasMany(AnnouncementPersistentPlace::class);
+        return $this->hasMany(AnnouncementPin::class);
     }
 
     /**

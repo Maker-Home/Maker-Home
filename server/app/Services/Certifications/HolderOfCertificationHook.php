@@ -92,7 +92,7 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      */
     private function documentLines(int $certificationKey, Person $person): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCertificationFor($certificationKey, $person)));
     }

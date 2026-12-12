@@ -13,7 +13,7 @@
 
     <x-kit.part tag="table" :usage="['headings' => 'the columns\' headings', 'label' => 'its name for a screen reader', 'actions' => 'the last column holds the row\'s acts', 'scroll' => 'scrolls in its own box', 'wide' => 'scrolls where wider than its card', 'card' => 'false: no frame of its own', 'caption' => 'its caption', 'data-minor' => 'a cell a phone leaves out']" :pages="['Money', 'Events', 'People', 'Roles', 'Documents']" more>
         <section id="sampleTable" data-mh-part class="card" aria-label="A sample table">
-            <x-table label="The rows" :headings="['Name', 'Plan', 'Standing', 'Paid through']">
+            <x-table label="The rows" :headings="['Name', 'Plan', 'Status', 'Paid through']">
                 <tr>
                     <td>Sample Person</td>
                     <td>First plan</td>
@@ -32,7 +32,7 @@
         <div data-testid="stackingTable">
         <h3 class="mh-kit-sample__title mt-3">Stacked on a phone, a minor cell left out</h3>
         <div class="card">
-            <x-table label="Sample people" :headings="['Name', 'Plan', 'Standing', 'Paid through', 'Note', 'Actions']" actions>
+            <x-table label="Sample people" :headings="['Name', 'Plan', 'Status', 'Paid through', 'Note', 'Actions']" actions>
                 <tr>
                     <td>Sample Person</td>
                     <td>First plan</td>

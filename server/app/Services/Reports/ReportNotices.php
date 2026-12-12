@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use App\Support\Reports\KeptReportRun;
 use App\Support\System\SystemSettings;
@@ -24,9 +24,9 @@ use App\Support\System\SystemSettings;
  * The reports part's notices (docs/design.md REP-5, REP-8, SLK-8, SLK-10, MSG-2): a run is ready, to the
  * person it was run for, once a heavy one is done or a schedule ran it for them; a heavy run could not be
  * made, to its person, so nobody waits for one that never comes; and a schedule's post
- * to a shared place. None carries a row: the person opens the run, which shows them only what they may
+ * to a destination. None carries a row: the person opens the run, which shows them only what they may
  * see. A post says the report's name and its day, and how many rows it found only for a report that
- * holds no personal data: a count of people of one type is told to everyone in the place, so for a
+ * holds no personal data: a count of people of one type is told to everyone in the destination, so for a
  * report that holds personal data the post carries no count (SLK-9). A link goes only while the
  * frontend's address is set, and the words read whole without one. Each is sent outside any
  * transaction, once for one run or one schedule's day, the notifier sending nothing twice for one origin.
@@ -39,10 +39,10 @@ final readonly class ReportNotices
     /** A heavy run could not be made, to its person. */
     public const string RUN_FAILED = 'report.failed';
 
-    /** A schedule's post to a shared place, of a report that holds no personal data. */
+    /** A schedule's post to a destination, of a report that holds no personal data. */
     public const string POSTED = 'report.posted';
 
-    /** A schedule's post to a shared place, of a report that holds personal data: with no count. */
+    /** A schedule's post to a destination, of a report that holds personal data: with no count. */
     public const string POSTED_PERSONAL = 'report.postedPersonal';
 
     /**
@@ -154,10 +154,10 @@ final readonly class ReportNotices
     }
 
     /**
-     * Post a schedule's report to its shared place: with how many rows it found only where the report
+     * Post a schedule's report to its destination: with how many rows it found only where the report
      * holds no personal data.
      *
-     * @param  SharedPlace  $place  Where.
+     * @param  TransportDestination  $destination  Where.
      * @param  string  $reportName  The report's name.
      * @param  KeptReportRun  $run  The run the schedule made, done.
      * @param  ?int  $rowCount  How many rows it found; null for a report that holds personal data.
@@ -165,14 +165,14 @@ final readonly class ReportNotices
      *
      * @throws \LogicException Inside a transaction.
      */
-    public function posted(SharedPlace $place, string $reportName, KeptReportRun $run, ?int $rowCount, string $origin): void
+    public function posted(TransportDestination $destination, string $reportName, KeptReportRun $run, ?int $rowCount, string $origin): void
     {
         $values = ['reportName' => $reportName, 'day' => $this->days($run), 'link' => $this->link('/admin/reports')];
         $key = $rowCount === null ? self::POSTED_PERSONAL : self::POSTED;
         if ($rowCount !== null) {
             $values = ['reportName' => $reportName, 'day' => $this->days($run), 'rowCount' => (string) $rowCount, 'link' => $values['link']];
         }
-        $this->notifier->send($key, new NotificationTarget(Recipient::place($place), $values), $key.'.'.$origin);
+        $this->notifier->send($key, new NotificationTarget(Recipient::destination($destination), $values), $key.'.'.$origin);
     }
 
     /**
@@ -198,7 +198,7 @@ final readonly class ReportNotices
      */
     private function link(string $path): string
     {
-        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $url = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return $url === '' ? '' : $url.$path;
     }

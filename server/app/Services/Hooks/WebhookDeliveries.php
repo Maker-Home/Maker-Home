@@ -177,7 +177,7 @@ final readonly class WebhookDeliveries
      * its last answer.
      *
      * @param  ?string  $publicId  Only the delivery of this id; null for every one.
-     * @return list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, address: string}>
+     * @return list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, url: string}>
      */
     public function replayableFailures(?string $publicId = null): array
     {
@@ -190,10 +190,10 @@ final readonly class WebhookDeliveries
             $query->where('hook_deliveries.public_id', $publicId);
         }
 
-        /** @var list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, address: string}> */
+        /** @var list<object{id: int, public_id: string, hook_name: string, last_status: ?int, last_attempt_at: ?string, updated_at: string, subscription_public_id: string, url: string}> */
         return $query->orderBy('hook_deliveries.id')->get([
             'hook_deliveries.id', 'hook_deliveries.public_id', 'hook_deliveries.hook_name', 'hook_deliveries.last_status', 'hook_deliveries.last_attempt_at',
-            'hook_deliveries.updated_at', 'webhook_subscriptions.public_id as subscription_public_id', 'webhook_subscriptions.address',
+            'hook_deliveries.updated_at', 'webhook_subscriptions.public_id as subscription_public_id', 'webhook_subscriptions.url',
         ])->all();
     }
 

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\EventListingMeeting;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PublishedEventListing;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Integrations\Capability;
@@ -43,7 +43,7 @@ final class EventPublisherGuardTest extends IntegrationsTestCase
         $this->assertSame('scripted-'.$listing->idempotencyKey, $posted->externalId);
         $this->assertTrue($publisher->update($posted->externalId, $listing));
         $this->assertTrue($publisher->unpublish($posted->externalId, $listing));
-        $this->assertInstanceOf(SelfTestOutcome::class, $publisher->selfTest());
+        $this->assertInstanceOf(SelfTestResult::class, $publisher->selfTest());
         $this->assertContains($plugin->name(), array_map(static fn (InstalledPlugin $one): string => $one->name(), $registry->ofCapability(Capability::EventPublisherInterface)));
         $this->assertSame(0, $this->faults($plugin));
     }

@@ -30,7 +30,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\Wording;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use App\Support\SecondFactor\SecondFactorSettings;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\ReencryptableStores;
@@ -56,7 +56,7 @@ use PragmaRX\Google2FA\Google2FA;
  * by secret and code, is the one guard ({@see SecondFactorService}). From the passkeys library the part
  * takes its actions, set to read and write this part's own models, and its option makers under the part's
  * own options. The address a passkey is made and checked for is the request's, read at each call
- * ({@see PasskeyAddress}): a first-party frontend's where the first-party step kept one, else the server's
+ * ({@see PasskeyOrigin}): a first-party frontend's where the first-party step kept one, else the server's
  * own. The library's shared configuration is given no address at all, so a library call that would read
  * one from there fails rather than check for the wrong address.
  *
@@ -81,7 +81,7 @@ final class SecondFactorServiceProvider extends ServiceProvider
         Passkeys::usePasskeyModel(Passkey::class);
 
         $this->app->singleton(AuthenticatorCodes::class, static fn (): TwoFactorAuthenticationProvider => new TwoFactorAuthenticationProvider(new Google2FA));
-        $this->app->singleton(PasskeyAddress::class, fn (): PasskeyAddress => new PasskeyAddress(
+        $this->app->singleton(PasskeyOrigin::class, fn (): PasskeyOrigin => new PasskeyOrigin(
             fn (): Request => $this->app->make('request'),
             static fn (): string => (string) config('app.url'),
         ));

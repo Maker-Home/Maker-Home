@@ -54,7 +54,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('releasexxxxxxxxxxxxxxx'), 'etag' => '"r0816ef06efab0c34788a2cb5c38ef3b8"', 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n- not a list\n", 'bodyFormat' => 'plain', 'pdf' => null,
             'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => '2030-02-01', 'signatureLifetimeDays' => 365, 'holding' => true], 'version' => 3, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**
@@ -68,7 +68,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, ?array $signing): array
     {
         return ['id' => A::id($word), 'etag' => '"rdf045e42079d4d5d7987a94c99e66107"', 'title' => $title, 'audience' => null, 'audienceInUse' => true, 'inMenu' => false, 'signing' => $signing, 'version' => 1, 'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true]];
+            'linkUrl' => null, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true]];
     }
 
     /**
@@ -80,7 +80,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('releasexxxxxxxxxxxxxxx'), 'number' => $number, 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'linkAddress' => null, 'pdf' => null,
+        return ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('releasexxxxxxxxxxxxxxx'), 'number' => $number, 'title' => 'Sample liability waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'linkUrl' => null, 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 

@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Money\Currencies;
@@ -87,7 +87,7 @@ final class SquareTerms
     ];
 
     /** The codes that are the payment company's own failing, whatever their category. */
-    private const array COMPANY_FAULT = ['PAYMENT_LIMIT_EXCEEDED', 'CARD_PROCESSING_NOT_ENABLED', 'TEMPORARY_ERROR'];
+    private const array PROVIDER_FAULT = ['PAYMENT_LIMIT_EXCEEDED', 'CARD_PROCESSING_NOT_ENABLED', 'TEMPORARY_ERROR'];
 
     /**
      * The key Square is called under for one step of a request: made from the system's key and the step,
@@ -338,7 +338,7 @@ final class SquareTerms
                 in_array($code, self::TRY_AGAIN_LATER, true) => PaymentFailureReason::TryAgainLater,
                 in_array($code, self::PAYER_MUST_ACT, true) => PaymentFailureReason::PayerMustAct,
                 in_array($code, self::NEVER_WORKS, true) => PaymentFailureReason::NeverWorks,
-                in_array($code, self::COMPANY_FAULT, true) => PaymentFailureReason::CompanyFault,
+                in_array($code, self::PROVIDER_FAULT, true) => PaymentFailureReason::ProviderFault,
                 default => null,
             };
             if ($reason !== null) {
@@ -346,7 +346,7 @@ final class SquareTerms
             }
         }
 
-        return $ofMethod ? PaymentFailureReason::TryAgainLater : PaymentFailureReason::CompanyFault;
+        return $ofMethod ? PaymentFailureReason::TryAgainLater : PaymentFailureReason::ProviderFault;
     }
 
     /**
@@ -354,12 +354,12 @@ final class SquareTerms
      *
      * @param  ?string  $status  The payment's status.
      */
-    public static function paymentOutcome(?string $status): ?PaymentOutcome
+    public static function paymentOutcome(?string $status): ?PaymentStatus
     {
         return match ($status) {
-            'COMPLETED' => PaymentOutcome::Succeeded,
-            'APPROVED', 'PENDING' => PaymentOutcome::Pending,
-            'FAILED', 'CANCELED' => PaymentOutcome::Failed,
+            'COMPLETED' => PaymentStatus::Succeeded,
+            'APPROVED', 'PENDING' => PaymentStatus::Pending,
+            'FAILED', 'CANCELED' => PaymentStatus::Failed,
             default => null,
         };
     }
@@ -397,7 +397,7 @@ final class SquareTerms
             throw new PluginNonsense('Square\'s payment does not carry its id, a status it documents and its amount.');
         }
         $codes = [...self::errorCodes($payment->getCardDetails()?->getErrors()), ...$answerCodes];
-        $reason = $outcome === PaymentOutcome::Failed ? self::reasonOf($codes, $codes !== []) : null;
+        $reason = $outcome === PaymentStatus::Failed ? self::reasonOf($codes, $codes !== []) : null;
         $at = self::time($payment->getUpdatedAt()) ?? self::time($payment->getCreatedAt()) ?? $now;
 
         return new PaymentCharge($reference, $id, $outcome, $reason, $amount, $at, true, $codes[0] ?? $status);
@@ -421,7 +421,7 @@ final class SquareTerms
             throw new PluginNonsense('Square\'s refund does not carry its id, a status it documents and its amount.');
         }
         // Square documents no errors on a refund; the SDK keeps any it carries beside the fields it reads.
-        $reason = $outcome === PaymentOutcome::Failed ? self::reasonOf(self::errorCodes($refund->getAdditionalProperties()['errors'] ?? null), true) : null;
+        $reason = $outcome === PaymentStatus::Failed ? self::reasonOf(self::errorCodes($refund->getAdditionalProperties()['errors'] ?? null), true) : null;
 
         return new PaymentRefund($reference, $id, $outcome, $reason, $amount, self::time($refund->getUpdatedAt()) ?? self::time($refund->getCreatedAt()) ?? $now);
     }
@@ -442,12 +442,12 @@ final class SquareTerms
      *
      * @param  ?string  $status  The refund's status.
      */
-    public static function refundOutcome(?string $status): ?PaymentOutcome
+    public static function refundOutcome(?string $status): ?PaymentStatus
     {
         return match ($status) {
-            'COMPLETED' => PaymentOutcome::Succeeded,
-            'PENDING' => PaymentOutcome::Pending,
-            'REJECTED', 'FAILED' => PaymentOutcome::Failed,
+            'COMPLETED' => PaymentStatus::Succeeded,
+            'PENDING' => PaymentStatus::Pending,
+            'REJECTED', 'FAILED' => PaymentStatus::Failed,
             default => null,
         };
     }

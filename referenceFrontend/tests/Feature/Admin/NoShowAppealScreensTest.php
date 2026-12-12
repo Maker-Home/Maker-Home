@@ -8,7 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\NoShows\NoShowHistory;
 use App\Http\Controllers\Admin\NoShows\ShowAppeal;
 use App\Http\Middleware\RespondToModal;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
@@ -246,9 +246,9 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
         $this->scriptAppeal(self::appeal());
         $taskList = '/admin/taskLists/needsAttention';
         $this->withHeader('referer', 'http://localhost'.$taskList)->get(self::PAGE)
-            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($taskList));
+            ->assertStatus(303)->assertRedirect('http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($taskList));
         $this->withHeader('referer', '');
-        $fromTaskList = InPlace::part((string) $this->get(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($taskList))->assertOk()->getContent(), 'appealHead');
+        $fromTaskList = InPlace::part((string) $this->get(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($taskList))->assertOk()->getContent(), 'appealHead');
 
         $this->assertStringContainsString('href="http://localhost/admin/noShows/'.self::BLOCK.'" title="Back to the block" data-testid="back"', $toBlock);
         $this->assertStringContainsString('href="http://localhost/admin/people/'.self::PERSON.'" title="Back to Sample Appealing" data-testid="back"', $toPerson);
@@ -284,7 +284,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_each_press_of_an_appeal_comes_back_to_the_page_as_it_was_opened(): void
     {
         $this->holding(...self::EVERY);
-        $opened = 'http://localhost'.self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/noShows/'.self::BLOCK);
+        $opened = 'http://localhost'.self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/noShows/'.self::BLOCK);
         $this->api->fallback('POST', self::API_APPEAL.'/decline', 200, self::appeal(['status' => 'declined']));
         $this->api->fallback('POST', '/api/v1/eventRegistrations/'.self::NO_SHOW.'/excuseNoShow', 200, self::excusedRegistration());
         $this->api->fallback('POST', '/api/v1/registrationBlocks/'.self::BLOCK.'/end', 200, self::endedBlock());

@@ -423,7 +423,7 @@ final readonly class PaymentMethods
                 return $fresh;
             }
             if ($now === null) {
-                $this->end($fresh, PaymentsMethodEnd::RemovedAtCompany);
+                $this->end($fresh, PaymentsMethodEnd::RemovedAtProvider);
                 $this->log->info('A payment method was removed at its payment company', ['paymentMethodId' => $fresh->public_id]);
 
                 return $fresh;

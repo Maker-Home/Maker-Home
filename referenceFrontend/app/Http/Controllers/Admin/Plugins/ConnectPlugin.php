@@ -60,7 +60,7 @@ final readonly class ConnectPlugin
         if (! $started instanceof PluginConnectionStart) {
             return $this->responses->refused($started, 'connectPlugin', $page, new ReauthenticationFor(['pluginId' => $pluginId], $request), [], self::FORM);
         }
-        $this->outcome->keep(self::KEPT, ['address' => $started->address, 'pluginId' => $pluginId]);
+        $this->outcome->keep(self::KEPT, ['address' => $started->url, 'pluginId' => $pluginId]);
 
         return $this->outcome->to($this->urls->route('admin.plugins.connecting', ['pluginId' => $pluginId]));
     }

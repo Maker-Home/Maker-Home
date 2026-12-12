@@ -13,7 +13,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\MessageTransportAbility;
 use App\Enums\Notifications\Channel;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Enums\People\ContactPointType;
 use App\Enums\SettingType;
 use App\Models\Notifications\ChatAccount;
@@ -170,7 +170,7 @@ final readonly class ChatAccountMatches
         foreach ($this->finders() as [$plugin, $transport]) {
             $recordId = (int) $plugin->recordId;
             $held = $this->accounts->at($person, $recordId);
-            if ($held !== null && $held->tied_by !== TiedBy::Match) {
+            if ($held !== null && $held->linked_by !== LinkedBy::Match) {
                 continue;
             }
             if ($owner !== $person->id) {

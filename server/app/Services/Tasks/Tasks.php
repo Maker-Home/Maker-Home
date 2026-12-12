@@ -53,7 +53,7 @@ use Psr\Clock\ClockInterface;
  * kept as written, that covers every occurrence of the task so far; the reader works out from it whether an
  * task is in the task list ({@see FaultGroups}).
  *
- * A caller is given only the tasks {@see TasksGiven::itemsGiven()} says they may see (R106): the others
+ * A caller is given only the tasks {@see VisibleTasks::itemsGiven()} says they may see (R106): the others
  * are in neither their list nor their count. The tasks are in the order their facts began, the oldest
  * first, or the newest first where asked, and paged by the shared pager. A reader that reads a page in the
  * database ({@see PagedTaskListReader}) gives its query, and that page alone is read where nothing else filters
@@ -206,7 +206,7 @@ final readonly class Tasks
      */
     public function state(TaskInPath $item): TaskState
     {
-        return $this->states($item->taskList, [$item->fact])[0];
+        return $this->states($item->taskList, [$item->detail])[0];
     }
 
     /**
@@ -233,8 +233,8 @@ final readonly class Tasks
             }
             $assignment ??= new TaskAssignment([
                 'task_list_key' => $item->taskList->declaration->key,
-                'record_type' => $item->fact->type,
-                'record_reference' => $item->fact->reference(),
+                'record_type' => $item->detail->type,
+                'record_reference' => $item->detail->reference(),
             ]);
             $assignment->fill(['person_id' => $assignee->id, 'assigned_at' => CarbonImmutable::instance($this->clock->now())]);
             $assignment->save();
@@ -283,8 +283,8 @@ final readonly class Tasks
             $this->lock($item);
             new TaskResolution([
                 'task_list_key' => $item->taskList->declaration->key,
-                'record_type' => $item->fact->type,
-                'record_reference' => $item->fact->reference(),
+                'record_type' => $item->detail->type,
+                'record_reference' => $item->detail->reference(),
                 ...$this->keyColumns->columns($by, 'task_resolutions', 'resolved'),
                 'resolved_at' => CarbonImmutable::instance($this->clock->now()),
             ])->save();
@@ -307,8 +307,8 @@ final readonly class Tasks
         return $this->connections->connection()->transaction(function () use ($item, $person, $text): TaskState {
             new TaskNote([
                 'task_list_key' => $item->taskList->declaration->key,
-                'record_type' => $item->fact->type,
-                'record_reference' => $item->fact->reference(),
+                'record_type' => $item->detail->type,
+                'record_reference' => $item->detail->reference(),
                 'person_id' => $person->id,
                 'text' => $text,
             ])->save();
@@ -449,8 +449,8 @@ final readonly class Tasks
     {
         return TaskAssignment::query()
             ->where('task_list_key', $item->taskList->declaration->key->value)
-            ->where('record_type', $item->fact->type->value)
-            ->where('record_reference', $item->fact->reference())
+            ->where('record_type', $item->detail->type->value)
+            ->where('record_reference', $item->detail->reference())
             ->first();
     }
 
@@ -462,7 +462,7 @@ final readonly class Tasks
      */
     private function counts(TaskInPath $item, TaskAssignment $assignment): bool
     {
-        return $this->countingAssignments($item->taskList, [$item->fact], [$assignment]) !== [];
+        return $this->countingAssignments($item->taskList, [$item->detail], [$assignment]) !== [];
     }
 
     /**
@@ -495,7 +495,7 @@ final readonly class Tasks
      */
     public function lock(TaskInPath $item): void
     {
-        $name = 'tasks.task:'.$item->taskList->declaration->key->value.':'.$item->fact->type->value.':'.$item->fact->reference();
+        $name = 'tasks.task:'.$item->taskList->declaration->key->value.':'.$item->detail->type->value.':'.$item->detail->reference();
         if (! $this->locks->acquireForTransaction($name, self::LOCK_WAIT_SECONDS)) {
             throw new \RuntimeException('Another write of the task held its lock past the wait.');
         }

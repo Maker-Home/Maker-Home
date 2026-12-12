@@ -12,7 +12,7 @@ use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\Relationships;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -108,7 +108,7 @@ final readonly class ShowAccount
             'inCredit' => $account->inCredit->amount > 0,
             'relationships' => $relationships,
             'steps' => Steps::backAlone($this->urls->route('admin.people.show', ['personId' => $person->id]), $person->displayName),
-            'payoutFrom' => [ListAddress::FIELD => $this->urls->route(PayoutOrderList::ROUTE, array_filter(['personId' => $person->id, 'cursor' => $cursor], static fn (?string $value): bool => $value !== null), false)],
+            'payoutFrom' => [ListUrl::FIELD => $this->urls->route(PayoutOrderList::ROUTE, array_filter(['personId' => $person->id, 'cursor' => $cursor], static fn (?string $value): bool => $value !== null), false)],
         ])->render());
     }
 }

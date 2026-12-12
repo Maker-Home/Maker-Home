@@ -131,7 +131,7 @@ final readonly class ChargeWait
     private static function failedWords(PaymentFailureReason|string|null $reason): string
     {
         return match ($reason) {
-            PaymentFailureReason::TryAgainLater, PaymentFailureReason::CompanyFault => ChargeOutcome::TRY_LATER,
+            PaymentFailureReason::TryAgainLater, PaymentFailureReason::ProviderFault => ChargeOutcome::TRY_LATER,
             PaymentFailureReason::NeverWorks => ChargeOutcome::DECLINED,
             PaymentFailureReason::PayerMustAct => ChargeOutcome::ASK_THE_BANK,
             default => ChargeOutcome::NOT_TAKEN,

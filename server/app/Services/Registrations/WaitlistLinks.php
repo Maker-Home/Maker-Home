@@ -43,7 +43,7 @@ final readonly class WaitlistLinks
      */
     public function link(EventWaitlistEntry $entry): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '') {
             return null;
         }

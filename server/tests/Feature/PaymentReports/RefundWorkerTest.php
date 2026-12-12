@@ -113,7 +113,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
 
         $this->assertSame(1, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
         $settled = $this->fresh($order);
-        $this->assertSame(['fake-re-found-by-hand', RefundWorker::BY_HAND_DETAIL], [$settled->company_reference, $settled->detail]);
+        $this->assertSame(['fake-re-found-by-hand', RefundWorker::BY_HAND_DETAIL], [$settled->provider_reference, $settled->detail]);
         $entry = DB::table('audit_entries')->where('record_public_id', $order->public_id)->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'settleRefundByHand'], [$entry->actor_person_id, $entry->operation_id]);
@@ -188,7 +188,7 @@ final class RefundWorkerTest extends PaymentReportsTestCase
         [, $as] = $this->admin();
         $this->reauthentications->given = true;
         $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'notGivenBack'], [...$as, ...$this->key()])->assertStatus(200)
-            ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::CompanyFault->value);
+            ->assertJsonPath('state', 'failed')->assertJsonPath('failureReason', PaymentFailureReason::ProviderFault->value);
         $this->callOperationFromRead('POST', $this->handPath($order), ['outcome' => 'givenBack'], [...$as, ...$this->key()])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['providerReference']]]);
         $this->assertSame(0, $this->stored(Refund::class)->where('reference', $order->public_id)->count());
     }

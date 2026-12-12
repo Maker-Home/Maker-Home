@@ -9,12 +9,12 @@ use App\ApiClient\ApiPool;
 use App\ApiClient\CertificationList;
 use App\ApiClient\Course;
 use App\ApiClient\CourseList;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\Person;
 use App\ApiClient\PersonList;
 use App\ApiClient\PersonSort;
 use App\ApiClient\Refusal;
 use App\ApiClient\RosterScope;
-use App\ApiClient\Standing;
 use App\Enums\PageReason;
 use App\Enums\ScanTone;
 use App\Providers\PortalOnboardingServiceProvider;
@@ -355,7 +355,7 @@ final readonly class ShowOnboarding
         $read = [];
         $next = null;
         foreach ([null, ...$after] as $cursor) {
-            $page = $this->pool->listPeople(standing: Standing::Good, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE)->answer();
+            $page = $this->pool->listPeople(status: MembershipStatus::Good, holdsCertificationsToEnter: false, sort: PersonSort::MinusCreatedAt, cursor: $cursor, limit: self::PAGE)->answer();
             if ($page instanceof Refusal) {
                 return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
             }

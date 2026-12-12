@@ -16,7 +16,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Portal\Registrations\AcknowledgeChildNoShow;
 use App\Http\Controllers\Portal\Registrations\CancelRegistration;
 use App\Http\Controllers\Portal\Registrations\ChangePricingLevel;
-use App\Http\Controllers\Portal\Registrations\MakeCalendarFeedAddress;
+use App\Http\Controllers\Portal\Registrations\MakeCalendarFeedUrl;
 use App\Http\Controllers\Portal\Registrations\ReissuePass;
 use App\Http\Controllers\Portal\Registrations\SendRegistrationMessage;
 use App\Http\Controllers\Portal\Registrations\ShowChangePricingLevel;
@@ -31,7 +31,7 @@ Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->grou
     Route::get('/registrations', ShowRegistrations::class)->name('registrations');
     Route::post('/registrations/{eventRegistrationId}/cancellation', CancelRegistration::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('registrations.cancel');
     Route::post('/registrations/{eventRegistrationId}/passes', ReissuePass::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('registrations.reissuePass');
-    Route::post('/registrations/calendarFeedAddress', MakeCalendarFeedAddress::class)->name('registrations.makeCalendarFeedAddress');
+    Route::post('/registrations/calendarFeedUrl', MakeCalendarFeedUrl::class)->name('registrations.makeCalendarFeedUrl');
     Route::get('/registrations/{eventRegistrationId}/option', ShowChangePricingLevel::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('registrations.option');
     Route::post('/registrations/{eventRegistrationId}/option', ChangePricingLevel::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('registrations.changeOption');
     Route::get('/registrations/{eventRegistrationId}/messages', ShowRegistrationMessages::class)->where('eventRegistrationId', '[A-Za-z0-9]{22,64}')->name('registrations.messages');

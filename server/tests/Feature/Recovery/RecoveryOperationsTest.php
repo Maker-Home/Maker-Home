@@ -28,7 +28,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
 
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.id', $payer->public_id)->assertJsonPath('type', 'itemTerm')
-            ->assertJsonPath('forId', $forId)->assertJsonPath('cause', 'tryAgainLater')->assertJsonPath('standing', 'retrying')
+            ->assertJsonPath('forId', $forId)->assertJsonPath('cause', 'tryAgainLater')->assertJsonPath('status', 'retrying')
             ->assertJsonPath('owed.amount', 1800)->assertJsonPath('lines.0.invoiceId', $invoice->public_id)->assertJsonPath('charges.0.chargeId', $charge->public_id)
             ->assertJsonPath('charges.0.failureReason', 'tryAgainLater')->assertJsonPath('held', false)->assertJsonPath('closedAt', null)
             ->assertJsonPath('nextRetryOn', $this->ledgerRows->day(3));
@@ -63,7 +63,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/close';
 
         $closed = $this->callOperationFromRead('POST', $path, ['reason' => 'Paid in cash at the front desk.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('id', $case->public_id)->assertJsonPath('standing', 'ended');
+            ->assertJsonPath('id', $case->public_id)->assertJsonPath('status', 'ended');
         $this->assertNotNull($closed->json('closedAt'));
         $this->callOperationFromRead('POST', $path, ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('closedAt', $closed->json('closedAt'));
         $this->assertSame($admin->id, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->sole()->closed_by_person_id);
@@ -128,7 +128,7 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         [, $other] = $this->signedIn();
 
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases', headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('items.0.id', $case->public_id)->assertJsonPath('items.0.standing', 'waitingOnMember')->assertJsonPath('nextCursor', null);
+            ->assertJsonPath('items.0.id', $case->public_id)->assertJsonPath('items.0.status', 'waitingOnMember')->assertJsonPath('nextCursor', null);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases', headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/recoveryCases', headers: $own)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/recoveryCases?open=1', headers: $own)->assertStatus(400);

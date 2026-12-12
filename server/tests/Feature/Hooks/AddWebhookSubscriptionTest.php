@@ -27,7 +27,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $calls = new FakeOutboundHttp;
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit, Permission::SystemWebhookSubscriptionView, Permission::SystemWebhookDeliveryView]);
 
-        $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.created', 'role.granted', 'person.created']], $as);
+        $response = $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['url' => $this->listener, 'hooks' => ['person.created', 'role.granted', 'person.created']], $as);
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -35,7 +35,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $secret = (string) $response->json('signingSecret');
         $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $secret);
         $this->assertSame([$this->listener, ['person.created', 'role.granted'], null], [
-            $response->json('webhookSubscription.address'), $response->json('webhookSubscription.hooks'), $response->json('webhookSubscription.lastDeliveredAt'),
+            $response->json('webhookSubscription.url'), $response->json('webhookSubscription.hooks'), $response->json('webhookSubscription.lastDeliveredAt'),
         ]);
         $stored = (string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
         $this->assertStringStartsWith('{enc:', $stored, 'The secret is kept encrypted through the keyring.');
@@ -50,7 +50,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $this->workAll();
         $this->assertCount(1, $calls->callsTo($this->listener));
         $deliveries = $this->callOperation('GET', '/api/v1/webhookDeliveries?webhookSubscriptionId='.$id, headers: $as)->assertStatus(200);
-        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'etag', 'address', 'hooks', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
+        $this->assertSame([], array_diff(array_keys((array) $read->json()), ['id', 'etag', 'url', 'hooks', 'createdAt', 'updatedAt', 'lastDeliveredAt']));
         foreach ([$read, $list, $deliveries] as $later) {
             $this->assertStringNotContainsString($secret, (string) $later->getContent(), 'No later answer carries the secret.');
         }
@@ -85,7 +85,7 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
         $before = DB::table('webhook_subscriptions')->count();
 
         foreach (['http://listener.example.org/hooks', 'https://127.0.0.1/hooks', 'https://[::1]/hooks', 'https://inside.example.org/hooks', 'https://mixed.example.org/hooks', 'https://nowhere.example.org/hooks', 'https://user:password@listener.example.org/hooks'] as $url) {
-            $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $url, 'hooks' => ['person.created']], $as)
+            $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['url' => $url, 'hooks' => ['person.created']], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused')->assertJsonStructure(['error' => ['fields' => ['address']]]);
         }
 
@@ -96,10 +96,10 @@ final class AddWebhookSubscriptionTest extends HooksTestCase
     {
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionCreate, Permission::SystemWebhookSubscriptionDelete, Permission::SystemWebhookSubscriptionEdit]);
 
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.created'], 'secret' => 'mine'], $as)
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['url' => $this->listener, 'hooks' => ['person.created'], 'secret' => 'mine'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['secret']]]);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => ['person.deleted']], $as)
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['url' => $this->listener, 'hooks' => ['person.deleted']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['hooks.0']]]);
-        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['address' => $this->listener, 'hooks' => []], $as)->assertStatus(400);
+        $this->callOperation('POST', '/api/v1/webhookSubscriptions', ['url' => $this->listener, 'hooks' => []], $as)->assertStatus(400);
     }
 }

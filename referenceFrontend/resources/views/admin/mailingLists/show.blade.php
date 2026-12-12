@@ -26,7 +26,7 @@
 --}}
 @use('App\Http\Controllers\Admin\MailingLists\ChangeMailingList')
 @use('App\Http\Controllers\Admin\MailingLists\ShowMailingList')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\MailingListWords')
 @use('App\Support\Admin\RecordTags')
 @php
@@ -126,7 +126,7 @@
                             @endforeach
                         </x-table>
                     @endif
-                    <x-pager :target="ShowMailingList::RECIPIENTS" :list="$members" :cursor="$members->nextCursor" :filters="[ListAddress::FIELD]" label="Pages of the recipients" :footer="true" />
+                    <x-pager :target="ShowMailingList::RECIPIENTS" :list="$members" :cursor="$members->nextCursor" :filters="[ListUrl::FIELD]" label="Pages of the recipients" :footer="true" />
                 @endif
             </x-card>
         </x-record-section>

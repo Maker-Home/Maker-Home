@@ -13,7 +13,7 @@ use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 
 /**
  * A plugin of a capability that brings an access rule beside it (docs/design.md INT-10): a challenge
@@ -35,9 +35,9 @@ final readonly class ChallengeAndAccessRulePlugin implements AccessRule, Challen
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The challenge and its rule are ready.');
+        return new SelfTestResult(true, 'The challenge and its rule are ready.');
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Admin;
 
-use App\ApiClient\GivenWithin;
+use App\ApiClient\GrantedWithin;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\Permissions\PermissionsShown;
 use App\Support\Admin\Roles\RoleForm;
@@ -32,12 +32,12 @@ final readonly class CertificationPermissionsForm
 
     /**
      * @param  list<string>  $permissions  The single permissions ticked, each once.
-     * @param  GivenWithin  $within  Where they reach.
+     * @param  GrantedWithin  $within  Where they reach.
      * @param  list<string>  $dropped  The permissions ticked that the reach can't carry, left out ({@see withinReach()}).
      */
     private function __construct(
         public array $permissions,
-        public GivenWithin $within,
+        public GrantedWithin $within,
         public array $dropped = [],
     ) {}
 
@@ -61,10 +61,10 @@ final readonly class CertificationPermissionsForm
      *
      * @param  PermissionGrid  $grid  The catalogue.
      * @param  list<string>  $permissions  The permissions it holds or is sent.
-     * @param  GivenWithin|string|null  $within  Its reach, as answered or sent.
+     * @param  GrantedWithin|string|null  $within  Its reach, as answered or sent.
      * @return list<string>
      */
-    public static function carried(PermissionGrid $grid, array $permissions, GivenWithin|string|null $within): array
+    public static function carried(PermissionGrid $grid, array $permissions, GrantedWithin|string|null $within): array
     {
         $type = self::limitedTo($within);
         if ($type === PermissionsShown::EVERYWHERE) {
@@ -82,7 +82,7 @@ final readonly class CertificationPermissionsForm
      */
     public static function read(Request $request): self|ShownRefusal
     {
-        $within = GivenWithin::tryFrom(FormInput::text($request, self::WITHIN));
+        $within = GrantedWithin::tryFrom(FormInput::text($request, self::WITHIN));
         if ($within === null) {
             return new ShownRefusal('invalidArgument', 'Choose where the permissions reach.', [self::WITHIN => 'Choose one.']);
         }
@@ -115,15 +115,15 @@ final readonly class CertificationPermissionsForm
      * What the permissions component is limited to for a reach: the type of record for its area or its
      * course, and everywhere for a reach not limited; everywhere where the reach is not known.
      *
-     * @param  GivenWithin|string|null  $within  The reach, as answered or sent.
+     * @param  GrantedWithin|string|null  $within  The reach, as answered or sent.
      */
-    public static function limitedTo(GivenWithin|string|null $within): string
+    public static function limitedTo(GrantedWithin|string|null $within): string
     {
-        $known = $within instanceof GivenWithin ? $within : GivenWithin::tryFrom($within ?? '');
+        $known = $within instanceof GrantedWithin ? $within : GrantedWithin::tryFrom($within ?? '');
 
         return match ($known) {
-            GivenWithin::Area => 'area',
-            GivenWithin::Course => 'course',
+            GrantedWithin::Area => 'area',
+            GrantedWithin::Course => 'course',
             default => PermissionsShown::EVERYWHERE,
         };
     }

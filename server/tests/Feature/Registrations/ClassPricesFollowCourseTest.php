@@ -90,7 +90,7 @@ final class ClassPricesFollowCourseTest extends WaitlistTestCase
         $this->changeCourse($event, seats: 1);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)
-            ->assertJsonPath('seats.limit', 1)->assertJsonPath('seats.left', 0)->assertJsonPath('seats.standing', 'full');
+            ->assertJsonPath('seats.limit', 1)->assertJsonPath('seats.left', 0)->assertJsonPath('seats.status', 'full');
         $this->assertSame(3, $this->stored(Registration::class)->where('event_id', $event->id)->whereNull('canceled_at')->count(), 'Nobody loses a seat.');
         $this->buy($event, $this->nonmember())->assertStatus(409)->assertJsonPath('error.code', 'eventFull');
         $waiting = (string) $this->join($event, $this->visitor())->assertStatus(201)->json('id');

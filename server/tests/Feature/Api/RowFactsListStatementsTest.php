@@ -34,7 +34,7 @@ use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * What a page costs of five lists whose rows each name facts kept elsewhere (docs/design.md PAY-3, PAY-11,
@@ -53,7 +53,7 @@ use Tests\Support\Roles\GivesPermissions;
 final class RowFactsListStatementsTest extends ApiTestCase
 {
     use ClassDatabaseOfItsOwn;
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** The most statements a larger page may cost beyond a page of two: a read of the page's related records that a page holding none of them skips. */
     private const int ALLOWANCE = 3;

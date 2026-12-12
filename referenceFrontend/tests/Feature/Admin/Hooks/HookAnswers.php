@@ -29,7 +29,7 @@ trait HookAnswers
         return ['etag' => '"r61388ba32fdb7bae575307b9de7747eb"', ...[
             'id' => self::SUBSCRIPTION_ID,
             'etag' => '"r61388ba32fdb7bae575307b9de7747eb"',
-            'address' => 'https://hooks.example.org/in',
+            'url' => 'https://hooks.example.org/in',
             'hooks' => ['person.created', 'membership.lapsed'],
             'createdAt' => self::at('-3 days'),
             'updatedAt' => self::at('-2 days'),
@@ -77,7 +77,7 @@ trait HookAnswers
             'lastError' => 'The signature did not match.',
             'bodyClearedAt' => null,
             'proven' => false,
-            'mayBeGivenUp' => false,
+            'mayRefuse' => false,
         ], ...$overrides];
     }
 }

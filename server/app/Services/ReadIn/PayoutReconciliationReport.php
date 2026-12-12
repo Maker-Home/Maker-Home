@@ -220,7 +220,7 @@ final readonly class PayoutReconciliationReport implements ReportDefinition
             $cells = [
                 'day' => $reconciled->day,
                 'company' => $reconciled->pluginName,
-                'providerReference' => $reconciled->payout->company_reference,
+                'providerReference' => $reconciled->payout->provider_reference,
                 'charges' => $reconciled->charges,
             ];
             foreach (self::amounts($reconciled) as $key => $amount) {

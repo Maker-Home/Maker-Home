@@ -19,7 +19,7 @@
     }
     const picture = document.querySelector('[data-testid="keyQr"]');
     const key = document.getElementById('shownKey');
-    const address = document.getElementById('serverAddress');
+    const address = document.getElementById('serverUrl');
     const name = root.querySelector('[data-mh-wifi-name]');
     const password = root.querySelector('[data-mh-wifi-password]');
     const security = root.querySelector('[data-mh-wifi-security]');

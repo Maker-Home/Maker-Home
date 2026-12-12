@@ -17,7 +17,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -318,9 +318,9 @@ final readonly class ChargeWorker
         }
         if ($providerReference !== null && $takenOn !== null) {
             // One try, the last: a purchase that cannot be placed now ends unfulfilled, its money refunded.
-            $this->succeededByHand($fresh, new PaymentCharge($fresh->public_id, $providerReference, PaymentOutcome::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $this->succeededByHand($fresh, new PaymentCharge($fresh->public_id, $providerReference, PaymentStatus::Succeeded, null, new Money($fresh->amount, $fresh->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
         } else {
-            $this->failed($fresh, PaymentFailureReason::CompanyFault, self::BY_HAND_DETAIL);
+            $this->failed($fresh, PaymentFailureReason::ProviderFault, self::BY_HAND_DETAIL);
         }
 
         return $this->fresh($fresh);
@@ -339,7 +339,7 @@ final readonly class ChargeWorker
     {
         $taken = $providerReference !== null && $takenOn !== null;
         if ($taken && $charge->state !== PaymentsChargeState::Succeeded) {
-            $this->succeededByHand($charge, new PaymentCharge($charge->public_id, $providerReference, PaymentOutcome::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
+            $this->succeededByHand($charge, new PaymentCharge($charge->public_id, $providerReference, PaymentStatus::Succeeded, null, new Money($charge->amount, $charge->currency), $this->days->momentOf($takenOn), detail: self::BY_HAND_DETAIL));
             $charge = $this->fresh($charge);
         } elseif (! $taken && $charge->state === PaymentsChargeState::Succeeded) {
             $payment = $this->reader->paymentByReference($charge->public_id);
@@ -682,7 +682,7 @@ final readonly class ChargeWorker
     private function recordOnce(Charge $charge, PaymentCharge|Refusal $result, int $putBacks, #[\SensitiveParameter] ?SavedPaymentMethod $saved, int $try, bool $placeNothing = false): void
     {
         $this->connections->connection()->transaction(function () use ($charge, $result, $putBacks, $saved, $try, $placeNothing): void {
-            if ($result instanceof PaymentCharge && $result->outcome === PaymentOutcome::Succeeded) {
+            if ($result instanceof PaymentCharge && $result->outcome === PaymentStatus::Succeeded) {
                 // A purchase's type takes its own locks before any payer's, the order every path keeps.
                 $this->placing->lockForCharge($charge);
                 $this->lockPayerRows($charge);
@@ -700,9 +700,9 @@ final readonly class ChargeWorker
                 return;
             }
             match ($result->outcome) {
-                PaymentOutcome::Succeeded => $this->succeeded($fresh, $result, $try, $try >= PurchasePlacing::TRIES, $saved, $placeNothing),
-                PaymentOutcome::Pending => $this->pending($fresh, $result),
-                PaymentOutcome::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::CompanyFault, $result->detail),
+                PaymentStatus::Succeeded => $this->succeeded($fresh, $result, $try, $try >= PurchasePlacing::TRIES, $saved, $placeNothing),
+                PaymentStatus::Pending => $this->pending($fresh, $result),
+                PaymentStatus::Failed => $this->failed($fresh, $result->failureReason ?? PaymentFailureReason::ProviderFault, $result->detail),
             };
         });
     }
@@ -791,7 +791,7 @@ final readonly class ChargeWorker
             throw new \LogicException("The ledger refused a charge that succeeded: {$recorded->devMessage}");
         }
         // A charge that failed and is settled by hand as taken keeps no reason it failed.
-        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'company_reference' => $result->providerReference, 'detail' => $result->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
+        $charge->fill(['state' => PaymentsChargeState::Succeeded, 'provider_reference' => $result->providerReference, 'detail' => $result->detail, 'failure_reason' => null, 'settled_at' => $this->clock->now()]);
         $charge->save();
         // What the payment could not apply goes back at once to the method that paid (PAY-24).
         $this->refunds->ofUnapplied($recorded);
@@ -820,7 +820,7 @@ final readonly class ChargeWorker
      */
     private function pending(Charge $charge, PaymentCharge $result): void
     {
-        $charge->fill(['state' => PaymentsChargeState::Pending, 'company_reference' => $result->providerReference, 'detail' => $result->detail]);
+        $charge->fill(['state' => PaymentsChargeState::Pending, 'provider_reference' => $result->providerReference, 'detail' => $result->detail]);
         $charge->save();
         $this->log->info('Charge pending at its payment company', ['chargeId' => $charge->public_id]);
     }

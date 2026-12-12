@@ -16,7 +16,7 @@ use App\Support\System\SystemSettings;
  * The admin's words are sent as written, plain text, with nothing read as markup. An email ends with the
  * address of the page that manages the recipient's subscriptions and the organization's postal address,
  * and its transport is given the one-click unsubscribe address beside it. A text ends with the line that
- * says how to stop texts. A post to a shared place is the short version alone.
+ * says how to stop texts. A post to a destination is the short version alone.
  */
 final readonly class BroadcastWords
 {
@@ -73,8 +73,8 @@ final readonly class BroadcastWords
         if ($this->postalAddress() === '') {
             $needed[SystemSettings::ORGANIZATION_POSTAL_ADDRESS] = 'An email to a mailing list ends with the organization\'s postal address: set it first.';
         }
-        if (trim($this->settings->text(SystemSettings::FRONTEND_ADDRESS)) === '') {
-            $needed[SystemSettings::FRONTEND_ADDRESS] = 'An email to a mailing list carries a link to a page of the website that manages subscriptions: set the website\'s address first.';
+        if (trim($this->settings->text(SystemSettings::FRONTEND_URL)) === '') {
+            $needed[SystemSettings::FRONTEND_URL] = 'An email to a mailing list carries a link to a page of the website that manages subscriptions: set the website\'s address first.';
         }
 
         return $needed;

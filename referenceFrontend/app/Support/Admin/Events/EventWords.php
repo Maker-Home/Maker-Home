@@ -13,7 +13,7 @@ use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRange;
 use App\ApiClient\EventRecurrence;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventSeatsStatus;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
 use App\ApiClient\MeetingArea;
@@ -229,12 +229,12 @@ final class EventWords
             return 'Not known';
         }
 
-        return match ($seats->standing) {
-            EventSeatsStanding::NotNeeded => 'No seats: nobody registers here',
-            EventSeatsStanding::NoLimit => 'No limit',
-            EventSeatsStanding::Full => 'Full, of '.(int) $seats->limit,
-            EventSeatsStanding::Few, EventSeatsStanding::Many => (int) $seats->left.' left of '.(int) $seats->limit,
-            default => Words::of($seats->standing),
+        return match ($seats->status) {
+            EventSeatsStatus::NotNeeded => 'No seats: nobody registers here',
+            EventSeatsStatus::NoLimit => 'No limit',
+            EventSeatsStatus::Full => 'Full, of '.(int) $seats->limit,
+            EventSeatsStatus::Few, EventSeatsStatus::Many => (int) $seats->left.' left of '.(int) $seats->limit,
+            default => Words::of($seats->status),
         };
     }
 

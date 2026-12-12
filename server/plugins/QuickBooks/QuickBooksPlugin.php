@@ -14,10 +14,10 @@ use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettingChoice;
 use App\Contracts\Capabilities\SettingOptions;
 use App\Enums\Catalogue\RefusalCode;
@@ -71,18 +71,18 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * Its own test: read the company's information, which changes nothing.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $company = $this->connection->company($this->context, $this->clock);
         if ($company instanceof Refusal) {
-            return new SelfTestOutcome(false, $company->message);
+            return new SelfTestResult(false, $company->message);
         }
         $info = $this->api->call($company, 'GET', 'companyinfo/'.rawurlencode($company->realmId));
         if ($info instanceof QuickBooksFault) {
-            return new SelfTestOutcome(false, 'QuickBooks refused to name the company: '.$info->words());
+            return new SelfTestResult(false, 'QuickBooks refused to name the company: '.$info->words());
         }
 
-        return new SelfTestOutcome(true, 'Connected to '.mb_substr((string) ($info['CompanyInfo']['CompanyName'] ?? 'the company'), 0, 100).($company->sandbox ? ', a sandbox company.' : '.'));
+        return new SelfTestResult(true, 'Connected to '.mb_substr((string) ($info['CompanyInfo']['CompanyName'] ?? 'the company'), 0, 100).($company->sandbox ? ', a sandbox company.' : '.'));
     }
 
     /**
@@ -325,7 +325,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * The details it gives of itself: whether it is connected, the company's name and since when, from its store alone;
      * never the company's id.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
@@ -334,10 +334,10 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
         $name = $this->context->store->get(QuickBooksConnection::COMPANY_NAME);
         $since = $this->context->store->get(QuickBooksConnection::CONNECTED_AT);
         if ($this->connection->isConnected($this->context)) {
-            $facts[] = new PluginFact('Connection', 'Connected'.(is_string($name) && $name !== '' ? ' to '.$name : '').($this->context->settings->boolean('sandbox') === true ? ', a sandbox company' : ''), is_int($since) ? new \DateTimeImmutable('@'.$since) : null);
+            $facts[] = new PluginDetail('Connection', 'Connected'.(is_string($name) && $name !== '' ? ' to '.$name : '').($this->context->settings->boolean('sandbox') === true ? ', a sandbox company' : ''), is_int($since) ? new \DateTimeImmutable('@'.$since) : null);
         }
         $on = (new QuickBooksMappings($this->context->settings))->postingSales();
-        $facts[] = new PluginFact('Posts sales of', $on === [] ? 'No payment company: each company\'s own QuickBooks connection is matched' : implode(', ', $on));
+        $facts[] = new PluginDetail('Posts sales of', $on === [] ? 'No payment company: each company\'s own QuickBooks connection is matched' : implode(', ', $on));
 
         return $facts;
     }

@@ -16,8 +16,8 @@ use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use App\Enums\Integrations\WebhookVerificationStatus;
@@ -172,21 +172,21 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * the plugin's script hands back the checkout's id and the one PayPal approved.
      *
      * @param  PaymentCheckout  $start  How the checkout began.
-     * @param  PaymentOutcome  $outcome  How its charge is to end.
+     * @param  PaymentStatus  $outcome  How its charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentStatus $outcome, ?PaymentFailureReason $reason = null): array
     {
         $id = (string) $start->presentation->settings['card'];
         $this->harness->paypal->approve($id);
         match ($reason) {
             PaymentFailureReason::TryAgainLater => $this->harness->paypal->endWith($id, 'DECLINED', null, '5120'),
-            PaymentFailureReason::CompanyFault => $this->harness->paypal->endWith($id, 'FAILED'),
+            PaymentFailureReason::ProviderFault => $this->harness->paypal->endWith($id, 'FAILED'),
             PaymentFailureReason::PayerMustAct => $this->harness->paypal->endWith($id, 'DECLINED', null, '5400'),
             PaymentFailureReason::NeverWorks => $this->harness->paypal->endWith($id, 'DECLINED', null, '9520'),
-            null => $this->harness->paypal->endWith($id, $outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
+            null => $this->harness->paypal->endWith($id, $outcome === PaymentStatus::Pending ? 'PENDING' : 'COMPLETED'),
         };
 
         return $this->harness->paypal->isSetup($id)
@@ -198,19 +198,19 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * The recorded company is told how the refunds of the charge about to be made end; the payer's entry
      * adds nothing, since PayPal's query carries no such thing.
      *
-     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  PaymentStatus  $outcome  How the refund is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function refundsEnd(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         match ($reason) {
             PaymentFailureReason::TryAgainLater => $this->harness->paypal->refundsEndWith('COMPLETED', 'REFUND_FAILED_INSUFFICIENT_FUNDS'),
             PaymentFailureReason::NeverWorks => $this->harness->paypal->refundsEndWith('COMPLETED', 'REFUND_NOT_ALLOWED'),
-            PaymentFailureReason::CompanyFault => $this->harness->paypal->refundsEndWith('FAILED'),
+            PaymentFailureReason::ProviderFault => $this->harness->paypal->refundsEndWith('FAILED'),
             PaymentFailureReason::PayerMustAct => throw new \LogicException('PayPal gives no refund that the payer must act on.'),
-            null => $this->harness->paypal->refundsEndWith($outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
+            null => $this->harness->paypal->refundsEndWith($outcome === PaymentStatus::Pending ? 'PENDING' : 'COMPLETED'),
         };
 
         return [];
@@ -295,19 +295,19 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * The recorded company is told how the charges made later with the payer away to the method about to
      * be saved end; the payer's entry adds nothing, since PayPal's query carries no such thing.
      *
-     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  PaymentStatus  $outcome  How a later charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function chargesLater(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         match ($reason) {
             PaymentFailureReason::TryAgainLater => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '5120'),
-            PaymentFailureReason::CompanyFault => $this->harness->paypal->nextMethodChargesEndWith('FAILED'),
+            PaymentFailureReason::ProviderFault => $this->harness->paypal->nextMethodChargesEndWith('FAILED'),
             PaymentFailureReason::PayerMustAct => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '5400'),
             PaymentFailureReason::NeverWorks => $this->harness->paypal->nextMethodChargesEndWith('DECLINED', null, '9520'),
-            null => $this->harness->paypal->nextMethodChargesEndWith($outcome === PaymentOutcome::Pending ? 'PENDING' : 'COMPLETED'),
+            null => $this->harness->paypal->nextMethodChargesEndWith($outcome === PaymentStatus::Pending ? 'PENDING' : 'COMPLETED'),
         };
 
         return [];

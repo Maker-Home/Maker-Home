@@ -278,7 +278,7 @@ final readonly class SystemFaults implements TaskListReader
             $at = CarbonImmutable::parse($row->last_attempt_at ?? $row->updated_at);
             $status = $row->last_status === null ? null : (int) $row->last_status;
             $occurrences[] = new FaultOccurrence(FaultFingerprints::ofDelivery($row->subscription_public_id, $status), (int) $row->id, $row->public_id, $at, $at);
-            $host = parse_url($row->address, PHP_URL_HOST);
+            $host = parse_url($row->url, PHP_URL_HOST);
             $titles[$row->public_id] = self::title('Delivery of '.$row->hook_name.' to '.(is_string($host) ? $host : 'its webhook').($status === null ? ' could not reach it' : ' answered '.$status));
         }
 

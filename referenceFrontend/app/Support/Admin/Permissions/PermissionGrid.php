@@ -163,7 +163,7 @@ final readonly class PermissionGrid
      * @param  GridBox  $box  The cell or the tick.
      * @param  list<string>  $keys  The permissions given.
      */
-    public function givenOf(GridBox $box, array $keys): Given
+    public function givenOf(GridBox $box, array $keys): GrantCoverage
     {
         return self::given($box->permissions, $keys);
     }
@@ -175,7 +175,7 @@ final readonly class PermissionGrid
      * @param  GridRow  $row  The row.
      * @param  list<string>  $keys  The permissions given.
      */
-    public function givenOfRow(GridRow $row, array $keys): Given
+    public function givenOfRow(GridRow $row, array $keys): GrantCoverage
     {
         $cells = $row->cellPermissions();
 
@@ -288,11 +288,11 @@ final readonly class PermissionGrid
      * @param  list<SinglePermission>  $permissions  The permissions under a box or a row.
      * @param  list<string>  $keys  The permissions given.
      */
-    private static function given(array $permissions, array $keys): Given
+    private static function given(array $permissions, array $keys): GrantCoverage
     {
         $given = array_flip($keys);
 
-        return Given::of(count(array_filter($permissions, static fn (SinglePermission $permission): bool => isset($given[$permission->key]))), count($permissions));
+        return GrantCoverage::of(count(array_filter($permissions, static fn (SinglePermission $permission): bool => isset($given[$permission->key]))), count($permissions));
     }
 
     /**

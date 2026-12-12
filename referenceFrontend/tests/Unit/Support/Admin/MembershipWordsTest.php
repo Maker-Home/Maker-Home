@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Admin;
 
 use App\ApiClient\Membership;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\Money;
 use App\ApiClient\PersonReference;
 use App\ApiClient\PlanTerm;
 use App\ApiClient\Reference;
-use App\ApiClient\Standing;
 use App\Enums\Tone;
 use App\Support\Admin\MembershipWords;
 use PHPUnit\Framework\TestCase;
@@ -61,11 +61,11 @@ final class MembershipWordsTest extends TestCase
     {
         $this->assertSame('Anyone', MembershipWords::soldTo(true));
         $this->assertSame('Assigned by an admin', MembershipWords::soldTo(false));
-        $this->assertSame(['Good standing', Tone::Success], [MembershipWords::standing(Standing::Good), MembershipWords::standingTone(Standing::Good)]);
-        $this->assertSame(['Payment late (grace period)', Tone::Warning], [MembershipWords::standing(Standing::Grace), MembershipWords::standingTone(Standing::Grace)]);
-        $this->assertSame(['Not started', Tone::Warning], [MembershipWords::standing(Standing::Pending), MembershipWords::standingTone(Standing::Pending)]);
-        $this->assertSame(['Lapsed', Tone::Danger], [MembershipWords::standing(Standing::Lapsed), MembershipWords::standingTone(Standing::Lapsed)]);
-        $this->assertSame(['Ended', Tone::Neutral], [MembershipWords::standing(Standing::Ended), MembershipWords::standingTone(Standing::Ended)]);
+        $this->assertSame(['Good standing', Tone::Success], [MembershipWords::standing(MembershipStatus::Good), MembershipWords::standingTone(MembershipStatus::Good)]);
+        $this->assertSame(['Payment late (grace period)', Tone::Warning], [MembershipWords::standing(MembershipStatus::Grace), MembershipWords::standingTone(MembershipStatus::Grace)]);
+        $this->assertSame(['Not started', Tone::Warning], [MembershipWords::standing(MembershipStatus::Pending), MembershipWords::standingTone(MembershipStatus::Pending)]);
+        $this->assertSame(['Lapsed', Tone::Danger], [MembershipWords::standing(MembershipStatus::Lapsed), MembershipWords::standingTone(MembershipStatus::Lapsed)]);
+        $this->assertSame(['Ended', Tone::Neutral], [MembershipWords::standing(MembershipStatus::Ended), MembershipWords::standingTone(MembershipStatus::Ended)]);
         $this->assertSame(['On hold', Tone::Neutral], [MembershipWords::standing('onHold'), MembershipWords::standingTone('onHold')]);
     }
 
@@ -99,6 +99,6 @@ final class MembershipWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, Standing::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
+        return new Membership(str_pad('membership', 22, 'x'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(str_pad('person', 22, 'x'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(str_pad('plan', 22, 'x'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $course, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
     }
 }

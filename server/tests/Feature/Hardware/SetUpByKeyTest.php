@@ -42,7 +42,7 @@ final class SetUpByKeyTest extends HardwareTestCase
 
         $made->assertJsonPath('integrationKey.hardware', ['id' => $added['id'], 'name' => 'Front door', 'type' => 'reader'])
             ->assertJsonPath('integrationKey.type', 'general')->assertJsonPath('integrationKey.permissions', ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'])
-            ->assertJsonPath('integrationKey.permissionsHeld', ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'])
+            ->assertJsonPath('integrationKey.grantedPermissions', ['access.access.check', 'access.toolSession.end', 'system.job.view', 'system.scheduledJob.view'])
             ->assertJsonPath('integrationKey.heartbeatIntervalSeconds', 120)->assertJsonPath('integrationKey.allowedNetworks', null)
             ->assertJsonPath('integrationKey.madeBy.id', $admin['personId']);
         $piece = $this->stored(Hardware::class)->where('public_id', $added['id'])->sole();
@@ -68,8 +68,8 @@ final class SetUpByKeyTest extends HardwareTestCase
 
         foreach (['made' => $made, 'replaced' => $replaced, 'a general key' => $general] as $case => $response) {
             $key = (string) $response->json('key');
-            $this->assertSame($url, $response->json('serverAddress'), $case);
-            $this->assertStringEndsNotWith('/', (string) $response->json('serverAddress'));
+            $this->assertSame($url, $response->json('serverUrl'), $case);
+            $this->assertStringEndsNotWith('/', (string) $response->json('serverUrl'));
             $this->assertSame(QrCodeSvg::of($key.' '.$url, MadeIntegrationKey::QR_LABEL)->markup, $response->json('qrCode'), "{$case}: the code holds exactly the key, a space and the address.");
             $this->assertStringStartsWith('<svg ', (string) $response->json('qrCode'));
             $this->assertStringNotContainsString($key, (string) $response->json('qrCode'), 'The image draws the key and does not spell it.');

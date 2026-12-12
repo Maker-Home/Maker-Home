@@ -49,14 +49,14 @@ final readonly class IdempotencyKeyStore
      * @param  Keyring  $keyring  Encrypts the kept answers.
      * @param  ClockInterface  $clock  The time.
      * @param  SettingsReader  $settings  The settings.
-     * @param  AnsweredReachesColumn  $reaches  Whether the row keeps the people named by a rule yet.
+     * @param  ResponseAuthorizationsColumn  $reaches  Whether the row keeps the people named by a rule yet.
      */
     public function __construct(
         private WorkingStore $working,
         private Keyring $keyring,
         private ClockInterface $clock,
         private SettingsReader $settings,
-        private AnsweredReachesColumn $reaches,
+        private ResponseAuthorizationsColumn $reaches,
     ) {}
 
     /**
@@ -72,8 +72,8 @@ final readonly class IdempotencyKeyStore
             ->where('operation_id', $claim->operationId)
             ->where('key', $claim->key)
             ->where('created_at', '>', $this->oldestKept()->format('Y-m-d H:i:s.uP'))
-            ->first(['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', ...($this->reaches->isThere() ? ['answered_reaches'] : [])]);
-        $reached = $row === null ? null : self::reached(($row->answered_reaches ?? null) === null ? null : (string) $row->answered_reaches);
+            ->first(['request_fingerprint', 'status', 'content_type', 'body', 'response_people', ...($this->reaches->isThere() ? ['response_authorizations'] : [])]);
+        $reached = $row === null ? null : self::reached(($row->response_authorizations ?? null) === null ? null : (string) $row->response_authorizations);
         if ($row === null || $reached === null) {
             return null;
         }
@@ -83,7 +83,7 @@ final readonly class IdempotencyKeyStore
             (int) $row->status,
             $row->content_type === null ? null : (string) $row->content_type,
             $this->keyring->decrypt(self::purpose(), (string) $row->body),
-            self::people($row->answered_people === null ? null : (string) $row->answered_people),
+            self::people($row->response_people === null ? null : (string) $row->response_people),
             $reached,
         );
     }
@@ -160,14 +160,14 @@ final readonly class IdempotencyKeyStore
             'status' => $response->getStatusCode(),
             'content_type' => $contentType,
             'body' => $this->keyring->encrypt(self::purpose(), $content),
-            'answered_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
-            ...($reachesKept ? ['answered_reaches' => json_encode(array_map(static fn (AuthorizedPerson $person): array => ['personId' => $person->personId->value, 'type' => $person->type->value, 'reference' => $person->reference], $reached), JSON_THROW_ON_ERROR)] : []),
+            'response_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
+            ...($reachesKept ? ['response_authorizations' => json_encode(array_map(static fn (AuthorizedPerson $person): array => ['personId' => $person->personId->value, 'type' => $person->type->value, 'reference' => $person->reference], $reached), JSON_THROW_ON_ERROR)] : []),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];
         $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(
             [$row],
             ['caller', 'operation_id', 'key'],
-            ['request_fingerprint', 'status', 'content_type', 'body', 'answered_people', ...($reachesKept ? ['answered_reaches'] : []), 'created_at'],
+            ['request_fingerprint', 'status', 'content_type', 'body', 'response_people', ...($reachesKept ? ['response_authorizations'] : []), 'created_at'],
         ));
     }
 

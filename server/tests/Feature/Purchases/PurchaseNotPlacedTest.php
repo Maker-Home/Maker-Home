@@ -8,8 +8,8 @@ use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
@@ -261,7 +261,7 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
     {
         $providerReference = $this->getTakenAtProvider($charge);
         DB::transaction(function () use ($charge, $providerReference): void {
-            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentOutcome::Succeeded, null));
+            $this->app->make(PaymentReports::class)->record($this->plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, now()->subMinute()->toDateTimeImmutable(), $charge->public_id, null, PaymentStatus::Succeeded, null));
         });
         [, $as] = $this->signedIn([Permission::MoneyChargeSettle, Permission::MoneyAccountView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $this->reauthentications->given = true;
@@ -278,10 +278,10 @@ final class PurchaseNotPlacedTest extends PurchasesTestCase
     private function getTakenAtProvider(Charge $charge): string
     {
         $held = $this->provider->charges[$charge->public_id];
-        if ($held->outcome === PaymentOutcome::Pending) {
+        if ($held->outcome === PaymentStatus::Pending) {
             $this->provider->settle($charge->public_id, now()->toDateTimeImmutable());
         } else {
-            $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentOutcome::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
+            $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, 'fake-ch-'.$charge->public_id, PaymentStatus::Succeeded, null, $held->amount, now()->toDateTimeImmutable());
         }
 
         return (string) $this->provider->charges[$charge->public_id]->providerReference;

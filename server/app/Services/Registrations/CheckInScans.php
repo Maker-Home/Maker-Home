@@ -8,7 +8,7 @@ use App\Contracts\Authorizer;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\EventSeatsStanding;
+use App\Enums\Events\EventSeatsStatus;
 use App\Enums\Registrations\CredentialNotAcceptedReason;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -154,8 +154,8 @@ final readonly class CheckInScans
      */
     private function notRegistered(Event $event): Refusal
     {
-        $standing = EventSeats::standing($event, $this->events->rulesOf($event)->seats, $this->taken->of([$event->id])[$event->id] ?? 0, 1)->standing;
-        $free = $this->checks->openRefusal($event) === null && ! in_array($standing, [EventSeatsStanding::Full, EventSeatsStanding::NotNeeded], true);
+        $standing = EventSeats::standing($event, $this->events->rulesOf($event)->seats, $this->taken->of([$event->id])[$event->id] ?? 0, 1)->status;
+        $free = $this->checks->openRefusal($event) === null && ! in_array($standing, [EventSeatsStatus::Full, EventSeatsStatus::NotNeeded], true);
 
         return self::notRegisteredRefusal($free);
     }

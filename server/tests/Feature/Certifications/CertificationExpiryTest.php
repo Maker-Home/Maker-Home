@@ -291,7 +291,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
         foreach ($this->app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $values[$name] = $declaration->default;
         }
-        $values[SystemSettings::FRONTEND_ADDRESS] = $frontend;
+        $values[SystemSettings::FRONTEND_URL] = $frontend;
 
         return $this->app->make(HolderOfCertificationMoment::class, ['settings' => new StaticSettings($values)]);
     }

@@ -43,11 +43,11 @@ final class RoleHooksTest extends PermissionsTestCase
         $this->assertContains([
             'personId' => $person->public_id,
             'roleId' => $role->public_id,
-            'givenRoleId' => $grant->public_id,
+            'roleGrantId' => $grant->public_id,
             'carriesGlobalAdmin' => false,
             'endsAt' => $endsAt->utc()->format('Y-m-d\TH:i:s.u\Z'),
         ], $granted);
-        $this->assertCount(1, array_filter($granted, static fn (array $about): bool => $about['givenRoleId'] === $grant->public_id), 'A role held already is not announced again.');
+        $this->assertCount(1, array_filter($granted, static fn (array $about): bool => $about['roleGrantId'] === $grant->public_id), 'A role held already is not announced again.');
         $toAdmin = array_values(array_filter($granted, static fn (array $about): bool => $about['personId'] === $madeAdmin->public_id));
         $this->assertCount(1, $toAdmin);
         $this->assertTrue($toAdmin[0]['carriesGlobalAdmin']);
@@ -71,7 +71,7 @@ final class RoleHooksTest extends PermissionsTestCase
         $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::person($admin))));
         $this->app->make(RoleAnnouncements::class)->announceReachedEnds();
 
-        $ended = array_values(array_filter($this->announced(HookName::RoleEnded), static fn (array $about): bool => $about['givenRoleId'] === $grant->public_id));
+        $ended = array_values(array_filter($this->announced(HookName::RoleEnded), static fn (array $about): bool => $about['roleGrantId'] === $grant->public_id));
         $this->assertCount(1, $ended);
         $this->assertSame($person->public_id, $ended[0]['personId']);
         $this->assertSame($role->public_id, $ended[0]['roleId']);
@@ -175,6 +175,6 @@ final class RoleHooksTest extends PermissionsTestCase
      */
     private function endedOf(RoleGrant $grant): array
     {
-        return array_values(array_filter($this->announced(HookName::RoleEnded), static fn (array $about): bool => $about['givenRoleId'] === $grant->public_id));
+        return array_values(array_filter($this->announced(HookName::RoleEnded), static fn (array $about): bool => $about['roleGrantId'] === $grant->public_id));
     }
 }

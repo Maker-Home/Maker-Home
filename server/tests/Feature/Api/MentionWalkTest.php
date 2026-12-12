@@ -9,7 +9,7 @@ use App\Support\Permissions\RoutePermission;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * Every mention in every answer is the standard reference, given by the record that mentions it (docs/design.md
@@ -34,7 +34,7 @@ use Tests\Support\Roles\GivesPermissions;
 #[Group('slow')]
 final class MentionWalkTest extends HolderWorldTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** Where the contract names the reference's shape. */
     private const string REFERENCE = '#/components/schemas/reference';

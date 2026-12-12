@@ -6,7 +6,7 @@ namespace Tests\Feature\Joining;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\HookName;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Listeners\Joining\InviteToChatAtJoining;
 use App\Models\Notifications\ChatAccount;
 use App\Models\Notifications\Message;
@@ -44,14 +44,14 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
 
         $this->joined($person);
 
-        $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($person));
+        $this->assertSame([[$chat->recordId, $account, LinkedBy::Match]], $this->tiesOf($person));
         $this->assertSame([], $this->invitesTo($admin));
         $this->assertContains(InviteToChatAtJoining::class, $this->app->make(HookListeners::class)->of(HookName::MembershipJoined), 'The joining part listens for a person joining (MEM-24).');
     }
 
     public function test_a_new_member_with_no_account_is_looked_up_then_the_membership_role_is_asked_once_to_invite_them(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->transport();
         $this->transport(['carriesChat', 'findsAccountByEmail']);
         $admin = $this->membershipAdmin();
@@ -155,10 +155,10 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
      * The person's chat accounts: the transport's row key, the account and how it was tied.
      *
      * @param  Person  $person  The person.
-     * @return list<array{0: int, 1: string, 2: TiedBy}>
+     * @return list<array{0: int, 1: string, 2: LinkedBy}>
      */
     private function tiesOf(Person $person): array
     {
-        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->getAccounts($person));
+        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->linked_by], $this->app->make(ChatAccounts::class)->getAccounts($person));
     }
 }

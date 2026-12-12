@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Keeps the files the system stores in a folder on this server's own disk, outside the web root, where nothing serves them: each file is reached only through the record it belongs to. In the containers it is the files volume, /var/lib/makerhome/files, the one path the server, the scheduler and the worker all see, so a job opens a file an operation stored. A folder inside the application's own folders is refused, and so is a name that would reach outside the folder.",
   "capability": "storageInterface",
-  "contractVersion": "2",
+  "contractVersion": "3",
   "class": "Plugins\\LocalDisk\\LocalDiskStorage",
   "abilities": ["lists"],
   "settings": [

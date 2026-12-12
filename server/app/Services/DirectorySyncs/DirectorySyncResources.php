@@ -70,7 +70,7 @@ final readonly class DirectorySyncResources
             return new DirectorySync(
                 $channel->publicId(),
                 Reference::byId($plugin->publicId(), $plugin->name),
-                $channel->place,
+                $channel->channel_reference,
                 $channel->channel_name,
                 $channel->channel_private,
                 new DirectorySyncPeopleSet(

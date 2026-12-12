@@ -51,7 +51,7 @@ final readonly class NoShowAppealLinks
      */
     public function link(Registration $registration): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '' || ! $this->table->isThere()) {
             return null;
         }

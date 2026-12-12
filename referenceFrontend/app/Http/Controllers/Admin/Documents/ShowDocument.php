@@ -15,7 +15,7 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
 use App\Support\Admin\RecordTags;
@@ -165,9 +165,9 @@ final readonly class ShowDocument
      */
     public static function fromList(Request $request): array
     {
-        $given = FormInput::query($request, ListAddress::FIELD);
+        $given = FormInput::query($request, ListUrl::FIELD);
 
-        return $given !== null && strlen($given) <= ListAddress::LENGTH ? [ListAddress::FIELD => $given] : [];
+        return $given !== null && strlen($given) <= ListUrl::LENGTH ? [ListUrl::FIELD => $given] : [];
     }
 
     /**
@@ -206,7 +206,7 @@ final readonly class ShowDocument
             'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, $fileIds, $document->pdf === null ? null : VersionPdf::of($document->id, $document->version, $document->title, $document->pdf, $document->signing !== null)),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
             'editorFiles' => $this->editorFiles($document),
-            'olderFormat' => $document->linkAddress === null && in_array($document->bodyFormat, [DocumentBodyFormat::Marks, DocumentBodyFormat::Plain], true),
+            'olderFormat' => $document->linkUrl === null && in_array($document->bodyFormat, [DocumentBodyFormat::Marks, DocumentBodyFormat::Plain], true),
             'input' => DocumentInput::fromDocument($document),
             'preview' => $previewed ? VersionBody::of(str_replace(["\r\n", "\r"], "\n", $typedBody), DocumentForm::SAVED_FORMAT, $fileIds) : null,
             'previewTitle' => is_string($typedTitle) ? $typedTitle : $document->title,

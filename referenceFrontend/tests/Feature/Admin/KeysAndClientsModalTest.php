@@ -72,7 +72,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
             ->assertRedirect('/admin/keys/'.$keyId);
         $keyAgain = (string) $this->get('/admin/keys/'.$keyId)->getContent();
         $clientPage = (string) $this->get('/admin/clients/'.$clientId)->getContent();
-        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'My app', 'returnAddresses' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG])
+        $this->from('/admin/clients/'.$clientId)->patch('/admin/clients/'.$clientId, ['name' => 'My app', 'redirectUris' => 'https://app.example.org/back', 'etag' => self::SAMPLE_TAG])
             ->assertRedirect('/admin/clients/'.$clientId);
         $clientAgain = (string) $this->get('/admin/clients/'.$clientId)->getContent();
 
@@ -97,7 +97,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->api->respond('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $this->api->respond('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
 
-        $asked = $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn'], self::FROM_MODAL);
+        $asked = $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'redirectUris' => 'https://app.example.org/signedIn'], self::FROM_MODAL);
 
         $asked->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, '/admin/clients');
         $dialog = app(Reauthentications::class)->dialogFor('/admin/clients');
@@ -112,9 +112,9 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     public function test_a_client_refused_from_the_modal_goes_back_to_its_own_form_with_the_address_marked(): void
     {
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
-        $this->api->respond('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['returnAddresses.0' => 'This is not an https address.']));
+        $this->api->respond('POST', '/api/v1/clients', 400, A::refusal('invalidArgument', 'The client could not be registered.', ['redirectUris.0' => 'This is not an https address.']));
 
-        $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'http://app.example.org/signedIn'], self::FROM_MODAL)
+        $this->from('/admin/clients')->post('/admin/clients', ['name' => 'Sample app', 'redirectUris' => 'http://app.example.org/signedIn'], self::FROM_MODAL)
             ->assertStatus(303)->assertRedirect('http://localhost/admin/clients/new');
         $body = self::bodyOf($this->get('/admin/clients/new', self::FROM_MODAL));
 
@@ -173,7 +173,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
     public function test_a_key_made_with_no_reauthentication_asked_is_answered_with_a_whole_page_and_never_a_modals_body(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.create', 'system.integrationKey.delete', 'system.integrationKey.edit', 'system.integrationKey.replace']);
-        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
+        $this->api->respond('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverUrl' => 'https://server.example', 'send' => null, 'qrCode' => '<svg></svg>', 'etag' => '"r65f4000cdc1a7d3975f3b5a1e5bf92bc"']);
 
         $made = $this->from('/admin/keys/new')->post('/admin/keys/new', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'expiresAt' => '', 'heartbeatIntervalSeconds' => '']);
 
@@ -189,7 +189,7 @@ final class KeysAndClientsModalTest extends AdminScreenTestCase
         $this->signInHolding(['system.client.view', 'system.client.create', 'system.client.delete', 'system.client.edit']);
         $this->api->respond('POST', '/api/v1/clients', 201, ['client' => A::client('app', 'Sample app'), 'secret' => self::CLIENT_SECRET]);
 
-        $made = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'returnAddresses' => 'https://app.example.org/signedIn']);
+        $made = $this->from('/admin/clients/new')->post('/admin/clients', ['name' => 'Sample app', 'redirectUris' => 'https://app.example.org/signedIn']);
 
         self::assertAdminPage($made, 201);
         $made->assertSee('data-testid="shownOnce"', false)->assertSee(self::CLIENT_SECRET);

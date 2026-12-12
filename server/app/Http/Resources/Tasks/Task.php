@@ -105,7 +105,7 @@ final readonly class Task
      */
     public static function of(TaskListKey $taskListKey, TaskState $state, \Closure $mentionGiven, TaskDetailsShown $detailsShown): self
     {
-        $fact = $state->fact;
+        $fact = $state->detail;
         $person = $fact->person === null ? null : Reference::of($fact->person);
         $assignee = $state->assignee !== null && $mentionGiven($state->assignee) ? Reference::of($state->assignee) : null;
         $group = $fact->group;

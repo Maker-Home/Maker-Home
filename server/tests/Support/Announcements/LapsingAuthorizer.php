@@ -11,8 +11,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, but that one permission lapses after a set number of times it is asked: for the
@@ -22,9 +22,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * counts each time that permission is asked, by any of the three questions. Every other question is the real
  * function's answer.
  */
-final class LapsingAuthorizer implements AnswersOneKey, Authorizer
+final class LapsingAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** How many times the permission that lapses was asked. */
     public int $asked = 0;

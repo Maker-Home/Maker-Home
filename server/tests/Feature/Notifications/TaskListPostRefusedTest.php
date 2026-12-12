@@ -9,7 +9,7 @@ use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Tasks\PostingMode;
 use App\Jobs\Tasks\PostNewTasks;
 use App\Services\Tasks\TaskListSettings;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
@@ -23,9 +23,9 @@ use Tests\Feature\Tasks\TasksTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * A task list's post that its place refuses is no new item of the system faults task list (docs/design.md LOG-5,
- * QUE-4): with that task list posting each item to a place that refuses every post, the line that says a
- * post failed never becomes an item to post, so a refusing place is never sent the failure of its own
+ * A task list's post that its destination refuses is no new item of the system faults task list (docs/design.md LOG-5,
+ * QUE-4): with that task list posting each item to a destination that refuses every post, the line that says a
+ * post failed never becomes an item to post, so a refusing destination is never sent the failure of its own
  * last refusal, run after run.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -36,13 +36,13 @@ final class TaskListPostRefusedTest extends TasksTestCase
     #[Group('slow')]
     public function test_a_refused_post_of_a_system_fault_is_no_new_item_of_the_same_task_list(): void
     {
-        $place = 'placeholderFaults'.$this->ids->next()->value;
+        $destination = 'placeholderFaults'.$this->ids->next()->value;
         $settings = $this->app->make(TaskListSettings::class);
         $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::SystemFaults);
         $this->assertNotNull($declaration);
-        $posting = new TaskListPosting(PostingMode::EachItem, [new SharedPlace($this->transport()->id, $place)]);
+        $posting = new TaskListPosting(PostingMode::EachItem, [new TransportDestination($this->transport()->id, $destination)]);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(static fn (): mixed => $settings->change($settings->of($declaration), null, $posting)));
-        $this->outbox->refused = [$place];
+        $this->outbox->refused = [$destination];
         $this->travel(1)->minutes();
         $before = (int) DB::table('log_entries')->max('id');
         $this->swap(LoggerInterface::class, $this->app->make('log'));
@@ -61,7 +61,7 @@ final class TaskListPostRefusedTest extends TasksTestCase
     }
 
     /**
-     * The ids of the lines that say a post to a shared place failed, logged since a line.
+     * The ids of the lines that say a post to a destination failed, logged since a line.
      *
      * @param  int  $before  The row key of the last line before.
      * @return list<string>
@@ -69,7 +69,7 @@ final class TaskListPostRefusedTest extends TasksTestCase
     private function failedPosts(int $before): array
     {
         return array_values(array_map('strval', DB::table('log_entries')->where('level', 'error')->where('id', '>', $before)
-            ->where('message', 'A post to a shared place failed and is not sent again')->orderBy('id')->pluck('public_id')->all()));
+            ->where('message', 'A post to a destination failed and is not sent again')->orderBy('id')->pluck('public_id')->all()));
     }
 
     /**

@@ -51,7 +51,7 @@ final readonly class PersonPrivatePhotos
      * @param  ClockInterface  $clock  When a picture is taken.
      * @param  KeyColumns  $keyColumns  Writes who took it: a person, or an integration key.
      * @param  IntegrationKeyService  $keys  The public id of the key that took one.
-     * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  UnmergedPeople  $standing  Holds the person's row as every write of the person does.
      */
     public function __construct(
         private \Closure $files,
@@ -60,7 +60,7 @@ final readonly class PersonPrivatePhotos
         private ClockInterface $clock,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
     ) {}
 
     /**

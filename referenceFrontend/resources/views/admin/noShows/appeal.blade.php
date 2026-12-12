@@ -27,7 +27,7 @@
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Admin\RecordTags')
 @php
@@ -130,7 +130,7 @@
 
         <x-record-section id="appealHistorySection" title="History" testid="sectionHistory">
             <x-card title="History" id="appealHistoryTitle" testid="appealHistory" :level="3">
-                @include('admin.noShows.tables', ['tableId' => 'appeal', 'endOnRows' => false, 'current' => null, 'pagerFilters' => [ListAddress::FIELD], 'headExcuse' => $registration->id])
+                @include('admin.noShows.tables', ['tableId' => 'appeal', 'endOnRows' => false, 'current' => null, 'pagerFilters' => [ListUrl::FIELD], 'headExcuse' => $registration->id])
             </x-card>
         </x-record-section>
     </div>

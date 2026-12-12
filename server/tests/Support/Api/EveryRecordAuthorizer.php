@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function for the API layer's question for every record: it lets any caller use any
  * operation and reach any record, as a relationship might, answers the question for every record as it
  * was told, and keeps each time it was asked.
  */
-final class EveryRecordAuthorizer implements AnswersOneKey, Authorizer
+final class EveryRecordAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var list<Permission> What it was asked for every record, in order. */
     public array $askedForEveryRecord = [];

@@ -43,7 +43,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         [$other, $as] = $this->signedIn(self::READS_PEOPLE);
-        $viewId = $this->made($owner, 'Kept to its maker', ['standing' => 'good'], shared: false);
+        $viewId = $this->made($owner, 'Kept to its maker', ['status' => 'good'], shared: false);
 
         $this->assertArrayNotHasKey($viewId, $this->given($as), 'A view not shared is listed to nobody else.');
         $this->assertAnsweredAsNobody($other, $as, $viewId, 'Kept to its maker');
@@ -53,13 +53,13 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [$maker, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         [$other, $as] = $this->signedIn(self::READS_PEOPLE);
-        $viewId = $this->made($owner, 'Shared with the list', ['standing' => 'good'], sort: '-displayName');
+        $viewId = $this->made($owner, 'Shared with the list', ['status' => 'good'], sort: '-displayName');
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
         $audited = DB::table('audit_entries')->count();
 
         $this->assertRespondsAsDeclared($this->callOperation('GET', '/api/v1/savedViews', null, $as)->assertStatus(200));
         $theirs = $this->given($as)[$viewId];
-        $this->assertSame([true, ['standing' => 'good'], '-displayName', false], ApiTestCase::withoutTags([$theirs['shared'], $theirs['parameters'], $theirs['sort'], $theirs['yours']['mayChange']]));
+        $this->assertSame([true, ['status' => 'good'], '-displayName', false], ApiTestCase::withoutTags([$theirs['shared'], $theirs['parameters'], $theirs['sort'], $theirs['yours']['mayChange']]));
         $this->assertSame(['id' => $maker->public_id, 'name' => $maker->display_name], ApiTestCase::withoutTags($theirs['madeBy']), 'Its maker is named whole to one who may see their name.');
         $this->assertArrayNotHasKey($viewId, $this->given($as, mine: true), 'Asked for their own alone, a reader is not given it.');
         $this->assertTrue($this->given($owner)[$viewId]['yours']['mayChange']);
@@ -84,7 +84,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [, $owner] = $this->signedIn(self::OPENS_PEOPLE);
         [$other, $as] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView]);
-        $viewId = $this->made($owner, 'Of a list they cannot open', ['standing' => 'good']);
+        $viewId = $this->made($owner, 'Of a list they cannot open', ['status' => 'good']);
 
         $this->assertArrayNotHasKey($viewId, $this->given($as));
         $this->assertAnsweredAsNobody($other, $as, $viewId, 'Of a list they cannot open');
@@ -105,13 +105,13 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     {
         [, $owner] = $this->signedIn([...self::OPENS_PEOPLE, Permission::MoneyPaymentMethodView]);
         [, $as] = $this->signedIn(self::READS_PEOPLE);
-        $parameters = ['standing' => 'good', 'savedMethod' => 'none'];
+        $parameters = ['status' => 'good', 'savedMethod' => 'none'];
         $cut = $this->made($owner, 'Good and without a card', $parameters);
-        $whole = $this->made($owner, 'Good', ['standing' => 'good']);
+        $whole = $this->made($owner, 'Good', ['status' => 'good']);
 
         $given = $this->given($as);
         $this->assertArrayNotHasKey($cut, $given, 'A view that would open wider than its name says is not given.');
-        $this->assertSame(['standing' => 'good'], ApiTestCase::withoutTags($given[$whole]['parameters']));
+        $this->assertSame(['status' => 'good'], ApiTestCase::withoutTags($given[$whole]['parameters']));
         $this->assertSame($parameters, $this->given($owner)[$cut]['parameters'], 'Its maker is given it whole.');
         $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => $parameters], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.paymentMethod.view');
@@ -175,20 +175,20 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
     public function test_a_parameter_or_an_order_the_report_no_longer_declares_is_given_to_nobody(): void
     {
         [, $owner] = $this->signedIn(self::READS_PEOPLE);
-        $viewId = $this->made($owner, 'Good', ['standing' => 'good'], sort: 'displayName');
+        $viewId = $this->made($owner, 'Good', ['status' => 'good'], sort: 'displayName');
         $view = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail();
-        DB::transaction(static fn (): bool => $view->forceFill(['parameters' => ['standing' => 'good', 'retired' => 'yes'], 'sort' => 'retired'])->save());
+        DB::transaction(static fn (): bool => $view->forceFill(['parameters' => ['status' => 'good', 'retired' => 'yes'], 'sort' => 'retired'])->save());
 
         foreach ([$owner, $this->signedIn(self::READS_PEOPLE)[1]] as $as) {
             $theirs = $this->given($as)[$viewId];
-            $this->assertSame([['standing' => 'good'], null], ApiTestCase::withoutTags([$theirs['parameters'], $theirs['sort']]));
+            $this->assertSame([['status' => 'good'], null], ApiTestCase::withoutTags([$theirs['parameters'], $theirs['sort']]));
         }
     }
 
     public function test_a_maker_who_may_no_longer_run_its_report_changes_nothing_of_their_view_and_may_still_remove_it(): void
     {
         [$maker, $owner] = $this->signedIn(self::OPENS_PEOPLE);
-        $viewId = $this->made($owner, 'Shared before', ['standing' => 'good']);
+        $viewId = $this->made($owner, 'Shared before', ['status' => 'good']);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $maker->id)->sole();
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();

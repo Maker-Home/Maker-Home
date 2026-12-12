@@ -12,10 +12,10 @@ namespace App\Enums\LegacySubscriptions;
 enum LegacySubscriptionDifferenceType: string
 {
     /** Active on record with the company's id, and not live at the company, whether the company took any payment of it or not. */
-    case NotLiveAtCompany = 'notLiveAtCompany';
+    case NotActiveAtProvider = 'notActiveAtProvider';
 
     /** Active on record with no id of the company's. */
-    case NoCompanyId = 'noCompanyId';
+    case NoProviderId = 'noProviderId';
 
     /** Active on record and live at the company, with another amount. */
     case AmountDiffers = 'amountDiffers';

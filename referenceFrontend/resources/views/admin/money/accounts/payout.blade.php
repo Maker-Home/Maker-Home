@@ -5,7 +5,7 @@
     and you confirm it there. It is a form's own page (<x-modal-page>), carrying $idempotencyKey and the
     currency.
 --}}
-@use('App\ApiClient\LedgerOutsideMethod')
+@use('App\ApiClient\LedgerExternalMethod')
 @use('App\Http\Controllers\Admin\Money\Accounts\ShowOrderPayout')
 @use('App\Http\Controllers\Admin\Money\MoneyForms')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -24,7 +24,7 @@
         <input type="hidden" name="{{ MoneyForms::CURRENCY }}" value="{{ $credit->currency }}">
         <x-field :form="$form" :faults="$faults" field="amount" :label="'Amount, in '.$credit->currency" width="short" :value="MoneyAmount::typed($credit->amount, $credit->currency)" required :hint="'At most '.MoneyWords::money($credit).'.'" autocomplete="off" />
         <x-choices class="mb-3" name="method" label="Payment method" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'method')"
-                   :choices="collect(LedgerOutsideMethod::cases())->mapWithKeys(static fn (LedgerOutsideMethod $choice): array => [$choice->value => MoneyWords::outsideMethod($choice)])->all()" />
+                   :choices="collect(LedgerExternalMethod::cases())->mapWithKeys(static fn (LedgerExternalMethod $choice): array => [$choice->value => MoneyWords::externalMethod($choice)])->all()" />
         <x-field :form="$form" :faults="$faults" field="note" label="Note" type="textarea" value="" hint="Such as where the check is to go." />
     </x-modal-page>
 </x-layouts.admin>

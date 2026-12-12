@@ -20,8 +20,8 @@ use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationPreference;
-use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\Settings\Setting;
 use App\Services\Audit\WorkingStore;
@@ -29,6 +29,7 @@ use App\Support\Audit\Actor;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
@@ -51,7 +52,7 @@ return new class extends Migration
 
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: self::CAUSE);
         app(ActorContext::class)->actingAs($system, static function (): void {
-            foreach ([new NotificationWording, new NotificationPreference, new NotificationSharedPlace] as $model) {
+            foreach ([new NotificationWording, new NotificationPreference, (new NotificationDestination)->setTable(Schema::hasTable('notification_shared_places') ? 'notification_shared_places' : 'notification_destinations')] as $model) {
                 foreach ($model->newQuery()->whereIn('notification_key', self::NOTICES)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }

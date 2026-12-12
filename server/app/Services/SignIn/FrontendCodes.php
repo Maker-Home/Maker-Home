@@ -71,7 +71,7 @@ final readonly class FrontendCodes
      * @param  string  $returnUrl  One of the client's return addresses, which the exchange names again.
      * @param  string  $codeChallenge  The challenge, made with S256 from the verifier the exchange sends.
      * @return IssuedSignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in
-     *                                  to a live sign-in session; `returnAddressRefused` when the client is
+     *                                  to a live sign-in session; `redirectUriRefused` when the client is
      *                                  removed or not a registered one, or the address is not exactly one
      *                                  it registered; `invalidArgument` naming `codeChallenge` when the challenge
      *                                  is not one made with S256.
@@ -105,7 +105,7 @@ final readonly class FrontendCodes
             return self::signInNeeded();
         }
         if ($client->revoked || ! $client->isRegistered() || ! in_array($returnUrl, $client->redirect_uris, true)) {
-            return self::returnAddressRefused('The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.');
+            return self::redirectUriRefused('The redirectUri is not exactly one of the addresses the key\'s client registered, or that client is removed.');
         }
         if (! self::isS256($codeChallenge)) {
             return StandardRefusals::invalidArgument(['codeChallenge' => 'A challenge is the SHA-256 digest of the verifier, base64url-encoded with no padding: 43 characters.']);
@@ -126,10 +126,10 @@ final readonly class FrontendCodes
      *
      * @param  string  $devMessage  What the developer who called is told.
      */
-    public static function returnAddressRefused(string $devMessage): Refusal
+    public static function redirectUriRefused(string $devMessage): Refusal
     {
         return new Refusal(
-            RefusalCode::ReturnAddressRefused,
+            RefusalCode::RedirectUriRefused,
             'That address to come back to is not one this app registered.',
             $devMessage,
             ['redirectUri' => 'This is not an address the client registered.'],
@@ -156,7 +156,7 @@ final readonly class FrontendCodes
      * @param  Client  $client  The client.
      * @param  string  $returnUrl  The return address.
      * @param  string  $codeChallenge  The S256 challenge.
-     * @return string|Refusal A refusal with code `returnAddressRefused` when the library finds the client
+     * @return string|Refusal A refusal with code `redirectUriRefused` when the library finds the client
      *                        gone between the check above and its own.
      *
      * @throws \LogicException When the session has no public id, the library refuses for any other
@@ -183,7 +183,7 @@ final readonly class FrontendCodes
             $location = $this->server->completeAuthorizationRequest($authorization, new Response)->getHeaderLine('Location');
         } catch (OAuthServerException $refused) {
             if ($refused->getErrorType() === 'invalid_client') {
-                return self::returnAddressRefused('The key\'s client is no longer registered.');
+                return self::redirectUriRefused('The key\'s client is no longer registered.');
             }
 
             throw new \LogicException('The authorization server refused a request judged good: '.$refused->getErrorType().'.', 0, $refused);

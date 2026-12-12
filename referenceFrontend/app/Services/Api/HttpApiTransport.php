@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * there is one (`Authorization: Bearer`), the address of the person it is calling for
  * (`MH-Caller-Address`, from {@see CallerAddress}), the id of the request it serves
  * (`MH-Request-Id`), so the server's log lines and the frontend's are found together, and the frontend's
- * own address the browser used (`MH-Frontend-Origin`, from MH_FRONTEND_ADDRESSES and never from the
+ * own address the browser used (`MH-Frontend-Origin`, from MH_FRONTEND_ORIGINS and never from the
  * request's Host), so a link the call causes lands where the browser is (API-13).
  *
  * Whatever goes wrong comes back as an answer the client can read, so a page always gets a refusal it
@@ -696,7 +696,7 @@ final readonly class HttpApiTransport implements ApiTransport
      *
      * @return array<string, string>
      *
-     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     * @throws \RuntimeException When MH_FRONTEND_ORIGINS is not set or holds what is not an address.
      */
     private function firstPartyHeaders(): array
     {

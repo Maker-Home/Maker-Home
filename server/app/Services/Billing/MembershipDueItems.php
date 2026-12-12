@@ -12,8 +12,8 @@ use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
@@ -66,7 +66,7 @@ use Illuminate\Database\Eloquent\ModelNotFoundException;
 final readonly class MembershipDueItems implements DueItemSource
 {
     /** The standings in which a membership's next term is billed; in any other it is not due. */
-    private const array BILLED_IN = [Standing::Good, Standing::Grace];
+    private const array BILLED_IN = [MembershipStatus::Good, MembershipStatus::Grace];
 
     /** Why a term is left out that was not invoiced before its membership lapsed. */
     private const string LAPSED_FIRST = 'Its membership lapsed before this term was invoiced, so it is not invoiced.';
@@ -182,7 +182,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $things = [];
         foreach ($memberships as $membership) {
             $status = $statuses[$membership->id];
-            if ($status === Standing::Ended) {
+            if ($status === MembershipStatus::Ended) {
                 continue;
             }
             $own = $details[$membership->id];
@@ -459,7 +459,7 @@ final readonly class MembershipDueItems implements DueItemSource
         $freeMonths = $biller === MembershipBiller::Here ? $this->freeMonths->reasonsLeftOf($dueMemberships) : [];
         $billed = array_values(array_filter($due, static fn (array $one): bool => self::isBilledInStatus($statuses[$one['membership']->id], $one['from'], $one['onDay'])));
         $heldBecause = $this->heldBecause($billed);
-        $raised = $this->termsRaised(array_values(array_filter($due, static fn (array $one): bool => ! self::isBilledInStatus($statuses[$one['membership']->id], $one['from'], $one['onDay']) && $statuses[$one['membership']->id] === Standing::Lapsed)));
+        $raised = $this->termsRaised(array_values(array_filter($due, static fn (array $one): bool => ! self::isBilledInStatus($statuses[$one['membership']->id], $one['from'], $one['onDay']) && $statuses[$one['membership']->id] === MembershipStatus::Lapsed)));
         $evaluated = [];
         $position = 0;
         foreach ($due as $one) {
@@ -468,7 +468,7 @@ final readonly class MembershipDueItems implements DueItemSource
             if (self::isBilledInStatus($status, $one['from'], $one['onDay'])) {
                 $evaluated[] = [...$one, 'heldBecause' => $heldBecause[$position], 'lapsedFirst' => false, 'freeMonths' => $free];
                 $position++;
-            } elseif ($status === Standing::Lapsed && ! isset($raised[$one['membership']->public_id][$one['from']])) {
+            } elseif ($status === MembershipStatus::Lapsed && ! isset($raised[$one['membership']->public_id][$one['from']])) {
                 $evaluated[] = [...$one, 'heldBecause' => self::LAPSED_FIRST, 'lapsedFirst' => true, 'freeMonths' => $free];
             }
         }
@@ -616,11 +616,11 @@ final readonly class MembershipDueItems implements DueItemSource
      * first where it lapsed. The one rule the schedule decides by, which the billing switch's list asks of
      * a membership the import source bills now; a renewal hold is decided after it.
      *
-     * @param  Standing  $status  The membership's own standing now, its holder's suspension left out.
+     * @param  MembershipStatus  $status  The membership's own standing now, its holder's suspension left out.
      * @param  string  $from  The term's first day, `Y-m-d`.
      * @param  string  $onDay  The day the run bills for, `Y-m-d`.
      */
-    public static function isBilledInStatus(Standing $status, string $from, string $onDay): bool
+    public static function isBilledInStatus(MembershipStatus $status, string $from, string $onDay): bool
     {
         return in_array($status, self::BILLED_IN, true) || $from === $onDay;
     }
@@ -812,17 +812,17 @@ final readonly class MembershipDueItems implements DueItemSource
     /**
      * A standing, in plain words for the payer.
      *
-     * @param  Standing  $status  The standing.
+     * @param  MembershipStatus  $status  The standing.
      */
-    private static function wordsOf(Standing $status): string
+    private static function wordsOf(MembershipStatus $status): string
     {
         return match ($status) {
-            Standing::Pending => 'waiting to start',
-            Standing::Good => 'in good standing',
-            Standing::Grace => 'in its grace period',
-            Standing::Lapsed => 'lapsed',
-            Standing::Suspended => 'suspended',
-            Standing::Ended => 'ended',
+            MembershipStatus::Pending => 'waiting to start',
+            MembershipStatus::Good => 'in good standing',
+            MembershipStatus::Grace => 'in its grace period',
+            MembershipStatus::Lapsed => 'lapsed',
+            MembershipStatus::Suspended => 'suspended',
+            MembershipStatus::Ended => 'ended',
         };
     }
 }

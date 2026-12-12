@@ -210,11 +210,11 @@
                             </tr>
                         @endforeach
                     </x-table>
-                    @if (($broadcast->sharedPlaces ?? []) !== [])
+                    @if (($broadcast->destinations ?? []) !== [])
                         <h3 class="h4 mt-3">Chat channels</h3>
                         <ul class="list-unstyled mb-0" data-testid="resultPlaces">
-                            @foreach ($broadcast->sharedPlaces ?? [] as $place)
-                                <li data-testid="resultPlace">{{ $place->name ?? $place->place }} <x-status :tone="BroadcastWords::placeTone($place->state)">{{ BroadcastWords::placeState($place->state) }}</x-status></li>
+                            @foreach ($broadcast->destinations ?? [] as $destination)
+                                <li data-testid="resultPlace">{{ $destination->name ?? $destination->destination }} <x-status :tone="BroadcastWords::destinationTone($destination->state)">{{ BroadcastWords::destinationState($destination->state) }}</x-status></li>
                             @endforeach
                         </ul>
                     @endif

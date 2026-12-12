@@ -34,5 +34,5 @@ enum PaymentsMethodEnd: string
     case Merged = 'merged';
 
     /** Its payment company reported that it removed it there, so nothing is left to remove (PAY-9). */
-    case RemovedAtCompany = 'removedAtCompany';
+    case RemovedAtProvider = 'removedAtProvider';
 }

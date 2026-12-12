@@ -112,7 +112,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_membership_is_in_force_is_told_its_standing_from_their_record_alone(): void
     {
-        $this->signInAsMember(['standing' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipResponse('good')]);
+        $this->signInAsMember(['status' => 'good', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Sample plan'], 'paidThrough' => self::day('+20 days')], [self::membershipResponse('good')]);
 
         $this->get('/portal')->assertOk()->assertDontSee('data-testid="standing"', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/memberships'), 'The record carries the memberships not ended.');
@@ -120,7 +120,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_whose_memberships_all_ended_is_told_so_and_offered_to_join_again_as_themselves(): void
     {
-        $this->signInAsMember(['standing' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
+        $this->signInAsMember(['status' => 'ended', 'plan' => ['id' => A::id('plan'), 'etag' => '"rfc27062dd2afa8b578f4dd48edfdf6c9"', 'name' => 'Old plan'], 'paidThrough' => self::day('-40 days')], []);
 
         $response = $this->get('/portal')->assertOk();
 
@@ -131,7 +131,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_person_no_membership_ever_covered_is_told_they_have_none_and_offered_to_become_a_member(): void
     {
-        $this->signInAsMember(['standing' => null, 'plan' => null, 'paidThrough' => null], []);
+        $this->signInAsMember(['status' => null, 'plan' => null, 'paidThrough' => null], []);
 
         $response = $this->get('/portal')->assertOk();
 

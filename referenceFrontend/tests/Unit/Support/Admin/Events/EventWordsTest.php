@@ -39,9 +39,9 @@ final class EventWordsTest extends TestCase
 
     public function test_seats_say_what_the_server_answered(): void
     {
-        $this->assertSame('3 left of 8', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 8, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
-        $this->assertSame('Full, of 4', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 4, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
-        $this->assertSame('No seats: nobody registers here', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
+        $this->assertSame('3 left of 8', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 8, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
+        $this->assertSame('Full, of 4', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => 4, 'left' => 0, 'status' => 'full', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
+        $this->assertSame('No seats: nobody registers here', EventWords::seats(CalendarEvent::fromArray(Answers::calendarEvent(['seats' => ['limit' => null, 'left' => null, 'status' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]]))));
     }
 
     /**

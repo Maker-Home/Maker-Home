@@ -33,7 +33,7 @@ final class NotificationPreferenceOperationsTest extends NotificationChoicesTest
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'), 'A person\'s choices are never stored along the way.');
         $items = array_column((array) $response->json('items'), null, 'notificationKey');
-        $this->assertArrayNotHasKey($posted->key, $items, 'A post to a shared place is nobody\'s to choose.');
+        $this->assertArrayNotHasKey($posted->key, $items, 'A post to a destination is nobody\'s to choose.');
         $this->assertSame(self::FIELDS, array_keys($items[$optional->key]));
         $this->assertSame(['notificationKey' => $optional->key, 'group' => 'billingAndAccount', 'channels' => ['email', 'chatDirectMessage'], 'canBeTurnedOff' => true, 'everywhere' => false, 'chosen' => false, 'wanted' => true, 'chosenChannels' => ['email', 'chatDirectMessage']], ApiTestCase::withoutTags($items[$optional->key]));
     }

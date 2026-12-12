@@ -16,7 +16,7 @@ final readonly class ChatChannel
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  Reference  $plugin  The chat transport's id.
-     * @param  string  $place  The chat service's own id for the channel, which making it a directory sync names.
+     * @param  string  $channelId  The chat service's own id for the channel, which making it a directory sync names.
      * @param  string  $name  The channel's name there.
      * @param  bool  $private  Whether only its members see it.
      * @param  string|null  $directorySyncId  The directory sync it is here; null for none. Derived.
@@ -24,7 +24,7 @@ final readonly class ChatChannel
     public function __construct(
         public string $etag,
         public Reference $plugin,
-        public string $place,
+        public string $channelId,
         public string $name,
         public bool $private,
         public ?string $directorySyncId,
@@ -42,7 +42,7 @@ final readonly class ChatChannel
         return new self(
             etag: Decode::asString(Decode::field($data, 'etag')),
             plugin: Reference::fromArray(Decode::asObject(Decode::field($data, 'plugin'))),
-            place: Decode::asString(Decode::field($data, 'place')),
+            channelId: Decode::asString(Decode::field($data, 'channelId')),
             name: Decode::asString(Decode::field($data, 'name')),
             private: Decode::asBool(Decode::field($data, 'private')),
             directorySyncId: (Decode::field($data, 'directorySyncId')) === null ? null : Decode::asString(Decode::field($data, 'directorySyncId')),
@@ -59,7 +59,7 @@ final readonly class ChatChannel
         $fields = [];
         $fields['etag'] = $this->etag;
         $fields['plugin'] = $this->plugin->toArray();
-        $fields['place'] = $this->place;
+        $fields['channelId'] = $this->channelId;
         $fields['name'] = $this->name;
         $fields['private'] = $this->private;
         $fields['directorySyncId'] = $this->directorySyncId;

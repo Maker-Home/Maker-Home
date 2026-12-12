@@ -6,7 +6,7 @@ namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Notifications\Channel;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -22,7 +22,7 @@ use App\Services\Recovery\RecoveryNotices;
 use App\Support\ActedBy;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -55,9 +55,9 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         }
         $ids = static fn (array $cases): array => array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases);
 
-        $board = $this->pages('/api/v1/recoveryCases?standing=waitingOnMember&type=donation&limit=3', $as);
-        $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?standing=waitingOnMember&limit=3', $as);
-        $theirsHeld = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?standing=withAdmins&limit=1', $as);
+        $board = $this->pages('/api/v1/recoveryCases?status=waitingOnMember&type=donation&limit=3', $as);
+        $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status=waitingOnMember&limit=3', $as);
+        $theirsHeld = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status=withAdmins&limit=1', $as);
 
         $this->assertFullPages($board, 3);
         $this->assertFullPages($theirs, 3);
@@ -75,7 +75,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         foreach (range(1, 2) as $made) {
             $this->donationCase($payer, 100 + $made);
         }
-        $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases?standing=waitingOnMember&limit=2';
+        $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases?status=waitingOnMember&limit=2';
         $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
         $page();
         $few = $this->statementsOf($page);
@@ -99,26 +99,26 @@ final class RecoveryListPagesTest extends RecoveryTestCase
             $made['withAdmins'][] = $held;
             $paidInvoice = $this->ledgerRows->invoice($payer, [300 + $round], InvoiceLineType::Donation, forId: $this->unknownId()->value);
             $paid = $this->openCase($paidInvoice, null);
-            $this->paidOutside($paidInvoice, 300 + $round);
+            $this->paidExternally($paidInvoice, 300 + $round);
             $made['recovered'][] = $paid;
             $made['ended'][] = $this->closed($this->donationCase($payer, 400 + $round), $admin);
         }
         $paidAfter = $this->ledgerRows->invoice($payer, [500], InvoiceLineType::Donation, forId: $this->unknownId()->value);
         $made['ended'][] = $this->closed($this->openCase($paidAfter, null), $admin);
-        $this->paidOutside($paidAfter, 500);
+        $this->paidExternally($paidAfter, 500);
         $mine = array_merge(...array_values(array_map(static fn (array $cases): array => array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases), $made)));
 
         foreach ($made as $standing => $cases) {
             $ids = array_map(static fn (RecoveryCase $case): string => $case->public_id, $cases);
-            $board = $this->pages('/api/v1/recoveryCases?standing='.$standing.'&limit=1', $as);
+            $board = $this->pages('/api/v1/recoveryCases?status='.$standing.'&limit=1', $as);
             $this->assertFullPages($board, 1);
             $this->assertSame($ids, array_values(array_intersect(array_merge(...$board), $mine)), 'The board kept to '.$standing.' holds each case that stands so, the oldest first, and no other of these.');
             if ($standing !== 'retrying') {
-                $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?standing='.$standing.'&limit=1', $as);
+                $theirs = $this->pages('/api/v1/people/'.$payer->public_id.'/recoveryCases?status='.$standing.'&limit=1', $as);
                 $this->assertSame(array_map(static fn (string $id): array => [$id], array_reverse($ids)), $theirs, 'The payer\'s list kept to '.$standing.': one case a page, the newest first.');
             }
         }
-        $open = $this->pages('/api/v1/recoveryCases?standing=retrying,waitingOnMember,withAdmins,recovered&limit=2', $as);
+        $open = $this->pages('/api/v1/recoveryCases?status=retrying,waitingOnMember,withAdmins,recovered&limit=2', $as);
         $this->assertFullPages($open, 2);
         $this->assertEqualsCanonicalizing(array_map(static fn (RecoveryCase $case): string => $case->public_id, [...$made['retrying'], ...$made['waitingOnMember'], ...$made['withAdmins'], ...$made['recovered']]), array_values(array_intersect(array_merge(...$open), $mine)), 'Every standing but ended keeps no closed case, one paid after it was closed included.');
     }
@@ -130,7 +130,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         foreach (range(1, 2) as $made) {
             $this->donationCase($payer, 100 + $made);
         }
-        $path = '/api/v1/recoveryCases?standing=waitingOnMember,withAdmins&type=donation&limit=2';
+        $path = '/api/v1/recoveryCases?status=waitingOnMember,withAdmins&type=donation&limit=2';
         $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
         $page();
         $few = $this->statementsOf($page);
@@ -157,13 +157,13 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         $case = $this->donationCase($payer, 900);
         $first = $this->recordMessage($case, Recipient::person($payer), Channel::Email, new Destination('payer@example.org', null, null), 'one');
         $second = $this->recordMessage($case, Recipient::person($other), Channel::Email, new Destination('other@example.org', null, null), 'two');
-        $place = new SharedPlace($this->unknownId(), 'placeholderChannel');
-        $this->recordMessage($case, Recipient::place($place), Channel::ChatChannel, new Destination(null, $place->place, null), 'three');
+        $destination = new TransportDestination($this->unknownId(), 'placeholderChannel');
+        $this->recordMessage($case, Recipient::destination($destination), Channel::ChatChannel, new Destination(null, $destination->destination, null), 'three');
         $fourth = $this->recordMessage($case, Recipient::person($payer), Channel::Email, new Destination('payer@example.org', null, null), 'four');
 
         $pages = $this->pages('/api/v1/recoveryCases/'.$case->public_id.'/messages?limit=1', $as);
 
-        $this->assertSame([[$fourth->public_id], [$second->public_id], [$first->public_id]], $pages, 'One message a page, the newest first, the one to a place left out by the query and another person on the plan kept, as before.');
+        $this->assertSame([[$fourth->public_id], [$second->public_id], [$first->public_id]], $pages, 'One message a page, the newest first, the one to a destination left out by the query and another person on the plan kept, as before.');
     }
 
     /**
@@ -197,9 +197,9 @@ final class RecoveryListPagesTest extends RecoveryTestCase
      * @param  Invoice  $invoice  The invoice.
      * @param  int  $amount  What it owes, in minor units.
      */
-    private function paidOutside(Invoice $invoice, int $amount): void
+    private function paidExternally(Invoice $invoice, int $amount): void
     {
-        $this->assertInstanceOf(Payment::class, $this->ledger()->recordOutsidePayment($invoice, $this->ledgerRows->money($amount), LedgerOutsideMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system()));
+        $this->assertInstanceOf(Payment::class, $this->ledger()->recordExternalPayment($invoice, $this->ledgerRows->money($amount), LedgerExternalMethod::Check, $this->ledgerRows->day(0), null, ActedBy::system()));
     }
 
     /**

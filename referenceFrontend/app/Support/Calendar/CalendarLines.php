@@ -13,7 +13,7 @@ use App\ApiClient\EventPicture;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventPriceFor;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventSeatsStatus;
 use App\ApiClient\EventType;
 use App\ApiClient\Money;
 use App\ApiClient\PricingLevel;
@@ -44,7 +44,7 @@ use App\Support\Admin\MoneyAmount;
  *   its audience, is its title and its time under the one mark "For members", with "Canceled" after it where
  *   it is canceled, no place, no seats, no price and the button "Details", which opens its page.
  * - **The picture:** the event's own, as the API gives it, which the list draws small beside the line, at
- *   its public address for a visitor (App\Support\Kit\PictureAddress).
+ *   its public address for a visitor (App\Support\Kit\PictureUrl).
  */
 final class CalendarLines
 {
@@ -214,11 +214,11 @@ final class CalendarLines
         $left = $event->seats->left ?? 0;
         $leftWords = $left === 1 ? '1 seat left' : $left.' seats left';
 
-        return match ($event->seats?->standing) {
-            EventSeatsStanding::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
-            EventSeatsStanding::Many => [$leftWords, CalendarSeats::Plenty],
-            EventSeatsStanding::Few => [$leftWords, CalendarSeats::Few],
-            EventSeatsStanding::Full => ['Full', CalendarSeats::Full],
+        return match ($event->seats?->status) {
+            EventSeatsStatus::NotNeeded => ['No sign-up needed', CalendarSeats::NoSignUp],
+            EventSeatsStatus::Many => [$leftWords, CalendarSeats::Plenty],
+            EventSeatsStatus::Few => [$leftWords, CalendarSeats::Few],
+            EventSeatsStatus::Full => ['Full', CalendarSeats::Full],
             default => [null, CalendarSeats::Plenty],
         };
     }

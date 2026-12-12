@@ -108,7 +108,7 @@ Fill in each empty value with `sudoedit /etc/makerhome/makerhome.env`. The templ
 | `TUNNEL_TOKEN` | The tunnel's page in the front's account |
 | `MH_SEARCH_KEY`, which the search engine is given as `TYPESENSE_API_KEY` | `openssl rand -hex 32` |
 
-Leave `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` empty until step 8. Set `MH_FRONTEND_ADDRESSES` to `https://<the frontend's host name>`, with more names separated by commas where the frontend has more than one.
+Leave `MH_FRONTEND_KEY`, `MH_CLIENT_ID` and `MH_CLIENT_SECRET` empty until step 8. Set `MH_FRONTEND_ORIGINS` to `https://<the frontend's host name>`, with more names separated by commas where the frontend has more than one.
 
 Copy the certificates and their keys into `/etc/makerhome/certificates` under the four names above, owned by root, mode `0640`.
 
@@ -204,7 +204,7 @@ From the building's network, where both host names lead to this host, the new ad
 - `frontSchemeHeader`, where the tunnel states the scheme in a header other than `X-Forwarded-Proto`; the frontend reads its own, `MH_FRONT_SCHEME_HEADER` in the environment file (SEC-18);
 - the folder backup destination, on, with the folder `/var/lib/makerhome/backups` (OPS-34);
 - the local disk storage plugin, on, with the folder `/var/lib/makerhome/files` (SEC-17);
-- `alertTransport` and `alertPlace`, a message transport and a channel the system admins read. Until both are set no error alerts anybody (LOG-5);
+- `alertTransport` and `alertDestination`, a message transport and a channel the system admins read. Until both are set no error alerts anybody (LOG-5);
 - `buildingNetworkRanges`, the building's own address ranges, such as `192.0.2.1/24`, at most 32. No reader works until it names one (SEC-60);
 - the Payment settings page: which payment plugin is offered at each checkout and which refunds each import source's payments (PAY-4, ADM-18). Nobody can pay at a checkout until it offers a plugin;
 - each payment plugin's sandbox setting, which starts off. Leave it off on a site that takes real payments (OPS-6);

@@ -10,7 +10,7 @@ use App\Support\Refusal;
  * Posts an alert where the settings say (docs/design.md LOG-5, SLK-6): the contract the log's alert channel
  * sends through, so an error reaches a person without the scheduler or the job queue having to run.
  *
- * An alert is posted at once, to a shared place, never to a person, and carries nothing personal
+ * An alert is posted at once, to a destination, never to a person, and carries nothing personal
  * (SLK-9): only what the caller gives, which is the error's message and the request it belongs to.
  */
 interface Alerts

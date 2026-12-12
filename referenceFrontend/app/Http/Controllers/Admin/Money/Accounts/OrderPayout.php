@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Accounts;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\LedgerOutsideMethod;
+use App\ApiClient\LedgerExternalMethod;
 use App\ApiClient\Omitted;
 use App\ApiClient\OrderCreditPayoutRequest;
 use App\ApiClient\OrderCreditPayoutRequestAmount;
@@ -62,7 +62,7 @@ final readonly class OrderPayout
             return $this->outcome->notPermitted($request, ShowOrderPayout::FORM, $backTo);
         }
         $currency = MoneyForms::currency($request);
-        $method = LedgerOutsideMethod::tryFrom(FormInput::text($request, 'method'));
+        $method = LedgerExternalMethod::tryFrom(FormInput::text($request, 'method'));
         $amount = MoneyForms::amount($request, 'amount', $currency);
         $faults = array_filter([
             'method' => $method === null ? 'Choose how it is paid out.' : null,

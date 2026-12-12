@@ -8,7 +8,7 @@ use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\Notifications\NotificationTextConsentEnding;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Notifications\Message;
 use App\Services\Broadcasts\BroadcastSending;
@@ -71,7 +71,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $left = $this->lists->subscribedTo($list);
         $bounced = $this->lists->subscribedTo($list);
         $this->app->make(ListSubscriptions::class)->unsubscribe($left, $list, ListUnsubscribeWay::Link);
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, SuppressionReason::Bounced, null));
         [$texted, $textedAddress] = $this->knownMember();
         $number = $this->textable($texted);
         [, $notTextedAddress] = $this->knownMember();
@@ -132,7 +132,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
         $this->assertCount(5, $this->messagesOf($broadcast), 'Each was reached at the start.');
 
         $this->app->make(ListSubscriptions::class)->unsubscribe($left, $list, ListUnsubscribeWay::Link);
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($bounced->address, SuppressionReason::Bounced, null));
         $this->assertNotNull($this->app->make(TextConsentRepository::class)->withdraw($texted, NotificationTextConsentEnding::Withdrawn));
         $this->work($broadcast);
 
@@ -188,7 +188,7 @@ final class BroadcastSendTest extends BroadcastsTestCase
     public function test_a_post_goes_to_each_shared_place_once_as_the_short_version_alone(): void
     {
         $list = $this->lists->subscribed();
-        $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list], [BroadcastChannel::ChatChannel], [$this->place('sample-news'), $this->place('sample-news'), $this->place('sample-other')]), now()->toImmutable());
+        $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list], [BroadcastChannel::ChatChannel], [$this->destination('sample-news'), $this->destination('sample-news'), $this->destination('sample-other')]), now()->toImmutable());
 
         $this->tick();
         $this->work($broadcast);

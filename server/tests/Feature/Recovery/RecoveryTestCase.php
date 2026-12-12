@@ -10,7 +10,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 use App\Http\Requests\Recovery\AddRecoveryCaseNoteRequest;
 use App\Http\Requests\Recovery\HoldRecoveryCaseRequest;
@@ -64,7 +64,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
             $this->app->make(RecoveryRetries::class)->followUp($charge);
         });
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->settings->set(TextSettings::DECENT_FROM, 0);
         $this->settings->set(TextSettings::DECENT_UNTIL, 24);
         $this->plugin = $this->fakePlugin();
@@ -149,7 +149,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
      *
      * @param  RecoveryCase  $case  The case.
      */
-    protected function standing(RecoveryCase $case): RecoveryCaseStanding
+    protected function standing(RecoveryCase $case): RecoveryCaseStatus
     {
         return $this->app->make(RecoveryReader::class)->standing($case);
     }

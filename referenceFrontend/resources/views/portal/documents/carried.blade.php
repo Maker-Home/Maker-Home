@@ -39,14 +39,14 @@
 @endphp
 @if ($documents !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->address : $item->linkAddress" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-document-link :title="$item->title" :address="$classLink ? $item->url : $item->linkUrl" :pdf="$classLink ? null : VersionPdf::ofCurrent($item)" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-document-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
-                <div class="small"><x-document-link :title="$document->title" :address="$document->linkAddress" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link></div>
+                <div class="small"><x-document-link :title="$document->title" :address="$document->linkUrl" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link></div>
             @endforeach
             @foreach ($links as $link)
-                <div class="small"><x-external-link :title="$link->title" :address="$link->address" :testid="$testid.'ClassLink'" /></div>
+                <div class="small"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></div>
             @endforeach
         </div>
     @else
@@ -57,7 +57,7 @@
             <ul class="list-unstyled mb-0">
                 @foreach ($documents as $document)
                     <li data-testid="{{ $testid }}Item">
-                        <x-document-link :title="$document->title" :address="$document->linkAddress" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link>
+                        <x-document-link :title="$document->title" :address="$document->linkUrl" :pdf="VersionPdf::ofCurrent($document)" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-document-link>
                         @if (isset($signs[$document->id]))
                             <span class="text-secondary">·</span>
                             @if ($inPanel)
@@ -69,7 +69,7 @@
                     </li>
                 @endforeach
                 @foreach ($links as $link)
-                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->address" :testid="$testid.'ClassLink'" /></li>
+                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->url" :testid="$testid.'ClassLink'" /></li>
                 @endforeach
             </ul>
         </div>

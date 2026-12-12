@@ -45,7 +45,7 @@ final readonly class IssueSignInCode
      *
      * @param  IssueSignInCodeRequest  $request  The return address and the challenge, on the browser's session.
      * @return SignInCode|Refusal A refusal with code `signInNeeded` when the browser is not signed in to a
-     *                            live sign-in session; `returnAddressRefused` for an address the key's client
+     *                            live sign-in session; `redirectUriRefused` for an address the key's client
      *                            did not register, or a client removed; `invalidArgument` naming `codeChallenge` for a challenge that is
      *                            not one made with SHA-256.
      */
@@ -53,7 +53,7 @@ final readonly class IssueSignInCode
     {
         $client = $this->clientOf($request);
         if ($client === null) {
-            return FrontendCodes::returnAddressRefused('The key\'s client is no longer registered.');
+            return FrontendCodes::redirectUriRefused('The key\'s client is no longer registered.');
         }
         $issued = $this->codes->issue($client, $request->redirectUri(), $request->codeChallenge());
 

@@ -36,7 +36,7 @@
     use App\ApiClient\PluginSectionType;
     use App\ApiClient\PluginState;
     use App\Support\Admin\IntegrationWords;
-    use App\Support\Admin\Lists\ListAddress;
+    use App\Support\Admin\Lists\ListUrl;
     use App\Support\Admin\RecordTags;
     use App\Support\Kit\NoPermission;
     $hasForm = $settings !== null && $changeable !== [];
@@ -47,7 +47,7 @@
     foreach ($types as $type) {
         $sections += match (true) {
             $type === PluginSectionType::Settings && $settings !== null => ['faultsList' => 'Recent problems'],
-            $type === PluginSectionType::Facts && $facts !== [] => ['pluginFacts' => 'At a glance'],
+            $type === PluginSectionType::Details && $facts !== [] => ['pluginDetails' => 'At a glance'],
             $type === PluginSectionType::ImportRuns && $importRuns !== null => ['pluginImportRuns' => 'Import runs'],
             default => [],
         };
@@ -82,7 +82,7 @@
                         <form method="post" action="{{ route('admin.plugins.test', ['pluginId' => $plugin->id, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::TEST }}" data-testid="testForm">
                             @csrf
                             <input type="hidden" name="idempotencyKey" value="{{ $testKey }}">
-                            @isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset
+                            @isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset
                             <x-dropdown.item testid="testForm" title="It uses the settings as saved, and reaches the outside system.">Test the connection</x-dropdown.item>
                         </form>
                     </x-permitted-action>
@@ -92,7 +92,7 @@
                         <x-confirm-action item id="switchOff" testid="switchOffForm" label="Disable" :title="'Disable '.$plugin->name.'?'" confirm="Disable"
                                           :action="route('admin.plugins.disable', ['pluginId' => $plugin->id, ...$kept])" :target="\App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE"
                                           :etag="RecordTags::forForm(request(), null, $plugin->etag)">
-                            <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                            <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                             <p>{{ IntegrationWords::pluginStateMeaning(PluginState::Off) }}</p>
                             <p class="mb-0 text-secondary">You will be asked to confirm it is you.</p>
                         </x-confirm-action>
@@ -102,7 +102,7 @@
                         <form method="post" action="{{ route('admin.plugins.enable', ['pluginId' => $plugin->id, ...$kept]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Plugins\ShowPlugin::STATE }}" data-testid="switchOnForm">
                             @csrf
                             <x-record-tag :etag="RecordTags::forForm(request(), null, $plugin->etag)" />
-                            @isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset
+                            @isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset
                             <x-dropdown.item testid="switchOnForm">Enable</x-dropdown.item>
                         </form>
                     </x-permitted-action>
@@ -136,8 +136,8 @@
                         @csrf
                         @method('PATCH')
                         <x-record-tag :etag="$etag" />
-                        @isset($kept[ListAddress::FIELD])
-                            <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                        @isset($kept[ListUrl::FIELD])
+                            <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                         @endisset
                         @if ($saveRefusal !== null)
                             <div class="mh-record__refusal" data-testid="settingsRefused"><x-refusal :refusal="$saveRefusal" /></div>
@@ -173,7 +173,7 @@
         @foreach ($types as $type)
             @if ($type === PluginSectionType::Settings && $settings !== null)
                 @include('admin.plugins.sections.faults')
-            @elseif ($type === PluginSectionType::Facts && $facts !== [])
+            @elseif ($type === PluginSectionType::Details && $facts !== [])
                 @include('admin.plugins.sections.facts')
             @elseif ($type === PluginSectionType::ImportRuns && $importRuns !== null)
                 @include('admin.plugins.sections.importRuns')

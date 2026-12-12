@@ -7,18 +7,18 @@ namespace App\Support\Admin;
 use App\ApiClient\ClaimingOrderType;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerAdjustmentType;
+use App\ApiClient\LedgerExternalMethod;
 use App\ApiClient\LedgerInvoiceState;
 use App\ApiClient\LedgerInvoiceType;
 use App\ApiClient\LedgerLineState;
-use App\ApiClient\LedgerOutsideMethod;
 use App\ApiClient\LedgerPaymentMethod;
 use App\ApiClient\LedgerPayoutOrderState;
 use App\ApiClient\Money;
 use App\ApiClient\PaymentDisputeState;
 use App\ApiClient\PaymentFailureReason;
-use App\ApiClient\PaymentOutcome;
 use App\ApiClient\PaymentReportsRefundState;
 use App\ApiClient\PaymentsChargeState;
+use App\ApiClient\PaymentStatus;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\PurchaseType;
 use App\Enums\Tone;
@@ -71,14 +71,14 @@ final class MoneyWords
     /**
      * How money changes hands outside the system: a payment recorded by hand, or a credit paid out.
      *
-     * @param  LedgerOutsideMethod|string  $method  The method.
+     * @param  LedgerExternalMethod|string  $method  The method.
      */
-    public static function outsideMethod(LedgerOutsideMethod|string $method): string
+    public static function externalMethod(LedgerExternalMethod|string $method): string
     {
         return match ($method) {
-            LedgerOutsideMethod::Cash => 'Cash',
-            LedgerOutsideMethod::Check => 'Check',
-            LedgerOutsideMethod::Transfer => 'Bank transfer',
+            LedgerExternalMethod::Cash => 'Cash',
+            LedgerExternalMethod::Check => 'Check',
+            LedgerExternalMethod::Transfer => 'Bank transfer',
             default => Words::of($method),
         };
     }
@@ -288,7 +288,7 @@ final class MoneyWords
             PaymentFailureReason::TryAgainLater => 'The card was declined for now. It may work later.',
             PaymentFailureReason::NeverWorks => 'The card will never work: it is closed, reported lost or refused for good.',
             PaymentFailureReason::PayerMustAct => 'The payer must act first: confirm the payment with their bank, or update an expired card.',
-            PaymentFailureReason::CompanyFault => 'The payment company had a fault on its side.',
+            PaymentFailureReason::ProviderFault => 'The payment company had a fault on its side.',
             default => Words::of($reason).'.',
         };
     }
@@ -297,17 +297,17 @@ final class MoneyWords
      * What a later report of the payment company said, which disagrees with how a charge or a refund was
      * settled here, as a sentence.
      *
-     * @param  PaymentOutcome|string  $outcome  What the report said.
+     * @param  PaymentStatus|string  $outcome  What the report said.
      * @param  bool  $refund  Whether it is about a refund, and not a charge.
      */
-    public static function reported(PaymentOutcome|string $outcome, bool $refund): string
+    public static function reported(PaymentStatus|string $outcome, bool $refund): string
     {
         $what = $refund ? 'this refund' : 'this charge';
 
         return match ($outcome) {
-            PaymentOutcome::Succeeded => 'A later report from the payment company says '.$what.' went through, which is not how it was settled here.',
-            PaymentOutcome::Pending => 'A later report from the payment company says '.$what.' is still waiting, which is not how it was settled here.',
-            PaymentOutcome::Failed => 'A later report from the payment company says '.$what.' failed, which is not how it was settled here.',
+            PaymentStatus::Succeeded => 'A later report from the payment company says '.$what.' went through, which is not how it was settled here.',
+            PaymentStatus::Pending => 'A later report from the payment company says '.$what.' is still waiting, which is not how it was settled here.',
+            PaymentStatus::Failed => 'A later report from the payment company says '.$what.' failed, which is not how it was settled here.',
             default => 'A later report from the payment company disagrees with how '.$what.' was settled here.',
         };
     }

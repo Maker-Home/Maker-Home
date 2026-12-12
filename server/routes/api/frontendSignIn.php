@@ -40,7 +40,7 @@ Route::post('/frontendSignIns/codes', [IssueSignInCode::class, '__invoke'])->mid
     RateLimit::using(RateLimitClass::SignInStep),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::SignInNeeded, RefusalCode::ReturnAddressRefused),
+    DeclareRefusals::using(RefusalCode::SignInNeeded, RefusalCode::RedirectUriRefused),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::post('/frontendSignIns/signOuts', [SignOutFrontendBrowser::class, '__invoke'])->middleware([

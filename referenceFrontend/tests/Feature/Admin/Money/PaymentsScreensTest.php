@@ -101,7 +101,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<form method="get"', self::between($html, 'data-testid="listBar"', '<ol class="mh-tour"'), 'With nothing to set, the bar draws no form and no Apply.');
         $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The payments are not exported from their page.');
         $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'data-testid="paymentsFilter"'), 'All payments and To recover stand above the bar.');
-        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open"', $html, 'To recover opens the board\'s Open view.');
+        $this->assertStringContainsString('href="http://localhost/admin/recoveryCases?status=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open"', $html, 'To recover opens the board\'s Open view.');
         foreach (['data-testid="savedViews"', 'data-testid="saveView"'] as $gone) {
             $this->assertStringNotContainsString($gone, $html);
         }
@@ -156,7 +156,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="glanceRefunded"><a href="#paymentRefunds">$10.00</a>', false)->assertSee('data-testid="glanceRefundable"><a href="#paymentRefunds">$40.00</a>', false)->assertSee('data-testid="glanceCredit"><a href="#paymentSummary">None</a>', false);
         $page->assertSee('<dt>Note</dt><dd data-testid="note">Check 1042.</dd>', false);
         $page->assertSeeInOrder(['What it paid', 'I-INVOIC', 'Sample dues', '$50.00', 'Refunds', '$10.00', 'A sample reason.']);
-        $page->assertSee('data-testid="refund">Refund</a>', false)->assertSee('data-testid="recordOutsideRefund"', false);
+        $page->assertSee('data-testid="refund">Refund</a>', false)->assertSee('data-testid="recordExternalRefund"', false);
         $page->assertDontSee('data-testid="disputed"', false);
         $this->assertStringContainsString('data-testid="glanceFigure">$50.00</p>', (string) $page->getContent());
         $this->assertSame(['$50.00'], PageCells::of($page, 'paidAmount'));
@@ -190,7 +190,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page->assertSee('This payment was disputed with the payer\'s bank, so it is not refunded here.', false);
         $page->assertSee('href="http://localhost/admin/disputes/'.A::id('dispute').'"', false);
         $page->assertDontSee('data-testid="refund"', false);
-        $page->assertSee('data-testid="recordOutsideRefund"', false);
+        $page->assertSee('data-testid="recordExternalRefund"', false);
     }
 
     public function test_a_payment_a_lost_dispute_refunded_offers_no_refund_even_where_disputes_cannot_be_listed(): void
@@ -240,7 +240,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment'));
 
         self::assertControlDisabled($page, 'refund');
-        self::assertControlDisabled($page, 'recordOutsideRefund');
+        self::assertControlDisabled($page, 'recordExternalRefund');
         $page->assertDontSee('href="http://localhost/admin/payments/'.A::id('payment').'/refund"', false);
         $this->assertControlsDisabledNotLeftOut('/admin/payments/'.A::id('payment'), [PermissionKey::MoneyPaymentView, PermissionKey::MoneyChargeView, PermissionKey::MoneyRefundOrderView], function (): void {
             $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
@@ -409,7 +409,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/refundOrders/'.A::id('order').'/settle';
-        $this->api->respond('POST', $path, 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'companyFault']));
+        $this->api->respond('POST', $path, 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'providerFault']));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending']));
 
         $this->post('/admin/refundOrders/'.A::id('order').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'providerReference' => 'typed anyway', 'givenBackOn' => '2030-01-14'])
@@ -424,12 +424,12 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'lost']]));
-        $form = $this->get('/admin/payments/'.A::id('payment').'/outsideRefund');
+        $form = $this->get('/admin/payments/'.A::id('payment').'/externalRefund');
         $form->assertSeeInOrder(['Record a refund made outside', 'Amount refunded, in USD', 'At most $50.00', 'Refund date', 'Reason', 'The dispute it answers', 'None', 'The dispute of this payment']);
 
         $path = '/api/v1/payments/'.A::id('payment').'/refunds';
-        $this->sendThroughReauthentication('POST', $path, 201, M::refund('refund', 5000, 'dispute'), '/admin/payments/'.A::id('payment').'/outsideRefund', 'POST', '/admin/payments/'.A::id('payment').'/outsideRefunds',
-            ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)], 'recordOutsideRefund', ['paymentId' => A::id('payment')]);
+        $this->sendThroughReauthentication('POST', $path, 201, M::refund('refund', 5000, 'dispute'), '/admin/payments/'.A::id('payment').'/externalRefund', 'POST', '/admin/payments/'.A::id('payment').'/externalRefunds',
+            ['amount' => '50.00', 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute'), 'currency' => 'USD', 'idempotencyKey' => str_repeat('h', 32)], 'recordExternalRefund', ['paymentId' => A::id('payment')]);
 
         $this->assertSame(['amount' => ['amount' => 5000, 'currency' => 'USD'], 'givenBackOn' => '2030-01-14', 'reason' => 'The bank took it back.', 'disputeId' => A::id('dispute')], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('Refund recorded', session('admin.done'));
@@ -641,7 +641,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertSame(['outcome' => 'taken', 'providerReference' => 'ch_777', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('Charge settled', session('admin.done'));
 
-        $this->api->respond('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'failed', 'failureReason' => 'companyFault', 'settledAt' => A::MOMENT]);
+        $this->api->respond('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'failed', 'failureReason' => 'providerFault', 'settledAt' => A::MOMENT]);
         $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('j', 32)])
             ->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[2]['body']);
@@ -657,7 +657,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
 
         $page->assertOk()->assertSee('This payment was charged before this system. To refund it from here, copy the charge\'s ID from the payment company\'s dashboard.', false)
             ->assertDontSee('data-testid="done"', false)->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'/providerReference" data-mh-modal data-mh-target="'.ShowPayment::ACTS.'" data-testid="providerReferenceCheck">Check a charge</a>', false)
-            ->assertDontSee('data-testid="refund"', false)->assertSee('data-testid="recordOutsideRefund"', false);
+            ->assertDontSee('data-testid="refund"', false)->assertSee('data-testid="recordExternalRefund"', false);
     }
 
     public function test_a_payment_whose_charge_matched_says_so_offers_its_refund_and_a_change(): void
@@ -707,7 +707,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/payments/'.A::id('payment').'/providerReference');
 
         $page->assertOk()->assertSee($words)->assertSee('You can also refund it on the payment company\'s dashboard and', false)
-            ->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'/outsideRefund"', false);
+            ->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'/externalRefund"', false);
     }
 
     /**

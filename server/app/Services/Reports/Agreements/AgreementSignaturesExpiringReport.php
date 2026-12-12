@@ -41,7 +41,7 @@ use App\Support\Reports\ReportRowValues;
  * at a time. For each batch it asks whether they are current at the run's moment and at the window's end,
  * and then, for those who stop, each day's end in turn until each has stopped: each ask is three reads for
  * the whole batch (the versions, the signatures, the ages), so a batch costs at most the people, their
- * standings and, for each agreement, three reads for each day of the window, and nothing for each person.
+ * statuses and, for each agreement, three reads for each day of the window, and nothing for each person.
  * It stores nothing.
  */
 final readonly class AgreementSignaturesExpiringReport implements ReportDefinition
@@ -111,7 +111,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
             new ReportNumber('Agreement', 'The agreement chosen, or each agreement the areas at the top list as the lists stand when the report is run, by its title now; a row for each person and each agreement they stop being current in.'),
             new ReportNumber('Current', 'Whether every part the agreement takes of the person was signed and still counted at the end of a day, or now for today: their own signature for an adult, and their own and a parent\'s or guardian\'s for a person under 18.'),
             new ReportNumber('Expires on', 'The first day after the day of the run at whose end the person is no longer current, by the signatures on file now, those given after a past day of the run among them: a signature expiring, a day everyone must sign a newer version by, or turning 18, whichever comes first.'),
-            new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
+            new ReportNumber('Status', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
         ];
     }
 
@@ -140,7 +140,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
     {
         return [
             new ReportColumn('person', 'Person', ReportColumnType::Text),
-            new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Account),
             ReportAgreements::column(),
             new ReportColumn('expiresOn', 'Expires on', ReportColumnType::Date),
         ];
@@ -241,7 +241,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
         }
         $titles = $this->agreement->titles($agreements);
         $within = (int) ($query->parameter('withinDays') ?? self::DEFAULT_DAYS);
-        $only = $query->parameter('standing');
+        $only = $query->parameter('status');
         $readers = $this->asked->readersOf($agreements);
         $found = [];
         $people = $this->listing->query(new PersonFilter)->where('created_at', '<=', $query->atText());
@@ -268,7 +268,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
                 }
                 $found[] = [$day, $person->display_name, $person->id, $order, new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
-                    'standing' => $status,
+                    'status' => $status,
                     ReportAgreements::COLUMN => $titles[$agreement->id],
                     'expiresOn' => $day,
                 ])];

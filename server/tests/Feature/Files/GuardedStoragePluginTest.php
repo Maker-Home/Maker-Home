@@ -35,7 +35,7 @@ final class GuardedStoragePluginTest extends FilesTestCase
 
         $this->assertInstanceOf(GuardedStoragePlugin::class, $handed);
         $this->assertContains($this->storage->name(), array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $listed));
-        $this->assertSame('2', Capability::StorageInterface->contractVersion());
+        $this->assertSame('3', Capability::StorageInterface->contractVersion());
     }
 
     public function test_putting_and_opening_are_held_to_the_files_own_limit_and_every_other_call_to_the_ordinary_one(): void

@@ -34,8 +34,8 @@ use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationPreference;
-use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\People\Person;
 use App\Models\Settings\Setting;
@@ -120,7 +120,7 @@ return new class extends Migration
                     $record->delete();
                 }
             }
-            foreach ([new NotificationWording, new NotificationPreference, new NotificationSharedPlace] as $model) {
+            foreach ([new NotificationWording, new NotificationPreference, (new NotificationDestination)->setTable(Schema::hasTable('notification_shared_places') ? 'notification_shared_places' : 'notification_destinations')] as $model) {
                 foreach ($model->newQuery()->whereIn('notification_key', self::NOTICES)->orderBy('id')->get() as $record) {
                     $record->delete();
                 }

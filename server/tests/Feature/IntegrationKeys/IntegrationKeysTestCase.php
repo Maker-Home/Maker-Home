@@ -39,7 +39,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\RecordingHookAnnouncer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The base of the integration keys part's tests: every step real, end to end. People sign in through the
@@ -52,7 +52,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 abstract class IntegrationKeysTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     protected RecordingHookAnnouncer $hooks;
 

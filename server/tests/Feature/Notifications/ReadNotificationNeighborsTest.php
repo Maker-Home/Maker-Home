@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\SignIn\SignInTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * readNotificationNeighbors (docs/design.md ADM-1, NTF-1): a notification's place in the catalogue of
@@ -28,7 +28,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class ReadNotificationNeighborsTest extends SignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_the_notifications_on_either_side_are_those_beside_it_on_the_lists_own_pages(): void
     {

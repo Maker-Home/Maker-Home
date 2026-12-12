@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Photos;
 
 use App\Http\Controllers\Photos\ShowPhoto;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -26,7 +26,7 @@ final class ShowPhotoTest extends PortalTestCase
     {
         $api = '/api/v1/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo';
         $this->api->respondWithFile('GET', $api, self::PICTURE, 'image/png', 'photo.png');
-        $url = PictureAddress::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
+        $url = PictureUrl::of('https://server.example.org'.$api.'?v=3f9a1c2b7d4e5f60');
         $this->assertSame('/photos/events/'.A::id('event').'/instructors/'.A::id('blake').'/photo?v=3f9a1c2b7d4e5f60', $url, 'The page draws it from the frontend\'s address, with the API\'s path and version.');
 
         $response = $this->get((string) $url)->assertOk();
@@ -125,8 +125,8 @@ final class ShowPhotoTest extends PortalTestCase
         foreach (['/api/v1/people/'.A::id('blake'), '/api/v1/people/'.A::id('blake').'/calendarFeed', '/api/v1/invoices/'.A::id('invoice').'/document'] as $api) {
             $this->assertSame([], $this->api->callsTo('GET', $api), 'Nothing was asked of the API.');
         }
-        $this->assertNull(PictureAddress::of('https://server.example.org/api/v1/people/'.A::id('blake').'/calendarFeed?secret=x'), 'An address of another read is not drawn.');
-        $this->assertNull(PictureAddress::of('https://elsewhere.example.org/photo.png'));
-        $this->assertNull(PictureAddress::of(null));
+        $this->assertNull(PictureUrl::of('https://server.example.org/api/v1/people/'.A::id('blake').'/calendarFeed?secret=x'), 'An address of another read is not drawn.');
+        $this->assertNull(PictureUrl::of('https://elsewhere.example.org/photo.png'));
+        $this->assertNull(PictureUrl::of(null));
     }
 }

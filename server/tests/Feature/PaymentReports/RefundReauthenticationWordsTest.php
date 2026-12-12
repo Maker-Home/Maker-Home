@@ -77,7 +77,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
         $asked = $this->callOperationFromRead('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'confirmRefundOrder',
             'pathParameters' => ['refundOrderId' => $orderId],
-            'returnAddress' => $made['client']->redirect_uris[0],
+            'redirectUri' => $made['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $made['headers'])->assertStatus(201);
 

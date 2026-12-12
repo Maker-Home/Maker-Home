@@ -62,7 +62,7 @@ final class CalendarTest extends EventsTestCase
         $this->assertEqualsCanonicalizing([$mix['twoPriceClass']->public_id, $mix['onlineClass']->public_id], $this->listed($this->span($category->id).'&type=class'));
         $priced = $this->callOperation('GET', '/api/v1/events/'.$mix['twoPriceClass']->public_id)->assertStatus(200);
         $priced->assertJsonPath('priceFor', 'nonmember')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1500)->assertJsonPath('pricingLevels.0.nonmemberPrice.amount', 3000)->assertJsonPath('pricingLevels.0.materialsFee.amount', 500);
-        $this->callOperation('GET', '/api/v1/events/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.standing', 'notNeeded');
+        $this->callOperation('GET', '/api/v1/events/'.$mix['openNights'][0]->public_id)->assertStatus(200)->assertJsonPath('registration', 'none')->assertJsonPath('seats.status', 'notNeeded');
     }
 
     public function test_a_member_in_good_standing_or_in_grace_sees_the_events_for_members_and_pays_the_members_price(): void
@@ -77,7 +77,7 @@ final class CalendarTest extends EventsTestCase
         foreach ([$good, $grace] as $member) {
             $this->assertContains($class->public_id, $this->listed($this->span($category->id), $member));
             $read = $this->callOperation('GET', '/api/v1/events/'.$class->public_id, headers: $member)->assertStatus(200);
-            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+            $read->assertJsonPath('priceFor', EventPriceFor::Member->value)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('pricingLevels.0.memberPrice.amount', 1000)->assertJsonPath('seats', ['limit' => 4, 'left' => 4, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
             $this->assertSame('no-store', $read->headers->get('Cache-Control'), 'A signed-in caller\'s answer is not stored along the way.');
         }
     }
@@ -247,18 +247,18 @@ final class CalendarTest extends EventsTestCase
         $class = $this->events->twoPriceClass($area, $category, $course, $this->at(3));
         $path = '/api/v1/events/'.$class->public_id;
 
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 12, 'status' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $taken = 9;
         $this->app->make(SeatsTaken::class)->add('sample', static function (array $keys) use (&$taken, $class): array {
             return in_array($class->id, $keys, true) ? [$class->id => $taken] : [];
         }, 0);
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 3, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
         $taken = 8;
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'many');
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.status', 'many');
         $this->settings->set(EventsSettings::FEW_SEATS, 4);
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.standing', 'few');
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.status', 'few');
         $taken = 40;
-        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]);
+        $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats', ['limit' => 12, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]);
         $taken = -5;
         $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('seats.left', 12);
     }
@@ -373,11 +373,11 @@ final class CalendarTest extends EventsTestCase
 
         $this->assertContains('priceFor', $names);
         $this->assertContains('instructors', $names);
-        // A course's document that is a link names its address, `linkAddress`: a document's fact, given to whoever may read it.
+        // A course's document that is a link names its address, `linkUrl`: a document's fact, given to whoever may read it.
         // An event's own `links`, and whether the caller may set them, are given only to its people, never to the public (EVT-11): EventLinksReadersTest holds that.
         // What an event is to the caller signed in names the other people they may register, `yours.others` and each one's `person` (EVT-3): never given to the public.
         // The caller's own registration names the registrations of theirs linked to it, `linked` and each one's `link` (CERT-5): never given to the public.
-        foreach (array_diff($names, ['instructors', 'linkAddress', 'links', 'maySetLinks', 'person', 'linked', 'link']) as $name) {
+        foreach (array_diff($names, ['instructors', 'linkUrl', 'links', 'maySetLinks', 'person', 'linked', 'link']) as $name) {
             $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
         }
     }

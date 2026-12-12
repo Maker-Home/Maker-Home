@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Dev;
 
-use App\Support\SignIn\ReturnAddress;
+use App\Support\SignIn\RedirectUri;
 use Illuminate\Contracts\Config\Repository;
 
 /**
@@ -23,7 +23,7 @@ use Illuminate\Contracts\Config\Repository;
  * (dev/webCertificate.sh), so it is refused here too, with a line that says why.
  *
  * An address is used for signing in only where the server's own rule for a return address allows it
- * ({@see ReturnAddress}, R62), which refuses a loopback IP address. The sample admin signs in with a
+ * ({@see RedirectUri}, R62), which refuses a loopback IP address. The sample admin signs in with a
  * password everyone knows (D192), which is acceptable only while nothing outside the machine reaches the
  * site, so the commands a developer runs against the site say so when it does ({@see self::notices()}).
  */
@@ -210,7 +210,7 @@ final readonly class DevelopmentSite
      */
     private static function signInAllowed(?string $url): ?string
     {
-        return $url !== null && ReturnAddress::refusal(self::frontendReturnUrl($url)) === null ? $url : null;
+        return $url !== null && RedirectUri::refusal(self::frontendReturnUrl($url)) === null ? $url : null;
     }
 
     /**

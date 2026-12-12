@@ -103,14 +103,14 @@ final class CallerFixture
     /**
      * A registered client with one return address of its own, and its secret.
      *
-     * @return array{client: Client, secret: string, returnAddress: string}
+     * @return array{client: Client, secret: string, redirectUri: string}
      */
     public function client(): array
     {
         $returnUrl = 'https://client-'.$this->tail().'.example.org/signedIn';
         $registered = $this->clients->register('Sample client '.$this->tail(), [$returnUrl]);
 
-        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnUrl];
+        return ['client' => $registered->client, 'secret' => $registered->secret, 'redirectUri' => $returnUrl];
     }
 
     /**
@@ -118,7 +118,7 @@ final class CallerFixture
      * factor just proven, and a token a client got for them.
      *
      * @param  ?Person  $person  Who signs in; a new person with a sign-in when null.
-     * @param  ?array{client: Client, secret: string, returnAddress: string}  $client  The client; a new one when null.
+     * @param  ?array{client: Client, secret: string, redirectUri: string}  $client  The client; a new one when null.
      * @param  bool  $secondFactor  Whether a second factor is proven in the session.
      * @return array{person: Person, session: SignInSession, client: Client, secret: string, token: string, refreshToken: string, headers: array<string, string>}
      */
@@ -218,7 +218,7 @@ final class CallerFixture
      * issued by the sign-in part's own service for a browser's code ({@see FrontendCodes}).
      *
      * @param  SignInSession  $session  The browser's session.
-     * @param  array{client: Client, secret: string, returnAddress: string}  $client  The client.
+     * @param  array{client: Client, secret: string, redirectUri: string}  $client  The client.
      * @return array{code: string, verifier: string} The code and the verifier its challenge was made from.
      *
      * @throws \LogicException When no code is issued.
@@ -227,7 +227,7 @@ final class CallerFixture
     {
         $verifier = $this->tail(48);
         $challenge = rtrim(strtr(base64_encode(hash('sha256', $verifier, true)), '+/', '-_'), '=');
-        $issued = $this->codes()->issueFor($session, $client['client'], $client['returnAddress'], $challenge);
+        $issued = $this->codes()->issueFor($session, $client['client'], $client['redirectUri'], $challenge);
         if ($issued instanceof Refusal) {
             throw new \LogicException('No code was issued for the sample client: '.$issued->devMessage);
         }
@@ -238,7 +238,7 @@ final class CallerFixture
     /**
      * Exchange a code at the token address, as the client would.
      *
-     * @param  array{client: Client, secret: string, returnAddress: string}  $client  The client.
+     * @param  array{client: Client, secret: string, redirectUri: string}  $client  The client.
      * @param  array{code: string, verifier: string}  $code  The code and its verifier.
      * @return array{access_token: string, refresh_token: string}
      */
@@ -248,7 +248,7 @@ final class CallerFixture
             'grant_type' => 'authorization_code',
             'client_id' => $client['client']->public_id,
             'client_secret' => $client['secret'],
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code' => $code['code'],
             'code_verifier' => $code['verifier'],
         ]);

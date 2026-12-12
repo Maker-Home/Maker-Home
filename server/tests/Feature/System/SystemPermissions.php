@@ -12,17 +12,17 @@ use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\SettingDeclaration;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the settings and system parts' tests: the test says which permissions a
  * person holds and which settings they reach.
  * Anything not said is refused, and no field of a person is shown unless the test says which.
  */
-final class SystemPermissions implements AnswersOneKey, Authorizer
+final class SystemPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $granted = [];

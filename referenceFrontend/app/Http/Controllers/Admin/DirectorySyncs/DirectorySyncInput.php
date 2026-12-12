@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * ({@see self::toChange()}). The add form holds the chat service, by its plugin's
  * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
  * service, chosen in that service's own select by the chat service's own id for it as listChatChannels
- * gave it ({@see self::placeField()}), or a new one by its name, private or not; and the part of the
+ * gave it ({@see self::channelIdField()}), or a new one by its name, private or not; and the part of the
  * directory it follows, with the record a part of one plan, role, certification, event or course names,
  * chosen in the field of its type as the mailing list form has it. A form that cannot be sent at all
  * (neither type of channel, no chat service, no channel chosen, no part, a part that names a record with
@@ -55,7 +55,7 @@ final readonly class DirectorySyncInput
     public const string NEW = 'new';
 
     /** The group of the existing channel chosen, one select for each chat service, and the field a refusal names. */
-    public const string PLACE = 'place';
+    public const string PLACE = 'channelId';
 
     /** The field of a new channel's name, as the operation names it. */
     public const string NAME = 'channelName';
@@ -77,7 +77,7 @@ final readonly class DirectorySyncInput
      *
      * @param  string  $pluginId  The chat plugin's id.
      */
-    public static function placeField(string $pluginId): string
+    public static function channelIdField(string $pluginId): string
     {
         return self::PLACE.'['.$pluginId.']';
     }
@@ -107,12 +107,12 @@ final readonly class DirectorySyncInput
         if ($type === self::NEW) {
             return new CreateDirectorySyncRequest($pluginId, $peopleSet, channelName: FormInput::text($request, self::NAME), channelPrivate: FormInput::ticked($request, self::PRIVATE));
         }
-        $place = FormInput::group($request, self::PLACE)[$pluginId] ?? null;
-        if (! is_string($place) || $place === '') {
+        $channelId = FormInput::group($request, self::PLACE)[$pluginId] ?? null;
+        if (! is_string($channelId) || $channelId === '') {
             return self::invalidArgument(self::PLACE, 'Choose a channel.');
         }
 
-        return new CreateDirectorySyncRequest($pluginId, $peopleSet, place: $place);
+        return new CreateDirectorySyncRequest($pluginId, $peopleSet, channelId: $channelId);
     }
 
     /**
@@ -291,7 +291,7 @@ final readonly class DirectorySyncInput
     /**
      * Where an add or a stop goes back to: the page of the course it was sent for, where it was sent
      * from that page, as its Referer says ({@see RefererPage}), so the course's Synced course directory card is redrawn in
-     * place; the page given otherwise.
+     * channel; the page given otherwise.
      *
      * @param  Request  $request  The form or the confirm sent, with the course's id where a course's page drew it.
      * @param  UrlGenerator  $urls  The course's page.

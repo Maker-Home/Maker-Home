@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\CheckoutGuard;
 
 use App\Contracts\People\PersonRepository;
-use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
+use App\Enums\CheckoutGuard\CheckoutGuardThreshold;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\CheckoutGuard\CheckoutAlert;
 use App\Http\Resources\CheckoutGuard\CheckoutAlertList;
@@ -68,8 +68,8 @@ final readonly class ListCheckoutAlerts
             $source = CheckoutGuardSource::from((string) $row->source_type);
             $declines = (int) $row->declines;
             $reached = $source !== CheckoutGuardSource::AllTogether
-                ? CheckoutGuardReach::OwnNumber
-                : ($declines >= $pauseAt ? CheckoutGuardReach::PauseNumber : CheckoutGuardReach::ChallengeNumber);
+                ? CheckoutGuardThreshold::OwnNumber
+                : ($declines >= $pauseAt ? CheckoutGuardThreshold::PauseNumber : CheckoutGuardThreshold::ChallengeNumber);
             $items[] = new CheckoutAlert(
                 $source,
                 $source->shown() ? (string) $row->source_key : null,

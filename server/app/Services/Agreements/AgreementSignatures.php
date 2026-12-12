@@ -17,7 +17,7 @@ use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\Agreements\AgreementReaders;
 use App\Support\Agreements\PersonAgreementState;
 use App\Support\Agreements\RecordSignatureRequest;
@@ -57,7 +57,7 @@ final readonly class AgreementSignatures implements AgreementRepository
      * @param  Minors  $minors  Whether a person is under 18 at a moment, the one place it is decided.
      * @param  MembershipDays  $days  The time now and the organization's days.
      * @param  HookAnnouncer  $hooks  Announces a signature.
-     * @param  StandingPeople  $standing  Holds the signer's rows against a merge for the write.
+     * @param  UnmergedPeople  $standing  Holds the signer's rows against a merge for the write.
      * @param  AgreementHolds  $holds  Which agreements a cover is held to.
      * @param  GuardianNotOnRecordColumn  $notOnRecord  Whether a signature keeps that a guardian not on record signed it yet.
      * @param  PeopleSets  $sets  Whether the person a signature is for is in the set an agreement is for.
@@ -70,7 +70,7 @@ final readonly class AgreementSignatures implements AgreementRepository
         private Minors $minors,
         private MembershipDays $days,
         private HookAnnouncer $hooks,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private AgreementHolds $holds,
         private GuardianNotOnRecordColumn $notOnRecord,
         private PeopleSets $sets,

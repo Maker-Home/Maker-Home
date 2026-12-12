@@ -68,7 +68,7 @@ final readonly class ListingsToPostTaskList implements TaskListReader
     private static function getTaskDetails(EventListingView $view): TaskDetails
     {
         $due = $view->due ?? throw new \LogicException('A listing that waits has something due.');
-        $place = $view->place ?? throw new \LogicException('A listing that waits has a place.');
+        $place = $view->destination ?? throw new \LogicException('A listing that waits has a place.');
 
         return new TaskDetails(
             TaskRecordType::EventListing,

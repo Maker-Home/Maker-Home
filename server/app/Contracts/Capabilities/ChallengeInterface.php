@@ -14,7 +14,7 @@ use App\Support\Refusal;
 interface ChallengeInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
      * Issue a challenge for one showing of a form.

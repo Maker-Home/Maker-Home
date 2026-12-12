@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\RenewalHoldReason;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\Membership as MembershipRecord;
 use App\Support\Api\Visibility;
@@ -26,7 +26,7 @@ use App\Support\PublicId;
 /**
  * A membership, as the API gives it (docs/design.md MEM-6, MEM-11, MIG-25): one person's holding of a
  * plan over time. Its dates are records; its start and paid-through day are derived from its spans and
- * its standing from them, its plan's grace period and its holder's suspensions, when it is
+ * its status from them, its plan's grace period and its holder's suspensions, when it is
  * asked. A household's membership is the household's, and is answered as its payer's now (R207). Every
  * field is that person's account; whether it is sponsored is too, and why it was sponsored and who
  * did it are the admin class (SEC-10), and so are why an admin ended it early, why its renewal is held (PAY-6) and an admin's extension of its grace (PAY-26); how it renews, by invoice or charged, is money (PAY-13). Its
@@ -45,12 +45,12 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * @param  ?string  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the course by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  ?string  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  ?\DateTimeInterface  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
-     * @param  Standing  $standing  Where it stands now.
+     * @param  MembershipStatus  $status  Where it stands now.
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  ?MembershipAssignment  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
      * @param  ?string  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
      * @param  ?MembershipGraceExtension  $graceExtension  An admin's extension of its grace in force today, with the reason: grace runs to the later of its day and the plan's own grace. Null where none is in force (PAY-26).
-     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
+     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and status, which are then read-only here (MIG-25).
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  bool  $renewsByInvoice  True where what falls due for it is invoiced and told to its payer, who pays it by hand, and nothing of it is charged to a saved method (setRenewalByInvoice); false where its renewal is charged to the payer's saved method (PAY-13).
@@ -75,7 +75,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $firstTermStartsBy,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $endsOn,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $canceledAt,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public Standing $standing,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public MembershipStatus $status,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public bool $assignedWithoutCharge,
         #[Visibility(VisibilityClass::Admin)] public ?MembershipAssignment $assignment,
         #[Visibility(VisibilityClass::Admin)] public ?string $endReason,
@@ -102,7 +102,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * The answer of a cancel while the first term waited (MEM-24): the membership as read, with what went back and
      * what became credit.
      *
-     * @param  MembershipView  $view  The membership with what it names and its standing.
+     * @param  MembershipView  $view  The membership with what it names and its status.
      * @param  Money  $givenBack  What went back to the methods that paid.
      * @param  Money  $heldAsCredit  What became credit.
      */
@@ -114,7 +114,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
     /**
      * The answer for a membership as read.
      *
-     * @param  MembershipView  $view  The membership with what it names and its standing.
+     * @param  MembershipView  $view  The membership with what it names and its status.
      */
     public static function of(MembershipView $view): self
     {
@@ -135,7 +135,7 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
             $view->waitingFirstTerm?->startsBy,
             $view->details->lastDay(),
             $membership->canceled_at,
-            $view->standing,
+            $view->status,
             $membership->isSponsored(),
             $assignment,
             $membership->end_reason,

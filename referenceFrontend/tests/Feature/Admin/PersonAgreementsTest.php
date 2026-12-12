@@ -272,7 +272,7 @@ final class PersonAgreementsTest extends AdminTestCase
     public function test_the_form_is_an_acts_page_with_back_alone_to_the_person_keeping_the_list_they_were_opened_from(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonPhotoView, PermissionKey::MembersAgreementSignatureView, PermissionKey::MembersAgreementSignatureMineView, PermissionKey::MembersAgreementSignatureEdit, PermissionKey::MembersPaperSignatureCreate, PermissionKey::MembersSignatureRequestCreate, PermissionKey::MembersSignatureRequestView, PermissionKey::MembersPersonIdentify, PermissionKey::MembersPersonListView);
-        $from = '?'.http_build_query(['from' => '/admin/people?standing=good']);
+        $from = '?'.http_build_query(['from' => '/admin/people?status=good']);
         $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['displayName' => 'Sample Signer', ...self::agreementsIncluded([self::line('liabilityWaiverxxxxxxx', 'Liability waiver', false, [])])]));
         $this->api->always('GET', self::PERSON.'/neighbors', 200, ['etag' => '"rfbbbf2ea2a259c9ad27270c6c3d15d56"', 'previous' => null, 'next' => null, 'place' => 1, 'totalSize' => 1, 'totalSizeIsMore' => false, 'inList' => true]);
         $this->api->respond('GET', '/api/v1/documents', 200, self::page([self::agreement('liabilityWaiverxxxxxxx', 'Liability waiver', 3)]));
@@ -586,7 +586,7 @@ final class PersonAgreementsTest extends AdminTestCase
     private static function agreement(string $key, string $name, int $version): array
     {
         return ['id' => $key, 'etag' => '"r1336f2dd7274d2a280f4b3adcdc47b8a"', 'title' => $name, 'version' => $version, 'bodyFormat' => 'markdown', 'changedAt' => self::at('-30 days'), 'audience' => null, 'inMenu' => false,
-            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
+            'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null, 'holding' => false], 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
     }
 
     /**

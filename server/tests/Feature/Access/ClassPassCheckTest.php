@@ -774,7 +774,7 @@ final class ClassPassCheckTest extends AreasTestCase
     private function refund(Payment $payment, int $amount): void
     {
         $ledger = $this->app->make(LedgerFixture::class);
-        $refund = DB::transaction(fn (): Refund|Refusal => $this->app->make(Ledger::class)->recordOutsideRefund($payment, new Money($amount, $payment->currency), $ledger->day(0), 'Given back.', null, ActedBy::person($this->app->make(PersonFixture::class)->person())));
+        $refund = DB::transaction(fn (): Refund|Refusal => $this->app->make(Ledger::class)->recordExternalRefund($payment, new Money($amount, $payment->currency), $ledger->day(0), 'Given back.', null, ActedBy::person($this->app->make(PersonFixture::class)->person())));
         $this->assertNotInstanceOf(Refusal::class, $refund);
     }
 

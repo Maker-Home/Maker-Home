@@ -56,7 +56,7 @@ final class RolesOperationsTest extends PermissionsTestCase
     {
         $as = $this->signedIn($this->person());
 
-        foreach (['/api/v1/permissions', '/api/v1/roles', '/api/v1/givenRoles'] as $path) {
+        foreach (['/api/v1/permissions', '/api/v1/roles', '/api/v1/roleGrants'] as $path) {
             $this->callOperation('GET', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         }
     }

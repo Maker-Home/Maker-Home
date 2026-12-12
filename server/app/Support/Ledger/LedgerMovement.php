@@ -6,7 +6,7 @@ namespace App\Support\Ledger;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
-use App\Enums\ReadIn\OutsideSaleChannel;
+use App\Enums\ReadIn\ExternalSaleChannel;
 use App\Services\Ledger\LedgerPeriods;
 use App\Support\Memberships\Money;
 
@@ -48,11 +48,11 @@ final readonly class LedgerMovement
      * @param  bool  $lineTaxed  Whether the line carries a tax, for a line's price.
      * @param  string  $words  What it is, for a person: the line's words, or what the credit is.
      * @param  ?int  $payoutKey  The row key of the payout of credit, for a payout.
-     * @param  ?int  $outsideSaleKey  The row key of the sale read in, for a sale or what was given back of one.
-     * @param  ?int  $outsideSaleRefundKey  The row key of what was given back of a sale read in, for that.
-     * @param  bool  $outsideTax  Whether it is the tax of a sale read in, or of what was given back of one.
-     * @param  ?OutsideSaleChannel  $outsideChannel  Where the sale read in was taken, for a sale or what was
-     *                                               given back of one; null for an amount of the ledger.
+     * @param  ?int  $externalSaleKey  The row key of the sale read in, for a sale or what was given back of one.
+     * @param  ?int  $externalSaleRefundKey  The row key of what was given back of a sale read in, for that.
+     * @param  bool  $externalTax  Whether it is the tax of a sale read in, or of what was given back of one.
+     * @param  ?ExternalSaleChannel  $externalChannel  Where the sale read in was taken, for a sale or what was
+     *                                                 given back of one; null for an amount of the ledger.
      */
     public function __construct(
         public string $day,
@@ -73,10 +73,10 @@ final readonly class LedgerMovement
         public bool $lineTaxed,
         public string $words,
         public ?int $payoutKey = null,
-        public ?int $outsideSaleKey = null,
-        public ?int $outsideSaleRefundKey = null,
-        public bool $outsideTax = false,
-        public ?OutsideSaleChannel $outsideChannel = null,
+        public ?int $externalSaleKey = null,
+        public ?int $externalSaleRefundKey = null,
+        public bool $externalTax = false,
+        public ?ExternalSaleChannel $externalChannel = null,
     ) {}
 
     /**
@@ -85,7 +85,7 @@ final readonly class LedgerMovement
      */
     public function isOutsideInvoice(): bool
     {
-        return $this->isOutside() && $this->outsideChannel === OutsideSaleChannel::Invoice;
+        return $this->isOutside() && $this->externalChannel === ExternalSaleChannel::Invoice;
     }
 
     /**
@@ -109,7 +109,7 @@ final readonly class LedgerMovement
      */
     public function isTax(): bool
     {
-        return $this->taxName !== null || $this->outsideTax;
+        return $this->taxName !== null || $this->externalTax;
     }
 
     /**

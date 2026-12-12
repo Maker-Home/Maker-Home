@@ -9,8 +9,8 @@ use App\Contracts\NamedLock;
 use App\Contracts\Recovery\OpenRecoveryCaseRequest;
 use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Recovery\RecoveryCause;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
@@ -347,7 +347,7 @@ final readonly class RecoverySamples implements SampleChapter
             if ($owed <= 0) {
                 continue;
             }
-            $paid = $this->money->recordOutsidePayment($invoice, new Money($owed, $this->ledger->currency()), LedgerOutsideMethod::Cash, $on, SampleSetWords::REASONS['cash'], $admin);
+            $paid = $this->money->recordExternalPayment($invoice, new Money($owed, $this->ledger->currency()), LedgerExternalMethod::Cash, $on, SampleSetWords::REASONS['cash'], $admin);
             if ($paid instanceof Refusal) {
                 throw new \LogicException("A sample payment was refused: {$paid->devMessage}");
             }

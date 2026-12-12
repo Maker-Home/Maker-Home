@@ -875,7 +875,7 @@ final readonly class Registrations
             // The credit paid it in full: nothing is charged, and each seat was confirmed as it was paid.
             return new RegistrationsMade($made, null);
         }
-        $charge = $this->charger->chargeSavedMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
+        $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::EventRegistration, 'Registration for '.$this->title($event), true, $originKey));
         if ($charge instanceof Refusal) {
             throw new RegistrationRefused($charge);
         }

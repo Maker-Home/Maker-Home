@@ -20,7 +20,7 @@ use App\Http\Resources\SignIn\CurrentToken;
 use App\Http\Resources\SignIn\FactorProof;
 use App\Services\Includes\IncludeReader;
 use App\Support\Api\Caller;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\PublicId;
 use App\Support\SignIn\CurrentAccessToken;
 
@@ -57,7 +57,7 @@ final readonly class ReadCurrentToken
      * @param  MembershipStatuses  $statuses  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      * @param  IncludeReader  $includes  Gives the includes named.
-     * @param  PictureAddresses  $addresses  The address of the person's picture.
+     * @param  PictureUrls  $addresses  The address of the person's picture.
      */
     public function __construct(
         private SignInSessionRepository $sessions,
@@ -70,7 +70,7 @@ final readonly class ReadCurrentToken
         private MembershipStatuses $statuses,
         private PersonPhotoFiles $photos,
         private IncludeReader $includes,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**
@@ -116,7 +116,7 @@ final readonly class ReadCurrentToken
             $this->teaching->isInstructor($person),
             $this->courseInstructors->hasSchedulableCourse($person->id),
             $this->households->findMember($person) !== null,
-            $this->statuses->getStatusNow($person)->standing?->isMember() ?? false,
+            $this->statuses->getStatusNow($person)->status?->isMember() ?? false,
             $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),
         );
 

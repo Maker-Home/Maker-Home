@@ -91,10 +91,10 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertSame([MembershipActivity::Lapsed, MembershipActivity::Started], $this->whats($lines));
         $this->assertEquals($this->startOf(-24), $lines[0]->at, 'The first day past five days of grace.');
         $this->assertSame($this->period($membership)->public_id, $lines[0]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[0]->facts));
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[0]->details));
         $this->assertEquals($this->startOf(-60), $lines[1]->at);
         $this->assertSame($membership->public_id, $lines[1]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[1]->facts));
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $plan->public_id, 'plan' => $plan->name], ApiTestCase::withoutTags($lines[1]->details));
     }
 
     public function test_no_lapse_while_a_later_span_covers_the_day_and_none_before_its_moment(): void
@@ -158,7 +158,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertSame([MembershipActivity::Ended, MembershipActivity::Started], $this->whats($lines));
         $this->assertEquals($this->startOf(0), $lines[0]->at);
         $this->assertSame($membership->public_id, $lines[0]->recordId->value);
-        $this->assertStringNotContainsString('Ended for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->facts, $lines), JSON_THROW_ON_ERROR), 'No reason is a fact.');
+        $this->assertStringNotContainsString('Ended for the activity.', json_encode(array_map(static fn (ActivityLine $line): array => $line->details, $lines), JSON_THROW_ON_ERROR), 'No reason is a fact.');
     }
 
     public function test_a_plan_change_is_a_line_once_it_took_effect_with_both_plans(): void
@@ -178,7 +178,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $this->assertSame(MembershipActivity::PlanChanged, $lines[0]->what);
         $this->assertEquals($this->startOf(0), $lines[0]->at);
         $this->assertSame($change->public_id, $lines[0]->recordId->value);
-        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $to->public_id, 'plan' => $to->name, 'fromPlan' => $from->name, 'toPlan' => $to->name], ApiTestCase::withoutTags($lines[0]->facts));
+        $this->assertSame(['membershipId' => $membership->public_id, 'planId' => $to->public_id, 'plan' => $to->name, 'fromPlan' => $from->name, 'toPlan' => $to->name], ApiTestCase::withoutTags($lines[0]->details));
     }
 
     public function test_a_households_membership_starts_for_a_person_on_the_day_their_place_began(): void
@@ -200,7 +200,7 @@ final class MembershipActivityTest extends MembershipsTestCase
 
         $lines = $this->lines($person);
         $this->assertSame([MembershipActivity::Suspended], $this->whats($lines));
-        $this->assertSame([$suspension->public_id, []], [$lines[0]->recordId->value, $lines[0]->facts]);
+        $this->assertSame([$suspension->public_id, []], [$lines[0]->recordId->value, $lines[0]->details]);
         $this->travelTo(CarbonImmutable::now()->addHours(2));
         $later = $this->lines($person);
         $this->assertSame([MembershipActivity::Reinstated, MembershipActivity::Suspended], $this->whats($later));

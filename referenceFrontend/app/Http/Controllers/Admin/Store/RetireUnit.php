@@ -8,7 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Enums\PageReason;
 use App\Services\Admin\FormOutcome;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\RespondsWith;
@@ -76,6 +76,6 @@ final readonly class RetireUnit
         $item = $this->urls->route('admin.store.show', ['itemId' => $itemId], false);
         $back = OpenedFrom::afterGone($request, $this->urls->route('admin.store.index', [], false));
 
-        return parse_url($back, PHP_URL_PATH) === $item ? $this->urls->to($back) : $this->urls->to($item).'?'.http_build_query([ListAddress::FIELD => $back]);
+        return parse_url($back, PHP_URL_PATH) === $item ? $this->urls->to($back) : $this->urls->to($item).'?'.http_build_query([ListUrl::FIELD => $back]);
     }
 }

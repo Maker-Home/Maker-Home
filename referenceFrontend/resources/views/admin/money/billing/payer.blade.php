@@ -69,8 +69,8 @@
                             @include('admin.shared.formRefusal', ['form' => PayerBillingReader::formFor($thing->forId)])
                             <div class="btn-list flex-nowrap">
                                 @if ($thing->renewsByInvoice)
-                                    <x-permitted-action operation="clearRenewalByInvoice" label="Charge the saved method" testid="chargeSavedMethod" small>
-                                        <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
+                                    <x-permitted-action operation="clearRenewalByInvoice" label="Charge the saved method" testid="chargeSavedPaymentMethod" small>
+                                        <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedPaymentMethod" label="Charge the saved method" tone="primary" small
                                                           :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
                                                           :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId, ...($fromList ?? [])])" :target="\App\Http\Controllers\Admin\Money\Billing\PayerBillingReader::BILLED"
                                                           :etag="$rowTag">
@@ -210,7 +210,7 @@
                     <tr data-testid="payerFailedPayment">
                         <td><a href="{{ route('admin.recoveryCases.show', ['recoveryCaseId' => $case->id]) }}">{{ $case->words }}</a></td>
                         <td>{{ MoneyWords::money($case->owed) }}</td>
-                        <td><x-status :tone="BillingWords::caseTone($case->standing)">{{ BillingWords::caseStanding($case->standing) }}</x-status></td>
+                        <td><x-status :tone="BillingWords::caseTone($case->status)">{{ BillingWords::caseStanding($case->status) }}</x-status></td>
                     </tr>
                 @endforeach
             </x-table>

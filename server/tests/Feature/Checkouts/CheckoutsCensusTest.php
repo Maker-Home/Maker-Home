@@ -46,7 +46,7 @@ final class CheckoutsCensusTest extends TestCase
             DB::scalar("select pg_get_constraintdef(oid) from pg_constraint where conname = 'checkouts_saves_or_charges'"),
         );
         $this->assertSame(
-            'CHECK ((((return_state IS NULL) = (return_address IS NULL)) AND ((return_state IS NULL) = (cancel_address IS NULL))))',
+            'CHECK ((((return_state IS NULL) = (return_url IS NULL)) AND ((return_state IS NULL) = (cancel_url IS NULL))))',
             DB::scalar("select pg_get_constraintdef(oid) from pg_constraint where conname = 'checkouts_return_together'"),
         );
     }

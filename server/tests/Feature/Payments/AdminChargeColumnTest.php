@@ -117,7 +117,7 @@ final class AdminChargeColumnTest extends PaymentsTestCase
     {
         $invoice = $this->ledgerRows->invoice($payer, [500]);
 
-        return DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedMethod(new ChargeOrder($payer, $this->app->make(LedgerReader::class)->linesOf($invoice), $origin, 'A charge', false, null, $by)));
+        return DB::transaction(fn (): Charge|Refusal => $this->app->make(Charger::class)->chargeSavedPaymentMethod(new ChargeOrder($payer, $this->app->make(LedgerReader::class)->linesOf($invoice), $origin, 'A charge', false, null, $by)));
     }
 
     /**

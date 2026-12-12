@@ -14,7 +14,7 @@ use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\Items\Reports\IncomeByItemReport;
 use App\Services\Memberships\MembershipDays;
-use App\Services\ReadIn\OutsideSalesTable;
+use App\Services\ReadIn\ExternalSalesTable;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\MoneyReportWords;
 use App\Support\Ledger\DueItem;
@@ -167,7 +167,7 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         [, $holding] = $this->holding();
         $this->ledgerRows->pay($this->raise($this->people->person(), [[InvoiceLineType::ItemTerm, $holding->public_id, 6000, []]]));
         // Whether the table of the sales read in is there is asked once a process, before either count.
-        $this->assertTrue($this->app->make(OutsideSalesTable::class)->isThere());
+        $this->assertTrue($this->app->make(ExternalSalesTable::class)->isThere());
         $forOne = $this->statementsOf($one);
 
         $fifty = $this->startAfresh();
@@ -177,9 +177,9 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
             $records[] = [InvoiceLineType::Fee, $this->items->soldOnce(1000)->public_id];
         }
         $lines = [];
-        for ($place = 0; $place < 50; $place++) {
-            [$type, $record] = $records[$place % count($records)];
-            $lines[] = [$type, $record, 100 + $place, []];
+        for ($destination = 0; $destination < 50; $destination++) {
+            [$type, $record] = $records[$destination % count($records)];
+            $lines[] = [$type, $record, 100 + $destination, []];
         }
         $this->ledgerRows->pay($this->raise($this->people->person(), $lines));
         $this->assertCount(10, $this->report()->rows($this->periodQuery($fifty, $fifty), 1000));
@@ -208,9 +208,9 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
     private function raise(Person $payer, array $lines): Invoice
     {
         $priced = [];
-        foreach ($lines as $place => $line) {
+        foreach ($lines as $destination => $line) {
             $taxes = array_map(fn (array $tax): LineTax => new LineTax($tax[0], $tax[1], $this->ledgerRows->money($tax[2])), $line[3]);
-            $priced[] = new PricedLine(new DueItem($line[0], $line[1], 'Sample line '.($place + 1), $this->ledgerRows->money($line[2])), [], $taxes);
+            $priced[] = new PricedLine(new DueItem($line[0], $line[1], 'Sample line '.($destination + 1), $this->ledgerRows->money($line[2])), [], $taxes);
         }
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::ByHand, $priced, $this->ledgerRows->day(0), reason: 'A sample invoice.'));
         $this->assertInstanceOf(Invoice::class, $invoice);

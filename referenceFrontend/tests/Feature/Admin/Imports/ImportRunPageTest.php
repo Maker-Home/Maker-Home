@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Imports;
 
 use App\ApiClient\PermissionKey;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
@@ -39,9 +39,9 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
             'next' => ['id' => 'ImportRunId000000Older', 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Not started yet'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $pluginPage = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListAddress::FIELD.'='.rawurlencode('/admin/plugins');
-        $runsUrl = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListAddress::FIELD.'='.rawurlencode('/admin/plugins');
-        $kept = ListAddress::FIELD.'='.rawurlencode($runsUrl);
+        $pluginPage = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListUrl::FIELD.'='.rawurlencode('/admin/plugins');
+        $runsUrl = '/admin/plugins/'.self::SOURCE_ID.'?runState=finished&'.ListUrl::FIELD.'='.rawurlencode('/admin/plugins');
+        $kept = ListUrl::FIELD.'='.rawurlencode($runsUrl);
 
         $plugin = (string) $this->get($pluginPage)->assertOk()->getContent();
         $response = $this->get(self::RUN_PAGE.'?'.$kept)->assertOk();
@@ -71,7 +71,7 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
         $this->scriptRun();
 
         $plain = InPlace::part((string) $this->get(self::RUN_PAGE)->assertOk()->getContent(), 'runHead');
-        $elsewhere = InPlace::part((string) $this->get(self::RUN_PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins'))->assertOk()->getContent(), 'runHead');
+        $elsewhere = InPlace::part((string) $this->get(self::RUN_PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/plugins'))->assertOk()->getContent(), 'runHead');
 
         foreach ([$plain, $elsewhere] as $head) {
             $this->assertStringContainsString('href="'.url('/admin/plugins/'.self::SOURCE_ID).'"', $head, 'Back leads to the run\'s plugin.');

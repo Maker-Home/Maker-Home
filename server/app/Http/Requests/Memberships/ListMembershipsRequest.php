@@ -10,15 +10,15 @@ use App\Support\Contract\Describes;
 use App\Support\Contract\Filter;
 
 /**
- * The input of listing memberships (docs/design.md ADM-1, API-5): the plan, the standing and the
+ * The input of listing memberships (docs/design.md ADM-1, API-5): the plan, the status and the
  * household to keep to, each optional, the order, and the page, as {@see MembershipListFields} reads them.
  */
 #[Describes('Only memberships on this plan.', field: 'planId')]
-#[Describes('Only memberships of this standing.', field: 'standing')]
+#[Describes('Only memberships of this status.', field: 'status')]
 #[Describes('Only memberships of this household.', field: 'householdId')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 #[Filter('planId', reads: 'plan')]
-#[Filter('standing')]
+#[Filter('status')]
 #[Filter('householdId')]
 final class ListMembershipsRequest extends ApiRequest
 {

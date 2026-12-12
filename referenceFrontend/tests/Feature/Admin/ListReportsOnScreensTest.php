@@ -11,9 +11,9 @@ use App\Http\Controllers\Admin\Courses\CourseList;
 use App\Http\Controllers\Admin\Events\EventList;
 use App\Http\Controllers\Admin\Keys\IntegrationKeyList;
 use App\Http\Controllers\Admin\Places\ToolList;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
@@ -83,7 +83,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/billingSwitch/storage?included=yes&billedBy=here')->assertOk()->getContent();
 
         $this->assertSame([['included' => 'true', 'billedBy' => 'importSource', 'returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', '/api/v1/recurringItems'), 'query'), 'The page lists the storage the store bills alone.');
-        $this->assertSame(1, preg_match('#href="http://localhost/admin/listViews/new\?'.ListAddress::FIELD.'=([^"]+)"[^>]*data-testid="saveAsNewView"#', $html, $save), 'Save as new view carries the list\'s address.');
+        $this->assertSame(1, preg_match('#href="http://localhost/admin/listViews/new\?'.ListUrl::FIELD.'=([^"]+)"[^>]*data-testid="saveAsNewView"#', $html, $save), 'Save as new view carries the list\'s address.');
         parse_str((string) parse_url(urldecode(html_entity_decode($save[1] ?? '')), PHP_URL_QUERY), $kept);
         $this->assertSame(['included' => 'yes', 'billedBy' => 'importSource'], $kept, 'A view saved here keeps who bills it.');
         $this->assertStringNotContainsString('data-testid="pill-billedBy"', $html, 'Who bills it has no pill.');

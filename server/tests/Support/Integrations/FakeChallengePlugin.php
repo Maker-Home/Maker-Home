@@ -9,10 +9,10 @@ use App\Contracts\Capabilities\ChallengeAnswer;
 use App\Contracts\Capabilities\ChallengeInterface;
 use App\Contracts\Capabilities\ChallengeRequest;
 use App\Contracts\Capabilities\ChallengeVerdict;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 
 /**
  * A working challenge plugin in memory (docs/design.md INT-5, SEC-15): a challenge it issued passes
@@ -37,9 +37,9 @@ final class FakeChallengePlugin implements ChallengeInterface, PluginStatus
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The fake challenge is ready.');
+        return new SelfTestResult(true, 'The fake challenge is ready.');
     }
 
     /**
@@ -75,12 +75,12 @@ final class FakeChallengePlugin implements ChallengeInterface, PluginStatus
     /**
      * It gives one line of detail of itself, as a plugin that declares it may.
      *
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function details(): array
     {
-        return [new PluginFact('Type', 'A fake challenge in memory')];
+        return [new PluginDetail('Type', 'A fake challenge in memory')];
     }
 
     /**

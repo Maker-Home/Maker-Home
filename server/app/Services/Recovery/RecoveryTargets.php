@@ -104,7 +104,7 @@ final readonly class RecoveryTargets
      */
     public function frontend(): string
     {
-        return rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        return rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
     }
 
     /**

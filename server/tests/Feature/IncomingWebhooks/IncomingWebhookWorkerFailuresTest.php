@@ -124,10 +124,10 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemIncomingWebhookView]);
         $this->permissions->authorize($adminId, $this->publicId((string) $row->public_id));
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$row->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('proven', false)->assertJsonPath('mayBeGivenUp', true)->assertJsonPath('body', $large);
+            ->assertJsonPath('proven', false)->assertJsonPath('mayRefuse', true)->assertJsonPath('body', $large);
 
         DB::table('jobs')->where('payload', 'like', '%'.$plugin->id->value.'%')->delete();
-        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replay', headers: $as)->assertStatus(202)->assertJsonPath('mayBeGivenUp', false);
+        $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replay', headers: $as)->assertStatus(202)->assertJsonPath('mayRefuse', false);
         $this->workDueCalls($plugin);
         $replayed = $this->rows($plugin)[0];
         $this->assertSame(['waiting', 1, IncomingWebhookWorker::ASK_BACK_TRIES + 1], [$replayed->state, (int) $replayed->ask_tries, (int) $replayed->attempts], 'A replay asks as at its arrival: its first try is its first again, and its attempts stay the total.');
@@ -136,7 +136,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->askUntilTried($plugin, IncomingWebhookWorker::ASK_BACK_TRIES);
 
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/refuse', headers: $as)->assertStatus(200)
-            ->assertJsonPath('state', 'refused')->assertJsonPath('mayBeGivenUp', false);
+            ->assertJsonPath('state', 'refused')->assertJsonPath('mayRefuse', false);
         $this->assertNull($this->rows($plugin)[0]->kept_body, 'Nobody vouched for what was kept of it, and a refused call keeps no body.');
         $this->callOperation('GET', '/api/v1/incomingWebhooks/'.$row->public_id, headers: $as)->assertStatus(200)->assertJsonPath('body', null);
         $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$row->public_id.'/replay', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'callNotKept');
@@ -172,7 +172,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
         $this->signed($plugin, ['record' => 'r3', 'id' => 'waited'])->assertStatus(204);
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
         $fitting = (string) file_get_contents($manifest);
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode($fitting, true), 'contractVersion' => '9']));
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode($fitting, true), 'contractVersion' => '99']));
         $this->placePlugin();
 
         $this->workCalls($plugin->id);

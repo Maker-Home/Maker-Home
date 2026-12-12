@@ -9,7 +9,7 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
 use App\Services\Settings\StoredSettings;
@@ -61,17 +61,17 @@ final class SampleGraceTest extends ApiTestCase
     {
         $size = new SampleSize(false, 8, 4, 4, false, true);
         $this->load($size);
-        $this->assertSame(Standing::Grace, $this->getStatus());
+        $this->assertSame(MembershipStatus::Grace, $this->getStatus());
         $this->travel(21)->days();
-        $this->assertSame(Standing::Lapsed, $this->getStatus(), 'Grace has run out three weeks on.');
+        $this->assertSame(MembershipStatus::Lapsed, $this->getStatus(), 'Grace has run out three weeks on.');
 
         $this->load($size);
 
-        $this->assertSame(Standing::Grace, $this->getStatus(), 'The later load brings the member back into grace.');
+        $this->assertSame(MembershipStatus::Grace, $this->getStatus(), 'The later load brings the member back into grace.');
         $invoices = DB::table('invoices')->count();
         $this->load($size);
         $this->assertSame($invoices, DB::table('invoices')->count(), 'A second load that day raises nothing more.');
-        $this->assertSame(Standing::Grace, $this->getStatus());
+        $this->assertSame(MembershipStatus::Grace, $this->getStatus());
     }
 
     /**
@@ -88,11 +88,11 @@ final class SampleGraceTest extends ApiTestCase
     /**
      * Where the sample member in grace stands now.
      */
-    private function getStatus(): ?Standing
+    private function getStatus(): ?MembershipStatus
     {
         $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'ben.sample@example.org')->value('person_id');
 
-        return $this->app->make(MembershipStatuses::class)->getStatusNow((new Person)->newQuery()->whereKey((int) $key)->sole())->standing;
+        return $this->app->make(MembershipStatuses::class)->getStatusNow((new Person)->newQuery()->whereKey((int) $key)->sole())->status;
     }
 
     /**

@@ -51,7 +51,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('laserVideo'), 'etag' => self::TAG, 'title' => 'Laser basics video', 'body' => '', 'bodyFormat' => 'link', 'pdf' => null,
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'linkAddress' => self::URL, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'linkUrl' => self::URL, 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /** The link's page. */
@@ -82,7 +82,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled/', $html);
         $this->assertMatchesRegularExpression('/name="bodyType" value="link"\s+data-testid="bodyType-link"/', $html, 'Link is offered, and not chosen to start.');
         $this->assertMatchesRegularExpression('/<div\s+data-testid="linkAddressField"\s+data-mh-shown-when="bodyType:link" hidden>/', $html, 'The web address is shown while Link is chosen, and drawn hidden while Text is.');
-        $this->assertStringContainsString('name="linkAddress"', $html);
+        $this->assertStringContainsString('name="linkUrl"', $html);
     }
 
     public function test_creating_a_link_sends_its_title_and_web_address_in_place_of_the_text_and_goes_to_its_page(): void
@@ -90,12 +90,12 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->respond('POST', '/api/v1/documents', 201, self::link(['version' => 1]));
 
-        $sent = $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => self::URL, 'body' => 'Typed before Link was chosen.',
+        $sent = $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkUrl' => self::URL, 'body' => 'Typed before Link was chosen.',
             'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]);
 
         $sent->assertRedirect(self::page());
         $call = $this->api->callsTo('POST', '/api/v1/documents')[0];
-        $this->assertSame(['title' => 'Laser basics video', 'audience' => ['set' => 'goodStanding'], 'linkAddress' => self::URL, 'inMenu' => true], $call['body']);
+        $this->assertSame(['title' => 'Laser basics video', 'audience' => ['set' => 'goodStanding'], 'linkUrl' => self::URL, 'inMenu' => true], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
     }
 
@@ -103,11 +103,11 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
-        $this->api->respond('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'Enter a web address that starts with http:// or https://.', ['linkAddress' => 'Enter a web address that starts with http:// or https://.']));
+        $this->api->respond('POST', '/api/v1/documents', 400, A::refusal('invalidArgument', 'Enter a web address that starts with http:// or https://.', ['linkUrl' => 'Enter a web address that starts with http:// or https://.']));
 
-        $this->assertBackWithRefusal($this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]),
-            '/admin/documents/new', 'Enter a web address that starts with http:// or https://.', 'document-linkAddress');
-        $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]);
+        $this->assertBackWithRefusal($this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkUrl' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]),
+            '/admin/documents/new', 'Enter a web address that starts with http:// or https://.', 'document-linkUrl');
+        $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkUrl' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]);
         $html = (string) $this->get('/admin/documents/new')->getContent();
         $this->assertMatchesRegularExpression('/name="bodyType" value="link" checked/', $html);
         $this->assertStringContainsString('value="video.example.org"', $html);
@@ -124,7 +124,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $html = (string) $page->getContent();
         $text = InPlace::part($html, ShowDocument::FORM_PART);
         $this->assertStringContainsString('>Link</h3>', $text);
-        $this->assertMatchesRegularExpression('#name="linkAddress" value="'.preg_quote(self::URL, '#').'"#', $text, 'The web address is a field of the page.');
+        $this->assertMatchesRegularExpression('#name="linkUrl" value="'.preg_quote(self::URL, '#').'"#', $text, 'The web address is a field of the page.');
         $this->assertStringContainsString('<a class="btn btn-primary" href="'.self::URL.'" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>', $text);
         $this->assertStringContainsString('video.example.org, opens in a new tab', $text);
         $this->assertMatchesRegularExpression('#Version 2, saved <time#', InPlace::part($html, 'documentVersionLine'));
@@ -153,7 +153,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->answerChoices();
         $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link());
-        $this->api->respond('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions', 201, self::link(['version' => 3, 'linkAddress' => 'https://video.example.org/laser-basics-2']));
+        $this->api->respond('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions', 201, self::link(['version' => 3, 'linkUrl' => 'https://video.example.org/laser-basics-2']));
 
         $form = $this->get(self::page());
 
@@ -165,12 +165,12 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
             $form->assertDontSee($absent, false);
         }
 
-        $sent = $this->patch(self::page(), ['title' => 'Laser basics video', 'linkAddress' => 'https://video.example.org/laser-basics-2', 'bodyType' => 'pdf', 'audience' => 'goodStanding', 'inMenu' => '1',
+        $sent = $this->patch(self::page(), ['title' => 'Laser basics video', 'linkUrl' => 'https://video.example.org/laser-basics-2', 'bodyType' => 'pdf', 'audience' => 'goodStanding', 'inMenu' => '1',
             'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
 
         $sent->assertRedirect(self::page());
         $call = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions')[0];
-        $this->assertSame(['title' => 'Laser basics video', 'linkAddress' => 'https://video.example.org/laser-basics-2'], $call['body'], 'A link stays a link: a Type sent is not read.');
+        $this->assertSame(['title' => 'Laser basics video', 'linkUrl' => 'https://video.example.org/laser-basics-2'], $call['body'], 'A link stays a link: a Type sent is not read.');
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->assertSame('Document saved', session('admin.done'));
@@ -182,7 +182,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link());
 
-        $this->patch(self::page(), ['title' => 'Laser basics video', 'linkAddress' => self::URL, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])->assertRedirect(self::page());
+        $this->patch(self::page(), ['title' => 'Laser basics video', 'linkUrl' => self::URL, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])->assertRedirect(self::page());
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions'));
         $this->assertSame('Nothing changed', session('admin.done'));
@@ -191,15 +191,15 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     public function test_a_text_documents_edit_offers_no_link_and_sends_its_text_as_before(): void
     {
         $this->signInHolding(self::MANAGER);
-        $text = self::link(['id' => A::id('rules'), 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null]);
+        $text = self::link(['id' => A::id('rules'), 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkUrl' => null]);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('rules'), 200, $text);
         $this->api->respond('POST', '/api/v1/documents/'.A::id('rules').'/versions', 201, ['version' => 3] + $text);
 
         $this->answerChoices();
         $form = $this->get('/admin/documents/'.A::id('rules'));
 
-        $form->assertSeeInOrder(['Save', 'Type', 'Text', 'PDF', 'Title', 'Text', 'Preview'])->assertDontSee('data-testid="bodyType-link"', false)->assertDontSee('name="linkAddress"', false);
-        $this->patch('/admin/documents/'.A::id('rules'), ['bodyType' => 'link', 'title' => 'Sample shop rules', 'body' => 'Read it twice.', 'linkAddress' => self::URL, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
+        $form->assertSeeInOrder(['Save', 'Type', 'Text', 'PDF', 'Title', 'Text', 'Preview'])->assertDontSee('data-testid="bodyType-link"', false)->assertDontSee('name="linkUrl"', false);
+        $this->patch('/admin/documents/'.A::id('rules'), ['bodyType' => 'link', 'title' => 'Sample shop rules', 'body' => 'Read it twice.', 'linkUrl' => self::URL, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
         $this->assertSame(['title' => 'Sample shop rules', 'body' => 'Read it twice.'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('rules').'/versions')[0]['body'], 'Link sent for a text is not one.');
     }
 
@@ -219,7 +219,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo').'/versions/1', 200, ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('laserVideo'), 'number' => 1, 'title' => 'Laser basics video',
-            'body' => '', 'bodyFormat' => 'link', 'linkAddress' => 'https://video.example.org/old', 'pdf' => null, 'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT]);
+            'body' => '', 'bodyFormat' => 'link', 'linkUrl' => 'https://video.example.org/old', 'pdf' => null, 'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT]);
 
         $this->api->respond('GET', '/api/v1/documents/'.A::id('laserVideo'), 503, ['error' => ['code' => 'unavailable', 'message' => 'Later.', 'devMessage' => 'Down.', 'fields' => (object) []]]);
         $page = $this->get(self::page().'/versions/1');

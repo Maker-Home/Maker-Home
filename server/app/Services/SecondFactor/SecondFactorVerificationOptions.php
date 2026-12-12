@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SecondFactor;
 
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Laravel\Passkeys\Actions\GenerateVerificationOptions;
 use Laravel\Passkeys\Contracts\PasskeyUser;
 use Laravel\Passkeys\Passkeys;
@@ -18,15 +18,15 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * D117, D170, R274): the library's own, but preferring, never requiring, user verification, so an answer
  * without it is accepted, as {@see SecondFactorRegistrationOptions} has it.
  *
- * The relying party is the address of the request in hand ({@see PasskeyAddress}), and the keys allowed
+ * The relying party is the address of the request in hand ({@see PasskeyOrigin}), and the keys allowed
  * are the person's keys of that address alone.
  */
 final class SecondFactorVerificationOptions extends GenerateVerificationOptions
 {
     /**
-     * @param  PasskeyAddress  $address  The address the check is made for.
+     * @param  PasskeyOrigin  $address  The address the check is made for.
      */
-    public function __construct(private readonly PasskeyAddress $address) {}
+    public function __construct(private readonly PasskeyOrigin $address) {}
 
     /**
      * A new challenge for the person's keys of the request's address.

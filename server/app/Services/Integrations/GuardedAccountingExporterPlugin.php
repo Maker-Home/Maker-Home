@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\AccountingPosted;
 use App\Contracts\Capabilities\AccountingRecord;
 use App\Contracts\Capabilities\AccountingScope;
 use App\Contracts\Capabilities\AccountingVoided;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Integrations\AccountingExporterAbility;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -38,9 +38,9 @@ final readonly class GuardedAccountingExporterPlugin implements AccountingExport
      * The plugin's own test, guarded.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'accountingExporterInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->guard->call($this->plugin, 'accountingExporterInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
     /**

@@ -38,7 +38,7 @@ use App\Support\Api\TokenChoice;
 use App\Support\Events\EventAccess;
 use App\Support\Events\PricingLevelDetails;
 use App\Support\Events\RosterTypes;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 
 /**
  * The answers of the courses operations: a course with its categories, and who can come with a line for
@@ -90,7 +90,7 @@ final readonly class CourseResources
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  PricingLevels  $levels  Each one's pricing levels.
      * @param  ListedItems  $items  The Store items each lists.
-     * @param  PictureAddresses  $addresses  The URL of each one's picture.
+     * @param  PictureUrls  $addresses  The URL of each one's picture.
      * @param  ClassReviewResources  $reviews  The approved pictures of each one's classes' reviews.
      */
     public function __construct(
@@ -117,7 +117,7 @@ final readonly class CourseResources
         private PersonMentions $mentions,
         private PricingLevels $levels,
         private ListedItems $items,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
         private ClassReviewResources $reviews,
     ) {}
 

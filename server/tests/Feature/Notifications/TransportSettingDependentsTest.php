@@ -84,7 +84,7 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
 
         $this->assertNull($checks->problem(SystemSettings::ALERT_TRANSPORT, ''));
         $this->assertNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $posting->id->value));
-        $this->assertNotNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $directOnly->id->value), 'A transport that posts to no shared place.');
+        $this->assertNotNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $directOnly->id->value), 'A transport that posts to no destination.');
         $this->assertNotNull($checks->problem(SystemSettings::ALERT_TRANSPORT, $this->ids->next()->value), 'An id no transport has.');
     }
 
@@ -95,7 +95,7 @@ final class TransportSettingDependentsTest extends NotificationsTestCase
         $notInUse = [$this->transport($abilities, PluginState::Off)];
         $unfit = $this->transport($abilities);
         $manifest = $this->folders->root.'/'.$unfit->name().'/manifest.json';
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9']));
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '99']));
         $this->transport(['carriesText']);
         $notInUse[] = $this->plugin($unfit->name());
         $inUse = $this->transport($abilities);

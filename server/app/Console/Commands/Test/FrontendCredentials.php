@@ -50,7 +50,7 @@ final readonly class FrontendCredentials
      * comes back to the address given.
      *
      * @param  string  $returnUrl  The frontend's return address, as the browser reaches it.
-     * @return array{arguments: array{clientId: string, clientSecret: string, frontendKey: string, returnAddress: string}}
+     * @return array{arguments: array{clientId: string, clientSecret: string, frontendKey: string, redirectUri: string}}
      */
     public function fixtureBody(string $returnUrl): array
     {
@@ -58,7 +58,7 @@ final readonly class FrontendCredentials
             'clientId' => $this->clientId,
             'clientSecret' => $this->clientSecret,
             'frontendKey' => $this->frontendKey,
-            'returnAddress' => $returnUrl,
+            'redirectUri' => $returnUrl,
         ]];
     }
 

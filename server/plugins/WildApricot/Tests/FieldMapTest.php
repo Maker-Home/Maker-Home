@@ -47,7 +47,7 @@ final class FieldMapTest extends TestCase
             ImportFields::PLAN_REFERENCE => '12',
             ImportFields::IN_FORCE => true,
             ImportFields::RENEWS_AUTOMATICALLY => false,
-            ImportFields::STANDING => 'lapsed',
+            ImportFields::STATUS => 'lapsed',
         ], $map->membership($contact), 'A last paid day the contact does not carry is left out, never read as no end; Member since is found by its system code only where named so.');
         $contact['FieldValues'][] = ['FieldName' => 'Renewal due', 'SystemCode' => 'RenewalDue', 'Value' => null];
         $contact['FieldValues'][] = ['FieldName' => 'Member since', 'SystemCode' => 'MemberSince', 'Value' => $since->format('Y-m-d\\T00:00:00-05:00')];
@@ -220,7 +220,7 @@ final class FieldMapTest extends TestCase
             ['{"people": {"name": "N", "phone": "FieldValues.3.Value"}}', 'The field map\'s people reads phone from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
             ['{"people": {"name": "N", "groups": "FieldValues"}}', 'The field map\'s people reads groups from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
             ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "memberSince": {"from": "FieldValues.0.Value", "matches": "x"}}}', 'The field map\'s memberships reads memberSince from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
-            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": ["good"]}}}', 'The field map\'s memberships says where standing comes from in a way it cannot read.'],
+            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "status": {"from": "S", "values": ["good"]}}}', 'The field map\'s memberships says where status comes from in a way it cannot read.'],
         ];
 
         foreach ($cases as [$json, $why]) {
@@ -238,7 +238,7 @@ final class FieldMapTest extends TestCase
         $payments = '"payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": {"from": "Tender.Name", "values": {"Check": "check", "Credit card": "card"}}}';
         $cases = [
             ['{"people": {"name": "N"}, '.$payments.'}', 'The field map\'s payments turns Credit card into the paymentMethod card, which the import does not know: it knows plugin, cash, check, transfer.'],
-            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": {"Active": "good", "Gone": "expired"}}}}', 'The field map\'s memberships turns Gone into the standing expired, which the import does not know: it knows pending, good, grace, lapsed, suspended, ended.'],
+            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "status": {"from": "S", "values": {"Active": "good", "Gone": "expired"}}}}', 'The field map\'s memberships turns Gone into the status expired, which the import does not know: it knows pending, good, grace, lapsed, suspended, ended.'],
             ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id", "invoiceType": {"from": "OrderType", "values": {"Renewal": "renewing"}}}, "invoiceLines": {"words": "Notes", "amount": "Value"}}', 'The field map\'s invoices turns Renewal into the invoiceType renewing, which the import does not know: it knows renewal, joining, checkout, planChange, byHand, registration.'],
             ['{"people": {"name": "N"}, "invoices": {"personRef": "Contact.Id"}, "invoiceLines": {"words": "Notes", "amount": "Value", "type": {"from": "OrderDetailType", "values": {"MemberLevel": "term"}}}}', 'The field map\'s invoiceLines turns MemberLevel into the type term, which the import does not know: it knows membershipTerm, itemTerm, classSeat, materialsFee, donation, fee, planChangeCredit, planChangeCharge.'],
         ];

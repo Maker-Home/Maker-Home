@@ -11,17 +11,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, but for one permission an operation asks after the layer's own step,
  * which it answers as missing for every caller: for a test that an operation asks it, where no role can
  * give the permission it guards without giving that one too, since both stand at one level of one area.
  */
-final readonly class WithholdingAuthorizer implements AnswersOneKey, Authorizer
+final readonly class WithholdingAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * @param  Authorizer  $inner  The real function.

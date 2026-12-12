@@ -11,9 +11,9 @@ use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementRepository;
-use App\Services\Announcements\PersistentPlaceSync;
+use App\Services\Announcements\PinSync;
 use App\Services\Broadcasts\BroadcastRepository;
-use App\Support\Announcements\PersistentPlaceRun;
+use App\Support\Announcements\PinRun;
 use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
@@ -24,7 +24,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The base of the announcements part's tests, on the broadcasts part's base: real callers, the real permission
  * function over real roles, the broadcasts part's own sending, and one message transport of the test's own that
- * carries email, text and posts, and lists the places a test names for it, so nothing leaves the machine.
+ * carries email, text and posts, and lists the destinations a test names for it, so nothing leaves the machine.
  *
  * The run's tests share one database and every home lists the newest announcements, so each announcement a
  * test posts is retired when the test ends, and the send of its broadcast canceled where it is not finished, so
@@ -38,8 +38,8 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
     /** @var list<string> The public ids of the announcements this test posted. */
     private array $posted = [];
 
-    /** Whether this test placed a transport that keeps persistent places. */
-    private bool $keepsPlaces = false;
+    /** Whether this test placed a transport that keeps pinned destinations. */
+    private bool $keepsPins = false;
 
     #[\Override]
     protected function tearDown(): void
@@ -67,12 +67,12 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
                 return true;
             });
         }
-        if ($this->keepsPlaces) {
-            // Each place this test held is given back and its holding closed while its transport is placed, so
+        if ($this->keepsPins) {
+            // Each destination this test held is given back and its holding closed while its transport is placed, so
             // no other test's run finds it open.
             $this->outbox->persistentRefusal = null;
             $this->outbox->persistentWriteLost = null;
-            $this->keepPlaces();
+            $this->keepPins();
         }
         parent::tearDown();
     }
@@ -151,70 +151,70 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
     }
 
     /**
-     * Have the test's transport list these places, by their ids, each named after its id.
+     * Have the test's transport list these destinations, by their ids, each named after its id.
      *
-     * @param  string  ...$places  The ids.
+     * @param  string  ...$destinations  The ids.
      */
-    protected function listing(string ...$places): void
+    protected function listing(string ...$destinations): void
     {
-        $this->outbox->destinations[$this->transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->destinations[$this->transport->name()] = array_map(static fn (string $destination): MessageDestination => new MessageDestination($destination, 'Name of '.$destination, false), array_values($destinations));
     }
 
     /**
-     * A shared place at the test's transport, as the operation takes it.
+     * A destination at the test's transport, as the operation takes it.
      *
-     * @param  string  $place  Its id.
-     * @return array{pluginId: string, place: string}
+     * @param  string  $destination  Its id.
+     * @return array{pluginId: string, destination: string}
      */
-    protected function placeAt(string $place): array
+    protected function placeAt(string $destination): array
     {
-        return ['pluginId' => $this->transport->id->value, 'place' => $place];
+        return ['pluginId' => $this->transport->id->value, 'destination' => $destination];
     }
 
     /**
-     * Place a message transport of the test's own that keeps persistent places, and put it in use.
+     * Destination a message transport of the test's own that keeps pinned destinations, and put it in use.
      */
     protected function keeper(): InstalledPlugin
     {
-        $this->keepsPlaces = true;
+        $this->keepsPins = true;
 
         return $this->placeTransport(['carriesChat', 'postsToDestinations', 'managesChatChannelDescriptions']);
     }
 
     /**
-     * A new persistent place of the test's own, at every transport of the test that keeps persistent
-     * places, holding a text.
+     * A new pinned destination of the test's own, at every transport of the test that keeps persistent
+     * destinations, holding a text.
      *
      * @param  string  $text  What it holds.
      * @return string Its id.
      */
     protected function board(string $text = ''): string
     {
-        $place = 'P'.strtoupper(bin2hex(random_bytes(6)));
-        $this->outbox->persistent[$place] = $text;
+        $destination = 'P'.strtoupper(bin2hex(random_bytes(6)));
+        $this->outbox->descriptions[$destination] = $text;
 
-        return $place;
+        return $destination;
     }
 
     /**
-     * A persistent place at a transport, as the post takes it.
+     * A pinned destination at a transport, as the post takes it.
      *
      * @param  InstalledPlugin  $plugin  The transport.
-     * @param  string  $place  Its id.
-     * @return array{pluginId: string, place: string}
+     * @param  string  $destination  Its id.
+     * @return array{pluginId: string, destination: string}
      */
-    protected function persistentAt(InstalledPlugin $plugin, string $place): array
+    protected function persistentAt(InstalledPlugin $plugin, string $destination): array
     {
-        return ['pluginId' => $plugin->id->value, 'place' => $place];
+        return ['pluginId' => $plugin->id->value, 'destination' => $destination];
     }
 
     /**
-     * Run the job that keeps the persistent places once, as the scheduler's tick does, as the system.
+     * Run the job that keeps the pinned destinations once, as the scheduler's tick does, as the system.
      */
-    protected function keepPlaces(): PersistentPlaceRun
+    protected function keepPins(): PinRun
     {
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceSync::class)->run());
-        $this->assertInstanceOf(PersistentPlaceRun::class, $run);
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPins'), fn (): mixed => $this->app->make(PinSync::class)->run());
+        $this->assertInstanceOf(PinRun::class, $run);
 
         return $run;
     }

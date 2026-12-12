@@ -20,10 +20,10 @@ enum AccountingRecordType: string
     case CreditMove = 'creditMove';
 
     /** A sale a payment company's register or invoice took, read in. */
-    case OutsideSale = 'outsideSale';
+    case ExternalSale = 'externalSale';
 
     /** What was given back of such a sale. */
-    case OutsideSaleRefund = 'outsideSaleRefund';
+    case ExternalSaleRefund = 'externalSaleRefund';
 
     /** A person payment or a person reimbursed, recorded (INS-6): its pay and its reimbursements. */
     case PersonPayment = 'personPayment';

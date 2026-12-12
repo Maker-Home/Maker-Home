@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\InstructorPay;
 
-use App\ApiClient\EarningFacts;
+use App\ApiClient\EarningDetails;
 use App\ApiClient\FlatPayPer;
 use App\ApiClient\PaidHours;
 use App\ApiClient\PayArrangementType;
@@ -44,11 +44,11 @@ final class EarningWords
         if ($line->type === PersonEarningType::Reimbursement) {
             return $line->reimbursementRequest === null ? 'Paid back against a receipt' : 'Paid back against a receipt: '.$line->reimbursementRequest->name;
         }
-        if ($line->facts === null) {
+        if ($line->details === null) {
             return $line->reason ?? '';
         }
 
-        return implode(', ', [PayArrangementWords::line($line->facts->terms), ...self::getDetails($line->facts)]);
+        return implode(', ', [PayArrangementWords::line($line->details->terms), ...self::getDetails($line->details)]);
     }
 
     /**
@@ -115,10 +115,10 @@ final class EarningWords
     /**
      * The facts the line's arrangement reads, each in a few words.
      *
-     * @param  EarningFacts  $facts  What the line was worked from.
+     * @param  EarningDetails  $facts  What the line was worked from.
      * @return list<string>
      */
-    private static function getDetails(EarningFacts $facts): array
+    private static function getDetails(EarningDetails $facts): array
     {
         $terms = $facts->terms;
         $read = match ($terms->type) {

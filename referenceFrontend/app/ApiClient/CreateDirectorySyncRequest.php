@@ -14,14 +14,14 @@ final readonly class CreateDirectorySyncRequest
      *
      * @param  string  $pluginId  The chat plugin the channel is at, by its id.
      * @param  CreateDirectorySyncRequestPeopleSet  $peopleSet  The set of people the channel follows. A set that is no part's, or a plan or role not on record, is refused with unknownReference.
-     * @param  string|Omitted  $place  A channel that exists at the chat plugin, by the chat service's own id for it, as the list of chat channels gives it. Sent for an existing channel, and then channelName and channelPrivate are not.
-     * @param  string|Omitted  $channelName  The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then place is not.
+     * @param  string|Omitted  $channelId  A channel that exists at the chat plugin, by the chat service's own id for it, as the list of chat channels gives it. Sent for an existing channel, and then channelName and channelPrivate are not.
+     * @param  string|Omitted  $channelName  The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then channel is not.
      * @param  bool|Omitted  $channelPrivate  Whether a channel made is private: only its members see it. Sent only with channelName.
      */
     public function __construct(
         public string $pluginId,
         public CreateDirectorySyncRequestPeopleSet $peopleSet,
-        public string|Omitted $place = Omitted::Field,
+        public string|Omitted $channelId = Omitted::Field,
         public string|Omitted $channelName = Omitted::Field,
         public bool|Omitted $channelPrivate = Omitted::Field,
     ) {}
@@ -38,7 +38,7 @@ final readonly class CreateDirectorySyncRequest
         return new self(
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
             peopleSet: CreateDirectorySyncRequestPeopleSet::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
-            place: array_key_exists('place', $data) ? (Decode::asString($data['place'])) : Omitted::Field,
+            channelId: array_key_exists('channelId', $data) ? (Decode::asString($data['channelId'])) : Omitted::Field,
             channelName: array_key_exists('channelName', $data) ? (Decode::asString($data['channelName'])) : Omitted::Field,
             channelPrivate: array_key_exists('channelPrivate', $data) ? (Decode::asBool($data['channelPrivate'])) : Omitted::Field,
         );
@@ -54,8 +54,8 @@ final readonly class CreateDirectorySyncRequest
         $fields = [];
         $fields['pluginId'] = $this->pluginId;
         $fields['peopleSet'] = $this->peopleSet->toArray();
-        if ($this->place !== Omitted::Field) {
-            $fields['place'] = $this->place;
+        if ($this->channelId !== Omitted::Field) {
+            $fields['channelId'] = $this->channelId;
         }
         if ($this->channelName !== Omitted::Field) {
             $fields['channelName'] = $this->channelName;

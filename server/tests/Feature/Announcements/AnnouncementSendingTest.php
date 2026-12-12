@@ -18,7 +18,7 @@ use Tests\Support\Integrations\TestPluginFolders;
  * Posting an announcement (docs/design.md MSG-12, MSG-4, MSG-8, MSG-9): nothing but the homes and the website
  * makes no broadcast; a tick other than the website makes one broadcast, ordered now, to the computed list of
  * the members in good standing, by the broadcasts part's own send, which reaches by text only those who
- * agreed; a place that fails does not stop the others and is not sent again; and a post refused leaves
+ * agreed; a destination that fails does not stop the others and is not sent again; and a post refused leaves
  * nothing behind.
  */
 final class AnnouncementSendingTest extends AnnouncementsTestCase
@@ -70,17 +70,17 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         $this->listing('sample-news', 'sample-broken', 'sample-other');
         $this->outbox->refused = ['sample-broken'];
 
-        $posted = $this->announce($as, ['sharedPlaces' => [$this->placeAt('sample-news'), $this->placeAt('sample-broken'), $this->placeAt('sample-other')]])->assertStatus(201);
+        $posted = $this->announce($as, ['destinations' => [$this->placeAt('sample-news'), $this->placeAt('sample-broken'), $this->placeAt('sample-other')]])->assertStatus(201);
         $broadcast = $this->broadcastOf((string) $posted->json('id'));
         $this->tick();
         $this->work($broadcast, true);
         $this->work($broadcast, true);
         $this->tick();
 
-        $this->assertSame([['chat', 'sample-news'], ['chat', 'sample-other']], $this->carried(), 'Each place that takes it is posted to once.');
+        $this->assertSame([['chat', 'sample-news'], ['chat', 'sample-other']], $this->carried(), 'Each destination that takes it is posted to once.');
         $read = $this->callOperation('GET', '/api/v1/broadcasts/'.$broadcast->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame(['sample-news' => 'sent', 'sample-broken' => 'failed', 'sample-other' => 'sent'], ApiTestCase::withoutTags(array_column((array) $read->json('sharedPlaces'), 'state', 'place')));
-        $this->assertSame(['sample-news' => 'Name of sample-news', 'sample-broken' => 'Name of sample-broken', 'sample-other' => 'Name of sample-other'], ApiTestCase::withoutTags(array_column((array) $read->json('sharedPlaces'), 'name', 'place')), 'Each place answers the name its transport listed.');
+        $this->assertSame(['sample-news' => 'sent', 'sample-broken' => 'failed', 'sample-other' => 'sent'], ApiTestCase::withoutTags(array_column((array) $read->json('destinations'), 'state', 'destination')));
+        $this->assertSame(['sample-news' => 'Name of sample-news', 'sample-broken' => 'Name of sample-broken', 'sample-other' => 'Name of sample-other'], ApiTestCase::withoutTags(array_column((array) $read->json('destinations'), 'name', 'destination')), 'Each destination answers the name its transport listed.');
     }
 
     public function test_a_post_refused_leaves_no_announcement_broadcast_list_or_audit_entry(): void
@@ -96,12 +96,12 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
 
         $this->announce($as, ['channels' => ['email']])->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, self::POSTAL);
-        $this->announce($as, ['sharedPlaces' => [$this->placeAt('sample-unlisted')]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.place']]]);
-        $this->announce($as, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'sample-news']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->announce($as, ['destinations' => [$this->placeAt('sample-unlisted')]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['destinations.0.destination']]]);
+        $this->announce($as, ['destinations' => [['pluginId' => $this->unknownId()->value, 'destination' => 'sample-news']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->announce($as, ['channels' => ['text'], 'body' => str_repeat('a', 1600)])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
         $this->announce($as, ['channels' => ['chatChannel']])->assertStatus(400);
         $this->outbox->destinationsThrow = true;
-        $this->announce($as, ['sharedPlaces' => [$this->placeAt('sample-news')]])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->announce($as, ['destinations' => [$this->placeAt('sample-news')]])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->outbox->destinationsThrow = false;
         $this->announce($as, ['channels' => ['email']])->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 

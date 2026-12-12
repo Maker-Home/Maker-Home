@@ -151,7 +151,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $again = $this->asSomeone(fn (): RoleGrant => $admins->grant($person));
 
         $this->assertSame($grant->id, $again->id);
-        $this->assertNull($grant->given_by_person_id);
+        $this->assertNull($grant->granted_by_person_id);
         $this->assertNull($grant->ends_at);
         $this->assertContains($person->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
         $this->assertSame('created', DB::table('audit_entries')->where('record_type', 'roleGrant')->where('record_public_id', $grant->public_id)->value('action'));

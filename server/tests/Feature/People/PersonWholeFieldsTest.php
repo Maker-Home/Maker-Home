@@ -81,8 +81,8 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $never = $this->people->withSignIn();
         [, $asNever] = $this->signedIn(person: $never);
 
-        $this->read($person, $as)->assertStatus(200)->assertJsonPath('memberships', [])->assertJsonPath('standing', 'ended')->assertJsonPath('plan.id', $this->stored(Plan::class)->whereKey($ended->plan_id)->value('public_id'));
-        $this->read($never, $asNever)->assertStatus(200)->assertJsonPath('memberships', [])->assertJsonPath('standing', null)->assertJsonPath('plan', null);
+        $this->read($person, $as)->assertStatus(200)->assertJsonPath('memberships', [])->assertJsonPath('status', 'ended')->assertJsonPath('plan.id', $this->stored(Plan::class)->whereKey($ended->plan_id)->value('public_id'));
+        $this->read($never, $asNever)->assertStatus(200)->assertJsonPath('memberships', [])->assertJsonPath('status', null)->assertJsonPath('plan', null);
     }
 
     public function test_each_relationship_sees_the_whole_fields_its_classes_show_and_nothing_more(): void
@@ -245,7 +245,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         foreach ($rows as $row) {
             $this->assertIsArray($row);
             $this->assertSame([], array_values(array_intersect(array_keys($row), self::READ_ALONE)), 'A row leaves out every field read alone.');
-            $this->assertSame('good', $row['standing']);
+            $this->assertSame('good', $row['status']);
             $this->assertFalse($row['mayBeTexted']);
         }
         $this->assertSame(0, $fewWhole, 'A page reads none of the values of the organization\'s fields.');
@@ -258,7 +258,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
         $person = $this->people->person();
         [, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemRoleView, Permission::MoneyInvoiceView, Permission::MoneyAccountView]);
 
-        foreach (['balance', 'profileFields', 'givenRoles'] as $tail) {
+        foreach (['balance', 'profileFields', 'roleGrants'] as $tail) {
             $this->assertContains($this->call('GET', '/api/v1/people/'.$person->public_id.'/'.$tail, [], [], [], $this->transformHeadersToServerVars($as))->getStatusCode(), [404, 405], $tail);
         }
     }

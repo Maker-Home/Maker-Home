@@ -35,8 +35,8 @@ use Illuminate\Http\Response;
  * one, by its end or retired, draws them disabled with when it ended and has no Save and no More; a person
  * who may not change announcements sees them and Save disabled with the kit's words. Its second section,
  * Where it went, shows where it was sent: the broadcast that sent it (`readBroadcast`), read only for a
- * person who may read it and left out for any other, with each channel's figures and each shared place's
- * state as the server works them out, and each persistent place with where it stands there, as they stood
+ * person who may read it and left out for any other, with each channel's figures and each destination's
+ * state as the server works them out, and each pinned destination with where it stands there, as they stood
  * when the page was loaded. More holds Delete, behind a confirm, for one not ended.
  */
 final readonly class ShowAnnouncement

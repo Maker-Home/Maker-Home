@@ -10,7 +10,7 @@ use App\Support\Notifications\Wording;
 
 /**
  * A notification's short version, as the API gives it (docs/design.md NTF-1, D201): the body alone that a
- * chat message is made from, to one person or to a shared place, with the notification's channels that
+ * chat message is made from, to one person or to a destination, with the notification's channels that
  * carry it.
  */
 final readonly class NotificationShortVersion

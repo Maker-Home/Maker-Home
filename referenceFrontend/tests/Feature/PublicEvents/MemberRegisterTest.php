@@ -238,7 +238,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_class_page_lists_the_classs_links_after_its_courses_documents_each_opening_in_a_new_tab(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['documents' => [self::document('handout', 'Laser handout', false)], 'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']],
+        $this->scriptEvent(['documents' => [self::document('handout', 'Laser handout', false)], 'links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']],
             'yours' => self::yours(false, registered: 'confirmed')]);
 
         $listed = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventDocuments');
@@ -985,7 +985,7 @@ final class MemberRegisterTest extends PortalTestCase
      */
     private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
+        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**
@@ -1025,7 +1025,7 @@ final class MemberRegisterTest extends PortalTestCase
             'id' => $checkoutId,
             'etag' => '"r6ddddb4ef6231aed03b3b59f2a9685d7"', 'state' => 'open', 'purpose' => 'purchase', 'purchaseId' => $purchaseId, 'pluginId' => A::id('plugin'),
             'amount' => C::money(16000), 'savesMethod' => false, 'description' => 'Sample class', 'expiresAt' => null, 'failureReason' => null, 'paymentId' => null,
-            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null],
+            'presentation' => ['type' => 'fields', 'scripts' => [], 'hosts' => $hosts, 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'url' => null, 'nonceAttribute' => null],
         ], 'secret' => 'aCheckoutSecretOfAtLeastOneHundredTwentyEightBits00'];
     }
 

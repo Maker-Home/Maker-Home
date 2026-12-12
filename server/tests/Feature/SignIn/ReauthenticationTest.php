@@ -46,7 +46,7 @@ final class ReauthenticationTest extends SignInTestCase
 
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
-        $this->assertSame(url('/signIn/reauthentication/'.$response->json('id')), $response->json('reauthenticationAddress'));
+        $this->assertSame(url('/signIn/reauthentication/'.$response->json('id')), $response->json('reauthenticationUrl'));
         $this->assertSame(now()->utc()->addMinutes(10)->format('Y-m-d\TH:i'), substr((string) $response->json('expiresAt'), 0, 16));
         $reauthentication = (new ReauthenticationRecord)->newQuery()->where('public_id', $response->json('id'))->firstOrFail();
         $this->assertSame($signedIn['session']->id, $reauthentication->sign_in_session_id);
@@ -60,7 +60,7 @@ final class ReauthenticationTest extends SignInTestCase
 
         $this->ask($signedIn, 'listClients', [])->assertStatus(422)->assertJsonPath('error.code', 'noReauthenticationAsked');
         $this->ask($signedIn, 'noSuchOperation', [])->assertStatus(422)->assertJsonPath('error.code', 'noReauthenticationAsked');
-        $this->ask($signedIn, 'registerClient', [], 'https://elsewhere.example.org/back')->assertStatus(422)->assertJsonPath('error.code', 'returnAddressRefused');
+        $this->ask($signedIn, 'registerClient', [], 'https://elsewhere.example.org/back')->assertStatus(422)->assertJsonPath('error.code', 'redirectUriRefused');
         $this->ask($signedIn, 'changeClient', [])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['pathParameters']]]);
         $this->ask($signedIn, 'registerClient', ['clientId' => 'x'])->assertStatus(400);
         $this->assertSame(0, (new ReauthenticationRecord)->newQuery()->where('sign_in_session_id', $signedIn['session']->id)->count());
@@ -84,7 +84,7 @@ final class ReauthenticationTest extends SignInTestCase
     public function test_asking_refuses_an_undeclared_field_a_personal_token_and_no_token(): void
     {
         $signedIn = $this->callers->signedIn();
-        $body = ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'returnAddress' => $signedIn['client']->redirect_uris[0], 'state' => 'state-of-the-sample-client'];
+        $body = ['operationId' => 'registerClient', 'pathParameters' => (object) [], 'redirectUri' => $signedIn['client']->redirect_uris[0], 'state' => 'state-of-the-sample-client'];
 
         $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [...$body, 'factor' => 'password'], $signedIn['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['factor']]]);
         $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', $body)->assertStatus(401);
@@ -361,7 +361,7 @@ final class ReauthenticationTest extends SignInTestCase
         return $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => $operationId,
             'pathParameters' => (object) $pathParameters,
-            'returnAddress' => $returnUrl ?? $caller['client']->redirect_uris[0],
+            'redirectUri' => $returnUrl ?? $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
     }
@@ -390,7 +390,7 @@ final class ReauthenticationTest extends SignInTestCase
      */
     private function freshTokenOf(array $signedIn): array
     {
-        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'returnAddress' => $signedIn['client']->redirect_uris[0]];
+        $client = ['client' => $signedIn['client'], 'secret' => $signedIn['secret'], 'redirectUri' => $signedIn['client']->redirect_uris[0]];
         $tokens = $this->callers->exchange($client, $this->callers->authorize($signedIn['session'], $client));
 
         return ['Authorization' => 'Bearer '.$tokens['access_token']];

@@ -14,13 +14,13 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanChangeDirection;
 use App\Enums\Memberships\PlanChangeRefundTo;
 use App\Enums\Memberships\PlanChangeState;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Memberships\SendPlanChangeNotice;
@@ -44,7 +44,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\RefundOrders;
 use App\Services\Payments\Charger;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
@@ -120,7 +120,7 @@ final readonly class MembershipPlanChanges
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
-     * @param  StandingPeople  $people  Locks the people a write names.
+     * @param  UnmergedPeople  $people  Locks the people a write names.
      * @param  MembershipStatusService  $statuses  The membership's own standing and its facts.
      * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
      * @param  HouseholdRepository  $households  Who pays for a household, and who is on it.
@@ -142,7 +142,7 @@ final readonly class MembershipPlanChanges
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private MembershipStatusService $statuses,
         private MembershipPlans $plans,
         private HouseholdRepository $households,
@@ -256,7 +256,7 @@ final readonly class MembershipPlanChanges
             if ($held->isInChargeElsewhere()) {
                 return self::inChargeElsewhere();
             }
-            if ($this->statuses->getOwnStatusesAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
+            if ($this->statuses->getOwnStatusesAt([$held], $this->days->now())[$held->id] === MembershipStatus::Ended) {
                 return self::ended();
             }
             $stored = MembershipPlanChange::query()->whereKey($change->id)->lockForUpdate()->firstOrFail();
@@ -473,7 +473,7 @@ final readonly class MembershipPlanChanges
         if ($change->state === PlanChangeState::Pending) {
             // A credit line that covers the charge line, as a move down's or the same's does, leaves it paid and the change applied by its handler.
             $orderedBy = $by->isPerson($priced->payer) ? null : $by;
-            $charge = $this->charger->chargeSavedMethod(new ChargeOrder($priced->payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::MembershipChange, mb_substr("Change of plan to {$to->name}", 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, $originKey, $orderedBy));
+            $charge = $this->charger->chargeSavedPaymentMethod(new ChargeOrder($priced->payer, $this->ledgerReader->linesOf($invoice), PaymentsChargeOrigin::MembershipChange, mb_substr("Change of plan to {$to->name}", 0, ChargeOrder::DESCRIPTION_MAX_LENGTH), $orderedBy === null, $originKey, $orderedBy));
             if ($charge instanceof Refusal) {
                 throw new PlanChangeRefused($charge);
             }
@@ -582,7 +582,7 @@ final readonly class MembershipPlanChanges
         }
         $today = $this->days->today();
         $standing = $this->statuses->getOwnStatusesAt([$membership], $this->days->now())[$membership->id];
-        if ($standing === Standing::Ended) {
+        if ($standing === MembershipStatus::Ended) {
             return self::ended();
         }
         if ($membership->canceled_at !== null || $membership->isSponsored()) {
@@ -596,7 +596,7 @@ final readonly class MembershipPlanChanges
         if ($this->firstTerms->waitingOf([$membership]) !== []) {
             return new Refusal(RefusalCode::TermNotStarted, 'Your plan can change once your first term has started.', 'The membership\'s first term waits for the course its plan names, so it has no days to prorate (MEM-24).');
         }
-        if ($standing !== Standing::Good) {
+        if ($standing !== MembershipStatus::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'A plan is changed while the membership is paid up. Pay what is owed first.', 'The membership\'s own standing is not good (MEM-7).');
         }
         if ($this->plans->waiting([$membership], $today) !== []) {

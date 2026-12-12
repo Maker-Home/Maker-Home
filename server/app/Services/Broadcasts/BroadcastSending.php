@@ -19,7 +19,7 @@ use App\Support\Broadcasts\BroadcastRecipient;
 use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\SignIn\SinglePurposeLinkSettings;
 use Carbon\CarbonImmutable;
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * and its job queued in the same transaction, so a run that dies leaves either both or neither, and a
  * recipient reached once is never reached again. Of all the sends together a run reaches
  * {@see self::EMAILS_PER_RUN} emails and {@see self::TEXTS_PER_RUN} texts, and texts only in the decent
- * hours; every post to a shared place goes at once. A send reaches no further on a channel while a
+ * hours; every post to a destination goes at once. A send reaches no further on a channel while a
  * message of it on that channel still waits to be handed over, so while a transport cannot take messages,
  * or texts wait for the decent hours, no more of them are put in line to run out of tries. The worker hands each message over
  * ({@see BroadcastHandOver}). A send whose every recipient was reached and none of whose messages still waits
@@ -218,16 +218,16 @@ final readonly class BroadcastSending
      *
      * @param  BroadcastRecipient  $recipient  The recipient.
      * @param  ?Person  $person  The person it is for, where one is.
-     * @param  array<int, PublicId>  $plugins  The public ids of the transports a place is at, by row key.
+     * @param  array<int, PublicId>  $plugins  The public ids of the transports a destination is at, by row key.
      *
-     * @throws \LogicException For a place whose transport is not on record, or a text with no person, which the start never writes.
+     * @throws \LogicException For a destination whose transport is not on record, or a text with no person, which the start never writes.
      */
     private function recipientOf(BroadcastRecipient $recipient, ?Person $person, array $plugins): Recipient
     {
         return match ($recipient->channel) {
             BroadcastChannel::Email => $person === null ? Recipient::address($recipient->destination) : Recipient::personAt($person, $recipient->destination),
             BroadcastChannel::Text => Recipient::personAtNumber($person ?? throw new \LogicException('A text of a broadcast goes to a person on record.'), $recipient->destination),
-            BroadcastChannel::ChatChannel => Recipient::place(new SharedPlace($plugins[(int) $recipient->pluginRecordId] ?? throw new \LogicException('A shared place names its transport.'), $recipient->where())),
+            BroadcastChannel::ChatChannel => Recipient::destination(new TransportDestination($plugins[(int) $recipient->pluginRecordId] ?? throw new \LogicException('A destination names its transport.'), $recipient->where())),
         };
     }
 
@@ -257,7 +257,7 @@ final readonly class BroadcastSending
     }
 
     /**
-     * The public ids of the transports some places are at, in one read.
+     * The public ids of the transports some destinations are at, in one read.
      *
      * @param  list<array{id: int, recipient: BroadcastRecipient}>  $rows  The recipients.
      * @return array<int, PublicId> By row key.

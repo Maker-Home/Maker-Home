@@ -8,7 +8,7 @@ use App\Enums\Integrations\MessageChannel;
 
 /**
  * What a message travels on, as a notification names it (docs/design.md NTF-2): email to a person, a
- * direct message at a chat transport, a post to a shared place at a chat transport, or a text to a
+ * direct message at a chat transport, a post to a destination at a chat transport, or a text to a
  * person's phone. The portal and the reader's display are channels the design names that have no
  * transport here yet; each is one more case when it has. A text goes only to a number its owner
  * confirmed and consented to texts at, and only for the notices D94 names (MSG-9).
@@ -21,7 +21,7 @@ enum Channel: string
     /** A direct message at a chat transport. */
     case ChatDirectMessage = 'chatDirectMessage';
 
-    /** A post to a shared place at a chat transport. */
+    /** A post to a destination at a chat transport. */
     case ChatChannel = 'chatChannel';
 
     /** A text message to a person's phone, for the few notices that may use one (MSG-9, D94). */
@@ -52,7 +52,7 @@ enum Channel: string
     }
 
     /**
-     * Whether it goes to a shared place, where nothing personal is ever sent (SLK-9).
+     * Whether it goes to a destination, where nothing personal is ever sent (SLK-9).
      */
     public function isShared(): bool
     {

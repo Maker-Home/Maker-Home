@@ -99,7 +99,7 @@ final readonly class ShowRole
         // Once the role is given: the catalogue, the roles and the role's holders, together.
         $this->catalogue->askAll();
         $this->catalogue->askRoles();
-        $askedHolders = $this->pool->listGivenRoles($roleId, limit: self::HOLDERS, returnTotalSize: true);
+        $askedHolders = $this->pool->listRoleGrants($roleId, limit: self::HOLDERS, returnTotalSize: true);
         $grid = $this->catalogue->grid();
         if ($grid instanceof Refusal) {
             return $this->responses->refusedPage($grid, 'listPermissions', $role->name);
@@ -114,7 +114,7 @@ final readonly class ShowRole
             $holders = UnreadableResponse::of($failure);
         }
         if ($holders instanceof Refusal) {
-            return $this->responses->refusedPage($holders, 'listGivenRoles', $role->name);
+            return $this->responses->refusedPage($holders, 'listRoleGrants', $role->name);
         }
         $mayChange = $this->person->mayCall('changeRole');
 

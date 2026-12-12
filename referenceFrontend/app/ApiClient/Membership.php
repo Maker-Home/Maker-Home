@@ -25,12 +25,12 @@ final readonly class Membership
      * @param  string|null  $firstTermStartsBy  The day its first term starts at the latest, where the holder has not completed the course by then: the first day of cover plus the limit on the first term's start, as the setting `firstTermStartsWithinDays` stands now (MEM-24). Null once the first term has started, for a membership whose first term does not wait, and where the setting sets no limit.
      * @param  string|null  $endsOn  The last day the membership runs, where it has one: the day an admin or its assignment set, and for one canceled the later of its last paid day and the day it was canceled (MEM-9, MEM-11).
      * @param  \DateTimeImmutable|null  $canceledAt  When it was canceled, where it was and the cancellation stands; the payer or an admin takes it back (reactivateMembership) until its last day has passed.
-     * @param  Standing|string  $standing  Where it stands now.
+     * @param  MembershipStatus|string  $status  Where it stands now.
      * @param  bool  $assignedWithoutCharge  True for a sponsored membership, which an admin assigned without charge: it is never invoiced and does not renew. False for one that is paid for, an admin's assignment to be paid among them (MEM-11).
      * @param  MembershipAssignment|null  $assignment  Why an admin or an integration key sponsored it and who did. Null for a membership that is paid for.
      * @param  string|null  $endReason  Why an admin ended it early, as they wrote it. Null where nobody did (MEM-9, MEM-11).
      * @param  MembershipGraceExtension|null  $graceExtension  An admin's extension of its grace in force today, with the reason: grace runs to the later of its day and the plan's own grace. Null where none is in force (PAY-26).
-     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and standing, which are then read-only here (MIG-25).
+     * @param  bool  $inChargeElsewhere  True while the import source is in charge of this membership's dates and status, which are then read-only here (MIG-25).
      * @param  \DateTimeImmutable|null  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason|string>|null  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  bool|null  $renewsByInvoice  True where what falls due for it is invoiced and told to its payer, who pays it by hand, and nothing of it is charged to a saved method (setRenewalByInvoice); false where its renewal is charged to the payer's saved method (PAY-13).
@@ -55,7 +55,7 @@ final readonly class Membership
         public ?string $firstTermStartsBy,
         public ?string $endsOn,
         public ?\DateTimeImmutable $canceledAt,
-        public Standing|string $standing,
+        public MembershipStatus|string $status,
         public bool $assignedWithoutCharge,
         public ?MembershipAssignment $assignment,
         public ?string $endReason,
@@ -95,7 +95,7 @@ final readonly class Membership
             firstTermStartsBy: (Decode::field($data, 'firstTermStartsBy')) === null ? null : Decode::asString(Decode::field($data, 'firstTermStartsBy')),
             endsOn: (Decode::field($data, 'endsOn')) === null ? null : Decode::asString(Decode::field($data, 'endsOn')),
             canceledAt: (Decode::field($data, 'canceledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'canceledAt')),
-            standing: Decode::caseOrValue(Standing::class, Decode::asString(Decode::field($data, 'standing'))),
+            status: Decode::caseOrValue(MembershipStatus::class, Decode::asString(Decode::field($data, 'status'))),
             assignedWithoutCharge: Decode::asBool(Decode::field($data, 'assignedWithoutCharge')),
             assignment: ($data['assignment'] ?? null) === null ? null : MembershipAssignment::fromArray(Decode::asObject($data['assignment'] ?? null)),
             endReason: ($data['endReason'] ?? null) === null ? null : Decode::asString($data['endReason'] ?? null),
@@ -134,7 +134,7 @@ final readonly class Membership
         $fields['firstTermStartsBy'] = $this->firstTermStartsBy;
         $fields['endsOn'] = $this->endsOn;
         $fields['canceledAt'] = $this->canceledAt === null ? null : Decode::moment($this->canceledAt);
-        $fields['standing'] = ($this->standing instanceof Standing ? $this->standing->value : $this->standing);
+        $fields['status'] = ($this->status instanceof MembershipStatus ? $this->status->value : $this->status);
         $fields['assignedWithoutCharge'] = $this->assignedWithoutCharge;
         $fields['assignment'] = $this->assignment === null ? null : $this->assignment->toArray();
         $fields['endReason'] = $this->endReason;

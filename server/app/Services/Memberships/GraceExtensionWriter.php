@@ -6,7 +6,7 @@ namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Services\IntegrationKeys\KeyColumns;
@@ -116,10 +116,10 @@ final readonly class GraceExtensionWriter
             return new Refusal(RefusalCode::OwnRecord, "You can't change the grace of your own membership. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, and nobody extends their own grace (PAY-26).');
         }
         $status = $this->statuses->getDetailsByMembership([$stored])[$stored->id]->getStatusOn($this->days->today(), false);
-        if ($status === Standing::Ended) {
+        if ($status === MembershipStatus::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, "This membership has ended, so its grace can't be extended.", 'A membership whose last day has passed has no grace (MEM-9).');
         }
-        if ($extending && $status !== Standing::Grace) {
+        if ($extending && $status !== MembershipStatus::Grace) {
             return new Refusal(RefusalCode::NotInGrace, 'You can extend grace only while a membership is in grace.', "The membership's own standing today is {$status->value}; an extension is given only while it is in grace (PAY-26).");
         }
 

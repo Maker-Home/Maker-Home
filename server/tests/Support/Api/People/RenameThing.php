@@ -14,7 +14,7 @@ use App\Services\Permissions\CourseListsMemo;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Api\FailedResponse;
-use App\Support\Api\PeopleAnswered;
+use App\Support\Api\ResponsePeople;
 use App\Support\Api\ResponseWithheld;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginManifest;
@@ -71,7 +71,7 @@ final readonly class RenameThing
         $this->script->seen[] = [
             'withheld' => ResponseWithheld::of($request),
             'failed' => FailedResponse::isMarked($request),
-            'people' => count(PeopleAnswered::classesOf($request)),
+            'people' => count(ResponsePeople::classesOf($request)),
             'name' => (string) $thingId->getAttribute('name'),
             'kept' => $this->memo->remember(Caller::of($request), static fn (): array => [$run]),
         ];
@@ -137,7 +137,7 @@ final readonly class RenameThing
         if ($run === 1 && $this->script->marksFirst) {
             ResponseWithheld::mark($request);
             FailedResponse::mark($request);
-            PeopleAnswered::keep($request, [(string) $thingId->getAttribute('public_id') => []]);
+            ResponsePeople::keep($request, [(string) $thingId->getAttribute('public_id') => []]);
         }
         $failure = $this->script->failures[$run] ?? null;
         if ($failure !== null) {

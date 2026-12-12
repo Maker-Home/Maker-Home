@@ -16,7 +16,7 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -237,7 +237,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $today = $this->billingToday();
         [$payer, $membership] = $this->switched(MembershipTermDays::after($today, -1));
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $payer->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, SuppressionReason::Bounced, null)));
         $this->onDay(MembershipTermDays::after($today, 7));
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView]);

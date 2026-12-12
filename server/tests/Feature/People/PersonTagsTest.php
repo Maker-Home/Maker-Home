@@ -97,7 +97,7 @@ final class PersonTagsTest extends KeyActsTestCase
             $change($person);
             $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
 
-            $this->assertNotEquals([$before->json('standing'), $before->json('balance'), $before->json('roles')], [$after->json('standing'), $after->json('balance'), $after->json('roles')], "{$name} shows");
+            $this->assertNotEquals([$before->json('status'), $before->json('balance'), $before->json('roles')], [$after->json('status'), $after->json('balance'), $after->json('roles')], "{$name} shows");
             $this->assertSame($before->json('etag'), $after->json('etag'), "{$name} leaves the tag");
         }
     }

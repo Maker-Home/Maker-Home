@@ -31,7 +31,7 @@ final readonly class RepostAccountingPosting
      *
      * @param  Request  $request  The request, which carries no body.
      * @param  AccountingPostingRow  $postingId  The posting the path named.
-     * @return AccountingPosting|Refusal A refusal with code `stillThere` while the books hold the object, `postingStateRefused` for one that waits or failed.
+     * @return AccountingPosting|Refusal A refusal with code `alreadyExists` while the books hold the object, `postingStateRefused` for one that waits or failed.
      */
     public function __invoke(Request $request, AccountingPostingRow $postingId): AccountingPosting|Refusal
     {

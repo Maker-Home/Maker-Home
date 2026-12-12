@@ -16,14 +16,14 @@ final readonly class PermissionCertification
      *
      * @param  string  $certificationId  The certification's id.
      * @param  string|null  $name  Its name; null for a caller who may not see the person's holding of it.
-     * @param  GivenWithin|string  $within  Where it gives the permission: everywhere, within its area, or within its course.
+     * @param  GrantedWithin|string  $within  Where it gives the permission: everywhere, within its area, or within its course.
      * @param  string|null  $countsUntil  The last day the person's holding counts, the last day it is due for renewal; null where it never expires.
      * @param  \DateTimeImmutable|null  $lastUsedAt  When the person last did something this holding allowed; null when never.
      */
     public function __construct(
         public string $certificationId,
         public ?string $name,
-        public GivenWithin|string $within,
+        public GrantedWithin|string $within,
         public ?string $countsUntil,
         public ?\DateTimeImmutable $lastUsedAt,
     ) {}
@@ -40,7 +40,7 @@ final readonly class PermissionCertification
         return new self(
             certificationId: Decode::asString(Decode::field($data, 'certificationId')),
             name: (Decode::field($data, 'name')) === null ? null : Decode::asString(Decode::field($data, 'name')),
-            within: Decode::caseOrValue(GivenWithin::class, Decode::asString(Decode::field($data, 'within'))),
+            within: Decode::caseOrValue(GrantedWithin::class, Decode::asString(Decode::field($data, 'within'))),
             countsUntil: (Decode::field($data, 'countsUntil')) === null ? null : Decode::asString(Decode::field($data, 'countsUntil')),
             lastUsedAt: (Decode::field($data, 'lastUsedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastUsedAt')),
         );
@@ -56,7 +56,7 @@ final readonly class PermissionCertification
         $fields = [];
         $fields['certificationId'] = $this->certificationId;
         $fields['name'] = $this->name;
-        $fields['within'] = ($this->within instanceof GivenWithin ? $this->within->value : $this->within);
+        $fields['within'] = ($this->within instanceof GrantedWithin ? $this->within->value : $this->within);
         $fields['countsUntil'] = $this->countsUntil;
         $fields['lastUsedAt'] = $this->lastUsedAt === null ? null : Decode::moment($this->lastUsedAt);
 

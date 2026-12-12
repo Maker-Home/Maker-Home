@@ -340,7 +340,7 @@ final class OnboardingCredentialTest extends PortalTestCase
             $included['accessCards'] = A::list($cards);
         }
         $this->api->respond('GET', self::PERSON, 200, self::personResponse(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
+            'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'privatePhoto' => null, 'status' => 'good', 'guardians' => [],
             'included' => $included, 'includable' => array_keys($included), 'includeWaiting' => [],
         ]));
         $this->api->respond('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
@@ -358,7 +358,7 @@ final class OnboardingCredentialTest extends PortalTestCase
      */
     private static function row(string $id, string $displayName): array
     {
-        return ['id' => $id, 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
+        return ['id' => $id, 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'status' => 'good'];
     }
 
     /**

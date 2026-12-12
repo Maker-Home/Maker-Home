@@ -26,12 +26,12 @@ final class CheckoutWayBack
         Assert::assertIsArray($body);
         $redirect = $body['redirect'] ?? null;
         Assert::assertIsArray($redirect, 'Every start of a checkout gives the way back.');
-        Assert::assertSame(['returnAddress', 'cancelAddress', 'state'], array_keys($redirect));
-        Assert::assertIsString($redirect['returnAddress']);
-        Assert::assertIsString($redirect['cancelAddress']);
+        Assert::assertSame(['returnUrl', 'cancelUrl', 'state'], array_keys($redirect));
+        Assert::assertIsString($redirect['returnUrl']);
+        Assert::assertIsString($redirect['cancelUrl']);
         Assert::assertIsString($redirect['state']);
-        Assert::assertStringEndsWith('/checkout/return', $redirect['returnAddress']);
-        Assert::assertStringEndsWith('/checkout/cancel', $redirect['cancelAddress']);
+        Assert::assertStringEndsWith('/checkout/return', $redirect['returnUrl']);
+        Assert::assertStringEndsWith('/checkout/cancel', $redirect['cancelUrl']);
         Assert::assertMatchesRegularExpression('/^[A-Za-z0-9_-]{16,200}$/', $redirect['state']);
         unset($body['redirect']);
 

@@ -12,7 +12,7 @@ use App\Models\Memberships\Membership;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingSchedule;
 use App\Services\Billing\MembershipDueItems;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -54,7 +54,7 @@ final readonly class BillerSwitches
     /**
      * @param  ConnectionResolverInterface  $connections  The switch's transaction. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The payer's billing lock.
-     * @param  StandingPeople  $people  Holds the payer.
+     * @param  UnmergedPeople  $people  Holds the payer.
      * @param  MembershipDueItems  $dueItems  Who pays, and whether a term invoiced here is unpaid.
      * @param  BillerSwitchReadiness  $readiness  The one decider of a switch to this system.
      * @param  BillingDays  $billingDays  Writes the billing day of a membership handed over.
@@ -63,7 +63,7 @@ final readonly class BillerSwitches
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private MembershipDueItems $dueItems,
         private BillerSwitchReadiness $readiness,
         private BillingDays $billingDays,

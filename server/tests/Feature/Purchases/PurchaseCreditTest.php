@@ -7,7 +7,7 @@ namespace Tests\Feature\Purchases;
 use App\Contracts\Ledger\CreditHolds;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerAdjustmentType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Checkouts\Checkout;
@@ -108,11 +108,11 @@ final class PurchaseCreditTest extends PurchasesTestCase
         $this->given($buyer, 600);
         $admin = ActedBy::person($this->people->person());
 
-        $refused = DB::transaction(fn (): mixed => $this->ledger()->orderPayout($buyer, $this->ledgerRows->money(700), LedgerOutsideMethod::Check, null, $admin));
+        $refused = DB::transaction(fn (): mixed => $this->ledger()->orderPayout($buyer, $this->ledgerRows->money(700), LedgerExternalMethod::Check, null, $admin));
         $this->assertSame(RefusalCode::NotEnoughCredit, $refused->code ?? null);
         $this->assertSame(0, $this->stored(CreditPayoutOrder::class)->where('payer_person_id', $buyer->id)->count());
 
-        $this->assertInstanceOf(CreditPayoutOrder::class, DB::transaction(fn (): mixed => $this->ledger()->orderPayout($buyer, $this->ledgerRows->money(600), LedgerOutsideMethod::Check, null, $admin)));
+        $this->assertInstanceOf(CreditPayoutOrder::class, DB::transaction(fn (): mixed => $this->ledger()->orderPayout($buyer, $this->ledgerRows->money(600), LedgerExternalMethod::Check, null, $admin)));
     }
 
     public function test_a_purchase_run_out_frees_what_it_held(): void

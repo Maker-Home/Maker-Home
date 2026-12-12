@@ -15,13 +15,13 @@ final readonly class ChangeNotificationRequest
      * The fields, as the contract names them.
      *
      * @param  NotificationLongVersionInput|Omitted  $longVersion  The long version, which email carries; only a notification with a channel that carries it takes one.
-     * @param  NotificationShortVersionInput|Omitted  $shortVersion  The short version, which a chat message carries, to one person or to a shared place; only a notification with a channel that carries it takes one.
-     * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces
+     * @param  NotificationShortVersionInput|Omitted  $shortVersion  The short version, which a chat message carries, to one person or to a destination; only a notification with a channel that carries it takes one.
+     * @param  list<TransportDestinationInput>|Omitted  $destinations
      */
     public function __construct(
         public NotificationLongVersionInput|Omitted $longVersion = Omitted::Field,
         public NotificationShortVersionInput|Omitted $shortVersion = Omitted::Field,
-        public array|Omitted $sharedPlaces = Omitted::Field,
+        public array|Omitted $destinations = Omitted::Field,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ChangeNotificationRequest
         return new self(
             longVersion: array_key_exists('longVersion', $data) ? (NotificationLongVersionInput::fromArray(Decode::asObject($data['longVersion']))) : Omitted::Field,
             shortVersion: array_key_exists('shortVersion', $data) ? (NotificationShortVersionInput::fromArray(Decode::asObject($data['shortVersion']))) : Omitted::Field,
-            sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
+            destinations: array_key_exists('destinations', $data) ? (array_map(static fn (mixed $item): TransportDestinationInput => TransportDestinationInput::fromArray(Decode::asObject($item)), Decode::asList($data['destinations']))) : Omitted::Field,
         );
     }
 
@@ -54,8 +54,8 @@ final readonly class ChangeNotificationRequest
         if ($this->shortVersion !== Omitted::Field) {
             $fields['shortVersion'] = $this->shortVersion->toArray();
         }
-        if ($this->sharedPlaces !== Omitted::Field) {
-            $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);
+        if ($this->destinations !== Omitted::Field) {
+            $fields['destinations'] = array_map(static fn (TransportDestinationInput $item): array => $item->toArray(), $this->destinations);
         }
 
         return $fields;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Agreements;
 
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Support\Agreements\AgreementsSettings;
 use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\MembershipDetails;
@@ -54,12 +54,12 @@ final class AgreementsSettingsTest extends TestCase
         $day = static fn (int $days): string => MembershipDetails::addDays($first, $days);
         $details = new MembershipDetails([new PaidSpan($first, $day(30))], GracePeriods::always(5), null, null);
 
-        $this->assertSame(Standing::Pending, $details->getStatusOn($day(9), false, true));
-        $this->assertSame(Standing::Pending, $details->getStatusOn($day(32), false, true));
-        $this->assertSame(Standing::Good, $details->getStatusOn($day(9), false));
-        $this->assertSame(Standing::Grace, $details->getStatusOn($day(32), false));
-        $this->assertSame(Standing::Lapsed, $details->getStatusOn($day(60), false, true));
-        $this->assertSame(Standing::Pending, $details->getStatusOn($day(-1), false, true));
-        $this->assertSame(Standing::Suspended, $details->getStatusOn($day(9), true, true));
+        $this->assertSame(MembershipStatus::Pending, $details->getStatusOn($day(9), false, true));
+        $this->assertSame(MembershipStatus::Pending, $details->getStatusOn($day(32), false, true));
+        $this->assertSame(MembershipStatus::Good, $details->getStatusOn($day(9), false));
+        $this->assertSame(MembershipStatus::Grace, $details->getStatusOn($day(32), false));
+        $this->assertSame(MembershipStatus::Lapsed, $details->getStatusOn($day(60), false, true));
+        $this->assertSame(MembershipStatus::Pending, $details->getStatusOn($day(-1), false, true));
+        $this->assertSame(MembershipStatus::Suspended, $details->getStatusOn($day(9), true, true));
     }
 }

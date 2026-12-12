@@ -22,7 +22,7 @@ final readonly class ListNotifications
 {
     /**
      * @param  NotificationListing  $listing  The catalogue, paged.
-     * @param  NotificationWordings  $wordings  Each one's wording and shared places.
+     * @param  NotificationWordings  $wordings  Each one's wording and destinations.
      * @param  NotificationRoles  $roles  The roles each tells.
      */
     public function __construct(
@@ -44,11 +44,11 @@ final readonly class ListNotifications
             return $page;
         }
 
-        // The wording and the places of the page's notifications are read once for the page.
+        // The wording and the destinations of the page's notifications are read once for the page.
         $entries = $page->items;
         $wordings = $this->wordings->wordingsOfEach($entries);
-        $places = $this->wordings->sharedPlacesOfEach($entries);
+        $destinations = $this->wordings->destinationsOfEach($entries);
 
-        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $wordings[$entry->key], $places[$entry->key]), $page->items));
+        return $page->withItems(array_map(fn (NotificationEntry $entry): Notification => Notification::of($entry, $this->roles->roleIdsOf($entry), $wordings[$entry->key], $destinations[$entry->key]), $page->items));
     }
 }

@@ -249,7 +249,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $client = $this->callers->client();
         $tokens = $this->callers->exchange($client, $this->callers->authorize($session, $client));
 
-        return [['Authorization' => 'Bearer '.$tokens['access_token']], $client['returnAddress']];
+        return [['Authorization' => 'Bearer '.$tokens['access_token']], $client['redirectUri']];
     }
 
     /**
@@ -263,7 +263,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
-            'returnAddress' => $returnUrl,
+            'redirectUri' => $returnUrl,
             'state' => 'state-of-the-sample-client',
         ], $headers);
         $asked->assertStatus(201);
@@ -291,7 +291,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     {
         return $this->callOperation('POST', '/api/v1/clients', [
             'name' => 'Client '.Str::random(8),
-            'returnAddresses' => ['https://client-'.Str::lower(Str::random(8)).'.example.org/back'],
+            'redirectUris' => ['https://client-'.Str::lower(Str::random(8)).'.example.org/back'],
         ], $headers);
     }
 }

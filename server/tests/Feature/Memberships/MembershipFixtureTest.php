@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\MembershipStatuses;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\People\Person;
 
 /**
@@ -19,16 +19,16 @@ final class MembershipFixtureTest extends MembershipsTestCase
         $now = new \DateTimeImmutable;
         $plan = $this->fixture->plan();
 
-        $this->assertSame(Standing::Good, $statuses->getMembershipStatusAt($this->fixture->inGoodStanding($plan), $now));
-        $this->assertSame(Standing::Grace, $statuses->getMembershipStatusAt($this->fixture->inGrace($plan), $now));
-        $this->assertSame(Standing::Lapsed, $statuses->getMembershipStatusAt($this->fixture->lapsed($plan), $now));
-        $this->assertSame(Standing::Good, $statuses->getMembershipStatusAt($this->fixture->assigned($this->people->person()), $now));
+        $this->assertSame(MembershipStatus::Good, $statuses->getMembershipStatusAt($this->fixture->inGoodStanding($plan), $now));
+        $this->assertSame(MembershipStatus::Grace, $statuses->getMembershipStatusAt($this->fixture->inGrace($plan), $now));
+        $this->assertSame(MembershipStatus::Lapsed, $statuses->getMembershipStatusAt($this->fixture->lapsed($plan), $now));
+        $this->assertSame(MembershipStatus::Good, $statuses->getMembershipStatusAt($this->fixture->assigned($this->people->person()), $now));
         $family = $this->fixture->family();
         $this->assertNotNull($family['membership']->household_id);
         foreach (['payer', 'adult', 'minor'] as $who) {
             $person = $family[$who];
             $this->assertInstanceOf(Person::class, $person);
-            $this->assertSame(Standing::Good, $statuses->getStatusNow($person)->standing, $who);
+            $this->assertSame(MembershipStatus::Good, $statuses->getStatusNow($person)->status, $who);
         }
         $this->assertCount(5, $this->fixture->samples());
     }

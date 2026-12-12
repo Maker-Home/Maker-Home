@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Files;
 
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
 use App\Contracts\Capabilities\StoredObject;
@@ -29,7 +29,7 @@ final class WatchingStoragePlugin implements StorageInterface
      * As the plugin it wraps.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
         return $this->inner->selfTest();
     }

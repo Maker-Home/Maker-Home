@@ -21,7 +21,7 @@ use App\Support\Secrets\Keyring;
 use App\Support\Secrets\MasterKeyGenerator;
 use App\Support\SettingDeclarations;
 use App\Support\SystemRandomSource;
-use App\Support\WebAddress;
+use App\Support\WebUrl;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\Event;
@@ -78,7 +78,7 @@ final class SupportServiceProvider extends ServiceProvider
         $this->app->singleton(DevelopmentSite::class);
         $this->app->singleton(IncludeReader::class);
         $this->app->singleton(MasterKeyGenerator::class);
-        $this->app->singleton(WebAddress::class);
+        $this->app->singleton(WebUrl::class);
     }
 
     /**

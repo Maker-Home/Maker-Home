@@ -60,7 +60,7 @@ use Database\Fixtures\CallerFixture;
 use Database\Fixtures\CourseFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\SignInPages\RecordingNotifier;
 
 /**
@@ -78,7 +78,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
  */
 final class ImportCoursesTest extends ImportsTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     public function test_an_event_whose_title_names_no_course_gets_a_course_made_from_its_facts(): void
     {

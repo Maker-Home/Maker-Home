@@ -15,7 +15,7 @@ final readonly class DirectorySyncWriting
     /**
      * @param  string  $pluginId  The chat transport's public id.
      * @param  PeopleSetChoice  $peopleSet  The set of people it follows.
-     * @param  ?string  $place  The id at the transport of a channel that exists; null for one to make.
+     * @param  ?string  $channelId  The id at the transport of a channel that exists; null for one to make.
      * @param  ?string  $channelName  The name of a channel to make; null for one that exists.
      * @param  bool  $channelPrivate  Whether a channel made is private.
      *
@@ -24,11 +24,11 @@ final readonly class DirectorySyncWriting
     public function __construct(
         public string $pluginId,
         public PeopleSetChoice $peopleSet,
-        public ?string $place,
+        public ?string $channelId,
         public ?string $channelName,
         public bool $channelPrivate,
     ) {
-        if (($place === null) === ($channelName === null)) {
+        if (($channelId === null) === ($channelName === null)) {
             throw new \InvalidArgumentException('A directory sync names a channel that exists or a name to make one, one and not both.');
         }
     }

@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginDetail;
 use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\Capability;
-use App\Enums\Integrations\FactTone;
+use App\Enums\Integrations\DetailTone;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Scheduling\Schedule;
 use App\Http\Resources\Imports\ImportRunsSection;
@@ -78,7 +78,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * The lines about the source's runs.
      *
      * @param  InstalledPlugin  $plugin  The import source.
-     * @return list<PluginFact>
+     * @return list<PluginDetail>
      */
     #[\Override]
     public function listDetails(InstalledPlugin $plugin): array
@@ -89,18 +89,18 @@ final readonly class ImportSourcePage implements PluginPageSource
         $last = $stopped ?? ($plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId));
         $finished = $last?->state === ImportRunState::Finished ? $last : ($plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId, true));
         $facts = [match (true) {
-            $last === null => new PluginFact('Last run', 'None yet'),
-            $last->state === ImportRunState::Failed => new PluginFact('Last run', 'Failed', $last->finishedAt, FactTone::Fault),
-            default => new PluginFact('Last run', ($last->incremental() ? 'Finished, an incremental run' : 'Finished, a full run').($last->dryRun ? ', as a trial that changed nothing' : ''), $last->finishedAt, FactTone::Good),
+            $last === null => new PluginDetail('Last run', 'None yet'),
+            $last->state === ImportRunState::Failed => new PluginDetail('Last run', 'Failed', $last->finishedAt, DetailTone::Fault),
+            default => new PluginDetail('Last run', ($last->incremental() ? 'Finished, an incremental run' : 'Finished, a full run').($last->dryRun ? ', as a trial that changed nothing' : ''), $last->finishedAt, DetailTone::Good),
         }];
         $facts[] = $current !== null && $current->state !== ImportRunState::Failed
-            ? new PluginFact('Now', 'A run is waiting or running')
-            : new PluginFact('Now', 'No run is waiting or running');
+            ? new PluginDetail('Now', 'A run is waiting or running')
+            : new PluginDetail('Now', 'No run is waiting or running');
         if ($finished !== null) {
             $waiting = $this->runs->waitingForAPerson($finished);
             $facts[] = $waiting === 0
-                ? new PluginFact('Waiting for a person', 'None')
-                : new PluginFact('Waiting for a person', $waiting === 1 ? '1 record' : "{$waiting} records", null, FactTone::Warning);
+                ? new PluginDetail('Waiting for a person', 'None')
+                : new PluginDetail('Waiting for a person', $waiting === 1 ? '1 record' : "{$waiting} records", null, DetailTone::Warning);
         }
         $facts[] = $this->nextRun($plugin);
 
@@ -135,7 +135,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      *
      * @param  InstalledPlugin  $plugin  The import source.
      */
-    private function nextRun(InstalledPlugin $plugin): PluginFact
+    private function nextRun(InstalledPlugin $plugin): PluginDetail
     {
         $now = CarbonImmutable::instance($this->clock->now());
         $soonest = null;
@@ -156,7 +156,7 @@ final readonly class ImportSourcePage implements PluginPageSource
             $words = $type === ImportRunType::Full ? 'A full run is due' : 'An incremental run is due';
         }
 
-        return new PluginFact('Next run', $words, $soonest);
+        return new PluginDetail('Next run', $words, $soonest);
     }
 
     /**

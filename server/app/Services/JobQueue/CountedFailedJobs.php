@@ -15,7 +15,7 @@ use Illuminate\Queue\Failed\PrunableFailedJobProvider;
 use Psr\Http\Client\ClientExceptionInterface;
 
 /**
- * Laravel's store of failed jobs, `failed_jobs`, with two things added to a failed job's payload facts:
+ * Laravel's store of failed jobs, `failed_jobs`, with two things added to a failed job's payload details:
  * the attempts it had when it failed for good, since the database queue keeps them beside the payload and
  * the failed row keeps only the payload, and what it failed with, as a person may read it (docs/design.md
  * section 5.5, LOG-3). Everything else is the store's own.

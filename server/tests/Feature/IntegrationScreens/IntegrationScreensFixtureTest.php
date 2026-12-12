@@ -45,7 +45,7 @@ final class IntegrationScreensFixtureTest extends TestCase
 
         $stored = $this->app->make(WebhookSubscriptions::class)->find($first['subscription']->publicId()->value);
         $this->assertNotNull($stored);
-        $this->assertSame($first['address'], $stored->address);
+        $this->assertSame($first['address'], $stored->url);
         $this->assertSame(['person.created'], $stored->hooks);
         $listening = array_map(static fn (WebhookSubscription $subscription): int => $subscription->id, $this->app->make(WebhookSubscriptions::class)->listeningTo(HookName::PersonCreated));
         $this->assertContains($stored->id, $listening);

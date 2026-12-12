@@ -46,7 +46,7 @@ final readonly class ClassReviewLinks
      */
     public function link(ClassReview $review): ?string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         if ($frontend === '') {
             return null;
         }

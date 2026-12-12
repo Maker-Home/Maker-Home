@@ -29,13 +29,13 @@ use Tests\ApiTestCase;
 final class MembershipOperationsTest extends MembershipsTestCase
 {
     /** The fields of a membership as a caller who is not an admin is given it, in their order. */
-    private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
+    private const array FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'status', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
 
     /** The fields of a membership as its payer is given it: the people on the plan and its invitations among them (MEM-2). */
-    private const array PAYER_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
+    private const array PAYER_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'status', 'assignedWithoutCharge', 'inChargeElsewhere', 'lastBroughtAt', 'renewsByInvoice', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt', 'givenBack', 'heldAsCredit'];
 
     /** The fields of a membership as an admin who records for their own work is given it: why its renewal is held among them. */
-    private const array ADMIN_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'standing', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
+    private const array ADMIN_FIELDS = ['id', 'etag', 'person', 'plan', 'householdId', 'startedOn', 'paidThrough', 'firstTermStartsAfterCourse', 'firstTermStartsBy', 'endsOn', 'canceledAt', 'status', 'assignedWithoutCharge', 'assignment', 'endReason', 'graceExtension', 'inChargeElsewhere', 'lastBroughtAt', 'renewalHoldReasons', 'freeMonthsLeft', 'pendingPlanChange', 'people', 'invitations', 'createdAt', 'updatedAt'];
 
     public function test_an_admin_assigns_a_sponsored_membership_and_it_is_good_from_today(): void
     {
@@ -55,7 +55,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::ADMIN_FIELDS, array_keys((array) $response->json()));
         $response->assertJsonPath('person.id', $holder->public_id)->assertJsonPath('person.name', $holder->display_name)
-            ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('standing', 'good')
+            ->assertJsonPath('plan.id', $plan->public_id)->assertJsonPath('status', 'good')
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $this->fixture->day(60))
             ->assertJsonPath('endsOn', $this->fixture->day(60))->assertJsonPath('assignedWithoutCharge', true)
             ->assertJsonPath('assignment.reason', 'A scholarship for the term.')
@@ -130,7 +130,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
         $response->assertStatus(200);
         $this->assertSame(self::PAYER_FIELDS, array_keys((array) $response->json()), 'A personal token reaches what its person reaches, the people on the plan they pay for among it.');
-        $response->assertJsonPath('standing', 'grace')->assertJsonPath('paidThrough', $this->fixture->day(-3))->assertJsonPath('startedOn', $this->fixture->day(-33))
+        $response->assertJsonPath('status', 'grace')->assertJsonPath('paidThrough', $this->fixture->day(-3))->assertJsonPath('startedOn', $this->fixture->day(-33))
             ->assertJsonPath('assignment', null)->assertJsonPath('person.id', $holder->public_id);
         $notTheirs = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $other);
         $missing = $this->callOperation('GET', '/api/v1/memberships/'.$this->unknownId()->value, headers: $other);
@@ -162,7 +162,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         foreach (['own' => $asHolder, 'payer' => $asPayer, 'household adult' => $asOtherAdult] as $relationship => $as) {
             $read = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
             $this->assertSame($relationship === 'payer' ? self::PAYER_FIELDS : self::FIELDS, array_keys((array) $read->json()), $relationship);
-            $read->assertJsonPath('householdId', $household->public_id)->assertJsonPath('standing', 'good');
+            $read->assertJsonPath('householdId', $household->public_id)->assertJsonPath('status', 'good');
             $read->assertJsonPath('assignedWithoutCharge', true);
             $this->assertArrayNotHasKey('assignment', (array) $read->json(), "The {$relationship} reads that it is sponsored and not the admin's reason or name.");
         }
@@ -188,7 +188,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
         $mine = $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships', headers: $asHolder);
         $mine->assertStatus(200);
-        $this->assertSame([[$own->public_id, 'lapsed']], array_map(static fn (array $item): array => [$item['id'], $item['standing']], (array) $mine->json('items')));
+        $this->assertSame([[$own->public_id, 'lapsed']], array_map(static fn (array $item): array => [$item['id'], $item['status']], (array) $mine->json('items')));
         $this->assertNull($mine->json('nextCursor'));
         $theirs = $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asMinor)->assertStatus(200);
         $this->assertSame([], $theirs->json('items'), 'A covered person holds no membership, so none is listed for them and no empty one is answered.');
@@ -199,7 +199,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $missing = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/memberships', headers: $asHolder)->assertStatus(403);
         $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$minor->public_id.'/memberships', headers: $asHolder)->assertStatus(403)->getContent());
         $this->assertSame($missing->getContent(), $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/memberships', headers: $asMinor)->assertStatus(403)->getContent(), 'A minor reads nothing of the payer\'s account.');
-        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships?standing=good', headers: $asHolder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['standing']]]);
+        $this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/memberships?status=good', headers: $asHolder)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['status']]]);
     }
 
     public function test_memberships_are_listed_by_plan_and_by_the_standing_derived_as_they_are_read(): void
@@ -217,7 +217,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $all = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
         $this->assertSame([$pending->public_id, $lapsed->public_id, $grace->public_id, $good->public_id], array_column((array) $all->json('items'), 'id'), 'The newest first.');
         foreach (['good' => $good, 'grace' => $grace, 'lapsed' => $lapsed, 'pending' => $pending] as $standing => $membership) {
-            $only = $this->callOperation('GET', $base.'&standing='.$standing, headers: $as)->assertStatus(200);
+            $only = $this->callOperation('GET', $base.'&status='.$standing, headers: $as)->assertStatus(200);
             $this->assertSame([$membership->public_id], array_column((array) $only->json('items'), 'id'), $standing);
             $this->assertNull($only->json('nextCursor'));
         }
@@ -231,7 +231,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->travel(30)->days();
         [, $asLater] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
         $entries = $this->auditEntries();
-        $later = $this->callOperation('GET', $base.'&standing=grace', headers: $asLater)->assertStatus(200);
+        $later = $this->callOperation('GET', $base.'&status=grace', headers: $asLater)->assertStatus(200);
         $this->assertSame([$good->public_id], array_column((array) $later->json('items'), 'id'), 'A month on, the good one is in grace.');
         $this->assertSame($entries, $this->auditEntries(), 'Listing stored nothing.');
     }
@@ -245,7 +245,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $this->fixture->inGoodStanding($plan);
         ['membership' => $family, 'household' => $household] = $this->fixture->family();
         [, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
-        $base = '/api/v1/memberships?planId='.$plan->public_id.'&standing=lapsed&limit=1';
+        $base = '/api/v1/memberships?planId='.$plan->public_id.'&status=lapsed&limit=1';
 
         $page = $this->callOperation('GET', $base, headers: $as)->assertStatus(200);
         $this->assertSame([$second->public_id], array_column((array) $page->json('items'), 'id'));

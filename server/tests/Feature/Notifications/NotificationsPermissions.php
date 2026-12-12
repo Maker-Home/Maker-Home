@@ -15,8 +15,8 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\PersonNotification;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for the notifications part's tests: the test says which permissions a person
@@ -26,9 +26,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
  */
-final class NotificationsPermissions implements AnswersOneKey, Authorizer
+final class NotificationsPermissions implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> A person's id to what they hold. */
     private array $granted = [];

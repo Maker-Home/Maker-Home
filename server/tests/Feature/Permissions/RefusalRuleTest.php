@@ -14,7 +14,7 @@ use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * Not permitted is 403 whether or not the record exists, and not found is answered only to a caller who is
@@ -49,7 +49,7 @@ use Tests\Support\Roles\GivesPermissions;
 #[Group('slow')]
 final class RefusalRuleTest extends HolderWorldTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** The refusals at the records given only to a caller who may know the record is there (the design's section 6). */
     private const array KEPT_FOR_A_RECORD = ['audienceExcludes'];

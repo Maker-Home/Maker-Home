@@ -86,13 +86,13 @@ final class RegistrationActivityTest extends NoShowsTestCase
         ], array_map(static fn (ActivityLine $line): array => [$line->what, $line->recordId->value], $lines));
         $twice = $this->eventOf($made['twice']);
         $missed = $this->eventOf($made['missed']);
-        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[0]->facts));
-        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice), 'meetingId' => $this->meetings($twice)[1]->public_id], ApiTestCase::withoutTags($lines[1]->facts));
-        $this->assertSame(['eventId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[2]->facts));
+        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice)], ApiTestCase::withoutTags($lines[0]->details));
+        $this->assertSame(['eventId' => $twice->public_id, 'event' => $this->titleOf($twice), 'meetingId' => $this->meetings($twice)[1]->public_id], ApiTestCase::withoutTags($lines[1]->details));
+        $this->assertSame(['eventId' => $missed->public_id, 'event' => $this->titleOf($missed)], ApiTestCase::withoutTags($lines[2]->details));
         $classEnded = $this->meetings($missed)[0]->ends_at;
         $this->assertEquals($classEnded->toDateTimeImmutable(), $lines[2]->at, 'A no-show is at the end of the class missed.');
         $canceled = $this->eventOf($made['canceled']);
-        $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[5]->facts));
+        $this->assertSame(['eventId' => $canceled->public_id, 'event' => $this->titleOf($canceled)], ApiTestCase::withoutTags($lines[5]->details));
         $this->assertSame([], $source->listLines($this->member(null), MergedBound::newest(), 20));
     }
 

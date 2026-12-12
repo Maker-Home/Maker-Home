@@ -15,7 +15,7 @@ use App\Services\Audit\WorkingStore;
 use App\Services\Permissions\GrantUses;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
+use App\Support\Api\VisibleClasses;
 use App\Support\Contract\ShownWith;
 use App\Support\Permissions\GrantRef;
 use App\Support\PublicIdGenerator;
@@ -244,7 +244,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $holder = $this->person();
         $grant = $this->grantRoleTo($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
         $caller = $this->callerOf($holder);
-        $seen = $this->app->make(SeenClasses::class);
+        $seen = $this->app->make(VisibleClasses::class);
 
         $this->assertSame(['first' => 'Not counted', 'second' => 'Counted'], (new ResponseWriter($authorizer, seen: $seen))->fields($both, $caller));
 
@@ -275,7 +275,7 @@ final class RoleUsesTest extends PermissionsTestCase
     private function lastUsed(RoleGrant $grant): ?string
     {
         $role = $this->stored(Role::class)->whereKey($grant->role_id)->value('public_id');
-        $response = $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role, headers: $this->signedIn($this->admin()))->assertStatus(200);
+        $response = $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role, headers: $this->signedIn($this->admin()))->assertStatus(200);
         $this->assertSame([$grant->public_id], $response->json('items.*.id'));
         $lastUsed = $response->json('items.0.lastUsedAt');
 

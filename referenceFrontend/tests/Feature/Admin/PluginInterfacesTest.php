@@ -107,7 +107,7 @@ final class PluginInterfacesTest extends AdminScreenTestCase
 
         return [
             'items' => [
-                $interface('pluginInterface', 'PluginInterface', 'common', null, 'integrations', 'What every plugin is.', [$method('selfTest', '(): SelfTestOutcome|Refusal', 'Run the plugin\'s own test.', [], [], ['addressRefused'])]),
+                $interface('pluginInterface', 'PluginInterface', 'common', null, 'integrations', 'What every plugin is.', [$method('selfTest', '(): SelfTestResult|Refusal', 'Run the plugin\'s own test.', [], [], ['addressRefused'])]),
                 $interface('paymentInterface', 'PaymentInterface', 'capability', '1', 'payments', "Takes payments. Gives them back.\n\nA second paragraph.", [
                     $method('chargePaymentMethod', '(PaymentChargeRequest $request): PaymentCharge|Refusal', 'Charge a payment method.', ['PaymentChargeRequest'], ['PaymentCharge'], ['invalidArgument', 'unavailable'], 'chargesPaymentMethods'),
                 ], [

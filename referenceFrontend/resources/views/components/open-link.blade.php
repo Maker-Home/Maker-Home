@@ -4,13 +4,13 @@
     and the words "opens in a new tab" beside it, by the rule of <x-external-link>
     (App\Support\Kit\ExternalLink). An address that rule refuses is drawn as text alone, with no button.
 
-        <x-open-link :address="$document->linkAddress" />
+        <x-open-link :address="$document->linkUrl" />
 --}}
 @props(['address'])
 @php
     $link = \App\Support\Kit\ExternalLink::of($address);
 @endphp
-<p class="text-break font-monospace" data-testid="linkAddress">{{ $address }}</p>
+<p class="text-break font-monospace" data-testid="linkUrl">{{ $address }}</p>
 @if ($link !== null)
     <x-button variant="primary" :href="$link->address" new-tab testid="openLink">Open link</x-button>
     <span class="text-secondary small ms-2" data-testid="externalLinkHost">{{ $link->host }}, opens in a new tab</span>

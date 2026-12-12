@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Jobs\Recovery\SendRecoveryCaseReminder;
 use App\Models\Recovery\RecoveryHold;
 use App\Services\Recovery\RecoveryNotices;
@@ -57,7 +57,7 @@ final class RecoveryFollowThroughRacesTest extends RecoveryTestCase
 
             $this->assertContains('paid', $outcomes);
             $this->assertTrue(in_array('ordered', $outcomes, true) || in_array('caseNotOpen', $outcomes, true), 'The reminder was ordered or refused, round '.$round.'.');
-            $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($case));
+            $this->assertSame(RecoveryCaseStatus::Recovered, $this->standing($case));
             $this->assertSame([], $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer), 'A paid case is reminded of nothing, round '.$round.'.');
         }
     }

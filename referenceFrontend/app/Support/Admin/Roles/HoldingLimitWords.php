@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Support\Admin\Roles;
 
-use App\ApiClient\GivenRole;
-use App\ApiClient\GivenRoleLimit;
 use App\ApiClient\HoldingLimitType;
+use App\ApiClient\RoleGrant;
+use App\ApiClient\RoleGrantLimit;
 
 /**
  * What a list of holdings says of a holding's limit (docs/design.md PRM-5), the one place of these words:
@@ -19,10 +19,10 @@ final class HoldingLimitWords
     /**
      * The line under the holding's role; null for a holding with no limit.
      *
-     * @param  GivenRole  $grant  The holding, as the API answers it.
+     * @param  RoleGrant  $grant  The holding, as the API answers it.
      * @param  LimitChoices  $read  The records the page read.
      */
-    public static function line(GivenRole $grant, LimitChoices $read): ?string
+    public static function line(RoleGrant $grant, LimitChoices $read): ?string
     {
         if ($grant->limit === null) {
             return null;
@@ -35,9 +35,9 @@ final class HoldingLimitWords
     /**
      * The words of a limit whose record is not among those read: "one area", "one course", "one mailing list".
      *
-     * @param  GivenRoleLimit  $limit  The limit.
+     * @param  RoleGrantLimit  $limit  The limit.
      */
-    public static function one(GivenRoleLimit $limit): string
+    public static function one(RoleGrantLimit $limit): string
     {
         return 'one '.self::type($limit);
     }
@@ -45,9 +45,9 @@ final class HoldingLimitWords
     /**
      * The type of record a limit names, as a person reads it.
      *
-     * @param  GivenRoleLimit  $limit  The limit.
+     * @param  RoleGrantLimit  $limit  The limit.
      */
-    private static function type(GivenRoleLimit $limit): string
+    private static function type(RoleGrantLimit $limit): string
     {
         return match ($limit->type) {
             HoldingLimitType::Area => 'area',

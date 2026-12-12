@@ -19,7 +19,7 @@ use App\Http\Controllers\Api\Payments\ListPayments;
 use App\Http\Controllers\Api\Payments\ListPersonPayments;
 use App\Http\Controllers\Api\Payments\ReadPayment;
 use App\Http\Controllers\Api\Payments\ReadPaymentNeighbors;
-use App\Http\Controllers\Api\Payments\RecordOutsidePayment;
+use App\Http\Controllers\Api\Payments\RecordExternalPayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
 use App\Http\Controllers\Api\Payments\SetPaymentProviderReference;
 use App\Http\Middleware\CheckPermission;
@@ -71,7 +71,7 @@ Route::put('/payments/{paymentId}/providerReference', [SetPaymentProviderReferen
     DeclareRefusals::using(RefusalCode::NotRefundableHere, RefusalCode::PluginNotOffered, RefusalCode::ChargeNotMatched, RefusalCode::Unavailable, RefusalCode::RefundUnderWay),
     RequireIfMatch::of('paymentId'),
 ]);
-Route::post('/invoices/{invoiceId}/payments', [RecordOutsidePayment::class, '__invoke'])->middleware([
+Route::post('/invoices/{invoiceId}/payments', [RecordExternalPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

@@ -77,8 +77,8 @@ final readonly class MembershipReferenceHolder implements PersonReferenceHolder
             }
             $invitation->save();
         }
-        foreach (FreeMonthGrant::query()->where('given_by_person_id', $from)->orWhere('taken_back_by_person_id', $from)->orderBy('id')->get() as $grant) {
-            foreach (['given_by_person_id', 'taken_back_by_person_id'] as $column) {
+        foreach (FreeMonthGrant::query()->where('granted_by_person_id', $from)->orWhere('taken_back_by_person_id', $from)->orderBy('id')->get() as $grant) {
+            foreach (['granted_by_person_id', 'taken_back_by_person_id'] as $column) {
                 if ($grant->getAttribute($column) === $from) {
                     $grant->setAttribute($column, $to);
                 }

@@ -22,7 +22,7 @@ use App\Support\Refusal;
 interface AccountingExporterInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Whose sales and refunds it posts, and from when (QBO-8), from its settings and its store alone.

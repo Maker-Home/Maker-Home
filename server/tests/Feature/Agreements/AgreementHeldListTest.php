@@ -47,10 +47,10 @@ final class AgreementHeldListTest extends AgreementsTestCase
         $this->sign($agreement, $signed);
         [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView]);
 
-        $this->assertSame([$held->public_id], $this->ids('/api/v1/people?search='.$word.'&standing=pending', $as));
-        $this->assertSame([$signed->public_id], $this->ids('/api/v1/people?search='.$word.'&standing=good', $as));
-        $this->assertSame([$kept[$held->id]->public_id], $this->ids('/api/v1/memberships?planId='.$plan->public_id.'&standing=pending', $as));
-        $this->assertSame([$kept[$signed->id]->public_id], $this->ids('/api/v1/memberships?planId='.$plan->public_id.'&standing=good', $as));
+        $this->assertSame([$held->public_id], $this->ids('/api/v1/people?search='.$word.'&status=pending', $as));
+        $this->assertSame([$signed->public_id], $this->ids('/api/v1/people?search='.$word.'&status=good', $as));
+        $this->assertSame([$kept[$held->id]->public_id], $this->ids('/api/v1/memberships?planId='.$plan->public_id.'&status=pending', $as));
+        $this->assertSame([$kept[$signed->id]->public_id], $this->ids('/api/v1/memberships?planId='.$plan->public_id.'&status=good', $as));
     }
 
     /**

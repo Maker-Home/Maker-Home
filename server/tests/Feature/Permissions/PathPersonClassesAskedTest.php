@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\Depends;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Permissions\Holders\HolderAsker;
 use Tests\Support\Permissions\Holders\HolderWorldTestCase;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Unit\Api\PathPersonClassesDeclaredTest;
 
 /**
@@ -42,7 +42,7 @@ use Tests\Unit\Api\PathPersonClassesDeclaredTest;
 #[Group('slow')]
 final class PathPersonClassesAskedTest extends HolderWorldTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     /** @var array<string, string> The token of each caller made, by the permissions it holds. */
     private array $holders = [];

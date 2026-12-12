@@ -78,11 +78,11 @@ final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
         $parameters = ['documentId' => $agreement->public_id];
 
         foreach (['agreementStatus', 'agreementSignaturesExpiring'] as $report) {
-            $this->assertSame([null], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $blind), [$person]), 'standing'), "{$report} leaves the standing empty.");
-            $this->assertSame(['none'], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $seeing), [$person]), 'standing'));
-            $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => [...$parameters, 'standing' => 'none']], $blind)
+            $this->assertSame([null], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $blind), [$person]), 'status'), "{$report} leaves the standing empty.");
+            $this->assertSame(['none'], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $seeing), [$person]), 'status'));
+            $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => [...$parameters, 'status' => 'none']], $blind)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view');
-            $this->runReport($report, ['parameters' => [...$parameters, 'standing' => 'none']], $seeing);
+            $this->runReport($report, ['parameters' => [...$parameters, 'status' => 'none']], $seeing);
         }
     }
 

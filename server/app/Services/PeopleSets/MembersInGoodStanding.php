@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PeopleSets;
 
 use App\Contracts\PeopleSets\PeopleSetOfStatus;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
 use App\Support\Memberships\PersonStatus;
@@ -40,7 +40,7 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function contains(Person $person, ?string $recordId, \DateTimeImmutable $at): bool
     {
-        return $this->status->at($person, $at)->standing === Standing::Good;
+        return $this->status->at($person, $at)->status === MembershipStatus::Good;
     }
 
     /**
@@ -65,7 +65,7 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        return $status->standing === Standing::Good ? [null] : [];
+        return $status->status === MembershipStatus::Good ? [null] : [];
     }
 
     /**
@@ -88,7 +88,7 @@ final readonly class MembersInGoodStanding implements PeopleSetOfStatus
     #[\Override]
     public function listPeople(?string $recordId): array
     {
-        return $this->status->everyoneNow(static fn (?Standing $status): bool => $status === Standing::Good);
+        return $this->status->everyoneNow(static fn (?MembershipStatus $status): bool => $status === MembershipStatus::Good);
     }
 
     /**

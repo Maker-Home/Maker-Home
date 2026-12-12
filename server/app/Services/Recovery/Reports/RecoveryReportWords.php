@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery\Reports;
 
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Enums\Recovery\RecoveryCause;
 
 /**
@@ -25,7 +25,7 @@ final readonly class RecoveryReportWords
             RecoveryCause::TryAgainLater => 'Declined for now',
             RecoveryCause::NeverWorks => 'Card will never work',
             RecoveryCause::PayerMustAct => 'Payer must act',
-            RecoveryCause::CompanyFault => 'Payment company fault',
+            RecoveryCause::ProviderFault => 'Payment company fault',
             RecoveryCause::NoSavedMethod => 'No saved method',
             RecoveryCause::SubscriptionNotPaid => 'Subscription not paid',
             RecoveryCause::InvoiceNotPaid => 'Invoice not paid',
@@ -35,16 +35,16 @@ final readonly class RecoveryReportWords
     /**
      * Where a case stands, for a person.
      *
-     * @param  RecoveryCaseStanding  $standing  The standing.
+     * @param  RecoveryCaseStatus  $standing  The standing.
      */
-    public static function standing(RecoveryCaseStanding $standing): string
+    public static function standing(RecoveryCaseStatus $standing): string
     {
         return match ($standing) {
-            RecoveryCaseStanding::Retrying => 'Retrying',
-            RecoveryCaseStanding::WaitingOnMember => 'Waiting on member',
-            RecoveryCaseStanding::WithAdmins => 'With admins',
-            RecoveryCaseStanding::Recovered => 'Recovered',
-            RecoveryCaseStanding::Ended => 'Ended',
+            RecoveryCaseStatus::Retrying => 'Retrying',
+            RecoveryCaseStatus::WaitingOnMember => 'Waiting on member',
+            RecoveryCaseStatus::WithAdmins => 'With admins',
+            RecoveryCaseStatus::Recovered => 'Recovered',
+            RecoveryCaseStatus::Ended => 'Ended',
         };
     }
 

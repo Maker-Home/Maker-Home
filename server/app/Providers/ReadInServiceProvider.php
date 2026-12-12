@@ -6,19 +6,19 @@ namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
-use App\Jobs\ReadIn\ReadCompanyTransactions;
-use App\Jobs\ReadIn\ReadOutsideSales;
+use App\Jobs\ReadIn\ReadExternalSales;
 use App\Jobs\ReadIn\ReadPayouts;
-use App\Services\ReadIn\CompanyTransactionReading;
-use App\Services\ReadIn\CompanyTransactions;
-use App\Services\ReadIn\CompanyTransactionsTable;
-use App\Services\ReadIn\OutsideSaleReading;
-use App\Services\ReadIn\OutsideSales;
-use App\Services\ReadIn\OutsideSalesReport;
-use App\Services\ReadIn\OutsideSalesTable;
+use App\Jobs\ReadIn\ReadProviderTransactions;
+use App\Services\ReadIn\ExternalSaleReading;
+use App\Services\ReadIn\ExternalSales;
+use App\Services\ReadIn\ExternalSalesReport;
+use App\Services\ReadIn\ExternalSalesTable;
 use App\Services\ReadIn\PayoutReading;
 use App\Services\ReadIn\PayoutReconciliationReport;
 use App\Services\ReadIn\Payouts;
+use App\Services\ReadIn\ProviderTransactionReading;
+use App\Services\ReadIn\ProviderTransactions;
+use App\Services\ReadIn\ProviderTransactionsTable;
 use App\Services\ReadIn\ReadInMarks;
 use App\Services\ReadIn\ReadInReferenceHolder;
 use App\Services\ReadIn\Reconciliation;
@@ -52,13 +52,13 @@ final class ReadInServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(OutsideSalesTable::class);
-        $this->app->singleton(CompanyTransactionsTable::class);
-        $this->app->singleton(CompanyTransactionReading::class);
-        $this->app->singleton(CompanyTransactions::class);
-        $this->app->singleton(OutsideSaleReading::class);
-        $this->app->singleton(OutsideSales::class);
-        $this->app->singleton(OutsideSalesReport::class);
+        $this->app->singleton(ExternalSalesTable::class);
+        $this->app->singleton(ProviderTransactionsTable::class);
+        $this->app->singleton(ProviderTransactionReading::class);
+        $this->app->singleton(ProviderTransactions::class);
+        $this->app->singleton(ExternalSaleReading::class);
+        $this->app->singleton(ExternalSales::class);
+        $this->app->singleton(ExternalSalesReport::class);
         $this->app->singleton(PayoutReading::class);
         $this->app->singleton(PayoutReconciliationReport::class);
         $this->app->singleton(Payouts::class);
@@ -75,18 +75,18 @@ final class ReadInServiceProvider extends ServiceProvider
     {
         $jobs = $this->app->make(SchedulableJobs::class);
         $jobs->register(ReadPayouts::class);
-        $jobs->register(ReadOutsideSales::class);
-        $jobs->register(ReadCompanyTransactions::class);
+        $jobs->register(ReadExternalSales::class);
+        $jobs->register(ReadProviderTransactions::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(ReadPayouts::class)->name(ReadPayouts::key())->daily();
-            $schedule->job(ReadOutsideSales::class)->name(ReadOutsideSales::key())->daily();
-            $schedule->job(ReadCompanyTransactions::class)->name(ReadCompanyTransactions::key())->daily();
+            $schedule->job(ReadExternalSales::class)->name(ReadExternalSales::key())->daily();
+            $schedule->job(ReadProviderTransactions::class)->name(ReadProviderTransactions::key())->daily();
         });
 
         $definitions = $this->app->make(ReportDefinitions::class);
         $definitions->add(fn (): ReportDefinition => $this->app->make(PayoutReconciliationReport::class));
         $definitions->add(fn (): ReportDefinition => $this->app->make(ReconciliationDifferencesReport::class));
-        $definitions->add(fn (): ReportDefinition => $this->app->make(OutsideSalesReport::class));
+        $definitions->add(fn (): ReportDefinition => $this->app->make(ExternalSalesReport::class));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReadInReferenceHolder::class));
     }

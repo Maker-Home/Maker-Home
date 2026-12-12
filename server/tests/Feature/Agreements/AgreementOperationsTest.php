@@ -207,7 +207,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->assertSame(['The first text.', $first->created_at->format('Uu')], [$stored->body, $stored->created_at->format('Uu')]);
         $this->assertTrue($this->signatures->isCurrent($signer, $agreement, $this->days()->now()), 'A new version ends nobody\'s currency.');
         $this->assertFalse($this->signatures->isCurrent($this->people->person(), $agreement, $this->days()->now()));
-        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("facts->>'versionNumber' = '2'")->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->count());
+        $this->assertSame(1, DB::table('hook_outbox')->where('name', 'agreement.versionPublished')->whereRaw("details->>'versionNumber' = '2'")->whereRaw("ids->>'documentId' = ?", [$agreement->public_id])->count());
     }
 
     public function test_an_agreement_that_holds_memberships_or_an_area_lists_is_not_retired_and_one_retired_asks_nobody(): void

@@ -37,7 +37,7 @@ final readonly class ChangeClient
     public const string DRAWN_NAME = 'drawnName';
 
     /** The hidden field of the return addresses the form was drawn with, one on each line. */
-    public const string DRAWN_ADDRESSES = 'drawnReturnAddresses';
+    public const string DRAWN_ADDRESSES = 'drawnRedirectUris';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -64,7 +64,7 @@ final readonly class ChangeClient
             return $this->outcome->untagged($request, 'changeClient', self::FORM, $page);
         }
         $name = FormInput::text($request, 'name');
-        $addresses = FormInput::lines($request, 'returnAddresses');
+        $addresses = FormInput::lines($request, 'redirectUris');
         // Fields drawn disabled post nothing: a form that sent none of them changes nothing.
         if (! $request->has('name') || trim($name) === FormInput::text($request, self::DRAWN_NAME) && array_map(trim(...), $addresses) === array_map(trim(...), FormInput::lines($request, self::DRAWN_ADDRESSES))) {
             return $this->outcome->done($request, $page, 'Nothing changed');

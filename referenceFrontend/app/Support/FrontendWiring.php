@@ -28,8 +28,8 @@ final readonly class FrontendWiring
      * @param  string  $frontAddressHeader  The front's address header; empty when none is believed.
      * @param  string  $frontScheme  The header the front states a browser's scheme in; empty for the
      *                               usual one.
-     * @param  string  $frontendUrls  The frontend's own addresses, separated by commas; empty when
-     *                                unset.
+     * @param  string  $frontendOrigins  The frontend's own addresses, separated by commas; empty when
+     *                                   unset.
      */
     public function __construct(
         private string $apiUrl,
@@ -39,7 +39,7 @@ final readonly class FrontendWiring
         private string $sourceUrl,
         public string $frontAddressHeader,
         private string $frontScheme = '',
-        private string $frontendUrls = '',
+        private string $frontendOrigins = '',
     ) {}
 
     /**
@@ -59,7 +59,7 @@ final readonly class FrontendWiring
             $text('source_url'),
             $text('front_address_header'),
             $text('front_scheme_header'),
-            $text('frontend_addresses'),
+            $text('frontend_origins'),
         );
     }
 
@@ -134,24 +134,24 @@ final readonly class FrontendWiring
     }
 
     /**
-     * The frontend's own addresses, as MH_FRONTEND_ADDRESSES lists them, each in canonical form: the
+     * The frontend's own addresses, as MH_FRONTEND_ORIGINS lists them, each in canonical form: the
      * scheme and the host in lower case, and a default port left out (docs/design.md API-17). The server
      * takes a stated address only where it is, in that form, the origin of one of the return addresses
      * of the client the frontend's key names.
      *
      * @return non-empty-list<string>
      *
-     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set, or holds what is not an address
+     * @throws \RuntimeException When MH_FRONTEND_ORIGINS is not set, or holds what is not an address
      *                           of a site (a scheme of http or https and a host, with no path, query or
      *                           credentials).
      */
-    public function frontendUrls(): array
+    public function frontendOrigins(): array
     {
         $urls = [];
-        foreach (explode(',', self::required(trim($this->frontendUrls), 'MH_FRONTEND_ADDRESSES')) as $listed) {
+        foreach (explode(',', self::required(trim($this->frontendOrigins), 'MH_FRONTEND_ORIGINS')) as $listed) {
             $url = self::origin(trim($listed));
             if ($url === null) {
-                throw new \RuntimeException('MH_FRONTEND_ADDRESSES holds something that is not the address of a site: each is a scheme, a host and a port where it is not the default, such as https://members.example.org, separated by commas.');
+                throw new \RuntimeException('MH_FRONTEND_ORIGINS holds something that is not the address of a site: each is a scheme, a host and a port where it is not the default, such as https://members.example.org, separated by commas.');
             }
             $urls[] = $url;
         }
@@ -166,11 +166,11 @@ final readonly class FrontendWiring
      *
      * @param  string  $used  The scheme and host the browser used, with a port where it named one.
      *
-     * @throws \RuntimeException When MH_FRONTEND_ADDRESSES is not set or holds what is not an address.
+     * @throws \RuntimeException When MH_FRONTEND_ORIGINS is not set or holds what is not an address.
      */
     public function addressToState(string $used): string
     {
-        $urls = $this->frontendUrls();
+        $urls = $this->frontendOrigins();
         $origin = self::origin($used);
 
         return $origin !== null && in_array($origin, $urls, true) ? $origin : $urls[0];

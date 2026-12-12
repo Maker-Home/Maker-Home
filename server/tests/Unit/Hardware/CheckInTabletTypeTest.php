@@ -39,7 +39,7 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertSame($both, $type->preset()->permissions);
         $this->assertSame(60, $type->preset()->heartbeatIntervalSeconds);
         $this->assertTrue($type->preset()->allowedNetworks->buildingNetwork);
-        $this->assertFalse($type->holdsLatch());
+        $this->assertFalse($type->hasLatch());
     }
 
     public function test_making_a_signature_request_is_of_the_events_area_given_by_a_role_and_held_through_no_relationship(): void
@@ -48,7 +48,7 @@ final class CheckInTabletTypeTest extends TestCase
 
         $this->assertSame('events.signatureRequest.create', $permission->value);
         $this->assertSame([Area::Events, true, []], [$permission->area(), $permission->isGrantable(), TokenChoice::builtInRelationshipsOf($permission)]);
-        $this->assertSame([false, false, []], [$permission->heldInGoodStanding(), $permission->isGrantedOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
+        $this->assertSame([false, false, []], [$permission->grantedInGoodStanding(), $permission->isGrantedOnlyWithinLimit(), $permission->mayBeLimitedTo()]);
         $this->assertSame('Make a tablet\'s signature request', $permission->words());
         $this->assertStringStartsWith('Make a signature request for the person who shows a badge or a class pass at a check-in tablet', $permission->meaning());
         $this->assertNotContains(Permission::EventsSignatureRequestCreate, HardwareType::Reader->givenAtMaking());
@@ -57,7 +57,7 @@ final class CheckInTabletTypeTest extends TestCase
 
     public function test_the_tablet_alone_is_pointed_at_an_event(): void
     {
-        $pointed = array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->pointsAtAnEvent()));
+        $pointed = array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->isPointedAtEvent()));
 
         $this->assertSame([HardwareType::CheckInTablet], $pointed);
     }

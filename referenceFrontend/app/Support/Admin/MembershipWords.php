@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\Membership;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\Money;
 use App\ApiClient\Person;
 use App\ApiClient\Plan;
 use App\ApiClient\PlanTerm;
-use App\ApiClient\Standing;
 use App\Enums\Tone;
 use App\Support\Portal\MembershipChoices;
 
@@ -245,17 +245,17 @@ final class MembershipWords
     /**
      * A membership's standing as its short label.
      *
-     * @param  Standing|string  $standing  The standing the API derives, or the text of one this client does not know.
+     * @param  MembershipStatus|string  $standing  The standing the API derives, or the text of one this client does not know.
      */
-    public static function standing(Standing|string $standing): string
+    public static function standing(MembershipStatus|string $standing): string
     {
         return match ($standing) {
-            Standing::Pending => 'Not started',
-            Standing::Good => 'Good standing',
-            Standing::Grace => 'Payment late (grace period)',
-            Standing::Lapsed => 'Lapsed',
-            Standing::Suspended => 'Suspended',
-            Standing::Ended => 'Ended',
+            MembershipStatus::Pending => 'Not started',
+            MembershipStatus::Good => 'Good standing',
+            MembershipStatus::Grace => 'Payment late (grace period)',
+            MembershipStatus::Lapsed => 'Lapsed',
+            MembershipStatus::Suspended => 'Suspended',
+            MembershipStatus::Ended => 'Ended',
             default => Words::of($standing),
         };
     }
@@ -264,14 +264,14 @@ final class MembershipWords
      * The tone of a standing's status: green while it counts, amber where it needs a look, red
      * where it has stopped, grey where it is set aside.
      *
-     * @param  Standing|string  $standing  The standing the API derives.
+     * @param  MembershipStatus|string  $standing  The standing the API derives.
      */
-    public static function standingTone(Standing|string $standing): Tone
+    public static function standingTone(MembershipStatus|string $standing): Tone
     {
         return match ($standing) {
-            Standing::Good => Tone::Success,
-            Standing::Grace, Standing::Pending => Tone::Warning,
-            Standing::Lapsed, Standing::Suspended => Tone::Danger,
+            MembershipStatus::Good => Tone::Success,
+            MembershipStatus::Grace, MembershipStatus::Pending => Tone::Warning,
+            MembershipStatus::Lapsed, MembershipStatus::Suspended => Tone::Danger,
             default => Tone::Neutral,
         };
     }

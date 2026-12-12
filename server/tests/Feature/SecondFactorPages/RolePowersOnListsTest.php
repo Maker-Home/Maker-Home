@@ -24,11 +24,11 @@ final class RolePowersOnListsTest extends SecondFactorTestCase
         $this->app->make(SystemAdmins::class)->grant($admin);
         $signedIn = $this->callers->signedIn($admin, secondFactor: false);
 
-        foreach (['/api/v1/roles', '/api/v1/givenRoles', '/api/v1/permissions', '/api/v1/people'] as $list) {
+        foreach (['/api/v1/roles', '/api/v1/roleGrants', '/api/v1/permissions', '/api/v1/people'] as $list) {
             $this->callOperation('GET', $list, headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         }
         $this->callers->proveSecondFactor($signedIn['session']);
-        foreach (['/api/v1/roles', '/api/v1/givenRoles', '/api/v1/permissions', '/api/v1/people'] as $list) {
+        foreach (['/api/v1/roles', '/api/v1/roleGrants', '/api/v1/permissions', '/api/v1/people'] as $list) {
             $this->callOperation('GET', $list, headers: $signedIn['headers'])->assertStatus(200);
         }
     }
@@ -38,7 +38,7 @@ final class RolePowersOnListsTest extends SecondFactorTestCase
         $member = $this->withAuthenticator()['person'];
         $signedIn = $this->callers->signedIn($member);
 
-        $this->callOperation('GET', '/api/v1/givenRoles', headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/roleGrants', headers: $signedIn['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_the_every_record_question_answers_the_second_factor_for_a_role_whose_powers_are_not_live(): void

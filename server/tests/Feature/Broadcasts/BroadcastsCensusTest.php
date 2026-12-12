@@ -6,8 +6,8 @@ namespace Tests\Feature\Broadcasts;
 
 use App\Enums\WorkingTable;
 use App\Models\Broadcasts\Broadcast;
+use App\Models\Broadcasts\BroadcastDestination;
 use App\Models\Broadcasts\BroadcastList;
-use App\Models\Broadcasts\BroadcastSharedPlace;
 use App\Services\SignIn\SinglePurposeLinkService;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -22,10 +22,10 @@ use Tests\Support\TableText;
 final class BroadcastsCensusTest extends BroadcastsTestCase
 {
     /** The part's records. */
-    private const array MODELS = [Broadcast::class, BroadcastList::class, BroadcastSharedPlace::class];
+    private const array MODELS = [Broadcast::class, BroadcastList::class, BroadcastDestination::class];
 
     /** The part's record tables. */
-    private const array TABLES = ['broadcasts', 'broadcast_lists', 'broadcast_shared_places'];
+    private const array TABLES = ['broadcasts', 'broadcast_lists', 'broadcast_destinations'];
 
     public function test_every_broadcasts_model_declares_every_column_and_reference(): void
     {

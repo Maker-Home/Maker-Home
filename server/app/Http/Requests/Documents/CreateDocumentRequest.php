@@ -20,8 +20,8 @@ use Illuminate\Validation\Validator;
  * address, who it is for and whether it is listed in the menu.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]
-#[Describes(DocumentText::MARKDOWN.' Exactly one of body and linkAddress is given.', field: 'body', checkedBeyondRules: true)]
-#[Describes('The web address of a document that is a link, in place of body: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. The document is then a link in every version: never signed, holding no file. Nothing fetches it. Exactly one of body and linkAddress is given.', field: 'linkAddress')]
+#[Describes(DocumentText::MARKDOWN.' Exactly one of body and linkUrl is given.', field: 'body', checkedBeyondRules: true)]
+#[Describes('The web address of a document that is a link, in place of body: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. The document is then a link in every version: never signed, holding no file. Nothing fetches it. Exactly one of body and linkUrl is given.', field: 'linkUrl')]
 #[Describes('Who may read the document: a set of people, or null for everyone, signed in or not. It belongs to the document, so changing it writes no version.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
 #[Describes('The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.', field: 'audience.recordId')]
@@ -41,7 +41,7 @@ final class CreateDocumentRequest extends ApiRequest
         return [
             ...DocumentFields::textRules(),
             'body' => ['sometimes', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
-            'linkAddress' => DocumentFields::linkAddressRules(),
+            'linkUrl' => DocumentFields::linkAddressRules(),
             ...DocumentFields::propertyRules(true),
         ];
     }
@@ -57,7 +57,7 @@ final class CreateDocumentRequest extends ApiRequest
     {
         return [
             ...DocumentFields::titleCheck($this),
-            ...DocumentFields::givenOnceCheck($this, ['body' => 'the text', 'linkAddress' => 'a web address']),
+            ...DocumentFields::givenOnceCheck($this, ['body' => 'the text', 'linkUrl' => 'a web address']),
             ...DocumentFields::propertyChecks($this, $column, false),
         ];
     }

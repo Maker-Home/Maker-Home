@@ -12,7 +12,7 @@
         @foreach ($documents as $carried)
             <li data-testid="carriedDocument">
                 <a href="{{ route('admin.documents.show', ['documentId' => $carried->id]) }}">{{ $carried->title }}</a>
-                @if ($carried->linkAddress !== null)
+                @if ($carried->linkUrl !== null)
                     <span class="badge bg-secondary-lt ms-1" data-testid="carriedIsLink">Link</span>
                 @endif
                 @if (\App\Support\Portal\VersionPdf::ofCurrent($carried) !== null)

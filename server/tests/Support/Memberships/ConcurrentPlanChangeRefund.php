@@ -10,7 +10,7 @@ use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Memberships\PlanChangeTimeframe;
 use App\Models\Ledger\Invoice;
@@ -66,7 +66,7 @@ use Tests\Support\StaticSettings;
  *   `ordered`, or the refusal's code.
  * - `confirmRefund` (order, admin): the admin confirms a refund order, and prints `confirmed`, or the
  *   refusal's code.
- * - `recordOutsideRefund` (payment, admin, line, amount): the admin records that much of the line as given
+ * - `recordExternalRefund` (payment, admin, line, amount): the admin records that much of the line as given
  *   back of the payment outside the system, and prints `recorded`, or the refusal's code.
  * - `carryOutRefund` (order): works the refund as the worker's job does, over a fake payment company of its
  *   own that has given the money back, and prints `worked`.
@@ -133,7 +133,7 @@ final class ConcurrentPlanChangeRefund
             'moveUpNow' => self::movingUp($app, $values[0], $values[1], $values[2]),
             'orderRefund' => self::ordering($app, $values[0], $values[1], (int) $values[2], $currency, $values[3] ?? null),
             'confirmRefund' => self::confirming($app, $values[0], $values[1]),
-            'recordOutsideRefund' => self::recordingOutside($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
+            'recordExternalRefund' => self::recordingOutside($app, $values[0], $values[1], $values[2], (int) $values[3], $currency),
             'carryOutRefund' => self::carrying($app, $provider, $values[0]),
             'spendCredit' => self::spending($app, $values[0]),
             'voidLine' => self::voiding($app, $values[0], (int) $values[1]),
@@ -298,7 +298,7 @@ final class ConcurrentPlanChangeRefund
         $day = $app->make(MembershipDays::class)->today();
 
         return static function () use ($ledger, $payment, $admin, $lineId, $amount, $currency, $day): string {
-            $recorded = $ledger->recordOutsideRefund($payment, new Money($amount, $currency), $day, 'Given back by check.', null, ActedBy::person($admin), [['lineId' => $lineId, 'amount' => $amount]]);
+            $recorded = $ledger->recordExternalRefund($payment, new Money($amount, $currency), $day, 'Given back by check.', null, ActedBy::person($admin), [['lineId' => $lineId, 'amount' => $amount]]);
 
             return $recorded instanceof Refusal ? $recorded->code->value : 'recorded';
         };
@@ -318,7 +318,7 @@ final class ConcurrentPlanChangeRefund
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:payments')));
         $order = (new RefundOrder)->newQuery()->where('public_id', $orderId)->first() ?? throw new \RuntimeException('No such refund order.');
-        $provider->refunds[$orderId] = new PaymentRefund($orderId, 'fake-re-'.$orderId, PaymentOutcome::Succeeded, null, new Money($order->amount, $order->currency), new \DateTimeImmutable);
+        $provider->refunds[$orderId] = new PaymentRefund($orderId, 'fake-re-'.$orderId, PaymentStatus::Succeeded, null, new Money($order->amount, $order->currency), new \DateTimeImmutable);
         $worker = $app->make(RefundWorker::class);
 
         return static function () use ($worker, $orderId): string {

@@ -69,7 +69,7 @@ use App\Support\Events\RegistrationDetail;
 use App\Support\Events\RegistrationOther;
 use App\Support\Events\RosterCount;
 use App\Support\Events\RosterTypes;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\PublicId;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -115,7 +115,7 @@ final readonly class EventResources
      * @param  EventAgreements  $agreements  What each event asks to be signed.
      * @param  BatchVisibility  $visible  What the caller sees of the names of the other people they may register, read for them all at once.
      * @param  ListedItems  $items  The Store items each lists.
-     * @param  PictureAddresses  $addresses  The URL of each instructor's photo and of each event's picture.
+     * @param  PictureUrls  $addresses  The URL of each instructor's photo and of each event's picture.
      */
     public function __construct(
         private EventRepository $repository,
@@ -148,7 +148,7 @@ final readonly class EventResources
         private EventAgreements $agreements,
         private BatchVisibility $visible,
         private ListedItems $items,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

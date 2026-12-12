@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "For a developer's machine and the browser stage only: it plays a payment company that is nowhere but here. Its checkout shows plain test fields, mounted by its own script, whose values choose whether a charge succeeds, stays pending for a minute or fails for each reason; it takes no card. It charges the methods it saved, refunds in full or in part, and remembers what it did for a day. Nothing leaves the machine.",
   "capability": "paymentInterface",
-  "contractVersion": "3",
+  "contractVersion": "4",
   "class": "Tests\\Support\\Integrations\\DevelopmentPlugins\\SamplePayments\\SamplePayments",
   "abilities": ["chargesPaymentMethods", "refundsInPart"],
   "settings": [],

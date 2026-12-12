@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use App\Support\Admin\Permissions\BuiltInLine;
-use App\Support\Admin\Permissions\Given;
+use App\Support\Admin\Permissions\GrantCoverage;
 use App\Support\Admin\Permissions\GridBox;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\Permissions\PermissionsMode;
@@ -69,9 +69,9 @@ final class PermissionsComponentTest extends TestCase
         $cells = ['members.person.view', 'members.personList.view', 'members.person.create', 'members.person.edit', 'members.guardian.delete'];
         $people = $this->grid()->cards()[0]->rows[0];
 
-        $this->assertSame(Given::All, $this->grid()->givenOfRow($people, $cells));
-        $this->assertSame(Given::Some, $this->grid()->givenOfRow($people, ['members.person.view']));
-        $this->assertSame(Given::None, $this->grid()->givenOfRow($people, ['members.person.merge']));
+        $this->assertSame(GrantCoverage::All, $this->grid()->givenOfRow($people, $cells));
+        $this->assertSame(GrantCoverage::Some, $this->grid()->givenOfRow($people, ['members.person.view']));
+        $this->assertSame(GrantCoverage::None, $this->grid()->givenOfRow($people, ['members.person.merge']));
         $this->assertStringContainsString('data-mh-perms-row-tick data-mh-perms-state="all" aria-label="View, Create, Edit and Delete of People" checked disabled', $this->draw(['given' => $cells]));
     }
 
@@ -134,7 +134,7 @@ final class PermissionsComponentTest extends TestCase
 
         $this->assertMatchesRegularExpression('/<div class="mh-perms__all" data-testid="pAll"> <span class="mh-perms__mark mh-perms__mark--unusable"/', $html);
         $this->assertStringContainsString('data-testid="pAllAside">Not usable now</span>', $html);
-        $this->assertStringContainsString('mh-perms__mark--unusable" role="img" aria-label="View People: Given, not usable now"', $html);
+        $this->assertStringContainsString('mh-perms__mark--unusable" role="img" aria-label="View People: GrantCoverage, not usable now"', $html);
     }
 
     public function test_a_cards_count_is_of_single_permissions_and_nothing_built_in(): void
@@ -244,7 +244,7 @@ final class PermissionsComponentTest extends TestCase
             $this->assertStringNotContainsString('<input type="checkbox" class="form-check-input" id', $html);
         }
         $this->assertStringContainsString('mh-perms__mark--some" role="img" aria-label="View People: Some of these."', $held);
-        $this->assertStringContainsString('mh-perms__mark--unusable" role="img" aria-label="View People: Given, not usable now"', $key);
+        $this->assertStringContainsString('mh-perms__mark--unusable" role="img" aria-label="View People: GrantCoverage, not usable now"', $key);
         $this->assertStringContainsString('mh-perms__mark--neutral" role="img" aria-label="View People: A permission"', $catalogue);
         $this->assertStringContainsString('>13 permissions</span>', $catalogue);
         $this->assertStringNotContainsString('data-mh-perms-given-only', $catalogue);

@@ -1,7 +1,7 @@
 {{--
     The one way a page draws a picture the API gives (docs/design.md EVT-1, SVC-1, SEC-62): an event's, a
     course's or an item's `picture`, `{id, url, width, height}`, or a listing's. It draws an `img` from the
-    address App\Support\Kit\PictureAddress gives for the picture's URL: the pictures' one address, read by the
+    address App\Support\Kit\PictureUrl gives for the picture's URL: the pictures' one address, read by the
     signed-in person's own credentials, or, where `public` is set, for a visitor's page, the public address that
     reads it as nobody. The `img` carries the picture's width and height, so the page keeps its shape while the
     bytes load, an empty `alt` where the words beside it say what it is, or the `alt` given where they do not, and
@@ -14,9 +14,9 @@
     framed as a picture to press, and `size` draws it small: `thumb`, a square that crops it, or `small`, a narrow
     column that keeps it whole, as a receipt is shown (PAY-78).
 --}}
-@use('App\Support\Kit\PictureAddress')
+@use('App\Support\Kit\PictureUrl')
 @props(['picture' => null, 'public' => false, 'lazy' => false, 'alt' => '', 'icon' => null, 'tileClass' => null, 'testid' => null, 'tileTestid' => null, 'src' => null, 'opens' => false, 'size' => null])
-@php($address = $picture === null ? null : ($src ?? PictureAddress::of($picture->url, $public)))
+@php($address = $picture === null ? null : ($src ?? PictureUrl::of($picture->url, $public)))
 @php($attributes = $size === null ? $attributes : $attributes->class(['mh-picture--'.$size]))
 @if ($address !== null && $opens)
     <a href="{{ $address }}" target="_blank" rel="noopener" class="mh-picture-link"@if ($testid !== null) data-testid="{{ $testid }}"@endif><img{{ $attributes->isNotEmpty() ? ' ' : '' }}{{ $attributes }} src="{{ $address }}" width="{{ $picture->width }}" height="{{ $picture->height }}" alt="{{ $alt }}"@if ($lazy) loading="lazy"@endif></a>

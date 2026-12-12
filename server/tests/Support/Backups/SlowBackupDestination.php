@@ -6,7 +6,7 @@ namespace Tests\Support\Backups;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Support\Refusal;
 
@@ -25,11 +25,11 @@ final readonly class SlowBackupDestination implements BackupDestinationInterface
      * Pass, after the time.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         ($this->takeTime)();
 
-        return new SelfTestOutcome(true, 'It answered, slowly.');
+        return new SelfTestResult(true, 'It answered, slowly.');
     }
 
     /**

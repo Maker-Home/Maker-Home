@@ -155,7 +155,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
             self::setting('keyVolumeFactor', 12000, type: 'integer'),
             self::setting('checkoutPaused', false, type: 'boolean'),
             self::setting('frontAddressHeader', ''),
-            self::setting('alertPlace', null, isSet: false),
+            self::setting('alertDestination', null, isSet: false),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/settings')->assertOk();

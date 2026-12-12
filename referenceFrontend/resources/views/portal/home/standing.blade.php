@@ -9,7 +9,7 @@
     (portal.paymentProblem.banner), and a good standing draws nothing.
 --}}
 @php
-    $standingWarned = $standing !== null && ($neverMember || $lapsedOrEnded || $toKeep !== null || $told?->standing === \App\ApiClient\Standing::Suspended);
+    $standingWarned = $standing !== null && ($neverMember || $lapsedOrEnded || $toKeep !== null || $told?->status === \App\ApiClient\MembershipStatus::Suspended);
 @endphp
 <div id="homeStanding" data-mh-part>
     @if ($recordRefused !== null)

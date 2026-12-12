@@ -25,7 +25,7 @@ use App\Support\Events\EventCategoryDetails;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +44,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * The base of the event listings part's tests, on the events part's base: the frontend's address set, a
  * category for each event, and plugin folders of each test's own, read alone, so no other test's place is a
  * place here. A publisher is the scripted one, which keeps each call it was asked and each listing it was
- * handed in the script; a message transport is the recording one, with a shared place set on the three
+ * handed in the script; a message transport is the recording one, with a destination set on the three
  * posts of an event, keeping what it carried in one outbox. The events part's hooks are recorded, and a test
  * hands them to the part's listeners and works the listings' jobs as a worker would.
  */
@@ -65,7 +65,7 @@ abstract class EventListingsTestCase extends EventsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->script = new PluginScript;
         $this->swap(PluginScript::class, $this->script);
         $this->outbox = new TransportOutbox;
@@ -151,10 +151,10 @@ abstract class EventListingsTestCase extends EventsTestCase
     }
 
     /**
-     * Place a recording message transport of the test's own that posts to a shared place, in use, with a
-     * shared place of its own set on each of the three posts of an event.
+     * Place a recording message transport of the test's own that posts to a destination, in use, with a
+     * destination of its own set on each of the three posts of an event.
      *
-     * @return array{0: InstalledPlugin, 1: string} The transport, and its shared place.
+     * @return array{0: InstalledPlugin, 1: string} The transport, and its destination.
      */
     protected function transport(): array
     {
@@ -167,7 +167,7 @@ abstract class EventListingsTestCase extends EventsTestCase
         foreach ([EventListingNotices::POSTED, EventListingNotices::CHANGED, EventListingNotices::CANCELED] as $key) {
             $entry = $catalogue->find($key);
             $this->assertNotNull($entry);
-            $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, [], [new SharedPlace($plugin->id, $place)]));
+            $this->assertTrue($this->app->make(NotificationWordings::class)->change($entry, [], [new TransportDestination($plugin->id, $place)]));
         }
 
         return [$plugin, $place];

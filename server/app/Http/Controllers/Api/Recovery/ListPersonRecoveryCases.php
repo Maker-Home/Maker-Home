@@ -52,7 +52,7 @@ final readonly class ListPersonRecoveryCases
         if ($shown instanceof Refusal) {
             return $shown;
         }
-        $page = $this->listing->ofPayer($personId, $request->standings(), $request->page());
+        $page = $this->listing->ofPayer($personId, $request->statuses(), $request->page());
         if ($page instanceof Refusal) {
             return $page;
         }

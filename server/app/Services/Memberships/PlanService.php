@@ -6,7 +6,7 @@ namespace App\Services\Memberships;
 
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Http\Middleware\ResolveInputIds;
 use App\Jobs\Memberships\StartFirstTermsOfPlan;
 use App\Models\Certifications\Certification;
@@ -300,7 +300,7 @@ final readonly class PlanService
         $statuses = $this->statuses->getOwnStatusesAt($memberships, $this->days->now());
         $largest = 0;
         foreach ($memberships as $membership) {
-            if ($statuses[$membership->id] === Standing::Ended) {
+            if ($statuses[$membership->id] === MembershipStatus::Ended) {
                 continue;
             }
             $household = Household::query()->whereKey($membership->household_id)->first();

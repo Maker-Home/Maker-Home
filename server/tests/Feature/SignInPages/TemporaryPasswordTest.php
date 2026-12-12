@@ -22,7 +22,7 @@ use Tests\ApiTestCase;
 use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
 use Tests\Feature\Notifications\TemporaryPasswordNoticesTest;
 use Tests\Support\Api\ScriptedReauthentications;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * A temporary password an admin sets (docs/design.md SEC-69, SEC-20, SEC-21, PRM-14, AUD-9): the act, its
@@ -33,7 +33,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 final class TemporaryPasswordTest extends FrontendSignInTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     private ScriptedReauthentications $reauthentications;
 

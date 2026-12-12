@@ -27,7 +27,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Http\Controllers\Admin\Roles\ChangeRole')
 @use('App\Http\Controllers\Admin\Roles\ShowRole')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @php
     $form = ChangeRole::FORM;
@@ -46,7 +46,7 @@
                 <x-confirm-action item id="retireRole" testid="retireRole" label="Delete" :title="'Delete '.$role->name.'?'" confirm="Delete" method="delete" page
                                   :action="route('admin.roles.retire', ['roleId' => $role->id, ...$kept])"
                                   :etag="RecordTags::forForm(request(), null, $role->etag)">
-                    <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                    <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                     <p class="mb-0">It is kept in the history and can no longer be given to anyone. A role that someone still has cannot be deleted: end it for each person first. You may be asked to confirm it is you.</p>
                 </x-confirm-action>
             </x-permitted-action>
@@ -59,8 +59,8 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @if (isset($kept[ListAddress::FIELD]))
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @if (isset($kept[ListUrl::FIELD]))
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endif
                 @if ($refused !== null)
                     <div class="mh-record__refusal" data-testid="roleRefused">
@@ -89,7 +89,7 @@
             </form>
         </div>
         <x-record-section id="roleHoldersSection" title="Holders" testid="sectionHolders">
-            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush :level="3" :href="route('admin.roles.holdings', [\App\Http\Controllers\Admin\Roles\GivenRolesList::ROLE => $role->id])">
+            <x-card title="Who has this role" id="holdersTitle" testid="roleHolders" flush :level="3" :href="route('admin.roles.holdings', [\App\Http\Controllers\Admin\Roles\RoleGrantsList::ROLE => $role->id])">
                 @if ($holders->items === [])
                     <x-empty icon="user">Nobody has this role.</x-empty>
                 @else

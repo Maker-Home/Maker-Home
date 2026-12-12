@@ -17,7 +17,7 @@
                   :saveDisabled="$fieldsOpen ? null : \App\Support\Kit\NoPermission::WORDS">
         <x-slot:line>The signing secret is shown once, on the next page. You may be asked to confirm it is you.</x-slot:line>
         <fieldset @disabled(! $fieldsOpen)>
-            @include('admin.hooks.hookChoices', ['address' => old('address', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...)))])
+            @include('admin.hooks.hookChoices', ['url' => old('url', ''), 'chosen' => array_values(array_filter((array) old('hooks', []), is_string(...)))])
         </fieldset>
     </x-modal-page>
 </x-layouts.admin>

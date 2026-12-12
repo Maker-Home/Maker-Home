@@ -6,7 +6,7 @@ namespace App\Http\Controllers\SignIn;
 
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkOpened;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -46,10 +46,10 @@ final readonly class LinkPage extends SignInPageController
      */
     public function open(Request $request): RedirectResponse
     {
-        $secret = $request->query(SignInPagesAddresses::LINK_SECRET);
+        $secret = $request->query(SignInPagesUrls::LINK_SECRET);
         $opened = $this->flows->openLink($request, is_string($secret) ? $secret : '');
 
-        return $this->onTo($opened instanceof LinkOpened ? $opened->next : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($opened instanceof LinkOpened ? $opened->next : SignInPagesUrls::LINK_NOT_WORKING);
     }
 
     /**

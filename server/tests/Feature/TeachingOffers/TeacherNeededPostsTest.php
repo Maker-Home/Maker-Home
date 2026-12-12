@@ -20,7 +20,7 @@ use App\Services\Notifications\NotificationWordings;
 use App\Services\TeachingOffers\TeacherNeededAnnouncements;
 use App\Services\TeachingOffers\TeachingOfferNotices;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
@@ -30,9 +30,9 @@ use Tests\Support\Notifications\TransportOutbox;
 
 /**
  * A course or a class that needs a teacher, posted to the channels an admin chose (docs/design.md EVT-18,
- * SLK-5, SLK-8, SLK-9): the scheduled announcement raises the hook, and each place set for the post
+ * SLK-5, SLK-8, SLK-9): the scheduled announcement raises the hook, and each destination set for the post
  * receives it once, naming the course, the class, its day and how many people want the course, with the
- * link to the Teaching page, and no person. Nothing is posted where no place is set, or once the course
+ * link to the Teaching page, and no person. Nothing is posted where no destination is set, or once the course
  * needs no teacher; the link is left out while the frontend's address is not set. The course's instructors
  * are told as they were, with the link.
  */
@@ -55,21 +55,21 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $transport = $this->transport();
         $course = $this->neededCourse();
         [$teacher] = $this->teacherOf($course);
-        $coursePlace = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $courseDestination = $this->destinationFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
 
         $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
-        $posts = $this->outbox->to($coursePlace);
+        $posts = $this->outbox->to($courseDestination);
         $this->assertCount(1, $posts);
         $this->assertSame("{$course->name} needs a teacher: 3 people want it and no class of it is scheduled. Instructors of {$course->name} can offer to teach: ".self::FRONTEND.'/portal/classes', $posts[0]->text);
         $this->assertStringNotContainsString($teacher->display_name, $posts[0]->text);
 
-        $classPlace = $this->placeFor(TeachingOfferNotices::CLASS_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $classDestination = $this->destinationFor(TeachingOfferNotices::CLASS_NEEDS_TEACHER_TO_CHANNEL, $transport);
         $class = $this->classIn($course, 48);
         $this->announceAndTell(HookName::EventTeacherNeeded, 'eventId', $class);
-        $classPosts = $this->outbox->to($classPlace);
+        $classPosts = $this->outbox->to($classDestination);
         $this->assertCount(1, $classPosts);
         $this->assertMatchesRegularExpression('/^.+ on [A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}, \d{4} has no instructor yet\. Instructors of '.preg_quote($course->name, '/').' can offer to teach it: '.preg_quote(self::FRONTEND.'/portal/classes', '/').'$/', $classPosts[0]->text);
-        $this->assertCount(1, $this->outbox->to($coursePlace), 'The course is not posted again.');
+        $this->assertCount(1, $this->outbox->to($courseDestination), 'The course is not posted again.');
     }
 
     public function test_nothing_is_posted_where_no_place_is_set(): void
@@ -87,23 +87,23 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
         $transport = $this->transport();
         $course = $this->neededCourse();
         [$teacher] = $this->teacherOf($course);
-        $place = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $destination = $this->destinationFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
         $this->app->make(TeacherNeededAnnouncements::class)->announce();
         $this->app->make(EventInstructors::class)->set($this->classIn($course, 48), [$teacher]);
 
         $this->tell(HookName::CourseTeacherNeeded, 'courseId', $course->public_id);
-        $this->assertSame([], $this->outbox->to($place));
+        $this->assertSame([], $this->outbox->to($destination));
     }
 
     public function test_the_post_carries_no_link_while_the_frontend_s_address_is_not_set(): void
     {
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, '');
+        $this->settings->set(SystemSettings::FRONTEND_URL, '');
         $transport = $this->transport();
         $course = $this->neededCourse();
-        $place = $this->placeFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
+        $destination = $this->destinationFor(TeachingOfferNotices::COURSE_NEEDS_TEACHER_TO_CHANNEL, $transport);
 
         $this->announceAndTell(HookName::CourseTeacherNeeded, 'courseId', $course);
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertStringEndsWith('can offer to teach:', $posts[0]->text);
         $this->assertStringNotContainsString('/portal/classes', $posts[0]->text);
@@ -158,22 +158,22 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
     }
 
     /**
-     * Set one place of the test's own as the only place a post goes to, as an admin would.
+     * Set one place of the test's own as the only destination a post goes to, as an admin would.
      *
      * @param  string  $key  The post's key.
      * @param  InstalledPlugin  $transport  The transport that posts there.
-     * @return string The place.
+     * @return string The destination.
      */
-    private function placeFor(string $key, InstalledPlugin $transport): string
+    private function destinationFor(string $key, InstalledPlugin $transport): string
     {
-        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
-        $this->assertTrue($this->app->make(NotificationWordings::class)->change($this->notice($key), [], [new SharedPlace($transport->id, $place)]));
+        $destination = 'placeholderChannel'.bin2hex(random_bytes(3));
+        $this->assertTrue($this->app->make(NotificationWordings::class)->change($this->notice($key), [], [new TransportDestination($transport->id, $destination)]));
 
-        return $place;
+        return $destination;
     }
 
     /**
-     * Place a message transport of the test's own and put it in use.
+     * Destination a message transport of the test's own and put it in use.
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */

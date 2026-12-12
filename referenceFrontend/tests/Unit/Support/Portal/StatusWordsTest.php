@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Unit\Support\Portal;
 
 use App\ApiClient\Membership;
+use App\ApiClient\MembershipStatus;
 use App\ApiClient\PersonReference;
 use App\ApiClient\Reference;
-use App\ApiClient\Standing;
 use App\Support\Portal\StatusWords;
 use PHPUnit\Framework\TestCase;
 
@@ -15,18 +15,18 @@ final class StatusWordsTest extends TestCase
 {
     public function test_the_newest_membership_that_has_not_ended_is_told(): void
     {
-        $ended = self::membership(Standing::Ended, 'endedOne');
-        $lapsed = self::membership(Standing::Lapsed, 'lapsedOne');
-        $good = self::membership(Standing::Good, 'goodOne');
+        $ended = self::membership(MembershipStatus::Ended, 'endedOne');
+        $lapsed = self::membership(MembershipStatus::Lapsed, 'lapsedOne');
+        $good = self::membership(MembershipStatus::Good, 'goodOne');
 
         $this->assertSame($lapsed, StatusWords::told([$ended, $lapsed, $good]));
     }
 
     public function test_with_every_membership_ended_the_newest_is_told(): void
     {
-        $newest = self::membership(Standing::Ended, 'newestOne');
+        $newest = self::membership(MembershipStatus::Ended, 'newestOne');
 
-        $this->assertSame($newest, StatusWords::told([$newest, self::membership(Standing::Ended, 'olderOne')]));
+        $this->assertSame($newest, StatusWords::told([$newest, self::membership(MembershipStatus::Ended, 'olderOne')]));
     }
 
     public function test_none_is_told_for_no_membership(): void
@@ -37,9 +37,9 @@ final class StatusWordsTest extends TestCase
 
     public function test_every_standing_has_a_sentence_of_its_own(): void
     {
-        $sentences = array_map(static fn (Standing $standing): string => StatusWords::sentence(self::membership($standing, $standing->value)), Standing::cases());
+        $sentences = array_map(static fn (MembershipStatus $standing): string => StatusWords::sentence(self::membership($standing, $standing->value)), MembershipStatus::cases());
 
-        $this->assertCount(count(Standing::cases()), array_unique($sentences));
+        $this->assertCount(count(MembershipStatus::cases()), array_unique($sentences));
         $this->assertNotContains(StatusWords::NONE, $sentences);
     }
 
@@ -51,10 +51,10 @@ final class StatusWordsTest extends TestCase
     /**
      * A membership with a standing.
      *
-     * @param  Standing|string  $standing  Its standing, or a value this client does not know.
+     * @param  MembershipStatus|string  $standing  Its standing, or a value this client does not know.
      * @param  string  $word  Its id's word.
      */
-    private static function membership(Standing|string $standing, string $word): Membership
+    private static function membership(MembershipStatus|string $standing, string $word): Membership
     {
         $moment = new \DateTimeImmutable('now');
 

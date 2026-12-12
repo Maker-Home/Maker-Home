@@ -49,7 +49,7 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\TestPluginFolders;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The base of the task lists part's tests: every step real, end to end. People sign in through the sign-in
@@ -63,7 +63,7 @@ use Tests\Support\Roles\GivesPermissions;
  */
 abstract class TasksTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     protected RecordingHookAnnouncer $hooks;
 
@@ -204,7 +204,7 @@ abstract class TasksTestCase extends ApiTestCase
     {
         $alphabet = 'abcdefghijklmnopqrstuvwxyz';
         $letters = '';
-        foreach (range(1, 16) as $place) {
+        foreach (range(1, 16) as $destination) {
             $letters .= $alphabet[random_int(0, 25)];
         }
 
@@ -268,7 +268,7 @@ abstract class TasksTestCase extends ApiTestCase
      */
     protected function ownRows(): array
     {
-        $tables = ['task_lists', 'task_list_roles', 'task_list_shared_places', 'task_assignments', 'task_notes', 'task_resolutions'];
+        $tables = ['task_lists', 'task_list_roles', 'task_list_destinations', 'task_assignments', 'task_notes', 'task_resolutions'];
         $counts = [];
         foreach ($tables as $table) {
             $counts[$table] = DB::table($table)->count();
@@ -279,7 +279,7 @@ abstract class TasksTestCase extends ApiTestCase
     }
 
     /**
-     * Place a message transport of the test's own that posts to shared places, and put it in use.
+     * Destination a message transport of the test's own that posts to destinations, and put it in use.
      *
      * @param  list<string>  $abilities  What it declares it carries.
      */

@@ -6,8 +6,8 @@
     Ends ($endsAt) (`startsAndEnds`), Ends alone (`ends`), or neither (`none`); Website, Everyone or Signed in
     only, $website chosen on a fresh form; and Send to: each message transport in $transports
     (App\Http\Controllers\Admin\Announcements\AnnouncementTransport) under its name, with a tick for email
-    and for text where it offers them, a tick for each shared place it lists now, or the server's refusal
-    to list them in their place, and, where it lists any, Persistent places with a tick for each. Where the
+    and for text where it offers them, a tick for each destination it lists now, or the server's refusal
+    to list them in their destination, and, where it lists any, Pinned destinations with a tick for each. Where the
     transports cannot be read, $transportsRefused says so in the server's words. $typed is what was typed
     and ticked; null for a form opened afresh. $form is the form's name, which its refusal names, and
     $faultPrefix, empty unless given, is put before each field's name where the refusal names it, as an
@@ -50,23 +50,23 @@
                     <span class="form-check-label">{{ AnnouncementWords::tick($channel) }}</span>
                 </label>
             @endforeach
-            @if ($transport->placesRefused !== null)
-                <div data-testid="placesRefused"><x-refusal :refusal="$transport->placesRefused" /></div>
-            @elseif ($transport->places === [])
-                <p class="form-hint mb-0" data-testid="noPlaces">No place to post to is set up.</p>
+            @if ($transport->destinationsRefused !== null)
+                <div data-testid="destinationsRefused"><x-refusal :refusal="$transport->destinationsRefused" /></div>
+            @elseif ($transport->destinations === [])
+                <p class="form-hint mb-0" data-testid="noPlaces">No destination to post to is set up.</p>
             @endif
-            @foreach ($transport->places ?? [] as $place)
+            @foreach ($transport->destinations ?? [] as $destination)
                 <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::PLACES }}[]" value="{{ $place->value() }}" @checked($typed?->ticksPlace($place) ?? false) data-testid="tickPlace">
-                    <span class="form-check-label">{{ $place->name }}</span>
+                    <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::PLACES }}[]" value="{{ $destination->value() }}" @checked($typed?->ticksDestination($destination) ?? false) data-testid="tickPlace">
+                    <span class="form-check-label">{{ $destination->name }}</span>
                 </label>
             @endforeach
-            @if ($transport->persistentPlaces !== [])
-                <h4 class="h5 mt-2 mb-1" data-testid="persistentPlaces">Persistent places</h4>
-                @foreach ($transport->persistentPlaces as $persistent)
+            @if ($transport->pinnedDestinations !== [])
+                <h4 class="h5 mt-2 mb-1" data-testid="pinnedDestinations">Pinned destinations</h4>
+                @foreach ($transport->pinnedDestinations as $persistent)
                     <label class="form-check">
-                        <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::PERSISTENT }}[]" value="{{ $persistent['place']->value() }}" @checked($typed?->ticksPersistent($persistent['place']) ?? false) data-testid="tickPersistent">
-                        <span class="form-check-label">{{ AnnouncementWords::persistentTick($persistent['place']->name, $persistent['most']) }}</span>
+                        <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::PERSISTENT }}[]" value="{{ $persistent['destination']->value() }}" @checked($typed?->ticksPin($persistent['destination']) ?? false) data-testid="tickPin">
+                        <span class="form-check-label">{{ AnnouncementWords::pinTick($persistent['destination']->name, $persistent['most']) }}</span>
                     </label>
                 @endforeach
             @endif

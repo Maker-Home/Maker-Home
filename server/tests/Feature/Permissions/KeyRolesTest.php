@@ -6,11 +6,11 @@ namespace Tests\Feature\Permissions;
 
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
-use App\Http\Requests\Roles\ChangeGivenRoleRequest;
+use App\Http\Requests\Roles\ChangeRoleGrantRequest;
 use App\Http\Requests\Roles\ChangeRoleRequest;
 use App\Http\Requests\Roles\CreateRoleRequest;
-use App\Http\Requests\Roles\GiveRoleRequest;
-use App\Http\Requests\Roles\ListGivenRolesRequest;
+use App\Http\Requests\Roles\GrantRoleRequest;
+use App\Http\Requests\Roles\ListRoleGrantsRequest;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -48,7 +48,7 @@ final class KeyRolesTest extends KeyActsTestCase
     #[\Override]
     protected function formRequests(): array
     {
-        return [PagedListRequest::class, CreateRoleRequest::class, ChangeRoleRequest::class, GiveRoleRequest::class, ChangeGivenRoleRequest::class, ListGivenRolesRequest::class];
+        return [PagedListRequest::class, CreateRoleRequest::class, ChangeRoleRequest::class, GrantRoleRequest::class, ChangeRoleGrantRequest::class, ListRoleGrantsRequest::class];
     }
 
     public function test_a_key_gives_a_role_once_and_the_holding_names_the_key_and_no_person(): void
@@ -63,10 +63,10 @@ final class KeyRolesTest extends KeyActsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'), 'The repeat answers the holding the first gave.');
         $grant = $this->stored(RoleGrant::class)->where('public_id', $first->json('id'))->sole();
-        $this->assertSame([null, $made->key->id], [$grant->given_by_person_id, $grant->given_by_integration_key_id]);
+        $this->assertSame([null, $made->key->id], [$grant->granted_by_person_id, $grant->granted_by_integration_key_id]);
         $this->assertSame(1, $this->stored(RoleGrant::class)->where('person_id', $person->id)->where('role_id', $role->id)->count());
         $this->assertActorIsTheKey($grant->public_id, $made);
-        KeyColumnChecks::assertHeld($this, $this->app, 'role_grants', $grant->id, 'given', $person->id);
+        KeyColumnChecks::assertHeld($this, $this->app, 'role_grants', $grant->id, 'granted', $person->id);
     }
 
     public function test_a_keys_holding_is_named_to_a_reader_who_may_see_keys_and_never_as_the_command_lines(): void
@@ -83,12 +83,12 @@ final class KeyRolesTest extends KeyActsTestCase
         $seen = $this->listGrants($role, $seeing);
         $unseen = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $own)->assertStatus(200)->json('roles');
 
-        $this->assertSame([null, $made->key->public_id], [$seen[$person->public_id]['givenByPersonId'], $seen[$person->public_id]['givenByIntegrationKey']['id'] ?? null]);
-        $this->assertSame([null, null], [$seen[$byCommandLine->public_id]['givenByPersonId'], $seen[$byCommandLine->public_id]['givenByIntegrationKey']], 'The command line names neither.');
+        $this->assertSame([null, $made->key->public_id], [$seen[$person->public_id]['grantedByPersonId'], $seen[$person->public_id]['grantedByIntegrationKey']['id'] ?? null]);
+        $this->assertSame([null, null], [$seen[$byCommandLine->public_id]['grantedByPersonId'], $seen[$byCommandLine->public_id]['grantedByIntegrationKey']], 'The command line names neither.');
         $this->assertCount(1, $unseen, 'The holder reads their own holding.');
         $this->assertIsArray($unseen[0]);
         $this->assertSame($role->public_id, $unseen[0]['role']['id']);
-        $this->assertSame($made->key->public_id, $unseen[0]['givenByIntegrationKey']['id'] ?? null, 'A holder who may not read keys is given the key that gave it.');
+        $this->assertSame($made->key->public_id, $unseen[0]['grantedByIntegrationKey']['id'] ?? null, 'A holder who may not read keys is given the key that gave it.');
     }
 
     public function test_a_key_makes_changes_and_retires_a_role_and_each_entry_names_the_key(): void
@@ -136,7 +136,7 @@ final class KeyRolesTest extends KeyActsTestCase
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['permissions' => ['events.event.view', 'events.event.edit']], $this->withTagOf('/api/v1/roles/'.$role->public_id, $headers))->assertJsonPath('error.code', 'ownRoles');
 
         $this->assertNull($this->stored(RoleGrant::class)->whereKey($makersGrant->id)->sole()->ends_at, 'The maker\'s holding stands.');
-        $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $maker->id)->where('given_by_integration_key_id', $made->key->id)->count());
+        $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $maker->id)->where('granted_by_integration_key_id', $made->key->id)->count());
         $this->grantThrough($this->people->withSignIn()->public_id, $this->plainRole(), $headers)->assertStatus(201);
     }
 
@@ -197,12 +197,12 @@ final class KeyRolesTest extends KeyActsTestCase
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();
 
-        $this->whileColumnIsPending('role_grants', 'given_by_integration_key_id', [RoleService::class, RoleGrantService::class], function () use ($made, $role, $as, $admin, $person, $other): void {
+        $this->whileColumnIsPending('role_grants', 'granted_by_integration_key_id', [RoleService::class, RoleGrantService::class], function () use ($made, $role, $as, $admin, $person, $other): void {
             $this->assertUnavailable($this->grantThrough($person->public_id, $role, $this->headersOf($made)));
             $given = $this->grantThrough($other->public_id, $role, $as)->assertStatus(201);
 
             $this->assertSame(0, $this->stored(RoleGrant::class)->where('person_id', $person->id)->count());
-            $this->assertSame($admin->id, $this->stored(RoleGrant::class)->where('public_id', $given->json('id'))->sole()->given_by_person_id);
+            $this->assertSame($admin->id, $this->stored(RoleGrant::class)->where('public_id', $given->json('id'))->sole()->granted_by_person_id);
         });
     }
 
@@ -258,7 +258,7 @@ final class KeyRolesTest extends KeyActsTestCase
      */
     private function grantThrough(string $personId, Role $role, array $headers): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/people/'.$personId.'/givenRoles', ['roleId' => $role->public_id], $headers);
+        return $this->callOperation('POST', '/api/v1/people/'.$personId.'/roleGrants', ['roleId' => $role->public_id], $headers);
     }
 
     /**
@@ -269,7 +269,7 @@ final class KeyRolesTest extends KeyActsTestCase
      */
     private function grantPath(string $personId, RoleGrant $grant): string
     {
-        return '/api/v1/people/'.$personId.'/givenRoles/'.$grant->public_id;
+        return '/api/v1/people/'.$personId.'/roleGrants/'.$grant->public_id;
     }
 
     /**
@@ -281,7 +281,7 @@ final class KeyRolesTest extends KeyActsTestCase
      */
     private function listGrants(Role $role, array $headers): array
     {
-        $items = (array) $this->callOperation('GET', '/api/v1/givenRoles?roleId='.$role->public_id, headers: $headers)->assertStatus(200)->json('items');
+        $items = (array) $this->callOperation('GET', '/api/v1/roleGrants?roleId='.$role->public_id, headers: $headers)->assertStatus(200)->json('items');
         $byHolder = [];
         foreach ($items as $item) {
             $this->assertIsArray($item);
@@ -301,7 +301,7 @@ final class KeyRolesTest extends KeyActsTestCase
     {
         $grant = $this->stored(RoleGrant::class)->where('public_id', $grantId)->sole();
 
-        return [$grant->given_by_person_id, $grant->given_by_integration_key_id];
+        return [$grant->granted_by_person_id, $grant->granted_by_integration_key_id];
     }
 
     /**

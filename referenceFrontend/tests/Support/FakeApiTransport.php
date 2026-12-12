@@ -17,7 +17,7 @@ use Illuminate\Http\Client\Response;
  */
 final class FakeApiTransport implements ApiTransport
 {
-    use AnswersTogetherInTurn;
+    use RespondsTogetherInTurn;
 
     /** @var list<array{method: string, path: string}> The calls made, in order. */
     public array $calls = [];

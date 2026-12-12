@@ -40,14 +40,14 @@ final readonly class SuspensionService implements SuspensionRepository
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces each change.
      * @param  ClockInterface  $clock  The time now.
-     * @param  StandingPeople  $standing  Checks the people named still stand, under a lock.
+     * @param  UnmergedPeople  $standing  Checks the people named still stand, under a lock.
      * @param  KeyColumns  $keyColumns  Writes who suspends and who lifts.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private ClockInterface $clock,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private KeyColumns $keyColumns,
     ) {}
 

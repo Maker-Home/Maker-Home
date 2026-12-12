@@ -33,8 +33,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $person_id The person who holds it.
  * @property int $role_id The role.
- * @property ?int $given_by_person_id The person who gave it; null for a key, the command line or the system.
- * @property ?int $given_by_integration_key_id The integration key that gave it, where a key called alone; null otherwise.
+ * @property ?int $granted_by_person_id The person who gave it; null for a key, the command line or the system.
+ * @property ?int $granted_by_integration_key_id The integration key that gave it, where a key called alone; null otherwise.
  * @property ?CarbonImmutable $ends_at When it ends; null while it holds until ended.
  * @property ?string $limit_type The type of record it is limited to, a {@see HoldingLimitType} value; null for no limit.
  * @property ?string $limit_record The public id of the record it is limited to; null for no limit.
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('role_grants')]
-#[Fillable(['person_id', 'role_id', 'given_by_person_id', 'given_by_integration_key_id', 'ends_at', 'limit_type', 'limit_record'])]
+#[Fillable(['person_id', 'role_id', 'granted_by_person_id', 'granted_by_integration_key_id', 'ends_at', 'limit_type', 'limit_record'])]
 final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -69,8 +69,8 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
             'public_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'role_id' => AuditClass::Ordinary,
-            'given_by_person_id' => AuditClass::Ordinary,
-            'given_by_integration_key_id' => AuditClass::Ordinary,
+            'granted_by_person_id' => AuditClass::Ordinary,
+            'granted_by_integration_key_id' => AuditClass::Ordinary,
             'ends_at' => AuditClass::Ordinary,
             'limit_type' => AuditClass::Ordinary,
             'limit_record' => AuditClass::Ordinary,
@@ -90,8 +90,8 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'role_id' => AuditReference::toRecord(Role::class),
-            'given_by_person_id' => AuditReference::toRecord(Person::class),
-            'given_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'granted_by_person_id' => AuditReference::toRecord(Person::class),
+            'granted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -131,8 +131,8 @@ final class RoleGrant extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => 'integer',
             'role_id' => 'integer',
-            'given_by_person_id' => 'integer',
-            'given_by_integration_key_id' => 'integer',
+            'granted_by_person_id' => 'integer',
+            'granted_by_integration_key_id' => 'integer',
             'ends_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

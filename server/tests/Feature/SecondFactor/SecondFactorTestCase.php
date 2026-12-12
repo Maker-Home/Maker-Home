@@ -49,7 +49,7 @@ use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\MemoryLogger;
-use Tests\Support\Roles\GivesPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 use Tests\Support\SecondFactor\ClockedAppCodes;
 use Tests\Support\StaticSettings;
 
@@ -65,7 +65,7 @@ use Tests\Support\StaticSettings;
  */
 abstract class SecondFactorTestCase extends ApiTestCase
 {
-    use GivesPermissions;
+    use GrantsPermissions;
 
     protected RecordingHookAnnouncer $hooks;
 

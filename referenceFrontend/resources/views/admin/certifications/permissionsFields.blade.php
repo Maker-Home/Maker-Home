@@ -17,7 +17,7 @@
 @use('App\Support\Admin\Roles\PowerWords')
 @use('App\Support\Admin\Roles\RoleForm')
 @php
-    $storedWithin = $certification->permissionsWithin instanceof \App\ApiClient\GivenWithin ? $certification->permissionsWithin->value : ($certification->permissionsWithin ?? 'everywhere');
+    $storedWithin = $certification->permissionsWithin instanceof \App\ApiClient\GrantedWithin ? $certification->permissionsWithin->value : ($certification->permissionsWithin ?? 'everywhere');
     $sentBack = $typed && old(CertificationPermissionsForm::WITHIN_DRAWN) !== null;
     $within = $sentBack ? (string) old(CertificationPermissionsForm::WITHIN, $storedWithin) : $storedWithin;
     $given = $sentBack ? array_values(array_filter((array) old(RoleForm::PERMISSIONS, []), is_string(...))) : $certification->permissions;

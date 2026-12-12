@@ -12,8 +12,8 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListDeclaration;
+use App\Support\Admin\Lists\ListUrl;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -71,7 +71,7 @@ final readonly class SaveListView
             parameters: $parameters === [] ? Omitted::Field : $parameters,
         ), FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
-            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $list->url]));
+            return $this->outcome->refused($request, $made, 'createSavedView', self::FORM, $this->urls->route('admin.listViews.create', [ListUrl::FIELD => $list->url]));
         }
 
         return $this->outcome->done($request, $this->forms->backWith($list, $made->id), 'View saved');

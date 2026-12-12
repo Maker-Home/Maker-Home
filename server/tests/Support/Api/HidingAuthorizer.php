@@ -14,8 +14,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The real permission function, with classes of some people's fields hidden from every caller: for a test
@@ -26,9 +26,9 @@ use Tests\Support\Permissions\AnswersOneKey;
  * It answers for many people at once as it answers for each, so a test that hides a class binds it as
  * both contracts.
  */
-final class HidingAuthorizer implements AnswersOneKey, Authorizer, BatchVisibility
+final class HidingAuthorizer implements Authorizer, BatchVisibility, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<VisibilityClass>> A person's id to the classes hidden of them. */
     private array $hidden = [];

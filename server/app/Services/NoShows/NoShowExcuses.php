@@ -10,7 +10,7 @@ use App\Jobs\NoShows\SendNoShowAppealNotice;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Services\Registrations\AttendanceReader;
 use App\Support\ActedBy;
 use App\Support\Audit\RecordGone;
@@ -34,7 +34,7 @@ final readonly class NoShowExcuses
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each. Its default connection is asked at each call.
-     * @param  StandingPeople  $people  Holds the registration's person.
+     * @param  UnmergedPeople  $people  Holds the registration's person.
      * @param  AttendanceReader  $attendance  Whether the registration is a no-show.
      * @param  NoShowLadder  $ladder  Settles the person.
      * @param  RegistrationBlockTerms  $terms  The moment now.
@@ -44,7 +44,7 @@ final readonly class NoShowExcuses
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private AttendanceReader $attendance,
         private NoShowLadder $ladder,
         private RegistrationBlockTerms $terms,

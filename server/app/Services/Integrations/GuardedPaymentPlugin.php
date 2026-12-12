@@ -30,15 +30,15 @@ use App\Contracts\Capabilities\PaymentTransactionPage;
 use App\Contracts\Capabilities\SavedMethodImport;
 use App\Contracts\Capabilities\SavedMethodListing;
 use App\Contracts\Capabilities\SavedPaymentMethod;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettlementReports;
 use App\Contracts\Capabilities\SubscriptionCancellation;
 use App\Contracts\Capabilities\SubscriptionPaymentReports;
 use App\Contracts\Capabilities\TransactionReports;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Refusal;
@@ -112,10 +112,10 @@ final readonly class GuardedPaymentPlugin
     /**
      * The plugin's own test, guarded.
      */
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        /** @var SelfTestOutcome|Refusal */
-        return $this->asked('paymentInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestOutcome);
+        /** @var SelfTestResult|Refusal */
+        return $this->asked('paymentInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $result): bool => $result instanceof SelfTestResult);
     }
 
     /**
@@ -305,7 +305,7 @@ final readonly class GuardedPaymentPlugin
         return $this->acting(
             'paymentInterface.authorize',
             static fn (): PaymentCharge|Refusal => $inner->authorize($request),
-            static fn (mixed $result): bool => $result instanceof PaymentCharge && ($result->outcome === PaymentOutcome::Failed || ! $result->captured)
+            static fn (mixed $result): bool => $result instanceof PaymentCharge && ($result->outcome === PaymentStatus::Failed || ! $result->captured)
                 && $result->referenceId === $request->referenceId && PaymentFields::same($result->amount, $request->amount),
         );
     }

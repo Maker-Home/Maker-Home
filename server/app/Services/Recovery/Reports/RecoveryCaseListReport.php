@@ -224,7 +224,7 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
                 'payer' => $payer->display_name,
                 'for' => isset($one->details->lines[0]) ? $one->details->lines[0]->words : '',
                 'cause' => RecoveryReportWords::cause($one->case->cause),
-                'status' => RecoveryReportWords::standing($one->standing),
+                'status' => RecoveryReportWords::standing($one->status),
                 'openedOn' => $one->case->opened_on,
                 'daysOverdue' => $due >= $query->to ? 0 : (int) (new \DateTimeImmutable($due))->diff($day)->days,
                 'owed' => new Money($one->details->owedTogether(), $currency),
@@ -243,7 +243,7 @@ final readonly class RecoveryCaseListReport implements ReportDefinition
      */
     private function open(ReportQuery $query): array
     {
-        return array_values(array_filter($this->cases->read($this->cases->notClosedBy($query->at), $query->at), static fn (RecoveryReportCase $one): bool => $one->standing->isOpen()));
+        return array_values(array_filter($this->cases->read($this->cases->notClosedBy($query->at), $query->at), static fn (RecoveryReportCase $one): bool => $one->status->isOpen()));
     }
 
     /**

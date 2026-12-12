@@ -9,7 +9,7 @@ use App\Http\Resources\Items\ItemPicture;
 use App\Models\Items\Item;
 use App\Services\Items\ItemPictures;
 use App\Support\Files\FileRefused;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 
 /**
@@ -21,9 +21,9 @@ final readonly class AddItemPicture
 {
     /**
      * @param  ItemPictures  $pictures  Keeps the picture.
-     * @param  PictureAddresses  $addresses  The URL of the picture's read.
+     * @param  PictureUrls  $addresses  The URL of the picture's read.
      */
-    public function __construct(private ItemPictures $pictures, private PictureAddresses $addresses) {}
+    public function __construct(private ItemPictures $pictures, private PictureUrls $addresses) {}
 
     /**
      * Add it.

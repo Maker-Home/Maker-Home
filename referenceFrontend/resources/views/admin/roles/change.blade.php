@@ -1,5 +1,5 @@
 {{--
-    Changing one holding of a role (App\Http\Controllers\Admin\Roles\ShowChangeGivenRole, PRM-5, PRM-6, PRM-7):
+    Changing one holding of a role (App\Http\Controllers\Admin\Roles\ShowChangeRoleGrant, PRM-5, PRM-6, PRM-7):
     $holding as the person's record answers it, $name the person's name, $personId, $limits the areas,
     courses and mailing lists it may be limited to (admin.roles.limitField), the holding's limit chosen, and
     $etag, the holding's version tag the form was drawn with (App\Support\Admin\RecordTags). It sends the end
@@ -15,9 +15,9 @@
     $endsChosen = old('endsAt', $moments->forField($holding->endsAt));
 @endphp
 <x-layouts.admin :title="'Change '.$holding->role->name" width="reading">
-    <x-modal-page operation="changeGivenRole" :title="'Change '.$holding->role->name" id="changeGivenRole" testid="changeGivenRoleForm" save="Save" method="patch"
+    <x-modal-page operation="changeRoleGrant" :title="'Change '.$holding->role->name" id="changeRoleGrant" testid="changeGivenRoleForm" save="Save" method="patch"
                   :back="route('admin.roles.person', ['personId' => $personId])"
-                  :action="route('admin.roles.changeGiven', ['personId' => $personId, 'givenRoleId' => $holding->id])"
+                  :action="route('admin.roles.changeGiven', ['personId' => $personId, 'roleGrantId' => $holding->id])"
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>For {{ $name }}</x-slot:line>
         <input type="hidden" name="{{ LimitChoice::SHOWN }}" value="{{ LimitChoice::valueOf($holding->limit) }}">

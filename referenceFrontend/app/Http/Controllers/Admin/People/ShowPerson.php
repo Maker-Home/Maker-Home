@@ -25,7 +25,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonSections;
@@ -128,7 +128,7 @@ final readonly class ShowPerson
      * the address describes the whole screen.
      */
     public const array KEPT = [
-        ListAddress::FIELD,
+        ListUrl::FIELD,
         Stepping::AT,
         'memberships',
         self::MEMBERSHIPS_CURSOR,

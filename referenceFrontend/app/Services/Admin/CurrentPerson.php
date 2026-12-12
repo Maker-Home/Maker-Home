@@ -16,7 +16,7 @@ use App\ApiClient\Relationship;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\SignIn\SignedInSession;
 use App\Support\Api\OperationPermission;
-use App\Support\Kit\PictureAddress;
+use App\Support\Kit\PictureUrl;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -147,7 +147,7 @@ final class CurrentPerson
 
     /**
      * The address the account mark draws the signed-in person's picture from, at the frontend's address for
-     * pictures ({@see PictureAddress}), from the address the read of who is calling gives (`photoUrl`), which
+     * pictures ({@see PictureUrl}), from the address the read of who is calling gives (`photoUrl`), which
      * changes when the picture does.
      *
      * @return ?string Null when nobody is signed in, the API did not answer who, or they have no picture.
@@ -156,7 +156,7 @@ final class CurrentPerson
     {
         $token = $this->token();
 
-        return $token instanceof CurrentToken ? PictureAddress::of($token->photoUrl) : null;
+        return $token instanceof CurrentToken ? PictureUrl::of($token->photoUrl) : null;
     }
 
     /**
@@ -172,7 +172,7 @@ final class CurrentPerson
             $this->log->info('The person\'s permissions could not be read, so no admin screen that needs one is offered', ['operation' => 'readCurrentToken', 'why' => $token->error->code]);
         }
 
-        return $token instanceof CurrentToken ? $token->permissionsHeld : [];
+        return $token instanceof CurrentToken ? $token->grantedPermissions : [];
     }
 
     /**
@@ -185,7 +185,7 @@ final class CurrentPerson
     {
         foreach ($this->permissions() as $held) {
             $permission = PermissionKey::tryFrom($held);
-            if ($permission === null || ! $permission->heldInGoodStanding()) {
+            if ($permission === null || ! $permission->grantedInGoodStanding()) {
                 return true;
             }
         }

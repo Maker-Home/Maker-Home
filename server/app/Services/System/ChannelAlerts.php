@@ -17,14 +17,14 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 
 /**
- * Posts an alert to the shared place the settings name, at the message transport they name
+ * Posts an alert to the destination the settings name, at the message transport they name
  * (docs/design.md LOG-5, SLK-6, MSG-1): straight to the transport, inside its guard, with no message
  * record and no job, so an alert still goes out when the job queue or the scheduler is what failed. Where
  * it goes is read from the database, so an outage of the database itself posts nothing: the health
  * address is what reports that (OPS-4).
  *
  * The transport is the one the setting names by its id, only while it is on and carries posts to a
- * shared place; the core never names a plugin. Nothing is posted while either setting is empty.
+ * destination; the core never names a plugin. Nothing is posted while either setting is empty.
  */
 final readonly class ChannelAlerts implements Alerts
 {
@@ -38,7 +38,7 @@ final readonly class ChannelAlerts implements Alerts
     ) {}
 
     /**
-     * Post one alert to the place set.
+     * Post one alert to the destination set.
      *
      * @param  string  $text  The alert, plain text.
      * @param  string  $idempotencyKey  What the transport is given.
@@ -47,19 +47,19 @@ final readonly class ChannelAlerts implements Alerts
     public function post(string $text, string $idempotencyKey): true|Refusal
     {
         $pluginId = PublicId::fromText($this->settings->text(SystemSettings::ALERT_TRANSPORT));
-        $place = trim($this->settings->text(SystemSettings::ALERT_PLACE));
+        $destination = trim($this->settings->text(SystemSettings::ALERT_DESTINATION));
         $installed = $pluginId instanceof PublicId ? $this->transports->installed($pluginId) : null;
-        $handed = $installed === null || $installed->recordId === null || $place === ''
+        $handed = $installed === null || $installed->recordId === null || $destination === ''
             ? null
-            : $this->transports->for(Channel::ChatChannel, new Destination(null, $place, $installed->recordId));
+            : $this->transports->for(Channel::ChatChannel, new Destination(null, $destination, $installed->recordId));
         if ($handed === null) {
             return new Refusal(
                 RefusalCode::ChannelUnsupported,
-                'No place is set for alerts, or its transport is not on.',
-                'Set alertTransport to a message transport that is in use and posts to shared places, and alertPlace to a place there.',
+                'No destination is set for alerts, or its transport is not on.',
+                'Set alertTransport to a message transport that is in use and posts to destinations, and alertDestination to a destination there.',
             );
         }
-        $sent = $handed->transport->send(new OutgoingMessage($idempotencyKey, Channel::ChatChannel->carriedAs(), MessageRecipient::destination($place), null, $text));
+        $sent = $handed->transport->send(new OutgoingMessage($idempotencyKey, Channel::ChatChannel->carriedAs(), MessageRecipient::destination($destination), null, $text));
 
         return $sent instanceof Refusal ? $sent : true;
     }

@@ -93,7 +93,7 @@ final class SampleCardsTest extends SampleSetTestCase
     public function test_a_load_pays_out_each_week_of_plugin_payments_on_the_wednesday_after_less_the_fees_and_a_second_load_adds_none(): void
     {
         $pluginKey = $this->samplePluginKey();
-        $payouts = DB::table('payouts')->where('plugin_id', $pluginKey)->where('company_reference', 'like', 'sample-payout-%')->orderByDesc('paid_out_at')->get();
+        $payouts = DB::table('payouts')->where('plugin_id', $pluginKey)->where('provider_reference', 'like', 'sample-payout-%')->orderByDesc('paid_out_at')->get();
         $this->assertNotEmpty($payouts, 'Eight weeks of payments are paid out.');
         $now = CarbonImmutable::now();
         foreach ($payouts as $payout) {
@@ -103,7 +103,7 @@ final class SampleCardsTest extends SampleSetTestCase
         }
         $latest = $payouts->first();
         $this->assertNotNull($latest);
-        $charges = DB::table('payout_items')->where('payout_id', $latest->id)->orderBy('position')->pluck('company_reference')->all();
+        $charges = DB::table('payout_items')->where('payout_id', $latest->id)->orderBy('position')->pluck('provider_reference')->all();
         $this->assertNotEmpty($charges);
         $paymentIds = array_map(static fn (string $charge): string => substr($charge, strlen('sample-charge-')), $charges);
         $amounts = DB::table('payments')->whereIn('public_id', $paymentIds)->pluck('amount')->all();
@@ -114,7 +114,7 @@ final class SampleCardsTest extends SampleSetTestCase
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
 
         $this->assertSame(0, $exit, $output);
-        $this->assertSame(count($payouts), DB::table('payouts')->where('plugin_id', $pluginKey)->where('company_reference', 'like', 'sample-payout-%')->count(), 'A second load adds no payout.');
+        $this->assertSame(count($payouts), DB::table('payouts')->where('plugin_id', $pluginKey)->where('provider_reference', 'like', 'sample-payout-%')->count(), 'A second load adds no payout.');
     }
 
     /**

@@ -56,7 +56,7 @@ enum PermissionKey: string
     case CertificationsCertificationHoldingMineView = 'certifications.certificationHolding.mine.view';
     case CertificationsCertificationHoldingRevoke = 'certifications.certificationHolding.revoke';
     case CertificationsCertificationHoldingView = 'certifications.certificationHolding.view';
-    case EventsCalendarFeedMineResetAddress = 'events.calendarFeed.mine.resetAddress';
+    case EventsCalendarFeedMineResetUrl = 'events.calendarFeed.mine.resetUrl';
     case EventsCheckInSignatureRequestCreate = 'events.checkInSignatureRequest.create';
     case EventsCheckInSignatureRequestMineCreate = 'events.checkInSignatureRequest.mine.create';
     case EventsCheckInTabletCreate = 'events.checkInTablet.create';
@@ -403,6 +403,7 @@ enum PermissionKey: string
     case MoneyDiscountCodeClaimView = 'money.discountCodeClaim.view';
     case MoneyDisputeEdit = 'money.dispute.edit';
     case MoneyDisputeView = 'money.dispute.view';
+    case MoneyExternalSaleView = 'money.externalSale.view';
     case MoneyGraceExtensionDelete = 'money.graceExtension.delete';
     case MoneyGraceExtensionEdit = 'money.graceExtension.edit';
     case MoneyHeldPaymentAssign = 'money.heldPayment.assign';
@@ -420,7 +421,6 @@ enum PermissionKey: string
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
     case MoneyMembershipRenewalDelete = 'money.membershipRenewal.delete';
     case MoneyMembershipRenewalEdit = 'money.membershipRenewal.edit';
-    case MoneyOutsideSaleView = 'money.outsideSale.view';
     case MoneyPayArrangementDelete = 'money.payArrangement.delete';
     case MoneyPayArrangementEdit = 'money.payArrangement.edit';
     case MoneyPaymentCreate = 'money.payment.create';
@@ -542,9 +542,9 @@ enum PermissionKey: string
     case SystemWebhookSubscriptionView = 'system.webhookSubscription.view';
 
     /**
-     * Whether its row of x-catalogues.permissions carries the mark heldInGoodStanding.
+     * Whether its row of x-catalogues.permissions carries the mark grantedInGoodStanding.
      */
-    public function heldInGoodStanding(): bool
+    public function grantedInGoodStanding(): bool
     {
         return match ($this) {
             self::AccessToolView => true,

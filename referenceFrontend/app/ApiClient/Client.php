@@ -17,7 +17,7 @@ final readonly class Client
      * @param  string  $id  The client's id, which it sends as `client_id`.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  Its name.
-     * @param  list<string>  $returnAddresses  The exact addresses the sign-in pages may send a person back to.
+     * @param  list<string>  $redirectUris  The exact addresses the sign-in pages may send a person back to.
      * @param  \DateTimeImmutable  $createdAt  When it was registered.
      * @param  \DateTimeImmutable  $updatedAt  When it was last changed.
      */
@@ -25,7 +25,7 @@ final readonly class Client
         public string $id,
         public string $etag,
         public string $name,
-        public array $returnAddresses,
+        public array $redirectUris,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
     ) {}
@@ -43,7 +43,7 @@ final readonly class Client
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             name: Decode::asString(Decode::field($data, 'name')),
-            returnAddresses: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'returnAddresses'))),
+            redirectUris: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'redirectUris'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
         );
@@ -60,7 +60,7 @@ final readonly class Client
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['name'] = $this->name;
-        $fields['returnAddresses'] = $this->returnAddresses;
+        $fields['redirectUris'] = $this->redirectUris;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
 

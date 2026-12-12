@@ -11,7 +11,7 @@ use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Access\AccessRecord;
@@ -46,7 +46,7 @@ final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeRepor
     private const int BATCH = 500;
 
     /** The standings that count as a member's. */
-    private const array MEMBER_STATUSES = [Standing::Good, Standing::Grace];
+    private const array MEMBER_STATUSES = [MembershipStatus::Good, MembershipStatus::Grace];
 
     /**
      * @param  MembershipStatuses  $statuses  Where a person stood at a moment.

@@ -9,7 +9,7 @@ use App\Models\People\Person;
 use App\Models\SecondFactor\Authenticator;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
@@ -106,7 +106,7 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
     {
         $request = Request::create('/');
         if ($origin !== null) {
-            $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
+            $request->attributes->set(PasskeyOrigin::FIRST_PARTY_ORIGIN, $origin);
         }
         $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin ?? rtrim((string) config('app.url'), '/'));

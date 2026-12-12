@@ -23,7 +23,7 @@ final class PathParametersTest extends FrontendReauthenticationTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'makePersonalToken',
             'pathParameters' => (object) $sentence,
-            'returnAddress' => 'https://client.example.org/back',
+            'redirectUri' => 'https://client.example.org/back',
             'state' => 'a-state',
         ], $browser['token']);
 

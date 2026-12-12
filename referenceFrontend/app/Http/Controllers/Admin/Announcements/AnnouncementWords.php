@@ -6,18 +6,18 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\Announcement;
 use App\ApiClient\AnnouncementChannel;
-use App\ApiClient\AnnouncementPersistentPlace;
+use App\ApiClient\AnnouncementPin;
 use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\PersistentPlaceState;
-use App\ApiClient\PersistentPlaceWait;
+use App\ApiClient\PinState;
+use App\ApiClient\PinWait;
 use App\Enums\Tone;
 use App\Support\Admin\Words;
 
 /**
  * The words the announcement screens say (docs/design.md MSG-12): a status and its badge, who sees it on
- * the website, each place it may be sent to or kept in as the form's ticks name it, each as the confirm
- * says it, where each persistent place stands with its badge, and who posted it. A value this client does
+ * the website, each destination it may be sent to or kept in as the form's ticks name it, each as the confirm
+ * says it, where each pinned destination stands with its badge, and who posted it. A value this client does
  * not know is said in words made from it.
  */
 final class AnnouncementWords
@@ -38,7 +38,7 @@ final class AnnouncementWords
     /** What an ended announcement's Edit and Retire say. */
     public const string ENDED = 'It has ended.';
 
-    /** What a persistent place says where someone changed it. */
+    /** What a pinned destination says where someone changed it. */
     public const string CHANGED = 'Changed by someone; left as it is';
 
     /** The email tick. */
@@ -85,56 +85,56 @@ final class AnnouncementWords
     }
 
     /**
-     * A persistent place as the form's tick names it.
+     * A pinned destination as the form's tick names it.
      *
-     * @param  string  $name  The place's name.
-     * @param  int  $most  The most characters the place holds.
+     * @param  string  $name  The destination's name.
+     * @param  int  $most  The most characters the destination holds.
      */
-    public static function persistentTick(string $name, int $most): string
+    public static function pinTick(string $name, int $most): string
     {
         return $name.' description (added after what it holds, '.number_format($most).' characters in all)';
     }
 
     /**
-     * Where an announcement stands at a persistent place, in words; a change someone made wins over the state.
+     * Where an announcement stands at a pinned destination, in words; a change someone made wins over the state.
      *
-     * @param  AnnouncementPersistentPlace  $place  The place, as readAnnouncement answers it.
+     * @param  AnnouncementPin  $destination  The destination, as readAnnouncement answers it.
      */
-    public static function persistentPlaceState(AnnouncementPersistentPlace $place): string
+    public static function pinState(AnnouncementPin $destination): string
     {
-        if ($place->changedInBetween) {
+        if ($destination->changedInBetween) {
             return self::CHANGED;
         }
 
-        return match ($place->state) {
-            PersistentPlaceState::Waiting => match ($place->waitingFor) {
-                PersistentPlaceWait::Start => 'Waiting for the start',
-                PersistentPlaceWait::Room => 'No room in the place',
-                PersistentPlaceWait::Plugin => 'Waiting: the plugin is off',
+        return match ($destination->state) {
+            PinState::Waiting => match ($destination->waitingFor) {
+                PinWait::Start => 'Waiting for the start',
+                PinWait::Room => 'No room in the destination',
+                PinWait::Plugin => 'Waiting: the plugin is off',
                 default => 'Waiting',
             },
-            PersistentPlaceState::Shown => 'Shown',
-            PersistentPlaceState::TakenDown => 'Taken down',
-            PersistentPlaceState::Failed => $place->failureReason === null ? 'Failed' : 'Failed: '.$place->failureReason,
-            default => Words::of($place->state),
+            PinState::Shown => 'Shown',
+            PinState::TakenDown => 'Taken down',
+            PinState::Failed => $destination->failureReason === null ? 'Failed' : 'Failed: '.$destination->failureReason,
+            default => Words::of($destination->state),
         };
     }
 
     /**
-     * The tone of the status for where an announcement stands at a persistent place: shown green, failed red,
+     * The tone of the status for where an announcement stands at a pinned destination: shown green, failed red,
      * changed by someone yellow, the rest grey.
      *
-     * @param  AnnouncementPersistentPlace  $place  The place.
+     * @param  AnnouncementPin  $destination  The destination.
      */
-    public static function persistentPlaceTone(AnnouncementPersistentPlace $place): Tone
+    public static function pinTone(AnnouncementPin $destination): Tone
     {
-        if ($place->changedInBetween) {
+        if ($destination->changedInBetween) {
             return Tone::Warning;
         }
 
-        return match ($place->state) {
-            PersistentPlaceState::Shown => Tone::Success,
-            PersistentPlaceState::Failed => Tone::Danger,
+        return match ($destination->state) {
+            PinState::Shown => Tone::Success,
+            PinState::Failed => Tone::Danger,
             default => Tone::Neutral,
         };
     }
@@ -166,7 +166,7 @@ final class AnnouncementWords
 
     /**
      * What the confirm says before anything is posted, in plain words: when it is shown, who sees it on
-     * the website, then each channel, each shared place and each persistent place ticked.
+     * the website, then each channel, each destination and each pinned destination ticked.
      *
      * @param  AnnouncementInput  $input  The form as it was sent.
      * @param  ?string  $starts  Its start as a page shows it; null for now.
@@ -186,11 +186,11 @@ final class AnnouncementWords
                 ? 'It is sent by email to every member in good standing.'
                 : 'It is sent by text to every member who agreed to texts.';
         }
-        foreach ($input->places as $place) {
-            $lines[] = 'It is posted to '.$place->name.' on '.$place->transport.'.';
+        foreach ($input->destinations as $destination) {
+            $lines[] = 'It is posted to '.$destination->name.' on '.$destination->transport.'.';
         }
-        foreach ($input->persistentPlaces as $place) {
-            $lines[] = 'It is kept in '.$place->name.' description on '.$place->transport.' until it ends.';
+        foreach ($input->pinnedDestinations as $destination) {
+            $lines[] = 'It is kept in '.$destination->name.' description on '.$destination->transport.' until it ends.';
         }
 
         return $lines;

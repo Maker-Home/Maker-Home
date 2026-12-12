@@ -11,8 +11,8 @@ use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignInPages\Passwords;
-use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesQueue;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\Hashing\Hasher;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
@@ -199,7 +199,7 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $asked = $this->callOperation('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'registerClient',
             'pathParameters' => (object) [],
-            'returnAddress' => $caller['client']->redirect_uris[0],
+            'redirectUri' => $caller['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
@@ -313,7 +313,7 @@ abstract class SignInPagesTestCase extends SignInTestCase
         $secret = self::secretOf($link);
         $this->assertNotSame('', $secret, 'The link carries its secret in its query.');
 
-        return SignInPagesAddresses::LINK.'?'.http_build_query([SignInPagesAddresses::LINK_SECRET => $secret]);
+        return SignInPagesUrls::LINK.'?'.http_build_query([SignInPagesUrls::LINK_SECRET => $secret]);
     }
 
     /**
@@ -344,9 +344,9 @@ abstract class SignInPagesTestCase extends SignInTestCase
     {
         $secret = self::secretOf($link);
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{43}$/', $secret, 'The link carries a secret in its query.');
-        $this->assertSame(SignInPagesAddresses::LINK_SECRET.'='.$secret, parse_url($link, PHP_URL_QUERY), 'The secret is the query\'s one field.');
+        $this->assertSame(SignInPagesUrls::LINK_SECRET.'='.$secret, parse_url($link, PHP_URL_QUERY), 'The secret is the query\'s one field.');
         $this->assertSame(1, substr_count($link, $secret), 'The secret is nowhere else in the address.');
-        $landing = $origin === null ? rtrim((string) config('app.url'), '/').SignInPagesAddresses::LINK : $origin.SignInPagesAddresses::FRONTEND_LINK;
+        $landing = $origin === null ? rtrim((string) config('app.url'), '/').SignInPagesUrls::LINK : $origin.SignInPagesUrls::FRONTEND_LINK;
         $this->assertSame($landing, strstr($link, '?', true));
     }
 

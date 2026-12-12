@@ -23,7 +23,7 @@
 @use('App\ApiClient\RegistrationBlockStatus')
 @use('App\Http\Controllers\Admin\NoShows\NoShowForms')
 @use('App\Support\Admin\IdempotencyKeys')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\NoShowWords')
 @use('App\Support\Admin\RecordTags')
 @php
@@ -95,7 +95,7 @@
 
         <x-record-section id="blockHistorySection" title="History" testid="sectionHistory">
             <x-card title="History" id="blockHistoryTitle" testid="blockHistory" :level="3">
-                @include('admin.noShows.tables', ['tableId' => 'block', 'endOnRows' => false, 'current' => $block->id, 'pagerFilters' => [ListAddress::FIELD]])
+                @include('admin.noShows.tables', ['tableId' => 'block', 'endOnRows' => false, 'current' => $block->id, 'pagerFilters' => [ListUrl::FIELD]])
             </x-card>
         </x-record-section>
     </div>

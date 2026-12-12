@@ -6,11 +6,11 @@ namespace App\Support\Broadcasts;
 
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Services\Broadcasts\BroadcastWords;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 
 /**
  * A broadcast as an admin writes it (docs/design.md MSG-4, D201): its name, its long version, its short version,
- * the channels it goes by, its mailing lists and the shared places a post goes to. A version not yet
+ * the channels it goes by, its mailing lists and the destinations a post goes to. A version not yet
  * written is null.
  */
 final readonly class BroadcastWriting
@@ -28,7 +28,7 @@ final readonly class BroadcastWriting
      * @param  ?string  $shortBody  The short version a text and a post carry; null until written.
      * @param  list<BroadcastChannel>  $channels  The channels it goes by, each once.
      * @param  list<string>  $listIds  The public ids of its mailing lists, each once.
-     * @param  list<SharedPlace>  $places  The shared places a post goes to.
+     * @param  list<TransportDestination>  $destinations  The destinations a post goes to.
      */
     public function __construct(
         public string $name,
@@ -36,6 +36,6 @@ final readonly class BroadcastWriting
         public ?string $shortBody,
         public array $channels,
         public array $listIds,
-        public array $places,
+        public array $destinations,
     ) {}
 }

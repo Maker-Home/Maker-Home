@@ -15,7 +15,7 @@ final readonly class AddWebhookSubscriptionRequest
      * @param  list<HookName>  $hooks
      */
     public function __construct(
-        public string $address,
+        public string $url,
         public array $hooks,
     ) {}
 
@@ -29,7 +29,7 @@ final readonly class AddWebhookSubscriptionRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            address: Decode::asString(Decode::field($data, 'address')),
+            url: Decode::asString(Decode::field($data, 'url')),
             hooks: array_map(static fn (mixed $item): HookName => Decode::case(HookName::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'hooks'))),
         );
     }
@@ -42,7 +42,7 @@ final readonly class AddWebhookSubscriptionRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['address'] = $this->address;
+        $fields['url'] = $this->url;
         $fields['hooks'] = array_map(static fn (HookName $item): string => $item->value, $this->hooks);
 
         return $fields;

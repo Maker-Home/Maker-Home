@@ -23,7 +23,7 @@ final readonly class PersonRowDetails
      * @param  ?ContactPoint  $sentTo  The address messages go to; null for none.
      * @param  ?ContactPoint  $phone  Their number for messages; null for none.
      * @param  list<ReachablePoint>  $chatAccounts  Their chat accounts, each as a way to reach them.
-     * @param  list<UntiedChatAccountView>  $untiedChatAccounts  The accounts an admin untied from them.
+     * @param  list<UnlinkedChatAccountView>  $unlinkedChatAccounts  The accounts an admin untied from them.
      * @param  list<GuardianView>  $guardians  Their guardians whose mention the caller is given, each with the ways to reach them.
      * @param  list<Person>  $children  The children they are a guardian of whose mention the caller is given.
      * @param  bool  $inChargeElsewhere  Whether an import source is in charge of their details.
@@ -40,7 +40,7 @@ final readonly class PersonRowDetails
         public ?ContactPoint $sentTo,
         public ?ContactPoint $phone,
         public array $chatAccounts,
-        public array $untiedChatAccounts,
+        public array $unlinkedChatAccounts,
         public array $guardians,
         public array $children,
         public bool $inChargeElsewhere,

@@ -22,7 +22,7 @@ enum PeriodSource: string
     case Invoices = 'invoices';
 
     /** The import, as a term it worked out from the payment company's record of a legacy subscription's payments (R494). */
-    case CompanyPayments = 'companyPayments';
+    case ProviderPayments = 'providerPayments';
 
     /** The start of a first term whose days waited for a course, when its holder completed the course (MEM-24). It records a correction, never a span. */
     case CourseCompleted = 'courseCompleted';

@@ -4,12 +4,12 @@
     (<x-modal-page>): the list of task lists and the task list's own page open it in a modal, and it is a page of
     its own with script off. $taskList is readTaskList's answer;
     $roles the roles to choose from, a refusal, or null where the person may not list roles; $transports
-    the message transports a shared place can be at, the same. A role or a transport the task list names and
+    the message transports a destination can be at, the same. A role or a transport the task list names and
     the lists do not is shown by its id and kept. Where the person may not list roles, the roles' boxes
     are drawn disabled with the kit's sentence, and where they may not list plugins, so is each chat
     service, and "+ Add channel": each sends what the task list holds, so a save keeps it. The channels are
     the task list's rows, or one empty row where it has none, with Remove on each and "+ Add channel" under
-    them (<x-repeater>, admin.taskLists.placeRow). The form also carries the values it was drawn with. It is
+    them (<x-repeater>, admin.taskLists.destinationRow). The form also carries the values it was drawn with. It is
     a full-width form: on a desktop who handles it stands beside what it sends.
 --}}
 @use('App\ApiClient\PostingMode')
@@ -31,18 +31,18 @@
     foreach ($transportList as $transport) {
         $transportNames[$transport->id] = $transport->name;
     }
-    foreach ($taskList->posting->sharedPlaces as $place) {
-        $transportNames[$place->pluginId] ??= 'A chat service this page cannot name';
+    foreach ($taskList->posting->destinations as $destination) {
+        $transportNames[$destination->pluginId] ??= 'A chat service this page cannot name';
     }
     $rows = [];
-    foreach ($taskList->posting->sharedPlaces as $place) {
-        $rows[] = ['pluginId' => $place->pluginId, 'place' => $place->place];
+    foreach ($taskList->posting->destinations as $destination) {
+        $rows[] = ['pluginId' => $destination->pluginId, 'destination' => $destination->destination];
     }
     if ($typed) {
         $rows = [];
-        foreach ((array) old('places', []) as $index => $oldRow) {
+        foreach ((array) old('destinations', []) as $index => $oldRow) {
             $oldRow = is_array($oldRow) ? $oldRow : [];
-            $rows[(int) $index] = ['pluginId' => is_string($oldRow['pluginId'] ?? null) ? $oldRow['pluginId'] : '', 'place' => is_string($oldRow['place'] ?? null) ? $oldRow['place'] : ''];
+            $rows[(int) $index] = ['pluginId' => is_string($oldRow['pluginId'] ?? null) ? $oldRow['pluginId'] : '', 'destination' => is_string($oldRow['destination'] ?? null) ? $oldRow['destination'] : ''];
         }
     }
 @endphp
@@ -56,9 +56,9 @@
             <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[roleIds][]" value="{{ $roleId }}">
         @endforeach
         <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[mode]" value="{{ $drawnMode }}">
-        @foreach ($taskList->posting->sharedPlaces as $index => $place)
-            <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[places][{{ $index }}][pluginId]" value="{{ $place->pluginId }}">
-            <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[places][{{ $index }}][place]" value="{{ $place->place }}">
+        @foreach ($taskList->posting->destinations as $index => $destination)
+            <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[destinations][{{ $index }}][pluginId]" value="{{ $destination->pluginId }}">
+            <input type="hidden" name="{{ ChangeTaskList::DRAWN }}[destinations][{{ $index }}][destination]" value="{{ $destination->destination }}">
         @endforeach
         <div data-testid="taskListRoles">
             @if ($taskList->roleIds === [])
@@ -119,7 +119,7 @@
                 @elseif ($transports === null)
                     <p class="form-hint" id="transportsNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
                 @endif
-                <x-repeater name="places" thing="channel" :rows="$rows" :blank="['pluginId' => '', 'place' => '']" row="admin.taskLists.placeRow"
+                <x-repeater name="destinations" thing="channel" :rows="$rows" :blank="['pluginId' => '', 'destination' => '']" row="admin.taskLists.destinationRow"
                             :with="['form' => $form, 'faults' => $faults, 'transportNames' => $transportNames, 'transports' => $transports]" :disabled="$transports === null ? 'transportsNoPermission' : null" />
                 <div class="form-hint">The channel's name or id in the chat service.</div>
             </fieldset>

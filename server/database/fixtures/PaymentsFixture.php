@@ -74,7 +74,7 @@ final readonly class PaymentsFixture
     {
         $payer = $this->ledger->view($invoice)->payer;
         $lines = array_values(array_filter($this->ledger->linesOf($invoice), static fn (InvoiceLine $line): bool => $line->amount > 0));
-        $charge = $this->database->transaction(fn (): Charge|Refusal => $this->charger->chargeSavedMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Sample charge', $payerPresent, $originKey)));
+        $charge = $this->database->transaction(fn (): Charge|Refusal => $this->charger->chargeSavedPaymentMethod(new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Sample charge', $payerPresent, $originKey)));
         if ($charge instanceof Refusal) {
             throw new \LogicException("The sample charge was refused: {$charge->devMessage}");
         }

@@ -117,7 +117,7 @@ final readonly class PluginConnections
             'state_hash' => hash('sha256', $state),
             'plugin_id' => $plugin->recordId,
             'caller' => $caller,
-            'return_address' => $returnUrl,
+            'return_url' => $returnUrl,
             'expires_at' => $now->addSeconds(self::STATE_SECONDS),
             'created_at' => $now,
         ]));
@@ -148,7 +148,7 @@ final readonly class PluginConnections
         $hash = hash('sha256', $state);
         // Taken back in one statement, so two finishes with one state can never both pass; and again once the
         // transaction ends, however it ends, so a refused finish spends it too.
-        $taken = $this->working->returning(WorkingTable::PluginConnectionStates, 'DELETE FROM plugin_connection_states WHERE state_hash = ? RETURNING plugin_id, caller, return_address, expires_at', [$hash]);
+        $taken = $this->working->returning(WorkingTable::PluginConnectionStates, 'DELETE FROM plugin_connection_states WHERE state_hash = ? RETURNING plugin_id, caller, return_url, expires_at', [$hash]);
         $row = $taken[0] ?? null;
         $this->after->runAfterEnd(function () use ($hash): void {
             $this->working->write(WorkingTable::PluginConnectionStates, static fn (Builder $table): int => $table->where('state_hash', $hash)->delete());
@@ -156,7 +156,7 @@ final readonly class PluginConnections
         if ($row === null || (int) $row->plugin_id !== $plugin->recordId || (string) $row->caller !== $caller || CarbonImmutable::parse((string) $row->expires_at)->lessThan($now)) {
             return new Refusal(RefusalCode::ConnectionStateRefused, 'That sign-in at the company has run out or was not started here. Press Connect again.', 'The state is unknown, was used, is past its ten minutes, or belongs to another plugin or caller (INT-17).');
         }
-        $callback = new OAuthCallback($code, (string) $row->return_address, $fields);
+        $callback = new OAuthCallback($code, (string) $row->return_url, $fields);
         $finished = $this->underLock($plugin, static fn (): true|Refusal => $connector->handleCallback($callback));
         if ($finished === true) {
             $this->administration->connectionChanged($plugin, true);

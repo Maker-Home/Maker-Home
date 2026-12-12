@@ -105,7 +105,7 @@ final class RecoveryNoticesTest extends TestCase
     {
         $later = RecoveryNotices::whatToDo(RecoveryCause::TryAgainLater, null);
 
-        $this->assertSame($later, RecoveryNotices::whatToDo(RecoveryCause::CompanyFault, null), 'A company fault is retried as try again later is.');
+        $this->assertSame($later, RecoveryNotices::whatToDo(RecoveryCause::ProviderFault, null), 'A company fault is retried as try again later is.');
         $this->assertNotSame($later, RecoveryNotices::whatToDo(RecoveryCause::TryAgainLater, PaymentFailureReason::NeverWorks), 'A retry that found the method never works asks for another.');
         $this->assertNotSame(RecoveryNotices::whatToDo(RecoveryCause::NeverWorks, null), RecoveryNotices::whatToDo(RecoveryCause::PayerMustAct, null), 'The payer must act has words of its own.');
         $this->assertNotSame($later, RecoveryNotices::whatToDo(RecoveryCause::NoSavedMethod, null));

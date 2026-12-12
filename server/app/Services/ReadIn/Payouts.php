@@ -52,7 +52,7 @@ final readonly class Payouts
             }
             $payout = new Payout([
                 'plugin_id' => $pluginKey,
-                'company_reference' => $settlement->providerReference,
+                'provider_reference' => $settlement->providerReference,
                 'paid_out_at' => CarbonImmutable::instance($settlement->paidOutAt)->utc(),
                 'currency' => $settlement->net->currency,
                 'gross' => $settlement->gross->amount,
@@ -73,7 +73,7 @@ final readonly class Payouts
                 (new PayoutItem([
                     'payout_id' => $payout->id,
                     'position' => $position++,
-                    'company_reference' => $item->providerReference,
+                    'provider_reference' => $item->providerReference,
                     'type' => $item->type,
                     'amount' => $item->amount->amount,
                     'fee' => $item->fee->amount,
@@ -88,7 +88,7 @@ final readonly class Payouts
                 (new PayoutItem([
                     'payout_id' => $payout->id,
                     'position' => $position++,
-                    'company_reference' => $charge,
+                    'provider_reference' => $charge,
                     'type' => PaymentSettlementItemType::Payment,
                 ]))->save();
             }
@@ -105,7 +105,7 @@ final readonly class Payouts
      */
     public function find(int $pluginKey, string $providerReference): ?Payout
     {
-        return Payout::query()->where('plugin_id', $pluginKey)->where('company_reference', $providerReference)->first();
+        return Payout::query()->where('plugin_id', $pluginKey)->where('provider_reference', $providerReference)->first();
     }
 
     /**
@@ -117,7 +117,7 @@ final readonly class Payouts
     public function chargesOf(Payout $payout): array
     {
         /** @var list<string> */
-        return PayoutItem::query()->where('payout_id', $payout->id)->where('type', PaymentSettlementItemType::Payment->value)->orderBy('position')->pluck('company_reference')->all();
+        return PayoutItem::query()->where('payout_id', $payout->id)->where('type', PaymentSettlementItemType::Payment->value)->orderBy('position')->pluck('provider_reference')->all();
     }
 
     /**

@@ -103,7 +103,7 @@
     };
     // The type of record, in words where its split name does not read well.
     $recordWords = static fn (string $type): string => match ($type) {
-        'roleGrant' => 'Role given to a person',
+        'roleGrant' => 'Role granted to a person',
         'rolePermissionApart' => 'Extra permission on a role',
         'client' => 'App',
         'signInSession' => 'Sign-in',
@@ -148,20 +148,24 @@
         'importLink' => 'Link to an imported record',
         'importedPaymentDetail' => 'Details of an imported payment',
         'notificationWording' => 'Notification text',
-        'notificationSharedPlace' => 'Chat channel of a notification',
-        'untiedChatAccount' => 'Unlinked chat account',
-        'doNotSendAddress' => 'Address we must not send to',
+        'notificationDestination' => 'Chat channel of a notification',
+        'unlinkedChatAccount' => 'Unlinked chat account',
+        'suppressedAddress' => 'Address on the suppression list',
         'textConsent' => 'Consent to text messages',
         'taskList' => 'Task list',
         'taskListRole' => 'Role that sees a task list',
-        'taskListSharedPlace' => 'Chat channel of a task list',
+        'taskListDestination' => 'Chat channel of a task list',
         'taskNote' => 'Note on a task',
         'taskAssignment' => 'Assignee of a task',
         'taskResolution' => 'Resolution of a task',
-        // Entries written before the task lists had their name keep the names they were written with.
+        // Entries written under an earlier name keep the names they were written with.
         'queue' => 'Task list',
         'queueRole' => 'Role that sees a task list',
         'queueSharedPlace' => 'Chat channel of a task list',
+        'notificationSharedPlace' => 'Chat channel of a notification',
+        'taskListSharedPlace' => 'Chat channel of a task list',
+        'untiedChatAccount' => 'Unlinked chat account',
+        'doNotSendAddress' => 'Address on the suppression list',
         'queueItemNote' => 'Note on a task',
         'queueItemTake' => 'Task taken by an admin',
         'queueItemAssignment' => 'Assignee of a task',

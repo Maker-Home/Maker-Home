@@ -32,7 +32,7 @@
     @if ($fields)
         <x-slot:scripts>
             @foreach ($presentation->scripts as $outside)
-                <script src="{{ $outside->address }}" @if ($outside->integrity !== null) integrity="{{ $outside->integrity }}" crossorigin="anonymous" @endif @if ($nonce !== null && $nonceAttribute !== null) nonce="{{ $nonce }}" {{ $nonceAttribute }}="{{ $nonce }}" @endif defer></script>
+                <script src="{{ $outside->url }}" @if ($outside->integrity !== null) integrity="{{ $outside->integrity }}" crossorigin="anonymous" @endif @if ($nonce !== null && $nonceAttribute !== null) nonce="{{ $nonce }}" {{ $nonceAttribute }}="{{ $nonce }}" @endif defer></script>
             @endforeach
             <script src="{{ route('checkout.script', ['pluginId' => $checkout->pluginId], false) }}" integrity="{{ $script->integrity }}" defer></script>
             <script src="/assets/checkout.js?v={{ (int) filemtime(public_path('assets/checkout.js')) }}" defer></script>
@@ -93,12 +93,12 @@
                         <p class="text-danger d-none" role="alert" data-mh-checkout-problem data-testid="checkoutProblem"></p>
                         <x-button variant="primary" testid="checkoutPay" class="w-100 d-none" data-mh-checkout-pay>{{ $savesOnly ? 'Add' : 'Pay '.MoneyAmount::shown($checkout->amount->amount, $checkout->amount->currency) }}</x-button>
                     </form>
-                @elseif ($presentation?->type === PaymentPresentationType::Redirect && $presentation->address !== null)
+                @elseif ($presentation?->type === PaymentPresentationType::Redirect && $presentation->url !== null)
                     @if ($turnedBack)
                         <p data-testid="checkoutTurnedBack">You came back without paying, so nothing was charged. You can go to the payment company's page again.</p>
                     @endif
                     <p>{{ $savesOnly ? 'You save your card on the payment company\'s own page, which brings you back here.' : 'You pay on the payment company\'s own page, which brings you back here.' }}</p>
-                    <x-button variant="primary" :href="$presentation->address" testid="checkoutGoToCompany" class="w-100" rel="noreferrer">Go to the payment company's page</x-button>
+                    <x-button variant="primary" :href="$presentation->url" testid="checkoutGoToCompany" class="w-100" rel="noreferrer">Go to the payment company's page</x-button>
                 @elseif ($scriptRefusal !== null)
                     <x-refusal :refusal="$scriptRefusal" />
                 @else

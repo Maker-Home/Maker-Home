@@ -12,7 +12,7 @@ use App\Enums\Certifications\CertificationState;
 use App\Enums\Events\AgeLine;
 use App\Enums\Events\RegistrationState;
 use App\Enums\Hardware\HardwareLocationType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -84,7 +84,7 @@ final class RuleDecisionTest extends TestCase
     {
         $this->at = new \DateTimeImmutable('@2000000000');
         $this->statuses = new ScriptedStatuses;
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->steps = new ScriptedStepsFiveAndSix;
@@ -115,7 +115,7 @@ final class RuleDecisionTest extends TestCase
         $this->steps->rules->respond('Second', AccessRuleVerdict::noOpinion());
 
         $allowed = $this->badge();
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $refused = $this->badge();
 
         $this->assertSame([true, [], null, []], [$allowed->allowed, $allowed->reasons, $allowed->notice, $allowed->ruleRefusals]);
@@ -126,7 +126,7 @@ final class RuleDecisionTest extends TestCase
     public function test_an_allow_keeps_what_an_answer_that_allowed_also_tells(): void
     {
         $this->steps->rules->respond('First', AccessRuleVerdict::allow());
-        $this->statuses->standing = Standing::Grace;
+        $this->statuses->standing = MembershipStatus::Grace;
 
         $this->assertSame(AccessNotice::PaymentOverdue, $this->badge()->notice);
     }
@@ -134,7 +134,7 @@ final class RuleDecisionTest extends TestCase
     public function test_a_denial_refuses_an_answer_that_allowed_with_its_plugin_and_code_and_tells_nothing_more(): void
     {
         $this->steps->rules->respond('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today already.'));
-        $this->statuses->standing = Standing::Grace;
+        $this->statuses->standing = MembershipStatus::Grace;
 
         $result = $this->badge();
 
@@ -191,7 +191,7 @@ final class RuleDecisionTest extends TestCase
                 return $this->badge();
             }, [AccessReason::NoMembership]],
             'pending' => [function (): AccessResult {
-                $this->statuses->standing = Standing::Pending;
+                $this->statuses->standing = MembershipStatus::Pending;
 
                 return $this->badge();
             }, [AccessReason::MembershipPending]],
@@ -240,7 +240,7 @@ final class RuleDecisionTest extends TestCase
 
     public function test_the_reasons_come_in_order_with_the_rules_last(): void
     {
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $this->steps->agreements->notCurrentInOne();
         $this->linesInForce(AgeLine::NotAtAll);
         $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
@@ -283,7 +283,7 @@ final class RuleDecisionTest extends TestCase
         foreach ($cases as $case => [$question, $reason]) {
             $this->assertSame([$reason], $this->decision->decide($question)->reasons, $case);
         }
-        $this->statuses->standing = Standing::Suspended;
+        $this->statuses->standing = MembershipStatus::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->badge()->reasons);
         $this->assertSame([AccessReason::Suspended], $this->pass($this->room)->reasons, 'A suspension ends a pass\'s answer too.');
         $this->assertSame([], $this->steps->rules->asked);

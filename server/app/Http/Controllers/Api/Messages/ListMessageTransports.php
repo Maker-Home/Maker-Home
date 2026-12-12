@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * for a holder of the permission to write a broadcast, who need not be able to see plugins. Each message
  * transport that is on and fits, in name order, with the channels it carries now, as a send would choose
  * it. Nothing is asked of any outside system: the places a transport posts to are its own list,
- * `listSharedPlaces`. Held whole and paged by the shared pager.
+ * `listDestinations`. Held whole and paged by the shared pager.
  */
 final readonly class ListMessageTransports
 {

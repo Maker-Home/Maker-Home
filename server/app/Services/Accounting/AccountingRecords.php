@@ -32,8 +32,8 @@ use App\Models\Ledger\Refund;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
-use App\Models\ReadIn\OutsideSale;
-use App\Models\ReadIn\OutsideSaleRefund;
+use App\Models\ReadIn\ExternalSale;
+use App\Models\ReadIn\ExternalSaleRefund;
 use App\Models\ReadIn\Payout;
 use App\Models\ReadIn\PayoutItem;
 use App\Models\Reimbursements\ReimbursementRequest;
@@ -92,11 +92,11 @@ final readonly class AccountingRecords
      * @param  int  $pluginKey  The accounting plugin's row key.
      * @param  AccountingScope  $scope  Whose sales it posts.
      * @param  string  $from  The first day posted.
-     * @param  bool  $outsideSales  Whether sales read in are posted.
+     * @param  bool  $externalSales  Whether sales read in are posted.
      * @param  int  $limit  The most.
      * @return list<array{type: AccountingRecordType, id: string, day: string}>
      */
-    public function waiting(int $pluginKey, AccountingScope $scope, string $from, bool $outsideSales, int $limit): array
+    public function waiting(int $pluginKey, AccountingScope $scope, string $from, bool $externalSales, int $limit): array
     {
         $today = $this->days->today();
         if ($from === '' || $from > $today) {
@@ -148,11 +148,11 @@ final readonly class AccountingRecords
         }
         $add(AccountingRecordType::CreditMove, array_values($moves));
 
-        if ($outsideSales) {
-            $sales = OutsideSale::query()->where('sold_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::OutsideSale))->orderBy('id')->limit($limit)->get();
-            $add(AccountingRecordType::OutsideSale, array_map(static fn (OutsideSale $sale): array => [$sale->public_id, $sale->sold_on], $sales->all()));
-            $given = OutsideSaleRefund::query()->where('refunded_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::OutsideSaleRefund))->orderBy('id')->limit($limit)->get();
-            $add(AccountingRecordType::OutsideSaleRefund, array_map(static fn (OutsideSaleRefund $refund): array => [$refund->public_id, (string) $refund->refunded_on], $given->all()));
+        if ($externalSales) {
+            $sales = ExternalSale::query()->where('sold_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::ExternalSale))->orderBy('id')->limit($limit)->get();
+            $add(AccountingRecordType::ExternalSale, array_map(static fn (ExternalSale $sale): array => [$sale->public_id, $sale->sold_on], $sales->all()));
+            $given = ExternalSaleRefund::query()->where('refunded_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::ExternalSaleRefund))->orderBy('id')->limit($limit)->get();
+            $add(AccountingRecordType::ExternalSaleRefund, array_map(static fn (ExternalSaleRefund $refund): array => [$refund->public_id, (string) $refund->refunded_on], $given->all()));
         }
 
         $paid = PersonPayment::query()->where('paid_on', '>=', $from)->whereNotIn('public_id', $posted(AccountingRecordType::PersonPayment))->orderBy('id')->limit($limit)->get();
@@ -197,8 +197,8 @@ final readonly class AccountingRecords
             AccountingRecordType::Payment => $this->payment($posting),
             AccountingRecordType::Refund => $this->refund($posting),
             AccountingRecordType::CreditMove => $this->creditMove($posting),
-            AccountingRecordType::OutsideSale => $this->outsideSale($posting),
-            AccountingRecordType::OutsideSaleRefund => $this->outsideSaleRefund($posting),
+            AccountingRecordType::ExternalSale => $this->externalSale($posting),
+            AccountingRecordType::ExternalSaleRefund => $this->externalSaleRefund($posting),
             AccountingRecordType::PersonPayment => $this->personPayment($posting),
             AccountingRecordType::PersonPaymentVoid => $this->personPaymentVoid($posting, $pluginKey),
             AccountingRecordType::ReimbursementCredit => $this->reimbursementCredit($posting),
@@ -225,9 +225,9 @@ final readonly class AccountingRecords
                 : ['currency' => $paid->currency, 'amount' => $this->lineTotal($this->movementsOf($refund->given_back_on ?? $this->days->dayOf($refund->created_at), static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::Refund && $movement->refundKey === $refund->id), true), 'person' => $paid->payer_person_id, 'paymentPlugin' => self::pluginName($paid->plugin)],
             AccountingRecordType::CreditMove => ($moved = $this->movementsOf($day, static fn (LedgerMovement $movement): bool => self::creditMoveId($movement) === $id)) === [] ? null
                 : ['currency' => $moved[0]->currency, 'amount' => abs($this->lineTotal($moved, false)), 'person' => $moved[0]->payerKey, 'paymentPlugin' => null],
-            AccountingRecordType::OutsideSale => ($sale = OutsideSale::query()->where('public_id', $id)->first()) === null ? null
+            AccountingRecordType::ExternalSale => ($sale = ExternalSale::query()->where('public_id', $id)->first()) === null ? null
                 : ['currency' => $sale->currency, 'amount' => $sale->amount, 'person' => $sale->person_id, 'paymentPlugin' => PluginRecord::query()->whereKey($sale->plugin_id)->value('name')],
-            AccountingRecordType::OutsideSaleRefund => ($given = OutsideSaleRefund::query()->where('public_id', $id)->first()) === null || ($sold = OutsideSale::query()->find($given->outside_sale_id)) === null ? null
+            AccountingRecordType::ExternalSaleRefund => ($given = ExternalSaleRefund::query()->where('public_id', $id)->first()) === null || ($sold = ExternalSale::query()->find($given->external_sale_id)) === null ? null
                 : ['currency' => $sold->currency, 'amount' => $given->amount, 'person' => $sold->person_id, 'paymentPlugin' => PluginRecord::query()->whereKey($sold->plugin_id)->value('name')],
             AccountingRecordType::PersonPayment => ($payment = PersonPayment::query()->where('public_id', $id)->first()) === null ? null
                 : ['currency' => $this->earningsOf($payment)[0]->currency ?? '', 'amount' => array_sum(array_map(static fn (PersonEarning $earning): int => $earning->amount, $this->earningsOf($payment))), 'person' => $payment->person_id, 'paymentPlugin' => null],
@@ -283,7 +283,7 @@ final readonly class AccountingRecords
             return null;
         }
         $lines = $this->linesOf($this->movementsOf($payment->received_on, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::Payment && $movement->paymentKey === $payment->id), false);
-        $company = $payment->method === LedgerPaymentMethod::Plugin ? Charge::query()->where('public_id', $payment->reference)->value('company_reference') : null;
+        $company = $payment->method === LedgerPaymentMethod::Plugin ? Charge::query()->where('public_id', $payment->reference)->value('provider_reference') : null;
 
         return new AccountingRecord(
             AccountingRecordType::Payment,
@@ -315,7 +315,7 @@ final readonly class AccountingRecords
         }
         $day = $refund->given_back_on ?? $this->days->dayOf($refund->created_at);
         $lines = $this->linesOf($this->movementsOf($day, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::Refund && $movement->refundKey === $refund->id), true);
-        $company = RefundOrder::query()->where('public_id', $refund->reference)->value('company_reference');
+        $company = RefundOrder::query()->where('public_id', $refund->reference)->value('provider_reference');
         if ($company === null && str_starts_with($refund->reference, 'company:')) {
             $company = substr($refund->reference, strrpos($refund->reference, ':') + 1);
         }
@@ -372,24 +372,24 @@ final readonly class AccountingRecords
      *
      * @param  AccountingPostingRow  $posting  Its posting.
      */
-    private function outsideSale(AccountingPostingRow $posting): ?AccountingRecord
+    private function externalSale(AccountingPostingRow $posting): ?AccountingRecord
     {
-        $sale = OutsideSale::query()->where('public_id', $posting->recordId)->first();
+        $sale = ExternalSale::query()->where('public_id', $posting->recordId)->first();
         if ($sale === null) {
             return null;
         }
 
         return new AccountingRecord(
-            AccountingRecordType::OutsideSale,
-            'outsideSale:'.$sale->public_id,
+            AccountingRecordType::ExternalSale,
+            'externalSale:'.$sale->public_id,
             $posting->publicId,
             $sale->sold_on,
             $sale->currency,
-            $this->linesOf($this->movementsOf($sale->sold_on, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::OutsideSale && $movement->outsideSaleKey === $sale->id), false),
-            'Sale '.$sale->company_reference.($sale->place === null ? '' : ' at '.$sale->place),
+            $this->linesOf($this->movementsOf($sale->sold_on, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::ExternalSale && $movement->externalSaleKey === $sale->id), false),
+            'Sale '.$sale->provider_reference.($sale->location === null ? '' : ' at '.$sale->location),
             null,
             PluginRecord::query()->whereKey($sale->plugin_id)->value('name'),
-            $sale->company_reference,
+            $sale->provider_reference,
             null,
             $sale->person_id === null ? null : $this->party($sale->person_id, $posting->pluginKey),
         );
@@ -400,26 +400,26 @@ final readonly class AccountingRecords
      *
      * @param  AccountingPostingRow  $posting  Its posting.
      */
-    private function outsideSaleRefund(AccountingPostingRow $posting): ?AccountingRecord
+    private function externalSaleRefund(AccountingPostingRow $posting): ?AccountingRecord
     {
-        $given = OutsideSaleRefund::query()->where('public_id', $posting->recordId)->first();
-        $sale = $given === null ? null : OutsideSale::query()->find($given->outside_sale_id);
+        $given = ExternalSaleRefund::query()->where('public_id', $posting->recordId)->first();
+        $sale = $given === null ? null : ExternalSale::query()->find($given->external_sale_id);
         if ($given === null || $sale === null) {
             return null;
         }
         $day = (string) $given->refunded_on;
 
         return new AccountingRecord(
-            AccountingRecordType::OutsideSaleRefund,
-            'outsideSaleRefund:'.$given->public_id,
+            AccountingRecordType::ExternalSaleRefund,
+            'externalSaleRefund:'.$given->public_id,
             $posting->publicId,
             $day,
             $sale->currency,
-            $this->linesOf($this->movementsOf($day, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::OutsideSaleRefund && $movement->outsideSaleRefundKey === $given->id), true),
-            'Refund of sale '.$sale->company_reference,
+            $this->linesOf($this->movementsOf($day, static fn (LedgerMovement $movement): bool => $movement->source === LedgerMovementSource::ExternalSaleRefund && $movement->externalSaleRefundKey === $given->id), true),
+            'Refund of sale '.$sale->provider_reference,
             null,
             PluginRecord::query()->whereKey($sale->plugin_id)->value('name'),
-            $sale->company_reference,
+            $sale->provider_reference,
             null,
             $sale->person_id === null ? null : $this->party($sale->person_id, $posting->pluginKey),
         );
@@ -592,18 +592,18 @@ final readonly class AccountingRecords
             }
             $posted = null;
             if ($item->type === PaymentSettlementItemType::Payment || $item->type === PaymentSettlementItemType::Refund) {
-                $own = $item->type === PaymentSettlementItemType::Payment ? $this->paymentOfCharge((string) $company?->public_id, $item->company_reference) : $this->findRefundAtProvider((string) $company?->public_id, $item->company_reference);
+                $own = $item->type === PaymentSettlementItemType::Payment ? $this->paymentOfCharge((string) $company?->public_id, $item->provider_reference) : $this->findRefundAtProvider((string) $company?->public_id, $item->provider_reference);
                 $found = $own === null ? null : $this->postings->forRecord($pluginKey, $item->type === PaymentSettlementItemType::Payment ? AccountingRecordType::Payment : AccountingRecordType::Refund, $own);
                 if ($own === null) {
-                    $foreign[] = $item->type->value.' '.$item->company_reference;
+                    $foreign[] = $item->type->value.' '.$item->provider_reference;
                 } elseif ($found === null || $found->state !== AccountingPostingState::Posted) {
-                    $waiting[] = $item->type->value.' '.$item->company_reference;
+                    $waiting[] = $item->type->value.' '.$item->provider_reference;
                 } else {
                     $posted = $found->externalId;
                 }
             }
             $sum += $item->amount - $item->fee;
-            $items[] = new AccountingPayoutItem($item->type, $item->company_reference, $item->amount, $item->fee, $posted);
+            $items[] = new AccountingPayoutItem($item->type, $item->provider_reference, $item->amount, $item->fee, $posted);
         }
         if ($items === [] || $sum !== $payout->net) {
             return new Refusal(RefusalCode::NeedsPerson, 'This payout\'s items do not add up to what it paid out, so it is not posted. Post it by hand.', 'The items\' nets do not add up to the payout\'s net (QBO-8).');
@@ -622,10 +622,10 @@ final readonly class AccountingRecords
             $this->days->dayOf($payout->paid_out_at),
             $payout->currency,
             [],
-            'Payout '.$payout->company_reference,
+            'Payout '.$payout->provider_reference,
             null,
             $company?->name,
-            $payout->company_reference,
+            $payout->provider_reference,
             payoutItems: $items,
             payoutNet: $payout->net,
         );
@@ -639,7 +639,7 @@ final readonly class AccountingRecords
      */
     private function paymentOfCharge(string $pluginPublicId, string $providerReference): ?string
     {
-        $charge = Charge::query()->where('company_reference', $providerReference)->value('public_id');
+        $charge = Charge::query()->where('provider_reference', $providerReference)->value('public_id');
         $id = $charge === null ? null : Payment::query()->where('plugin', $pluginPublicId)->where('reference', (string) $charge)->value('public_id');
 
         return $id === null ? null : (string) $id;
@@ -653,7 +653,7 @@ final readonly class AccountingRecords
      */
     private function findRefundAtProvider(string $pluginPublicId, string $providerReference): ?string
     {
-        $order = RefundOrder::query()->where('company_reference', $providerReference)->value('public_id');
+        $order = RefundOrder::query()->where('provider_reference', $providerReference)->value('public_id');
         $id = Refund::query()->whereIn('reference', array_values(array_filter([$order === null ? null : (string) $order, 'company:'.$pluginPublicId.':'.$providerReference])))->value('public_id');
 
         return $id === null ? null : (string) $id;

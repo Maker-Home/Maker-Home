@@ -128,7 +128,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $this->work();
 
         $read = $this->read($membership, $as)->assertJsonPath('plan.id', $family->public_id)->assertJsonPath('pendingPlanChange', null)->assertJsonPath('paidThrough', $last);
-        $this->assertSame('good', $read->json('standing'));
+        $this->assertSame('good', $read->json('status'));
         $change = $this->stored(MembershipPlanChange::class)->where('public_id', $made->json('id'))->sole();
         $this->assertSame([PlanChangeState::Applied, $today], [$change->state, $change->effective_on]);
         $this->assertEquals([['planChangeId' => $change->public_id, 'membershipId' => $membership->public_id, 'personId' => $payer->public_id, 'fromPlanId' => $regular->public_id, 'toPlanId' => $family->public_id, 'effectiveOn' => $today]], ApiTestCase::withoutTags($this->planChanged($membership)));
@@ -925,7 +925,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $hooks = [];
         foreach ($rows as $row) {
             $ids = json_decode((string) $row->ids, true, 512, JSON_THROW_ON_ERROR);
-            $details = json_decode((string) $row->facts, true, 512, JSON_THROW_ON_ERROR);
+            $details = json_decode((string) $row->details, true, 512, JSON_THROW_ON_ERROR);
             $hooks[] = array_intersect_key([...(is_array($ids) ? $ids : []), ...(is_array($details) ? $details : [])], array_flip(['planChangeId', 'membershipId', 'personId', 'fromPlanId', 'toPlanId', 'effectiveOn']));
         }
 

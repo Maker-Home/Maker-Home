@@ -12,7 +12,7 @@ use App\Http\Controllers\Admin\Store\ShowUnit;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IncludeStatus;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
@@ -98,7 +98,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/units', 200, ['nextCursor' => 'unitsNext'] + A::list([S::unit('unit', 'tote')]));
         $this->api->respond('GET', '/api/v1/recurringItems', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/recurringItems', 200, ['nextCursor' => 'holdersNext'] + A::list([S::holding('holding', 'member', 'Sample Member')]));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/store');
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
         $this->assertSame([
@@ -133,7 +133,7 @@ final class StorePageTest extends AdminScreenTestCase
         $unitId = A::id('unit');
         $this->api->respond('GET', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
         $this->api->respond('GET', '/api/v1/items/'.A::id('tote').'/units/'.$unitId.'/neighbors', 200, self::neighbors('twelve', '12', 'fifteen', '15'));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
 
         $html = (string) $this->get('/admin/store/units/'.$unitId.'?'.$kept)->assertOk()->getContent();
 
@@ -153,7 +153,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/recurringItems/'.$id, 200, S::holding('holding', 'member', 'Sample Member', ['yours' => ['mayEnd' => true, 'renewal' => null]]));
         $this->api->respond('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 200, self::neighbors('first', 'First Holder', 'last', 'Last Holder'));
         $url = '/admin/store/'.A::id('tote').'?state=active';
-        $kept = ListAddress::FIELD.'='.rawurlencode($url);
+        $kept = ListUrl::FIELD.'='.rawurlencode($url);
 
         $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.$kept)->assertOk()->getContent();
 
@@ -188,7 +188,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/recurringItems/'.$id.'/neighbors', 403, A::refusal('permissionMissing', 'You don\'t have permission to do that.'));
         $url = '/admin/store/'.A::id('tote').'?state=active';
 
-        $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.ListAddress::FIELD.'='.rawurlencode($url))->assertOk()->getContent();
+        $html = (string) $this->get('/admin/store/recurring/'.$id.'?'.ListUrl::FIELD.'='.rawurlencode($url))->assertOk()->getContent();
 
         $head = InPlace::part($html, ShowRecurringItem::HEAD);
         $this->assertStringContainsString('href="'.e($url).'" title="Back to Storage bin" data-testid="back"', $head);
@@ -201,7 +201,7 @@ final class StorePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $id = A::id('holding');
         $unitId = A::id('unit');
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote').'?state=active');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote').'?state=active');
         $this->api->respond('POST', '/api/v1/recurringItems/'.$id.'/end', 200, S::holding('holding', 'member', 'Sample Member', ['endingAskedAt' => A::MOMENT]));
         $this->api->respond('POST', '/api/v1/itemUnits/'.$unitId.'/confirmEmpty', 200, ['etag' => '"r354318853f47b3cf5c5c7f49a8cebafe"', 'unit' => S::unit('unit', 'tote'), 'holding' => null]);
 
@@ -214,7 +214,7 @@ final class StorePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $unitId = A::id('unit');
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/store/'.A::id('tote'));
         $this->api->respond('PATCH', '/api/v1/itemUnits/'.$unitId, 200, ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['location' => 'Rack C']), 'holding' => null]);
 
         $this->patch('/admin/store/units/'.$unitId.'?'.$kept, ['number' => '14', 'location' => 'Rack C', 'drawnNumber' => '14', 'drawnLocation' => 'Rack B', 'etag' => self::TAG])
@@ -226,15 +226,15 @@ final class StorePageTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGER);
         $unitId = A::id('unit');
         $retired = ['etag' => '"r4e133b259b7b204fea4424f62eeba324"', 'unit' => S::unit('unit', 'tote', ['retiredAt' => A::MOMENT]), 'holding' => null];
-        $item = '/admin/store/'.A::id('tote').'?'.ListAddress::FIELD.'='.rawurlencode('/admin/store');
+        $item = '/admin/store/'.A::id('tote').'?'.ListUrl::FIELD.'='.rawurlencode('/admin/store');
         $person = '/admin/people/'.A::id('member');
         $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
         $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
         $this->api->respond('DELETE', '/api/v1/itemUnits/'.$unitId, 200, $retired);
 
-        $this->delete('/admin/store/units/'.$unitId.'?'.ListAddress::FIELD.'='.rawurlencode($item), ['etag' => self::TAG])->assertRedirect($item);
-        $this->delete('/admin/store/units/'.$unitId.'?'.ListAddress::FIELD.'='.rawurlencode($person), ['etag' => self::TAG])
-            ->assertRedirect('/admin/store/'.A::id('tote').'?'.ListAddress::FIELD.'='.rawurlencode($person));
+        $this->delete('/admin/store/units/'.$unitId.'?'.ListUrl::FIELD.'='.rawurlencode($item), ['etag' => self::TAG])->assertRedirect($item);
+        $this->delete('/admin/store/units/'.$unitId.'?'.ListUrl::FIELD.'='.rawurlencode($person), ['etag' => self::TAG])
+            ->assertRedirect('/admin/store/'.A::id('tote').'?'.ListUrl::FIELD.'='.rawurlencode($person));
         $this->delete('/admin/store/units/'.$unitId, ['etag' => self::TAG])->assertRedirect($item);
     }
 

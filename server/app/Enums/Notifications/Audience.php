@@ -6,7 +6,7 @@ namespace App\Enums\Notifications;
 
 /**
  * Who a notification tells (docs/design.md NTF-1, NTF-5): the person it is about, the person who pays,
- * the holders of a role, or a shared place.
+ * the holders of a role, or a destination.
  */
 enum Audience: string
 {
@@ -19,7 +19,7 @@ enum Audience: string
     /** The holders of a role. */
     case Role = 'role';
 
-    /** A shared place, where nothing personal is sent. */
+    /** A destination, where nothing personal is sent. */
     case Channel = 'channel';
 
     /**

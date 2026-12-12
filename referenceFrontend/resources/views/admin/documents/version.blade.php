@@ -36,9 +36,9 @@
     @if ($version->signAgainBy !== null)
         <p class="mh-record__line" data-testid="agreementSignAgainBy">Everyone who signed an earlier version must sign this one by {{ MembershipWords::day($version->signAgainBy) }}.</p>
     @endif
-    @if ($version->linkAddress !== null)
+    @if ($version->linkUrl !== null)
     <x-card title="Link" id="versionLinkTitle" testid="versionLink" :level="3">
-        <x-open-link :address="$version->linkAddress" />
+        <x-open-link :address="$version->linkUrl" />
     </x-card>
     @else
     <x-card title="As members saw it" id="versionBodyTitle" testid="versionBody" :level="3">

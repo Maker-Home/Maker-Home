@@ -9,7 +9,7 @@ use App\Http\Requests\SignInPages\PressRequest;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\SignInPages\LinkDetails;
 use App\Support\SignInPages\SignInOutcome;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -48,7 +48,7 @@ final readonly class EmailedLinkPage extends SignInPageController
     {
         $details = $this->flows->getOpenedDetails($request, LinkType::SignIn);
         if (! $details instanceof LinkDetails) {
-            return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
+            return $this->onTo(SignInPagesUrls::LINK_NOT_WORKING);
         }
 
         return $this->page('signIn.emailedLink', [
@@ -67,6 +67,6 @@ final readonly class EmailedLinkPage extends SignInPageController
     {
         $outcome = $this->flows->pressLink($form);
 
-        return $this->onTo($outcome instanceof SignInOutcome ? $outcome->next : SignInPagesAddresses::LINK_NOT_WORKING);
+        return $this->onTo($outcome instanceof SignInOutcome ? $outcome->next : SignInPagesUrls::LINK_NOT_WORKING);
     }
 }

@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\ChatAccounts;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Notifications\Channel;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\ChatAccounts\TieChatAccountRequest;
 use App\Http\Resources\People\Person;
@@ -53,7 +53,7 @@ final readonly class TieChatAccount
         if (! $plugin instanceof InstalledPlugin || $plugin->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatDirectMessage)) {
             return ResolveInputIds::unknown('pluginId');
         }
-        $tied = $this->chatAccounts->link($personId, $plugin, $request->account(), TiedBy::Hand);
+        $tied = $this->chatAccounts->link($personId, $plugin, $request->account(), LinkedBy::Hand);
         if ($tied instanceof Refusal) {
             return $tied;
         }

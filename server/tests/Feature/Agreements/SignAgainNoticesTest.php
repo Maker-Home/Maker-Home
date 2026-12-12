@@ -73,7 +73,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     {
         parent::setUp();
         $this->organizationBehindUtc();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $this->notifier);
     }
@@ -92,7 +92,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $hooks = $this->hooksOf($person, $agreement);
         $this->assertCount(1, $hooks);
         $this->assertSame(['personId' => $person->public_id, 'documentId' => $agreement->public_id], $hooks[0]['ids']);
-        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
+        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['details']);
 
         $told = $this->handOut($hooks[0]['id']);
         $this->assertCount(1, $told);
@@ -365,7 +365,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
 
         $hooks = $this->hooksOf($person, $agreement);
         $this->assertCount(1, $hooks);
-        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['facts']);
+        $this->assertSame(['versionNumber' => 2, 'signAgainBy' => $day], $hooks[0]['details']);
         $this->assertSame(self::FRONTEND.'/portal/agreements/'.$agreement->public_id.'/versions/3', $this->handOut($hooks[0]['id'])[0]->parameters['signLink']);
     }
 
@@ -532,7 +532,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
      *
      * @param  Person  $person  The person.
      * @param  Document  $agreement  The agreement.
-     * @return list<array{id: string, ids: array<string, mixed>, facts: array<string, mixed>}>
+     * @return list<array{id: string, ids: array<string, mixed>, details: array<string, mixed>}>
      */
     private function hooksOf(Person $person, Document $agreement): array
     {
@@ -542,10 +542,10 @@ final class SignAgainNoticesTest extends AgreementsTestCase
             /** @var array<string, mixed> $ids */
             $ids = json_decode((string) $row->ids, true, 512, JSON_THROW_ON_ERROR);
             /** @var array<string, mixed> $facts */
-            $facts = json_decode((string) $row->facts, true, 512, JSON_THROW_ON_ERROR);
+            $facts = json_decode((string) $row->details, true, 512, JSON_THROW_ON_ERROR);
             // The database keeps the facts in an order of its own.
             uksort($facts, static fn (string $one, string $other): int => array_search($one, self::FACTS, true) <=> array_search($other, self::FACTS, true));
-            $found[] = ['id' => (string) $row->public_id, 'ids' => $ids, 'facts' => $facts];
+            $found[] = ['id' => (string) $row->public_id, 'ids' => $ids, 'details' => $facts];
         }
 
         return $found;

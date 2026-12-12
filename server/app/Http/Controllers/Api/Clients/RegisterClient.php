@@ -28,7 +28,7 @@ final readonly class RegisterClient
      */
     public function __invoke(RegisterClientRequest $request): RegisteredClient
     {
-        $registered = $this->clients->register($request->name(), $request->returnAddresses());
+        $registered = $this->clients->register($request->name(), $request->redirectUris());
 
         return new RegisteredClient(Client::of($registered->client), $registered->secret);
     }

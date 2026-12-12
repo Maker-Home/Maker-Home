@@ -22,7 +22,7 @@ final class DirectorySyncFields
     public const string ID_PATTERN = 'regex:/^[0-9A-Za-z]{22}$/';
 
     /** What a channel's id at a chat service is, as the interface has it. */
-    public const string PLACE_PATTERN = 'regex:'.MessageDestination::ID;
+    public const string CHANNEL_ID_PATTERN = 'regex:'.MessageDestination::ID;
 
     /** The longest name of a channel. */
     public const int NAME_MAX = MessageDestination::NAME_MOST;

@@ -33,8 +33,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $membership_id
  * @property int $months How many months it gives, 1 to 12.
  * @property string $reason Why, written for the member.
- * @property ?int $given_by_person_id The admin who gave it; null where a key or the system did.
- * @property ?int $given_by_integration_key_id The integration key that gave it, where a key called alone; null otherwise.
+ * @property ?int $granted_by_person_id The admin who gave it; null where a key or the system did.
+ * @property ?int $granted_by_integration_key_id The integration key that gave it, where a key called alone; null otherwise.
  * @property ?string $source_record The record elsewhere the system gave it for, such as a referral; null for one an admin gave.
  * @property ?CarbonImmutable $taken_back_at When it was taken back; null while it stands.
  * @property ?int $taken_back_by_person_id The admin who took it back; null where a key did, or it stands.
@@ -43,7 +43,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $updated_at
  */
 #[Table('free_month_grants')]
-#[Fillable(['membership_id', 'months', 'reason', 'given_by_person_id', 'given_by_integration_key_id', 'source_record', 'taken_back_at', 'taken_back_by_person_id', 'taken_back_by_integration_key_id'])]
+#[Fillable(['membership_id', 'months', 'reason', 'granted_by_person_id', 'granted_by_integration_key_id', 'source_record', 'taken_back_at', 'taken_back_by_person_id', 'taken_back_by_integration_key_id'])]
 final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -64,8 +64,8 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
             'membership_id' => AuditClass::Ordinary,
             'months' => AuditClass::Ordinary,
             'reason' => AuditClass::Ordinary,
-            'given_by_person_id' => AuditClass::Ordinary,
-            'given_by_integration_key_id' => AuditClass::Ordinary,
+            'granted_by_person_id' => AuditClass::Ordinary,
+            'granted_by_integration_key_id' => AuditClass::Ordinary,
             'source_record' => AuditClass::Ordinary,
             'taken_back_at' => AuditClass::Ordinary,
             'taken_back_by_person_id' => AuditClass::Ordinary,
@@ -85,8 +85,8 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
     {
         return [
             'membership_id' => AuditReference::toRecord(Membership::class),
-            'given_by_person_id' => AuditReference::toRecord(Person::class),
-            'given_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'granted_by_person_id' => AuditReference::toRecord(Person::class),
+            'granted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'taken_back_by_person_id' => AuditReference::toRecord(Person::class),
             'taken_back_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
@@ -135,8 +135,8 @@ final class FreeMonthGrant extends Model implements AuditedRecord, RecordOfPerso
         return [
             'membership_id' => 'integer',
             'months' => 'integer',
-            'given_by_person_id' => 'integer',
-            'given_by_integration_key_id' => 'integer',
+            'granted_by_person_id' => 'integer',
+            'granted_by_integration_key_id' => 'integer',
             'taken_back_at' => 'immutable_datetime',
             'taken_back_by_person_id' => 'integer',
             'taken_back_by_integration_key_id' => 'integer',

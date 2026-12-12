@@ -66,7 +66,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
      * @param  PeopleAnnouncements  $hooks  Announces each change.
      * @param  ClockInterface  $clock  When the address was confirmed.
      * @param  NamedLock  $locks  Holds an address while it is given.
-     * @param  StandingPeople  $standing  Checks the person still stands, under a lock.
+     * @param  UnmergedPeople  $standing  Checks the person still stands, under a lock.
      * @param  RoleGrantReader  $grants  Whether the person holds a role now.
      * @param  SettingsReader  $settings  How long an ID check holds.
      * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
@@ -80,7 +80,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
         private PeopleAnnouncements $hooks,
         private ClockInterface $clock,
         private NamedLock $locks,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private RoleGrantReader $grants,
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
@@ -431,7 +431,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
         }
         $point = ContactPoint::query()->where('person_id', $person->id)->where('type', ContactPointType::Email->value)
             ->whereRaw('lower(value) = lower(?)', [$address])->orderBy('id')->first()
-            ?? new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'for_messages' => false, 'not_working_reason' => null]);
+            ?? new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'for_messages' => false, 'suppression_reason' => null]);
         if ($taken) {
             return $this->keepForMessages($person, $point, $address, $message !== null);
         }
@@ -449,7 +449,7 @@ final readonly class SignInAddressService implements SignInAddressRepository
         $point->fill([
             'value' => $address,
             'for_sign_in' => true,
-            'not_working_reason' => null,
+            'suppression_reason' => null,
         ]);
         if ($confirms) {
             $point->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();

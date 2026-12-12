@@ -14,7 +14,7 @@ enum RefundNotMadeCause: string
     case RefundFailed = 'refundFailed';
 
     /** The payment was made outside this site, by cash, check or the like, so no payment company can give it back. */
-    case PaidOutside = 'paidOutside';
+    case PaidExternally = 'paidExternally';
 
     /** The payment company could not be asked to refund it, as when its plugin is switched off or a dispute was open. */
     case RefundRefused = 'refundRefused';

@@ -441,7 +441,7 @@ final readonly class RegistrationNotices
         if ($left === []) {
             return '';
         }
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $link = match (true) {
             $recipient->id === $person->id => static fn (array $one): string => $frontend.SignerOfSignAgainDue::SIGN_PATH.$one['documentId'].'/versions/'.$one['versionNumber'].'?event='.$event->public_id,
             self::among($recipient, $guardians) => static fn (array $one): string => $frontend.GuardiansOfSignAgainDue::CHILD_PATH.$person->public_id.'/agreements/'.$one['documentId'].'/versions/'.$one['versionNumber'],
@@ -536,7 +536,7 @@ final readonly class RegistrationNotices
         if ($event->course_id === null) {
             return '';
         }
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
 
         return implode("\n", array_map(static fn (DocumentSummary $document): string => $document->title.': '.$frontend.self::DOCUMENT_PAGE_PATH.$document->id->value, $this->documents->ofCourseFor($event->course_id, $person)));
     }
@@ -562,7 +562,7 @@ final readonly class RegistrationNotices
      */
     private function classLines(array $classes): string
     {
-        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/');
+        $frontend = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/');
         $meetings = $this->events->meetingsOf($classes);
         $rules = $this->events->rulesOfEach($classes);
         $lines = [];
@@ -694,7 +694,7 @@ final readonly class RegistrationNotices
             return match (true) {
                 $refund !== null => LedgerAmounts::words($refund).' of what was paid for it is being refunded to the card it was paid with. The rest, '.$owed.', could not be refunded yet. The treasurer has been told and will refund it.',
                 $owing['disputed'] => 'What was paid for it, '.$owed.', is disputed with the bank of the card it was paid with. It comes back through the dispute, or the treasurer refunds it once the dispute is closed.',
-                $owing['paidOutside'] => 'What was paid for it, '.$owed.', was not paid online, so the treasurer will refund it to you.',
+                $owing['paidExternally'] => 'What was paid for it, '.$owed.', was not paid online, so the treasurer will refund it to you.',
                 default => 'What was paid for it, '.$owed.', could not be refunded to the card it was paid with yet. The treasurer has been told and will refund it.',
             };
         }

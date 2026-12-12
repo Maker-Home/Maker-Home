@@ -22,7 +22,7 @@ use Tests\Support\Integrations\StoppedClock;
 /**
  * The fake message transport passes its contract's conformance suite (docs/design.md INT-5), keeps
  * the plain text it is handed exactly as given, as the contract hands it over (R82), and keeps no answer
- * of its own (R101). It declares every ability, keeping an announcement in one persistent place among them.
+ * of its own (R101). It declares every ability, keeping an announcement in one pinned destination among them.
  */
 final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConformance
 {
@@ -34,7 +34,7 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
     {
         $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001', 'shared@example.org' => ['U0000000002', 'U0000000003']]);
         $fake->chatChannels['announcements'] = ['name' => 'announcements', 'private' => false, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]];
-        $fake->persistent['announcements'] = '';
+        $fake->descriptions['announcements'] = '';
 
         return $fake;
     }
@@ -119,19 +119,19 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
         $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')));
         $fake->notAllowed[] = 'U0000000009';
 
-        $place = $fake->createChatChannel('members', true);
-        $this->assertInstanceOf(MessageDestination::class, $place);
+        $destination = $fake->createChatChannel('members', true);
+        $this->assertInstanceOf(MessageDestination::class, $destination);
         $taken = $fake->createChatChannel('members', false);
-        $added = $fake->addMembers($place->id, ['U0000000001', 'U0000000009']);
-        $removed = $fake->removeMember($place->id, FakeMessageTransportPlugin::OWN_ACCOUNT);
+        $added = $fake->addMembers($destination->id, ['U0000000001', 'U0000000009']);
+        $removed = $fake->removeMember($destination->id, FakeMessageTransportPlugin::OWN_ACCOUNT);
         $fake->down = true;
-        $down = $fake->removeMember($place->id, 'U0000000001');
+        $down = $fake->removeMember($destination->id, 'U0000000001');
 
         $this->assertSame(ChatChannelNotCreated::NameTaken, $taken);
         $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([['U0000000001'], ['U0000000009']], [$added->added, $added->notAllowed]);
         $this->assertSame(ChatChannelMemberChange::Done, $removed);
-        $this->assertSame(['U0000000001'], $fake->chatChannels[$place->id]['members']);
+        $this->assertSame(['U0000000001'], $fake->chatChannels[$destination->id]['members']);
         $this->assertInstanceOf(Refusal::class, $down);
         $this->assertSame(RefusalCode::Unavailable, $down->code);
     }

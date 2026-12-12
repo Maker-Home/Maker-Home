@@ -9,7 +9,7 @@ use App\Http\Resources\ClassReviews\ClassReviewPicture;
 use App\Models\ClassReviews\ClassReview;
 use App\Services\ClassReviews\ClassReviewPictures;
 use App\Support\Files\FileRefused;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 
 /**
@@ -23,9 +23,9 @@ final readonly class AddClassReviewPicture
 {
     /**
      * @param  ClassReviewPictures  $pictures  Keeps the picture.
-     * @param  PictureAddresses  $addresses  The URL of the picture's read.
+     * @param  PictureUrls  $addresses  The URL of the picture's read.
      */
-    public function __construct(private ClassReviewPictures $pictures, private PictureAddresses $addresses) {}
+    public function __construct(private ClassReviewPictures $pictures, private PictureUrls $addresses) {}
 
     /**
      * Add it.

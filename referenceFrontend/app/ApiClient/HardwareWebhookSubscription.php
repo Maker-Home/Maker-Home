@@ -16,13 +16,13 @@ final readonly class HardwareWebhookSubscription
      *
      * @param  string  $id  The subscription's id, by which the delivery log is filtered.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  string|null  $address  Where its hooks are delivered: `http://{address}:{port}/hook`, the address the piece's own report came from and the port it reported; null until it reports a port.
+     * @param  string|null  $url  Where its hooks are delivered: `http://{URL}:{port}/hook`, the URL the piece's own report came from and the port it reported; null until it reports a port.
      * @param  \DateTimeImmutable|null  $lastDeliveredAt  When a delivery to it was last taken; null where none ever was.
      */
     public function __construct(
         public string $id,
         public string $etag,
-        public ?string $address,
+        public ?string $url,
         public ?\DateTimeImmutable $lastDeliveredAt,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class HardwareWebhookSubscription
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
-            address: (Decode::field($data, 'address')) === null ? null : Decode::asString(Decode::field($data, 'address')),
+            url: (Decode::field($data, 'url')) === null ? null : Decode::asString(Decode::field($data, 'url')),
             lastDeliveredAt: (Decode::field($data, 'lastDeliveredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastDeliveredAt')),
         );
     }
@@ -53,7 +53,7 @@ final readonly class HardwareWebhookSubscription
         $fields = [];
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
-        $fields['address'] = $this->address;
+        $fields['url'] = $this->url;
         $fields['lastDeliveredAt'] = $this->lastDeliveredAt === null ? null : Decode::moment($this->lastDeliveredAt);
 
         return $fields;

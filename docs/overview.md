@@ -49,7 +49,7 @@ Built: 33 of 36.
 | Onboarding, opened by Orientation in the Utilities card of the member's home, not from the menu, for the people who bring new members on: it finds the new member by name or by a scan of their own code, and lists the members still waiting for orientation, newest first. After the tour of the space they go through the steps in order: first what the certification to be granted asks, as one list: each requirement once and the area's first. For the orientation that is what the building requires of a person, which is the waiver signed on the member's own phone or a paper one recorded and the ID check with the legal name, and then the orientation's own requirement, an access card. An agreement's step is titled by the agreement and signs it, the ID check is a step of its own, and a credential's step is titled by what it accepts, with Assign card, Scan badge or both; then the fields the course lists for its instructors to set, as the private photo, marked not required; and last the certification granted, which the tool blocks until every requirement is met, naming what is still needed, with no way round. Nothing in the tool is special to one agreement. The tool records each step as it is done. Whoever holds the Membership role does every step for anyone, and there is no role of onboarding. An orientation instructor sees and onboards the members who have not completed the orientation course, in a class or on the spot, and reads nothing else of the member roll. Each step is a general permission the course's instructor certification carries within its course, once a system admin attaches it, and a required step is always drawn, its act disabled with a few words for a person who lacks its permission. An instructor is told whether a requirement is met only where they may act on its step, and sees any other with no mark. Such an instructor checks the ID, confirms the private photo from the one the person gave or takes a new one, and confirms or changes the date of birth and the emergency contact. Only a holder of the steps through a role adds such an instructor. A class of an Onboarding course opens this tool with its people, and the tool is also started by itself. Where no age is on record the tool first asks for the date of birth, read off the ID, and a person under 18 signs with a parent or guardian standing there, in any name typed | Launch | Asked | MEM-22, EVT-1, PRM-3, PRM-5, PRM-7, CERT-11, CERT-15, ACC-30 | ✓ |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account and register its people for an event | Launch | Asked | MEM-20, PRM-15 | ✓ |
 | An email address: a person signs in with it and is written to it, and changes it from their profile, proving again who they are, and their messages move with it; an admin changes it after checking a photo ID; the old address is told and, for the person's own change, sent a link that undoes it. A separate address for messages is optional and takes the messages once its link is opened. A security notice goes to both, and so do the notices of a payment that failed, a saved card expired or about to expire, and a dispute | Launch | Asked | MEM-21, NTF-9 | ✓ |
-| Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
+| Status worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
 | A member moves up to a dearer plan or from monthly to yearly, and cancels, from the portal. A move down is an admin's | Launch | WA | MEM-7, MEM-9 | ✓ |
 | Suspend a person at once | Launch | Hand | MEM-10 | ✓ |
 | Violation types the hackerspace keeps: name, description, points, how long a violation counts, whether the person is told, and what usually follows | Launch | Asked | VIO-1 | ✓ |
@@ -117,7 +117,7 @@ Built: 32 of 35.
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
 | A legacy PayPal subscriber moves to a saved card by saving one as any member does and canceling at PayPal. PayPal's own notice ends the subscription, then dues renew on the card. Never charged twice, and no screen tracks the move | Launch | Asked | PAY-59 | ✓ |
-| Sales at the Square register, and payments on its storage invoices, read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | ✓ |
+| Sales at the Square register, and payments on its storage invoices, read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's status; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | ✓ |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | ✓ |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing section of the admin's person page | Launch | Asked | PAY-32 | ✓ |
@@ -195,7 +195,7 @@ Built: 31 of 39.
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | ✓ |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
-| A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
+| A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's status, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
 | A second slice of access, built now and landed part by part: hardware, then tools and areas as records, then who is in the building, then the wall display | Launch | Asked | section 18, section 10.8 | ✓ |
 | One reader guarding several tools | Launch | Useful | ACC-20 | |
 | Rotating badge on the phone, made offline. The code that a member shows is always this rotating one | Launch | Asked | ACC-5 | ✓ |
@@ -330,7 +330,7 @@ Built: 24 of 28.
 | Fully responsive | Launch | Asked | POR-1 | ✓ |
 | Installs on a phone like an app, named and iconed from the organization's settings | Launch | Asked | POR-2 | ✓ |
 | Opens with no network as the badge, saying the phone is offline; one long press from the home screen | Launch | Asked | POR-3, POR-4 | ✓ |
-| The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
+| The badge's screen shows the code to scan, on a white panel, and says nothing of membership or status. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The home has no membership card, the membership being on Billing; a warning at its top stands only while the person may become a member, join again or keep a canceled membership, or is suspended | Launch | Asked | POR-19 | ✓ |
 | A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |
 | On a phone, the portal offers once to be added to the home screen, Install or Not now; on an iPhone the two taps instead; never again once answered or installed | Launch | Asked | POR-23 | ✓ |
@@ -372,7 +372,7 @@ Built: 16 of 16.
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
 | Broadcasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
-| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end, where several current announcements are appended after what the place held; no level or type | Launch | Asked | MSG-12 | ✓ |
+| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's destinations one by one, posted once at the start or pinned until the end, Slack keeping a pin in the channel's description, where several current announcements are appended after what the description held; no level or type | Launch | Asked | MSG-12 | ✓ |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9 | ✓ |
@@ -394,7 +394,7 @@ Built: 8 of 9.
 | Admin alerts and task list summaries | Launch | Asked | SLK-6 | ✓ |
 | Personal notifications by direct message | Launch | Asked | SLK-7 | ✓ |
 | Links on posts that open the right page, where the person signs in and acts: offer to teach, mark contacted | Launch | Asked | SLK-8 | ✓ |
-| Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
+| Commands typed in Slack: my status, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, task lists and reports
 Built: 30 of 30.
@@ -442,7 +442,7 @@ Built: 1 of 1.
 |---|---|---|---|---|
 | The member system is the sign-in for the hackerspace's other services, such as the wiki and its Google accounts | Future | Asked | SSO-1, question 48 | |
 | OpenID Connect, so a connected service is set up by configuration | Future | Asked | SSO-1, SSO-2 | |
-| A connected service can learn standing, roles and certifications, where granted | Future | Asked | SSO-3 | |
+| A connected service can learn status, roles and certifications, where granted | Future | Asked | SSO-3 | |
 | A lapsed membership closes members-only parts of other services | Future | WA | SSO-4 | |
 | A person sees and ends their sign-ins to connected services | Future | Safe | SSO-5 | |
 | Accounts that already exist in a connected service tied to the right person at first sign-in | Future | Safe | SSO-11 | |

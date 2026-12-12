@@ -38,7 +38,7 @@ final readonly class ImportedPaymentDetails
     public function findOtherWithProviderReference(string $referencePrefix, string $providerReference, string $except): ?string
     {
         $reference = Payment::query()
-            ->whereIn('id', ImportedPaymentDetail::query()->where('company_reference', $providerReference)->select('payment_id'))
+            ->whereIn('id', ImportedPaymentDetail::query()->where('provider_reference', $providerReference)->select('payment_id'))
             ->where('reference', 'like', addcslashes($referencePrefix, '\\%_').'%')
             ->where('reference', '!=', $except)
             ->orderBy('id')
@@ -72,13 +72,13 @@ final readonly class ImportedPaymentDetails
                 return false;
             }
             $row = new ImportedPaymentDetail;
-            $row->fill(['payment_id' => $payment->id, 'company_reference' => $providerReference, 'card_last_digits' => $cardLastDigits, 'source_allocations' => $allocations]);
+            $row->fill(['payment_id' => $payment->id, 'provider_reference' => $providerReference, 'card_last_digits' => $cardLastDigits, 'source_allocations' => $allocations]);
             $row->save();
 
             return true;
         }
         $row->fill([
-            'company_reference' => $providerReference ?? $row->company_reference,
+            'provider_reference' => $providerReference ?? $row->provider_reference,
             'card_last_digits' => $cardLastDigits ?? $row->card_last_digits,
         ]);
         if (! $row->isDirty()) {

@@ -87,17 +87,17 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertSame(['allowed', 'allowed'], $response->json('items.*.what'));
         [$atAreaLine, $atToolLine] = (array) $response->json('items');
         $this->assertSame($this->recordIdsOf($member), [$atAreaLine['recordId'], $atToolLine['recordId']], 'Newest first.');
-        $this->assertSame(['credentialType' => 'badge', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], ApiTestCase::withoutTags($atAreaLine['facts']));
+        $this->assertSame(['credentialType' => 'badge', 'areaId' => $areaId, 'area' => $this->areaName($areaId)], ApiTestCase::withoutTags($atAreaLine['details']));
         $this->assertSame([$areaId, $this->keyOf($atAreaLine['recordId'])], [$atAreaLine['place'], $atAreaLine['byKey']]);
-        $this->assertSame(['credentialType' => 'badge', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], ApiTestCase::withoutTags($atToolLine['facts']));
+        $this->assertSame(['credentialType' => 'badge', 'toolId' => $toolId, 'tool' => $this->toolName($toolId)], ApiTestCase::withoutTags($atToolLine['details']));
         $this->assertSame([null, $this->keyOf($atToolLine['recordId'])], [$atToolLine['place'], $atToolLine['byKey']]);
         $this->assertNotSame($atAreaLine['byKey'], $atToolLine['byKey']);
         $this->assertStringNotContainsString($code, (string) $response->getContent(), 'Nothing scanned is in a line.');
 
         $refused = $this->activity($nonmember, $admin['headers'])->assertStatus(200);
         $refused->assertJsonPath('items.0.what', 'refused')->assertJsonCount(1, 'items');
-        $this->assertSame(['credentialType', 'reason', 'areaId', 'area'], array_keys((array) $refused->json('items.0.facts')));
-        $this->assertSame($this->stored(AccessRecord::class)->where('person_id', $nonmember->id)->sole()->getAttribute('reason')?->value, $refused->json('items.0.facts.reason'));
+        $this->assertSame(['credentialType', 'reason', 'areaId', 'area'], array_keys((array) $refused->json('items.0.details')));
+        $this->assertSame($this->stored(AccessRecord::class)->where('person_id', $nonmember->id)->sole()->getAttribute('reason')?->value, $refused->json('items.0.details.reason'));
         $this->assertStringNotContainsString($refusedCode, (string) $refused->getContent());
     }
 
@@ -115,7 +115,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $this->assertCount(2, $items, 'The record\'s own permission is held for every record.');
         foreach ($items as $item) {
-            $this->assertSame(['credentialType' => 'badge'], ApiTestCase::withoutTags($item['facts']));
+            $this->assertSame(['credentialType' => 'badge'], ApiTestCase::withoutTags($item['details']));
             $this->assertNull($item['place']);
             $this->assertNotNull($item['byKey']);
         }
@@ -239,7 +239,7 @@ final class ScanActivityTest extends AreasTestCase
         $this->assertNotContains('scan', (array) $offered->json('offeredTypes'));
         $this->assertNotContains('scan', array_column((array) $offered->json('items'), 'type'));
         $this->assertCount(2, $lines, 'Asked for a steward, the source gives the check at the area and the one at its tool; not the one elsewhere.');
-        $this->assertSame([$own], array_values(array_filter(array_map(static fn (ActivityLine $line): ?string => $line->facts['areaId'] ?? null, $lines))));
+        $this->assertSame([$own], array_values(array_filter(array_map(static fn (ActivityLine $line): ?string => $line->details['areaId'] ?? null, $lines))));
         $this->assertCount(3, (array) $this->activity($person, $admin['headers'])->json('items'));
     }
 

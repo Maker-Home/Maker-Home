@@ -65,7 +65,7 @@ final class SessionLockTest extends SecondFactorPagesTestCase
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', str_repeat('v', 64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-of-the-sample-client',

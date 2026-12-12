@@ -58,9 +58,9 @@ final class DocumentsForYouTest extends PortalTestCase
         }
         $handout = self::document('laserHandout', 'Laser handout');
         $placeAgreement = self::document('laserRules', 'Laser rules', true);
-        $rows[] = self::registration('laserFirst', 'Laser class', '-40 days', 'Laser basics', [$handout, $placeAgreement], ['links' => [['title' => 'First slides', 'address' => 'https://slides.example.org/first']]]);
+        $rows[] = self::registration('laserFirst', 'Laser class', '-40 days', 'Laser basics', [$handout, $placeAgreement], ['links' => [['title' => 'First slides', 'url' => 'https://slides.example.org/first']]]);
         $rows[] = self::registration('laserAgain', 'Laser class', '-2 days', 'Laser basics', [$handout, $placeAgreement], [
-            'links' => [['title' => 'Second slides', 'address' => 'https://slides.example.org/second']],
+            'links' => [['title' => 'Second slides', 'url' => 'https://slides.example.org/second']],
             'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 3, 'title' => 'Laser rules']],
         ]);
         $rows[] = self::registration('dropped', 'Dropped class', '-1 days', 'Dropped course', [self::document('droppedNotes', 'Dropped notes')], ['state' => 'canceled', 'canceledAt' => A::MOMENT]);
@@ -87,7 +87,7 @@ final class DocumentsForYouTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->answerDocuments(1);
-        $this->answerRegistrations([self::registration('openNight', 'Open night', '-4 days', null, null, ['links' => [['title' => 'Night photos', 'address' => 'https://photos.example.org/night']]])]);
+        $this->answerRegistrations([self::registration('openNight', 'Open night', '-4 days', null, null, ['links' => [['title' => 'Night photos', 'url' => 'https://photos.example.org/night']]])]);
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
 
@@ -114,7 +114,7 @@ final class DocumentsForYouTest extends PortalTestCase
         $this->signInAsMember();
         $this->answerDocuments(9);
         $this->answerRegistrations([
-            self::registration('laser', 'Laser class', '-2 days', 'Laser basics', [self::document('laserHandout', 'Laser handout'), self::document('laserNotes', 'Cutting notes')], ['links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']]]),
+            self::registration('laser', 'Laser class', '-2 days', 'Laser basics', [self::document('laserHandout', 'Laser handout'), self::document('laserNotes', 'Cutting notes')], ['links' => [['title' => 'Laser slides', 'url' => 'https://slides.example.org/laser']]]),
             self::registration('lathe', 'Lathe class', '-5 days', 'Lathe basics', [self::document('latheNotes', 'Lathe notes')]),
         ]);
 
@@ -158,7 +158,7 @@ final class DocumentsForYouTest extends PortalTestCase
         $items = [];
         for ($at = 1; $at <= $count; $at++) {
             $items[] = ['id' => A::id('menu'.$at), 'etag' => '"r'.md5('menu'.$at).'"', 'title' => 'Menu document '.$at, 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
-                'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
+                'bodyFormat' => 'markdown', 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkUrl' => null, 'yours' => ['mayChange' => false, 'mayPublish' => false, 'mayRetire' => false, 'mayDeleteVersions' => false]];
         }
         $this->api->respond('GET', '/api/v1/documents', 200, A::list($items));
     }
@@ -192,7 +192,7 @@ final class DocumentsForYouTest extends PortalTestCase
      */
     private static function document(string $word, string $title, bool $mustBeSigned = false): array
     {
-        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkAddress' => null];
+        return ['id' => A::id($word), 'etag' => '"r'.md5($word).'"', 'title' => $title, 'version' => 1, 'bodyFormat' => 'markdown', 'mustBeSigned' => $mustBeSigned, 'linkUrl' => null];
     }
 
     /**

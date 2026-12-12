@@ -85,7 +85,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
             $memberships->inGoodStanding($plan, $good);
             $memberships->inGoodStanding($plan, $alsoGood);
         });
-        $query = 'search='.urlencode($word).'&standing=good';
+        $query = 'search='.urlencode($word).'&status=good';
 
         $placed = $this->callOperation('GET', "/api/v1/people/{$good->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
         $outside = $this->callOperation('GET', "/api/v1/people/{$none->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
@@ -103,7 +103,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $path = "/api/v1/people/{$person->public_id}/neighbors";
         $countedBefore = (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count');
 
-        $this->callOperation('GET', $path.'?standing=good', headers: $narrow)->assertStatus(403)
+        $this->callOperation('GET', $path.'?status=good', headers: $narrow)->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.devMessage', fn (string $message): bool => str_contains($message, 'members.membership.view'));
         $this->callOperation('GET', $path.'?hasSignIn=true&sort=-createdAt', headers: $narrow)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $listOnly)->assertStatus(403);

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PublishedEventListing;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -37,11 +37,11 @@ final readonly class ScriptedEventPublisher implements EventPublisherInterface
      * It always passes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $this->script->before($this->context->name, 'selfTest');
 
-        return new SelfTestOutcome(true, 'The scripted listing site is ready.');
+        return new SelfTestResult(true, 'The scripted listing site is ready.');
     }
 
     /**

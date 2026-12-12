@@ -9,7 +9,7 @@ use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Events\Event;
@@ -386,7 +386,7 @@ final readonly class NonmembersWhoJoinedReport implements PeopleRows, ReportDefi
         $member = [];
         foreach ($this->statuses->getStatusesAtMoments(array_map(static fn (array $asking): array => ['people' => array_values($asking['people']), 'at' => $asking['at']], array_values($moments))) as $position => $statuses) {
             foreach ($statuses as $personKey => $status) {
-                $member[$texts[$position]][$personKey] = $status === Standing::Good || $status === Standing::Grace;
+                $member[$texts[$position]][$personKey] = $status === MembershipStatus::Good || $status === MembershipStatus::Grace;
             }
         }
         $found = [];

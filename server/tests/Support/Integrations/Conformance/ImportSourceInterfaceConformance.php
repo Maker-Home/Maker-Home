@@ -38,7 +38,7 @@ use Tests\ApiTestCase;
  */
 abstract class ImportSourceInterfaceConformance extends TestCase
 {
-    use FactCases;
+    use DetailCases;
 
     /**
      * The plugin under test, for what it says of itself.

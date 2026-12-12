@@ -15,7 +15,7 @@ use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SecondFactor\WrongAnswers;
 use App\Support\SecondFactor\FactorSetUp;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -160,7 +160,7 @@ abstract class FrontendPasskeysTestCase extends FirstPartyTestCase
     protected function serverPasskey(Person $person): Passkey
     {
         $this->swap('request', Request::create('/'));
-        $device = new SoftwareAuthenticator($this->app->make(PasskeyAddress::class)->serverOrigin());
+        $device = new SoftwareAuthenticator($this->app->make(PasskeyOrigin::class)->serverOrigin());
         $registration = $this->factors->beginPasskey($person);
         $setUp = $this->factors->registerPasskey($person, 'Server key', $registration->kept, $device->register($registration->forBrowser));
         $this->assertInstanceOf(FactorSetUp::class, $setUp);

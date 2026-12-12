@@ -23,9 +23,9 @@ use Psr\Clock\ClockInterface;
  * body, with the marks it may use; Starts, filled with now in the organization's time to the minute, with
  * the value it was drawn with beside it; Ends, empty; Website, Everyone or Signed in only, Signed in only
  * chosen; and Send to: each message transport that is on, by its name, as `listMessageTransports` answers,
- * with a tick for email and for text where it carries them, and for one that posts to shared places a tick
- * for each place `listSharedPlaces` lists now and, under Persistent places, a tick for each of those it
- * lists with a `persistentMost` ({@see AnnouncementTransports}). Where the transports, or one transport's
+ * with a tick for email and for text where it carries them, and for one that posts to destinations a tick
+ * for each place `listDestinations` lists now and, under Pinned destinations, a tick for each of those it
+ * lists with a `pinMaxLength` ({@see AnnouncementTransports}). Where the transports, or one transport's
  * places, cannot be read, the form says so in the server's words in their place and the rest of it still
  * works. It is a new record's page that is its form, under the record head with Back alone to Announcements
  * and Post where Save stands, drawn disabled with the kit's words, with every field, for a person who may not

@@ -18,7 +18,7 @@ use App\Support\Contract\MayBeLeftOut;
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`. The general sender, its starting choice and the Feedback button are
  * settings read at each read, as whether referrals are offered is, so the organization's version tag does not move with them.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'postalAddress' => ['2201 Sample Row, Suite 3', 'Sampletown, FL 33601'], 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedUrl' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, 'feedbackButton' => true, 'adminMessageSender' => 'The admins', 'adminMessageSentAs' => 'organization', 'firstTermStartsWithinDays' => 60])]
 final readonly class Organization
 {
     /**
@@ -34,7 +34,7 @@ final readonly class Organization
      * @param  list<OrganizationDetail>  $notSet  The details nobody has set. Each holds its starting value. Empty when all are set, and in the order of the details.
      * @param  list<int>  $ageBands  The age groups, each by the age it starts at, youngest first, starting at 0 (AGE-2): a group runs to the year before the next one starts, and the last has no end. A form that asks for an age group offers these.
      * @param  WaitlistMode  $waitlistMode  How an event's waiting list gives out a seat that frees where the event states none (EVT-31). A form that makes an event offers it chosen.
-     * @param  string  $calendarFeedAddress  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
+     * @param  string  $calendarFeedUrl  The address of the public calendar feed, which any calendar program subscribes to: every published event, or one category's with `categoryId` in its query.
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. It says nothing of which hardware or where.
      * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
@@ -60,7 +60,7 @@ final readonly class Organization
         public array $notSet,
         public array $ageBands,
         public WaitlistMode $waitlistMode,
-        public string $calendarFeedAddress,
+        public string $calendarFeedUrl,
         public bool $readsAccessCards,
         #[Derived] public bool $checkoutChallengeRequired,
         #[Derived] public bool $referralsOn,

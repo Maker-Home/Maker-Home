@@ -21,12 +21,12 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\IncludeStatus;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBars;
 use App\Support\Admin\Lists\ListDeclaration;
 use App\Support\Admin\Lists\ListQuery;
 use App\Support\Admin\Lists\ListReader;
 use App\Support\Admin\Lists\ListRegistry;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
@@ -146,8 +146,8 @@ final readonly class ShowItem
         if ($opened !== null) {
             return $opened;
         }
-        $fromList = array_filter(array_intersect_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true]), 'is_string');
-        $asked = array_diff_key($request->query->all(), [ListAddress::FIELD => true, Stepping::AT => true, self::UNITS_CURSOR => true]);
+        $fromList = array_filter(array_intersect_key($request->query->all(), [ListUrl::FIELD => true, Stepping::AT => true]), 'is_string');
+        $asked = array_diff_key($request->query->all(), [ListUrl::FIELD => true, Stepping::AT => true, self::UNITS_CURSOR => true]);
         $lists = $this->access->mayCall('listRecurringItems');
         $list = $this->lists->named(ItemRecurringList::ROUTE, ItemRecurringList::OPERATION);
         $query = null;
@@ -271,12 +271,12 @@ final readonly class ShowItem
      */
     private static function fromWith(array $from, array $fromList): array
     {
-        if (! isset($from[ListAddress::FIELD])) {
+        if (! isset($from[ListUrl::FIELD])) {
             return [];
         }
-        $url = self::withList($from[ListAddress::FIELD], $fromList);
+        $url = self::withList($from[ListUrl::FIELD], $fromList);
 
-        return strlen($url) <= ListAddress::LENGTH ? [ListAddress::FIELD => $url] : $from;
+        return strlen($url) <= ListUrl::LENGTH ? [ListUrl::FIELD => $url] : $from;
     }
 
     /**

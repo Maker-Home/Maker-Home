@@ -114,7 +114,7 @@ final readonly class HardwareSettingFields
      */
     public static function hardwareChoices(array $pieces, string $own): array
     {
-        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->id !== $own && $piece->state !== HardwareState::Retired && $piece->type instanceof HardwareType && $piece->type->holdsLatch()));
+        $latched = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->id !== $own && $piece->state !== HardwareState::Retired && $piece->type instanceof HardwareType && $piece->type->hasLatch()));
 
         return array_map(static fn (array $choice): array => ['label' => $choice['label'], 'off' => $choice['off']], ShowUnlock::choices($latched));
     }

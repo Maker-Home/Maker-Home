@@ -25,8 +25,8 @@ use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationPreference;
-use App\Models\Notifications\NotificationSharedPlace;
 use App\Models\Notifications\NotificationWording;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
@@ -79,7 +79,7 @@ return new class extends Migration
                 [new Setting, 'name', self::SETTINGS],
                 [new NotificationWording, 'notification_key', self::NOTICES],
                 [new NotificationPreference, 'notification_key', self::NOTICES],
-                [new NotificationSharedPlace, 'notification_key', self::NOTICES],
+                [(new NotificationDestination)->setTable(Schema::hasTable('notification_shared_places') ? 'notification_shared_places' : 'notification_destinations'), 'notification_key', self::NOTICES],
             ];
             foreach ($kept as [$model, $column, $values]) {
                 foreach ($model->newQuery()->whereIn($column, $values)->orderBy('id')->get() as $record) {

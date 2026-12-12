@@ -29,10 +29,10 @@ final readonly class FreeMonthGrant implements PersonRecordResource
      * @param  int  $months  How many free months it gives, 1 to 12.
      * @param  string  $reason  Why, written for the member, whose invoice shows it.
      * @param  int  $monthsUsed  How many of its months renewals have used, worked out now: the months a membership's renewals use are counted against its grants not taken back, the oldest first. Always 0 for one taken back.
-     * @param  \DateTimeInterface  $givenAt  When it was given.
+     * @param  \DateTimeInterface  $grantedAt  When it was given.
      * @param  ?\DateTimeInterface  $takenBackAt  When an admin took it back, which they do only while none of its months is used; null while it stands. One taken back gives no month.
-     * @param  ?Reference  $givenBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
-     * @param  ?Reference  $givenByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
+     * @param  ?Reference  $grantedBy  The admin who gave it; null where an integration key or the system did, and left out where the caller may not see the admin's name.
+     * @param  ?Reference  $grantedByIntegrationKey  The integration key that gave it, where a key did; null otherwise.
      * @param  ?Reference  $takenBackBy  The admin who took it back; null where a key did or it stands, and left out where the caller may not see the admin's name.
      * @param  ?Reference  $takenBackByIntegrationKey  The integration key that took it back, where a key did; null otherwise.
      * @param  PublicId  $memberId  The person the membership belongs to now; not a field of the answer.
@@ -43,10 +43,10 @@ final readonly class FreeMonthGrant implements PersonRecordResource
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public int $months,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public string $reason,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public int $monthsUsed,
-        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $givenAt,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $grantedAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?\DateTimeInterface $takenBackAt,
-        #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $givenBy,
-        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $givenByIntegrationKey,
+        #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $grantedBy,
+        #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $grantedByIntegrationKey,
         #[Visibility(VisibilityClass::Admin)] #[References('person')] public ?Reference $takenBackBy,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $takenBackByIntegrationKey,
         private PublicId $memberId,
@@ -74,8 +74,8 @@ final readonly class FreeMonthGrant implements PersonRecordResource
             $monthsUsed,
             $grant->created_at,
             $grant->taken_back_at,
-            $person($grant->given_by_person_id),
-            $grant->given_by_integration_key_id === null ? null : ($keys[$grant->given_by_integration_key_id] ?? null),
+            $person($grant->granted_by_person_id),
+            $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null),
             $person($grant->taken_back_by_person_id),
             $grant->taken_back_by_integration_key_id === null ? null : ($keys[$grant->taken_back_by_integration_key_id] ?? null),
             $memberId,

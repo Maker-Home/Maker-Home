@@ -9,7 +9,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -27,7 +27,7 @@ use Illuminate\Testing\TestResponse;
 
 /**
  * The operations on payments, balances and payouts of credit (docs/design.md PAY-5, PAY-10, PAY-12,
- * PAY-13, PAY-41, SEC-59, PRM-15): recordOutsidePayment once for one key, with what is paid beyond what is
+ * PAY-13, PAY-41, SEC-59, PRM-15): recordExternalPayment once for one key, with what is paid beyond what is
  * owed kept as credit; readPayment and listPersonPayments with the receipt's facts for the payer and
  * nobody else; listPayments; the balance on the person's record; and a payout of credit ordered, then confirmed with a
  * reauthentication that names its amount and its person and counts for that order alone.
@@ -141,7 +141,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         // The other payer's credit is the older, so a payout taken from the oldest credit of anyone would take theirs.
         $second = $this->ledgerRows->pay($this->ledgerRows->invoice($other, [1000]), 1500);
         $first = $this->ledgerRows->pay($this->ledgerRows->invoice($one, [1000]), 1300);
-        $order = $this->ledger()->orderPayout($one, $this->ledgerRows->money(200), LedgerOutsideMethod::Transfer, null, ActedBy::person($admin));
+        $order = $this->ledger()->orderPayout($one, $this->ledgerRows->money(200), LedgerExternalMethod::Transfer, null, ActedBy::person($admin));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
         $this->assertInstanceOf(CreditPayout::class, $this->ledger()->confirmPayout($order, ActedBy::person($admin)));
 
@@ -202,15 +202,15 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->grantPermissionsTo($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
-        $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($made['person']));
-        $second = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(100), LedgerOutsideMethod::Cash, null, ActedBy::person($made['person']));
+        $first = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerExternalMethod::Check, null, ActedBy::person($made['person']));
+        $second = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(100), LedgerExternalMethod::Cash, null, ActedBy::person($made['person']));
         $this->assertInstanceOf(CreditPayoutOrder::class, $first);
         $this->assertInstanceOf(CreditPayoutOrder::class, $second);
 
         $asked = $this->callOperationFromRead('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $first->public_id],
-            'returnAddress' => $made['client']->redirect_uris[0],
+            'redirectUri' => $made['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $made['headers'])->assertStatus(201);
         $reauthentication = $this->stored(Reauthentication::class)->where('public_id', $asked->json('id'))->sole();

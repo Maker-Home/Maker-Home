@@ -13,7 +13,7 @@ use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Models\Integrations\PluginRecord;
@@ -107,7 +107,7 @@ final class PlanChangeRefundTest extends BillingTestCase
 
         $this->assertSame($before, $reader->balance($term['payer'])->inCredit->amount, 'The credit held is not counted as the payer\'s.');
         $this->assertNotContains($credit->id, array_map(static fn (array $left): int => $left['credit']->id, $reader->creditsToSpend($term['payer'])));
-        $payout = $this->ledger()->orderPayout($term['payer'], new Money(1, self::CURRENCY), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $payout = $this->ledger()->orderPayout($term['payer'], new Money(1, self::CURRENCY), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertInstanceOf(Refusal::class, $payout);
         $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code, 'The credit held is not paid out.');
         $renewalDay = MembershipTermDays::after($term['last'], 1);
@@ -153,7 +153,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $term['payment']->id)->count());
         $this->assertSame($term['to']->id, $this->app->make(MembershipPlans::class)->now($term['membership'])->id, 'A refund that fails does not put the plan back.');
         $this->assertSame($difference, $reader->balance($term['payer'])->inCredit->amount - $before, 'The difference is credit.');
-        $payout = $this->ledger()->orderPayout($term['payer'], new Money($difference, self::CURRENCY), LedgerOutsideMethod::Check, null, ActedBy::person($admin));
+        $payout = $this->ledger()->orderPayout($term['payer'], new Money($difference, self::CURRENCY), LedgerExternalMethod::Check, null, ActedBy::person($admin));
         $this->assertNotInstanceOf(Refusal::class, $payout, 'It can be paid out.');
 
         $renewalDay = MembershipTermDays::after($term['last'], 1);
@@ -201,7 +201,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     {
         $wholeOnly = $this->fakePlugin(['abilities' => array_map(static fn (PaymentAbility $ability): string => $ability->value, array_values(array_filter(PaymentAbility::cases(), static fn (PaymentAbility $ability): bool => $ability !== PaymentAbility::RefundsInPart)))]);
         $ways = [
-            'cash' => fn (): array => $this->paidOutside(),
+            'cash' => fn (): array => $this->paidExternally(),
             'account credit' => fn (): array => $this->paidFromCredit(),
             'a disputed payment' => fn (): array => $this->disputed($this->paidThroughPlugin()),
             'a plugin that refunds only the whole' => fn (): array => $this->paidThroughPlugin(plugin: $wholeOnly),
@@ -276,7 +276,7 @@ final class PlanChangeRefundTest extends BillingTestCase
         $this->moveDownNow($own, $ownDifference, $asOwn)->assertStatus(202)->assertJsonPath('state', 'applied');
         $this->assertContains(['recent', 'changeMembershipPlan'], array_map(static fn (array $asked): array => [$asked[0]->value, $asked[1]], $this->reauthentications->asked));
 
-        $cash = $this->paidOutside();
+        $cash = $this->paidExternally();
         [, $asOwnCash] = $this->signedIn([Permission::MembersMembershipCancel, Permission::MembersMembershipReactivate, Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView], person: $cash['payer']);
         $this->reauthentications->given = false;
         $this->reauthentications->asked = [];
@@ -368,12 +368,12 @@ final class PlanChangeRefundTest extends BillingTestCase
      *
      * @return array{payer: Person, membership: Membership, from: Plan, to: Plan, start: string, last: string, today: string, line: InvoiceLine, payment: Payment}
      */
-    private function paidOutside(): array
+    private function paidExternally(): array
     {
         $start = $this->billingToday();
         $payer = $this->payer(null);
         [$membership, $from, $to, $invoice, $last] = $this->firstTermInvoice($payer, $start, 1500);
-        $payment = $this->ledger()->recordOutsidePayment($invoice, new Money(2500, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system());
+        $payment = $this->ledger()->recordExternalPayment($invoice, new Money(2500, self::CURRENCY), LedgerExternalMethod::Cash, $start, null, ActedBy::system());
         $this->assertInstanceOf(Payment::class, $payment);
 
         return $this->onTenthDay($payer, $membership, $from, $to, $start, $last, $invoice, $payment);
@@ -406,7 +406,7 @@ final class PlanChangeRefundTest extends BillingTestCase
     private function disputed(array $term): array
     {
         $charge = $this->stored(Charge::class)->where('public_id', $term['payment']->reference)->sole();
-        $reference = (string) $charge->company_reference;
+        $reference = (string) $charge->provider_reference;
         $report = new PaymentReport(PaymentReportType::Dispute, 'fake-dp-'.$reference, new \DateTimeImmutable('-1 hour'), chargeProviderReference: $reference, amount: new Money(2500, self::CURRENCY), disputeStatus: PaymentDisputeState::Opened);
         DB::transaction(function () use ($report): void {
             $this->app->make(PaymentReports::class)->record($this->plugin, $report);

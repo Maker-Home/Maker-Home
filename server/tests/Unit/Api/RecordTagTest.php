@@ -15,8 +15,8 @@ use App\Support\Api\Page;
 use App\Support\Api\RecordTag;
 use App\Support\Api\ResourceFieldCatalogue;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
 use App\Support\Api\StoredResponse;
+use App\Support\Api\VisibleClasses;
 use App\Support\Contract\Derived;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -223,7 +223,7 @@ final class RecordTagTest extends TestCase
      */
     private function writer(array $answers = []): ResponseWriter
     {
-        return new ResponseWriter($this->permissions, new NoFieldsShownByRole, new ResourceFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => $answers));
+        return new ResponseWriter($this->permissions, new NoFieldsShownByRole, new ResourceFieldCatalogue, new VisibleClasses, new RecordTag(static fn (): array => $answers));
     }
 
     /**

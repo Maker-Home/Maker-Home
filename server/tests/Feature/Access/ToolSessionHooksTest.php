@@ -46,7 +46,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $now = CarbonImmutable::now('UTC');
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $id, 'toolId' => $tool, 'personId' => $person->public_id, 'hardwareId' => $reader['id']],
-            'facts' => ['mode' => 'onOnly', 'startedAt' => $now->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $now->addSeconds(900)->format('Y-m-d\TH:i:s\Z')],
+            'details' => ['mode' => 'onOnly', 'startedAt' => $now->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $now->addSeconds(900)->format('Y-m-d\TH:i:s\Z')],
         ])], $this->announcedOf(HookName::SessionStarted, $id));
     }
 
@@ -79,11 +79,11 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $ids = ['toolId' => $tool, 'personId' => $person->public_id, 'hardwareId' => $reader['id']];
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $scannedOff, ...$ids],
-            'facts' => ['endedAt' => CarbonImmutable::now('UTC')->subMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'endReason' => 'scannedOff', 'endReported' => true, 'seconds' => 4320],
+            'details' => ['endedAt' => CarbonImmutable::now('UTC')->subMinutes(10)->format('Y-m-d\TH:i:s\Z'), 'endReason' => 'scannedOff', 'endReported' => true, 'seconds' => 4320],
         ])], $this->announcedOf(HookName::SessionEnded, $scannedOff));
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $done, ...$ids],
-            'facts' => ['endedAt' => $now, 'endReason' => 'done', 'endReported' => true, 'seconds' => 600],
+            'details' => ['endedAt' => $now, 'endReason' => 'done', 'endReported' => true, 'seconds' => 600],
         ])], $this->announcedOf(HookName::SessionEnded, $done));
     }
 
@@ -98,7 +98,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
 
         $ended = $this->announcedOf(HookName::SessionEnded, $id);
         $this->assertCount(1, $ended);
-        $this->assertSame('idle', $ended[0]['facts']['endReason'] ?? null);
+        $this->assertSame('idle', $ended[0]['details']['endReason'] ?? null);
     }
 
     public function test_a_key_revoked_and_a_tool_retired_each_announce_the_session_ended_as_stopped(): void
@@ -117,7 +117,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         foreach ([$revoked, $retired] as $id) {
             $ended = $this->announcedOf(HookName::SessionEnded, $id);
             $this->assertCount(1, $ended);
-            $this->assertSame(['stopped', true], [$ended[0]['facts']['endReason'] ?? null, $ended[0]['facts']['endReported'] ?? null]);
+            $this->assertSame(['stopped', true], [$ended[0]['details']['endReason'] ?? null, $ended[0]['details']['endReported'] ?? null]);
         }
     }
 
@@ -147,7 +147,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
 
         $this->assertSame([self::sorted([
             'ids' => ['toolSessionId' => $id, 'toolId' => $tool, 'personId' => $person->public_id, 'hardwareId' => $reader['id']],
-            'facts' => ['endedAt' => $limit, 'endReason' => 'timeUp', 'endReported' => false, 'seconds' => 600],
+            'details' => ['endedAt' => $limit, 'endReason' => 'timeUp', 'endReported' => false, 'seconds' => 600],
         ])], $this->announcedOf(HookName::SessionEnded, $id));
         $this->assertNull($this->storedSession($id)->ended_at, 'The job writes nothing on the session.');
 
@@ -191,7 +191,7 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $body = json_decode((string) DB::table('hook_deliveries')->where('webhook_subscription_id', $subscription)->value('body'), true);
         $this->assertIsArray($body);
         $this->assertSame($id, $body['ids']['toolSessionId'] ?? null);
-        $this->assertArrayNotHasKey('facts', $body, 'Ids and no facts.');
+        $this->assertArrayNotHasKey('details', $body, 'Ids and no facts.');
     }
 
     public function test_the_jobs_statements_grow_by_the_chunk_and_not_by_the_session_but_for_each_hooks_own(): void
@@ -229,13 +229,13 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
     /**
      * An announcement as the outbox keeps it: its ids and its facts each in the order of their names.
      *
-     * @param  array{ids: array<string, mixed>, facts: array<string, mixed>}  $announced  The announcement.
-     * @return array{ids: array<string, mixed>, facts: array<string, mixed>}
+     * @param  array{ids: array<string, mixed>, details: array<string, mixed>}  $announced  The announcement.
+     * @return array{ids: array<string, mixed>, details: array<string, mixed>}
      */
     private static function sorted(array $announced): array
     {
         ksort($announced['ids']);
-        ksort($announced['facts']);
+        ksort($announced['details']);
 
         return $announced;
     }
@@ -245,15 +245,15 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
      *
      * @param  HookName  $hook  The hook.
      * @param  string  $sessionId  The session's public id.
-     * @return list<array{ids: array<string, mixed>, facts: array<string, mixed>}>
+     * @return list<array{ids: array<string, mixed>, details: array<string, mixed>}>
      */
     private function announcedOf(HookName $hook, string $sessionId): array
     {
         $announced = [];
-        foreach (DB::table('hook_outbox')->where('name', $hook->value)->where('ids->toolSessionId', $sessionId)->orderBy('id')->get(['ids', 'facts']) as $row) {
+        foreach (DB::table('hook_outbox')->where('name', $hook->value)->where('ids->toolSessionId', $sessionId)->orderBy('id')->get(['ids', 'details']) as $row) {
             $ids = json_decode((string) $row->ids, true);
-            $facts = json_decode((string) $row->facts, true);
-            $announced[] = self::sorted(['ids' => is_array($ids) ? $ids : [], 'facts' => is_array($facts) ? $facts : []]);
+            $facts = json_decode((string) $row->details, true);
+            $announced[] = self::sorted(['ids' => is_array($ids) ? $ids : [], 'details' => is_array($facts) ? $facts : []]);
         }
 
         return $announced;

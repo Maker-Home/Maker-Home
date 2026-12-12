@@ -12,7 +12,7 @@ use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
-use App\Services\People\StandingPeople;
+use App\Services\People\UnmergedPeople;
 use App\Support\Api\Caller;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\ResolvedPath;
@@ -29,7 +29,7 @@ use Illuminate\Routing\Route;
  * The check is the first act of the write's transaction, so it takes the rows its writers take, in their
  * order: the people first, then the membership, the order a merge takes them in. Its holder is held as the
  * person written about and the caller's own person beside them, as a cancellation, its taking back and an end
- * hold them, through {@see StandingPeople::hold()} in row-key order; then the membership's row `FOR UPDATE`,
+ * hold them, through {@see UnmergedPeople::hold()} in row-key order; then the membership's row `FOR UPDATE`,
  * the lock every write of it takes, an extension of its grace and a change of how it renews among them, which
  * take no person. For a change of its plan, the write the request's route is ({@see ChangeMembershipPlan}), it
  * takes what that change takes before any row ({@see MembershipPlanChanges::holdToChange()}): the payer's
@@ -46,7 +46,7 @@ final readonly class MembershipRecordResource implements PathRecordResource
     /**
      * @param  MembershipService  $memberships  The read's view of the membership.
      * @param  MembershipPlanChanges  $changes  The locks a change of plan takes.
-     * @param  StandingPeople  $people  The people part's one lock of people's rows, in their key order.
+     * @param  UnmergedPeople  $people  The people part's one lock of people's rows, in their key order.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
      * @param  Request  $request  The write's request, whose route says whether it is a change of plan or a cancel.
      * @param  FirstTermStarts  $firstTerms  The ledger locks a cancel takes while the first term waits.
@@ -54,7 +54,7 @@ final readonly class MembershipRecordResource implements PathRecordResource
     public function __construct(
         private MembershipService $memberships,
         private MembershipPlanChanges $changes,
-        private StandingPeople $people,
+        private UnmergedPeople $people,
         private ReadPermission $reads,
         private Request $request,
         private FirstTermStarts $firstTerms,

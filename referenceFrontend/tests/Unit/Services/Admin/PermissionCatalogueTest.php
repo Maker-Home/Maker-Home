@@ -47,7 +47,7 @@ final class PermissionCatalogueTest extends TestCase
     public function test_what_a_makers_roles_give_is_what_a_role_gives_for_every_record_read_page_after_page(): void
     {
         $limited = [...A::personPermission('members.personList.view'), 'limitedTo' => [['type' => 'area', 'recordId' => A::id('woodshop')]]];
-        $byStanding = [...A::personPermission('members.websiteDirectory.view'), 'roles' => [], 'heldInGoodStanding' => true];
+        $byStanding = [...A::personPermission('members.websiteDirectory.view'), 'roles' => [], 'grantedInGoodStanding' => true];
         $transport = new FakeApiTransport([
             [200, (string) json_encode(A::list([A::personPermission('system.role.view'), $limited], 'next'))],
             [200, (string) json_encode(A::list([$byStanding, A::personPermission('members.secondFactor.reset')]))],

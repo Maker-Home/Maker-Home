@@ -17,8 +17,8 @@ use App\Models\SignIn\SignInSession;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\SignInPages\IssuedLink;
-use App\Support\SignInPages\SignInPagesAddresses;
 use App\Support\SignInPages\SignInPagesNotices;
+use App\Support\SignInPages\SignInPagesUrls;
 use App\Support\System\SystemSettings;
 use Psr\Log\LoggerInterface;
 
@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  * goes to the sign-in address it sets a first password for (MEM-4, W-4). It lives for days, so its
  * message says days.
  *
- * Every link lands where it is given ({@see SignInPagesAddresses::landedAt()}), the same secret in the same
+ * Every link lands where it is given ({@see SignInPagesUrls::landedAt()}), the same secret in the same
  * query field: a sign-in, reset, confirming, undo or set-up link at the landing {@see LinkLandings}
  * decides, on the first-party frontend it was asked from or else the one on file; a reauthentication's
  * link asked through a first-party frontend on that frontend, at its path for a reauthentication's link,
@@ -92,14 +92,14 @@ final readonly class LinkMessages
      * @param  Person  $person  The person whose session asked for the reauthentication.
      * @param  Reauthentication  $reauthentication  The reauthentication.
      * @param  ?string  $landsAt  Where the link lands, for one asked through a first-party frontend, as
-     *                            {@see SignInPagesAddresses::frontendLanding()} gives it for
-     *                            {@see SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK}; null for the server's pages.
+     *                            {@see SignInPagesUrls::frontendLanding()} gives it for
+     *                            {@see SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK}; null for the server's pages.
      *
      * @throws \InvalidArgumentException For a landing on another path than a reauthentication's.
      */
     public function sendReauthentication(Person $person, Reauthentication $reauthentication, ?string $landsAt = null): void
     {
-        if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesAddresses::FRONTEND_REAUTHENTICATION_LINK)) {
+        if ($landsAt !== null && ! str_ends_with($landsAt, SignInPagesUrls::FRONTEND_REAUTHENTICATION_LINK)) {
             throw new \InvalidArgumentException('A reauthentication\'s link lands at the frontend\'s path for a reauthentication\'s link.');
         }
         $this->send($person, LinkType::Reauthentication, SignInPagesNotices::REAUTHENTICATION_LINK, $reauthentication, $landsAt);
@@ -140,7 +140,7 @@ final readonly class LinkMessages
         $this->notifier->send(SignInPagesNotices::UNDO_LINK, new NotificationTarget(
             Recipient::personAt($person, $oldAddress),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
+            ['link' => SignInPagesUrls::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::UndoSignInAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -158,7 +158,7 @@ final readonly class LinkMessages
     public function sendSignInAddress(Person $person, string $newAddress, ?SignInAddressCheck $check, ?SignInSession $session, ?string $landsAt): void
     {
         $issued = $this->links->issue($person, LinkType::SignInAddress, newAddress: $newAddress, check: $check, session: $session);
-        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, SignInPagesAddresses::landedAt($issued->url, $landsAt), $issued->link->public_id);
+        $this->deliver(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, Recipient::personAt($person, $newAddress), $person, LinkType::SignInAddress, SignInPagesUrls::landedAt($issued->url, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class LinkMessages
         $this->notifier->send(SignInPagesNotices::MESSAGE_ADDRESS_LINK, new NotificationTarget(
             Recipient::personAt($person, $address),
             ['organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
+            ['link' => SignInPagesUrls::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value, 'linkId' => $issued->link->public_id]);
     }
@@ -256,7 +256,7 @@ final readonly class LinkMessages
             return;
         }
         $issued = $this->links->issue($person, $type, $reauthentication);
-        $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesAddresses::landedAt($issued->url, $landsAt), $issued->link->public_id);
+        $this->deliver($key, Recipient::personAt($person, $address), $person, $type, SignInPagesUrls::landedAt($issued->url, $landsAt), $issued->link->public_id);
     }
 
     /**
@@ -275,7 +275,7 @@ final readonly class LinkMessages
         $this->notifier->send($key, new NotificationTarget(
             $recipient,
             ['name' => $person->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), 'days' => $days],
-            ['link' => SignInPagesAddresses::landedAt($issued->url, $landsAt)],
+            ['link' => SignInPagesUrls::landedAt($issued->url, $landsAt)],
         ), $issued->link->public_id);
         $this->log->info('Sign-in pages link passed on to be sent', ['personId' => $person->public_id, 'linkType' => $type->value, 'linkId' => $issued->link->public_id]);
     }

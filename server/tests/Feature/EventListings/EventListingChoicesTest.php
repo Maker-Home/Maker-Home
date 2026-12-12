@@ -11,7 +11,7 @@ use App\Enums\Events\RecurrenceFrequency;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingPlaces;
+use App\Services\EventListings\EventListingDestinations;
 use App\Services\EventListings\EventPublisherDefaultRepository;
 use App\Services\Events\EventRepeats;
 use App\Services\Events\EventRepository;
@@ -145,7 +145,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $this->assertSame(2, $this->callsOf($publisher, 'post'));
         $listing = $this->listing($event, $publisher);
         $this->assertSame([2, null], [$listing->round, $listing->canceled_at]);
-        $this->assertStringStartsWith('scripted-'.$listing->public_id.'.2.post.', (string) $listing->outside_reference, 'Posted afresh, in its new round.');
+        $this->assertStringStartsWith('scripted-'.$listing->public_id.'.2.post.', (string) $listing->external_reference, 'Posted afresh, in its new round.');
         $this->read($event, $admin)->assertJsonPath('listings.0.status', 'posted')->assertJsonPath('listings.0.posted', true);
     }
 
@@ -242,7 +242,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
      */
     private function defaults(InstalledPlugin $plugin, bool $class, bool $generalEvent): void
     {
-        $place = $this->app->make(EventListingPlaces::class)->ofRecord((int) $plugin->recordId);
+        $place = $this->app->make(EventListingDestinations::class)->ofRecord((int) $plugin->recordId);
         $this->assertNotNull($place);
         $this->actors->actingAs(FakeActorContext::person(), function () use ($place, $class, $generalEvent): bool {
             $this->app->make(EventPublisherDefaultRepository::class)->set($place, [EventType::ClassOfCourse->value => $class, EventType::GeneralEvent->value => $generalEvent]);

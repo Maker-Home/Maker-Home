@@ -9,9 +9,9 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipSort;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PeriodSource;
-use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
@@ -46,14 +46,14 @@ final class PeriodCorrectionTest extends MembershipsTestCase
     public function test_standing_for_a_day_after_the_corrected_end_is_no_longer_good_and_the_span_is_kept(): void
     {
         [$membership, $period] = $this->billedElsewhere(-10, 30);
-        $this->assertSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(20)));
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(20)));
 
         $correction = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(10), MembershipWriter::Import));
 
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
         $this->assertSame(PeriodSource::Import, $correction->recorded_by);
-        $this->assertSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(10)), 'The corrected last day is still paid.');
-        $this->assertNotSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(20)), 'A day after the corrected end is no longer good.');
+        $this->assertSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(10)), 'The corrected last day is still paid.');
+        $this->assertNotSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(20)), 'A day after the corrected end is no longer good.');
         $this->assertSame($this->fixture->day(10), $this->memberships->getPaidThrough($period));
         $this->assertSame($this->fixture->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span itself is never changed.');
     }
@@ -88,7 +88,7 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         });
 
         $this->assertSame($this->fixture->day(5), $this->memberships->getPaidThrough($period));
-        $this->assertNotSame(Standing::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(15)));
+        $this->assertNotSame(MembershipStatus::Good, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(15)));
         $this->assertSame(2, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count(), 'Each correction is kept.');
     }
 

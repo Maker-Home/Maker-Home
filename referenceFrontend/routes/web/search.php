@@ -15,10 +15,10 @@ use App\Enums\SearchArea;
 use App\Http\Controllers\Search\ShowSearchGroup;
 use App\Http\Controllers\Search\ShowSearchResults;
 use App\Http\Middleware\RequireSignIn;
-use App\Support\Search\SearchGroupAddress;
+use App\Support\Search\SearchGroupPath;
 use Illuminate\Support\Facades\Route;
 
-$groups = SearchGroupAddress::all();
+$groups = SearchGroupPath::all();
 
 foreach ([SearchArea::Admin, SearchArea::Member] as $area) {
     $prefix = $area === SearchArea::Admin ? 'admin' : 'portal';

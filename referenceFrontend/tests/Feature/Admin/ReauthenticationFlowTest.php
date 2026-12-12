@@ -272,7 +272,7 @@ final class ReauthenticationFlowTest extends IntegrationScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('anotherToken', 'anotherRenewal', time() + 600))->toArray()]);
         $this->api->always('GET', '/api/v1/tokens/current', 200, [
             'etag' => '"rf14f31df95ff391b68c026fc536107b1"',
-            'person' => ['id' => 'SomeoneElseEntirely001', 'etag' => '"r98612a7870e2f38536495c44ab6d709a"', 'name' => 'Sample Person'], 'signInAddress' => null, 'permissionsHeld' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
+            'person' => ['id' => 'SomeoneElseEntirely001', 'etag' => '"r98612a7870e2f38536495c44ab6d709a"', 'name' => 'Sample Person'], 'signInAddress' => null, 'grantedPermissions' => [], 'clientId' => 'FrontendClientId000001', 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::at('-1 minute'), 'expiresAt' => self::at('+9 minutes'), 'signInSessionId' => 'SignInSessionId0000002',
             'factors' => [], 'rolePowersLive' => true, 'rolePowersUntil' => null, 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'photoUrl' => null,
         ]);

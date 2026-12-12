@@ -14,9 +14,9 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The shared places a post may go to at one message transport (docs/design.md MSG-12, SLK-1): the one place
+ * The destinations a post may go to at one message transport (docs/design.md MSG-12, SLK-1): the one place
  * the transport is asked for them, now, through the guard that calls every plugin, in the order of its
- * settings. The transports' own list of places and a post's check of its places both ask here, so neither
+ * settings. The transports' own list of destinations and a post's check of its destinations both ask here, so neither
  * calls a plugin of its own.
  */
 final readonly class PostDestinations
@@ -27,10 +27,10 @@ final readonly class PostDestinations
     public function __construct(private PluginRegistry $registry) {}
 
     /**
-     * The places a transport lists now.
+     * The destinations a transport lists now.
      *
      * @param  PublicId  $pluginId  The transport.
-     * @return list<MessageDestination>|Refusal None for a transport that posts to no shared place; a refusal with
+     * @return list<MessageDestination>|Refusal None for a transport that posts to no destination; a refusal with
      *                                          code `notFound` for a plugin that is not a message transport that
      *                                          is on and fits, and `unavailable` when the transport cannot tell now.
      */
@@ -47,11 +47,11 @@ final readonly class PostDestinations
             return [];
         }
         $transport = $this->registry->messageTransport($plugin);
-        $places = $transport instanceof Refusal ? $transport : $transport->listDestinations();
-        if ($places instanceof Refusal) {
-            return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin cannot list its places now.", 'The plugin refused to list its places.');
+        $destinations = $transport instanceof Refusal ? $transport : $transport->listDestinations();
+        if ($destinations instanceof Refusal) {
+            return $destinations->code === RefusalCode::Unavailable ? $destinations : new Refusal(RefusalCode::Unavailable, "The {$plugin->name()} plugin cannot list its destinations now.", 'The plugin refused to list its destinations.');
         }
 
-        return $places;
+        return $destinations;
     }
 }

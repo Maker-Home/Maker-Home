@@ -11,7 +11,7 @@ use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Jobs\Items\AnnounceItemMoments;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
@@ -52,7 +52,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
 
         $ahead = MembershipDetails::addDays($second, -5);
         $this->travelTo(CarbonImmutable::parse($ahead.' 12:00:00', 'UTC'));
-        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $ahead)->standing, 'The membership has lapsed before the second day due.');
+        $this->assertSame(MembershipStatus::Lapsed, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $ahead)->status, 'The membership has lapsed before the second day due.');
         $this->announce();
         foreach ([$tote, $donation] as $holding) {
             $this->assertSame(0, $this->hooksOfHolding('recurringItem.expiring', $holding->public_id), 'A holding that will renew is not told it is expiring.');
@@ -83,7 +83,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         $next = $this->nextDue($tote);
 
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));
-        $this->assertSame(Standing::Ended, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $next)->standing);
+        $this->assertSame(MembershipStatus::Ended, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $next)->status);
         $this->runBilling($member, $next);
 
         foreach ([$tote, $donation] as $holding) {
@@ -114,7 +114,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         $after = MembershipDetails::addDays($next, $grace + 1);
         $this->travelTo(CarbonImmutable::parse($after.' 12:00:00', 'UTC'));
 
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $after)->standing);
+        $this->assertSame(MembershipStatus::Good, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $after)->status);
         foreach ([$tote, $donation] as $holding) {
             $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($after));
         }

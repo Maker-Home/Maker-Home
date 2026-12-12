@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Events\Event;
 use App\Models\Events\EventInstructor;
 use App\Models\InstructorPay\PersonEarning;
@@ -36,9 +36,9 @@ final readonly class PersonPaymentSamples implements SampleChapter
     /**
      * How the other instructor's paid lines were paid, in turn: the method and its reference.
      *
-     * @var list<array{0: LedgerOutsideMethod, 1: string}>
+     * @var list<array{0: LedgerExternalMethod, 1: string}>
      */
-    private const array LATER_PAYMENTS = [[LedgerOutsideMethod::Check, '1042'], [LedgerOutsideMethod::Check, '1057'], [LedgerOutsideMethod::Transfer, 'TR-20533']];
+    private const array LATER_PAYMENTS = [[LedgerExternalMethod::Check, '1042'], [LedgerExternalMethod::Check, '1057'], [LedgerExternalMethod::Transfer, 'TR-20533']];
 
     /**
      * @param  PersonEarnings  $earnings  Approves the lines.
@@ -110,7 +110,7 @@ final readonly class PersonPaymentSamples implements SampleChapter
         $class = (new Event)->newQuery()->whereIn('id', $taught)->whereNotNull('attendance_submitted_at')->orderByDesc('id')->first();
         $first = $class instanceof Event ? (new PersonEarning)->newQuery()->where('event_id', $class->id)->orderBy('id')->first() : null;
         if ($first instanceof PersonEarning && $this->neverPaid($first) && (new PersonEarningApproval)->newQuery()->where('person_earning_id', $first->id)->exists()) {
-            $this->pay($teacher, [$first], LedgerOutsideMethod::Transfer, 'TR-20417', $context);
+            $this->pay($teacher, [$first], LedgerExternalMethod::Transfer, 'TR-20417', $context);
             $made++;
         }
         $others = array_values(array_filter($context->people, static fn (Person $person): bool => $person->id !== $teacher->id));
@@ -149,13 +149,13 @@ final readonly class PersonPaymentSamples implements SampleChapter
      *
      * @param  Person  $instructor  Whom it was paid to.
      * @param  list<PersonEarning>  $lines  The approved lines it covers.
-     * @param  LedgerOutsideMethod  $method  How it was paid.
+     * @param  LedgerExternalMethod  $method  How it was paid.
      * @param  string  $reference  Its reference.
      * @param  SampleContext  $context  The load.
      *
      * @throws \LogicException When the payment is refused.
      */
-    private function pay(Person $instructor, array $lines, LedgerOutsideMethod $method, string $reference, SampleContext $context): void
+    private function pay(Person $instructor, array $lines, LedgerExternalMethod $method, string $reference, SampleContext $context): void
     {
         $paid = $this->payments->record($instructor, array_map(static fn (PersonEarning $line): string => $line->public_id, $lines), $method, $reference, $context->today(), null, ActedBy::person($context->admin()));
         if ($paid instanceof Refusal) {

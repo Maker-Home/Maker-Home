@@ -64,7 +64,7 @@ final class PluginTagsTest extends IntegrationsTestCase
         $reporter = $this->enable($this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]));
         $source = $this->enable($this->placePlugin([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople'],
             'settings' => [],
@@ -73,7 +73,7 @@ final class PluginTagsTest extends IntegrationsTestCase
             'listensTo' => [],
         ]));
         $saves = [
-            'facts' => [$reporter, 'PATCH', '/settings', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
+            'details' => [$reporter, 'PATCH', '/settings', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
             'importRuns' => [$source, 'POST', '/disable', '/enable', null, null],
         ];
 

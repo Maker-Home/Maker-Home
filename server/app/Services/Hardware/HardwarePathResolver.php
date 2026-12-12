@@ -41,7 +41,7 @@ final readonly class HardwarePathResolver implements PathRecordResolver
             return $piece;
         }
 
-        return $piece === null || $piece->retired_at !== null || ! $piece->typeOf()->pointsAtAnEvent() ? null : new HardwareAtEvent($piece, $event);
+        return $piece === null || $piece->retired_at !== null || ! $piece->typeOf()->isPointedAtEvent() ? null : new HardwareAtEvent($piece, $event);
     }
 
     /**

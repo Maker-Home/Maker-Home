@@ -7,7 +7,7 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\SignIn\ClientService;
-use App\Support\SecondFactorPages\SecondFactorPagesAddresses;
+use App\Support\SecondFactorPages\SecondFactorPagesUrls;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
@@ -40,7 +40,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
     {
         $confirmed = $this->firstSetUpFromTheOneTimeLink();
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->doneAmong($confirmed, static function (): void {}));
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->doneAmong($confirmed, static function (): void {}));
     }
 
     public function test_done_leads_to_the_earliest_registered_of_two_frontends(): void
@@ -94,7 +94,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
         $this->browse('GET', '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',
             'client_id' => $client['client']->public_id,
-            'redirect_uri' => $client['returnAddress'],
+            'redirect_uri' => $client['redirectUri'],
             'code_challenge' => rtrim(strtr(base64_encode(hash('sha256', Str::random(64), true)), '+/', '-_'), '='),
             'code_challenge_method' => 'S256',
             'state' => 'state-of-the-sample-client-'.Str::random(8),
@@ -118,7 +118,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
         $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
         $confirmed = $this->authenticatorConfirmed();
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->doneAmong($confirmed, function (): void {
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->doneAmong($confirmed, function (): void {
             $this->frontend();
         }));
     }
@@ -130,9 +130,9 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
         $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes');
         $this->browse('POST', '/signIn/secondFactor/change/code', ['code' => $this->nextCode($made['secret'])]);
         $made = $this->browse('POST', '/signIn/security/secondFactor/recoveryCodes');
-        $this->assertSame(SecondFactorPagesAddresses::RECOVERY_CODES, $this->pathOf($made));
+        $this->assertSame(SecondFactorPagesUrls::RECOVERY_CODES, $this->pathOf($made));
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->doneAmong($made, function (): void {
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->doneAmong($made, function (): void {
             $this->frontend();
         }));
     }
@@ -188,7 +188,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
         $this->assertSame(1, preg_match('#https://\S+/signIn/links?\?secret=([A-Za-z0-9_-]{43})#', $output, $printed), $output);
         $this->follow($this->browse('GET', '/signIn/links?secret='.($printed[1] ?? '')));
         $led = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $this->pathOf($led));
+        $this->assertSame(SecondFactorPagesUrls::FACTORS, $this->pathOf($led));
 
         return $this->authenticatorConfirmed();
     }
@@ -205,7 +205,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
         $this->assertSame(1, preg_match('#<code data-testid="secret">([A-Z2-7 ]+)</code>#', (string) $page->getContent(), $shown));
         $secret = str_replace(' ', '', ($shown[1] ?? ''));
         $confirmed = $this->browse('POST', '/signIn/security/secondFactor/authenticator/confirm', ['setUp' => $this->setUpIdOn($page), 'name' => 'Phone', 'code' => $this->codes->getCurrentOtp($secret)]);
-        $this->assertSame(SecondFactorPagesAddresses::RECOVERY_CODES, $this->pathOf($confirmed));
+        $this->assertSame(SecondFactorPagesUrls::RECOVERY_CODES, $this->pathOf($confirmed));
 
         return $confirmed;
     }

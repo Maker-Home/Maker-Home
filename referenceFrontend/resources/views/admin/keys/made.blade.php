@@ -58,8 +58,8 @@
                 <label class="form-label" for="shownKey">The key</label>
                 <input type="text" class="form-control font-monospace" id="shownKey" value="{{ $made->key }}" readonly autocomplete="off" spellcheck="false" data-testid="shownKey">
             </div>
-            <label class="form-label" for="serverAddress">Server address</label>
-            <input type="text" class="form-control font-monospace" id="serverAddress" value="{{ $made->serverAddress }}" readonly autocomplete="off" spellcheck="false" data-testid="serverAddress">
+            <label class="form-label" for="serverUrl">Server address</label>
+            <input type="text" class="form-control font-monospace" id="serverUrl" value="{{ $made->serverUrl }}" readonly autocomplete="off" spellcheck="false" data-testid="serverUrl">
             @if ($fromHardware !== null && ! $sent && ! $typed)
                 <div class="mt-4" data-mh-wifi data-testid="wifi">
                     <h3 class="h4">Wi-Fi</h3>

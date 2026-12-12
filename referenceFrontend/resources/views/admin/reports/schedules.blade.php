@@ -15,10 +15,10 @@
     $reportName = static fn (string $key): string => is_array($reports) && isset($reports[$key]) ? $reports[$key]->name : Words::of($key);
     $viewName = static fn (?string $id): string => $id === null ? 'None' : (is_array($views) && isset($views[$id]) ? $views[$id]->name : 'A view of the person who made it');
     $sentTo = static function (\App\ApiClient\ReportSchedule $schedule) use ($roles, $transports): string {
-        if ($schedule->place !== null) {
-            $transport = is_array($transports) && isset($transports[$schedule->place->pluginId]) ? $transports[$schedule->place->pluginId]->name : 'Chat';
+        if ($schedule->destination !== null) {
+            $transport = is_array($transports) && isset($transports[$schedule->destination->pluginId]) ? $transports[$schedule->destination->pluginId]->name : 'Chat';
 
-            return $transport.': '.$schedule->place->place;
+            return $transport.': '.$schedule->destination->destination;
         }
         if ($schedule->roleId !== null && is_array($roles) && isset($roles[$schedule->roleId])) {
             return 'Role: '.$roles[$schedule->roleId]->name;

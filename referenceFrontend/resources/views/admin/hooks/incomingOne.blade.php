@@ -40,7 +40,7 @@
                 </x-permitted-action>
             </x-slot:act>
         @endif
-        @if ($call->mayBeGivenUp)
+        @if ($call->mayRefuse)
             <x-slot:actions>
                 <x-permitted-action item operation="refuseIncomingWebhook" label="Give it up" testid="refuseForm">
                     <x-confirm-action item id="giveUp" testid="refuseForm" label="Give it up" title="Give up this message?" confirm="Give it up" :action="route('admin.incomingWebhooks.refuse', ['incomingWebhookId' => $call->id, ...$kept])" :target="\App\Http\Controllers\Admin\Hooks\ShowIncomingWebhook::PARTS">

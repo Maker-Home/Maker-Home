@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\LedgerOutsideMethod;
+use App\ApiClient\LedgerExternalMethod;
 use App\ApiClient\Omitted;
 use App\ApiClient\RecordPersonPaymentRequest;
 use App\ApiClient\Refusal;
@@ -52,7 +52,7 @@ final readonly class RecordPersonPayment
         $lines = FormInput::values($request, 'earningIds');
         $fromReimbursements = ReimbursementsTabs::fromReimbursements($request);
         $backTo = $this->urls->route('admin.instructorPay.payment', ['personId' => $personId, ShowRecordPersonPayment::LINES => $lines, ...($fromReimbursements ? [ReimbursementsTabs::FROM => ReimbursementsTabs::FROM_REIMBURSEMENTS] : [])]);
-        $method = LedgerOutsideMethod::tryFrom(FormInput::text($request, 'method'));
+        $method = LedgerExternalMethod::tryFrom(FormInput::text($request, 'method'));
         $day = MoneyForms::day($request, 'paidOn');
         $faults = array_filter([
             'earningIds' => $lines === [] ? 'Tick at least one line to pay.' : null,

@@ -4,13 +4,13 @@
     value coloured where its tone says it is good, wants a look or is wrong.
 --}}
 @php
-    use App\ApiClient\FactTone;
+    use App\ApiClient\DetailTone;
 @endphp
-<x-record-section id="pluginFacts" title="At a glance" card testid="sectionFacts">
-    <dl class="mb-0" data-testid="pluginFacts">
+<x-record-section id="pluginDetails" title="At a glance" card testid="sectionFacts">
+    <dl class="mb-0" data-testid="pluginDetails">
         @foreach ($facts as $fact)
             <dt>{{ $fact->label }}</dt>
-            <dd @class(['mb-0' => $loop->last, 'text-success' => $fact->tone === FactTone::Good, 'text-warning' => $fact->tone === FactTone::Warning, 'text-danger' => $fact->tone === FactTone::Fault]) data-testid="pluginFact">{{ $fact->value }}@if ($fact->at !== null), <x-moment :at="$fact->at" />@endif</dd>
+            <dd @class(['mb-0' => $loop->last, 'text-success' => $fact->tone === DetailTone::Good, 'text-warning' => $fact->tone === DetailTone::Warning, 'text-danger' => $fact->tone === DetailTone::Fault]) data-testid="pluginDetail">{{ $fact->value }}@if ($fact->at !== null), <x-moment :at="$fact->at" />@endif</dd>
         @endforeach
     </dl>
 </x-record-section>

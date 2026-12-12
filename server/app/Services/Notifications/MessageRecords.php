@@ -91,9 +91,9 @@ final readonly class MessageRecords
                     'notification_key' => $notificationKey,
                     'channel' => $channel,
                     'address' => $destination->address,
-                    'place' => $destination->place,
+                    'destination' => $destination->destination,
                     'plugin_id' => $destination->pluginRecordId,
-                    'outside_message_ref' => null,
+                    'external_message_ref' => null,
                     'state' => MessageState::Waiting,
                     'state_changed_at' => $this->now(),
                     'sent_at' => null,
@@ -124,8 +124,8 @@ final readonly class MessageRecords
     }
 
     /**
-     * Whether the same message went to the same place today already: the same notification, to the same
-     * address or shared place, filled with the same plain values, and not failed (NTF-7). A test is no
+     * Whether the same message went to the same destination today already: the same notification, to the same
+     * address or destination, filled with the same plain values, and not failed (NTF-7). A test is no
      * message of this type.
      *
      * @param  string  $notificationKey  The notification.
@@ -141,7 +141,7 @@ final readonly class MessageRecords
             ->where('state', '!=', MessageState::Failed->value)
             ->where('created_at', '>=', $this->startOfDay());
         $destination->address === null
-            ? $query->where('place', $destination->place)->where('plugin_id', $destination->pluginRecordId)
+            ? $query->where('destination', $destination->destination)->where('plugin_id', $destination->pluginRecordId)
             : $query->whereRaw('lower(address) = lower(?)', [$destination->address]);
 
         return $query->exists();
@@ -178,7 +178,7 @@ final readonly class MessageRecords
                 'body' => $kept->body,
                 'reply_token_fingerprint' => $replyToken === null ? null : self::replyTokenFingerprint($replyToken),
                 'plugin_id' => $pluginRecordId,
-                'outside_message_ref' => $sent->externalId,
+                'external_message_ref' => $sent->externalId,
                 'state' => MessageState::Sent,
                 'state_changed_at' => $this->now(),
                 'sent_at' => CarbonImmutable::instance($sent->sentAt)->utc(),
@@ -209,7 +209,7 @@ final readonly class MessageRecords
     {
         return Message::query()->whereIn('notification_key', $notificationKeys)->where('plugin_id', $pluginRecordId)
             ->where(static function (Builder $query) use ($reference): void {
-                $query->where('reply_token_fingerprint', self::replyTokenFingerprint($reference))->orWhere('outside_message_ref', $reference);
+                $query->where('reply_token_fingerprint', self::replyTokenFingerprint($reference))->orWhere('external_message_ref', $reference);
             })
             ->orderBy('id')->first();
     }
@@ -258,7 +258,7 @@ final readonly class MessageRecords
      */
     public function lockByExternalId(string $externalId): ?Message
     {
-        return Message::query()->where('outside_message_ref', $externalId)->orderBy('id')->lockForUpdate()->first();
+        return Message::query()->where('external_message_ref', $externalId)->orderBy('id')->lockForUpdate()->first();
     }
 
     /**

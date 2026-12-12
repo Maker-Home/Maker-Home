@@ -14,14 +14,14 @@
     their pages, Pick opens the list with the person set, and Cancel leads back to the list ($back).
 --}}
 @use('App\Http\Controllers\Admin\Lists\FindListPerson')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Search\TypedWords')
 <x-layouts.admin :title="FindListPerson::TITLE" width="reading">
     <section class="mh-modal-page" data-mh-modal-body data-mh-modal-stays data-mh-modal-title="{{ FindListPerson::TITLE }}" data-mh-modal-title-id="findListPersonTitle" aria-labelledby="findListPersonTitle" data-testid="findListPersonBody">
         <x-notices />
         <x-modal-header :title="FindListPerson::TITLE" id="findListPersonTitle" />
-        <x-combobox :source="route('admin.listViews.people', [ListAddress::FIELD => $from, FindListPerson::FIELD => $field])" label="Name or email" :words="$words" operation="listPeople" id="find" testid="findPerson">
-            <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $from }}">
+        <x-combobox :source="route('admin.listViews.people', [ListUrl::FIELD => $from, FindListPerson::FIELD => $field])" label="Name or email" :words="$words" operation="listPeople" id="find" testid="findPerson">
+            <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $from }}">
             <input type="hidden" name="{{ FindListPerson::FIELD }}" value="{{ $field }}">
         </x-combobox>
         <div id="findResults" data-mh-part>
@@ -33,7 +33,7 @@
                         </x-combobox.row>
                     @endforeach
                     @if ($found !== null)
-                        <x-slot:pager><x-pager target="findResults" :list="$found" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListAddress::FIELD, FindListPerson::FIELD, TypedWords::FIELD]" label="Pages of the people found" /></x-slot:pager>
+                        <x-slot:pager><x-pager target="findResults" :list="$found" :cursor="$found->nextCursor" :name="FindListPerson::CURSOR" :filters="[ListUrl::FIELD, FindListPerson::FIELD, TypedWords::FIELD]" label="Pages of the people found" /></x-slot:pager>
                     @endif
                 </x-combobox.rows>
             @endif

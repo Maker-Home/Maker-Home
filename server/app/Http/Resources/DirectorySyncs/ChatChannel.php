@@ -17,14 +17,14 @@ final readonly class ChatChannel
 {
     /**
      * @param  Reference  $plugin  The chat transport's id.
-     * @param  string  $place  The chat service's own id for the channel, which making it a directory sync names.
+     * @param  string  $channelId  The chat service's own id for the channel, which making it a directory sync names.
      * @param  string  $name  The channel's name there.
      * @param  bool  $private  Whether only its members see it.
      * @param  ?PublicId  $directorySyncId  The directory sync it is here; null for none. Derived.
      */
     public function __construct(
         #[References('plugin')] public Reference $plugin,
-        public string $place,
+        public string $channelId,
         public string $name,
         public bool $private,
         #[Derived] public ?PublicId $directorySyncId,

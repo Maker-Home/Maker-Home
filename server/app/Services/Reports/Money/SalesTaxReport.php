@@ -163,7 +163,7 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyOutsideSaleView];
+        return [Permission::MoneyExternalSaleView];
     }
 
     /**
@@ -248,7 +248,7 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
                 'rate' => $group['rate'] === null ? null : MoneyReportWords::rate($group['rate']),
                 'taxCollected' => $group['taxCollected'],
                 'taxRefunded' => $group['taxRefunded'],
-            ], shownWith: $group['outside'] ? Permission::MoneyOutsideSaleView : null);
+            ], shownWith: $group['outside'] ? Permission::MoneyExternalSaleView : null);
             if (count($rows) > $limit) {
                 break;
             }

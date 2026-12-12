@@ -52,7 +52,7 @@ final readonly class WebhookSubscriptions
     private const int SECRET_BYTES = 32;
 
     /** The API's name of each column a change can change, as a hook names the fields that changed. */
-    private const array CHANGED_FIELDS = ['address' => 'address', 'hooks' => 'hooks'];
+    private const array CHANGED_FIELDS = ['url' => 'url', 'hooks' => 'hooks'];
 
     /**
      * @param  Keyring  $keyring  Encrypts and decrypts each signing secret.
@@ -87,7 +87,7 @@ final readonly class WebhookSubscriptions
     {
         $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
         $subscription = new WebhookSubscription([
-            'address' => $url,
+            'url' => $url,
             'hooks' => self::names($hooks),
             'encrypted_signing_secret' => $this->keyring->encrypt(self::purpose(), $secret),
             'removed_at' => null,
@@ -115,8 +115,8 @@ final readonly class WebhookSubscriptions
             return new ChangedSubscription($subscription, null);
         }
         $secret = null;
-        if ($url !== null && $url !== $subscription->address) {
-            $subscription->address = $url;
+        if ($url !== null && $url !== $subscription->url) {
+            $subscription->url = $url;
             $secret = bin2hex($this->random->bytes(self::SECRET_BYTES));
             $subscription->encrypted_signing_secret = $this->keyring->encrypt(self::purpose(), $secret);
         }
@@ -168,7 +168,7 @@ final readonly class WebhookSubscriptions
     public function keyHardware(int $hardwareKey, #[\SensitiveParameter] string $secret): WebhookSubscription
     {
         $subscription = $this->holding()->where('hardware_id', $hardwareKey)->lockForUpdate()->first() ?? new WebhookSubscription([
-            'address' => null,
+            'url' => null,
             'hardware_id' => $hardwareKey,
             'hooks' => [HookName::HardwareChanged->value],
             'removed_at' => null,
@@ -194,8 +194,8 @@ final readonly class WebhookSubscriptions
         if ($subscription === null) {
             return false;
         }
-        if ($subscription->address !== $url) {
-            $subscription->address = $url;
+        if ($subscription->url !== $url) {
+            $subscription->url = $url;
             $subscription->save();
         }
 

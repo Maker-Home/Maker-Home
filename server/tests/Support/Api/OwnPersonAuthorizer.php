@@ -12,17 +12,17 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * A permission function for tests whose records are people: any caller may use any operation, and reaches
  * a person's record only where it is their own, so another person is refused at the records. It shows every class of
  * the caller's own person and none of anyone else's.
  */
-final class OwnPersonAuthorizer implements AnswersOneKey, Authorizer
+final class OwnPersonAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /**
      * Yes, for every operation.

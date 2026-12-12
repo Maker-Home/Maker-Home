@@ -9,7 +9,7 @@ use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -32,15 +32,15 @@ use Psr\Clock\ClockInterface;
  * access cards, how many cards they named against how many of those their person holds here, counted and
  * never a number; where they name legacy
  * subscriptions, how many did against how many of those are recorded here for their person. For memberships, the same
- * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
- * each plan and standing at the source against those here whose standing, derived now, is the same; a
- * refresh of one person counts by type alone, since by plan and by standing its lines would give that
- * one person's plan and standing beside their id, which are fields of their account (SEC-10). A
+ * by each plan the source's plans map to, and, where the source gives a status, the memberships of
+ * each plan and status at the source against those here whose status, derived now, is the same; a
+ * refresh of one person counts by type alone, since by plan and by status its lines would give that
+ * one person's plan and status beside their id, which are fields of their account (SEC-10). A
  * line whose two figures differ is a difference that matters; the records the run could not place are
- * listed apart. So that a line that differs names its records, each membership whose standing here is
+ * listed apart. So that a line that differs names its records, each membership whose status here is
  * not the one the source gives, and each record linked here that a whole run did not find at the source,
  * is listed beside them as a difference, by the person here it is about (MIG-3, ruling 8). A line about
- * a standing names the person the source's record is about and says only that it differs, since standing
+ * a status names the person the source's record is about and says only that it differs, since status
  * is a field of that person's account that the line's readers may not see (SEC-10). A membership is
  * counted and listed as gone only when no record read leads to it (R251).
  *
@@ -63,8 +63,8 @@ use Psr\Clock\ClockInterface;
  * people carry chat accounts and the setting names no chat transport for the source, and none or two or more
  * that carry chat are in use, one line counts them against none (SLK-2).
  *
- * The memberships counted, by type, by plan and by standing, are the records the source has in force, and
- * the source's standing is read only for those. The records it keeps switched off are one line of their
+ * The memberships counted, by type, by plan and by status, are the records the source has in force, and
+ * the source's status is read only for those. The records it keeps switched off are one line of their
  * own, for a whole run: how many the source gives against how many of them still stand good or in grace
  * here, each of which is listed as a difference by its person (the ruling on who is a member).
  *
@@ -101,7 +101,7 @@ final readonly class ImportComparison
 
     /**
      * @param  ImportLinks  $links  The links.
-     * @param  MembershipStatusService  $statuses  Each membership's standing now.
+     * @param  MembershipStatusService  $statuses  Each membership's status now.
      * @param  ClockInterface  $clock  The time now.
      * @param  HouseholdRepository  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
@@ -194,7 +194,7 @@ final readonly class ImportComparison
             $rows[] = ['measure' => 'legacy subscriptions', 'source' => $subscriptions['read'], 'here' => $subscriptions['recorded']];
         }
 
-        // A refresh counts one person, so its lines by plan, by standing and by group would say that person's plan, standing and certifications (SEC-10).
+        // A refresh counts one person, so its lines by plan, by status and by group would say that person's plan, status and certifications (SEC-10).
         return $wholeRun ? [...$rows, ...$this->byPlan($pluginId, $tally), ...$this->switchedOff($pluginId, $tally), ...self::byGroup($tally)] : $rows;
     }
 
@@ -249,10 +249,10 @@ final readonly class ImportComparison
             $status = $one['membershipId'] === null ? null : ($statuses[$one['membershipId']] ?? null);
             $differs = $one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted)
                 ? self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, true)
-                : $status === Standing::Good || $status === Standing::Grace;
+                : $status === MembershipStatus::Good || $status === MembershipStatus::Grace;
             if ($differs) {
                 $held++;
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its standing here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its status here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
             }
         }
 
@@ -260,8 +260,8 @@ final readonly class ImportComparison
     }
 
     /**
-     * The memberships by plan, and by plan and standing where the source gives one. A membership billed
-     * here is listed as a difference not by its standing but only where the roll wants it not in force
+     * The memberships by plan, and by plan and status where the source gives one. A membership billed
+     * here is listed as a difference not by its status but only where the roll wants it not in force
      * there.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -270,7 +270,7 @@ final readonly class ImportComparison
      */
     private function byPlan(int $pluginId, ImportTally $tally): array
     {
-        // Memberships are the records in force, and the source's standing is read only for those.
+        // Memberships are the records in force, and the source's status is read only for those.
         $read = array_values(array_filter($tally->memberships(), static fn (array $one): bool => $one['inForce']));
         $membershipIds = array_values(array_filter(array_map(static fn (array $one): ?int => $one['membershipId'], $read), static fn (?int $id): bool => $id !== null));
         /** @var list<Membership> $memberships */
@@ -306,20 +306,20 @@ final readonly class ImportComparison
                 }
                 $source += $one['planId'] === $plan->id ? 1 : 0;
                 $here += $linkedHere ? 1 : 0;
-                if ($one['standing'] !== null) {
-                    $byStatus[$one['standing']->value] ??= ['source' => 0, 'here' => 0];
-                    $byStatus[$one['standing']->value]['source'] += $one['planId'] === $plan->id ? 1 : 0;
+                if ($one['status'] !== null) {
+                    $byStatus[$one['status']->value] ??= ['source' => 0, 'here' => 0];
+                    $byStatus[$one['status']->value]['source'] += $one['planId'] === $plan->id ? 1 : 0;
                     $hereStatus = $linkedHere ? ($statuses[$one['membershipId']] ?? null) : null;
-                    if ($hereStatus === $one['standing']) {
-                        $byStatus[$one['standing']->value]['here']++;
+                    if ($hereStatus === $one['status']) {
+                        $byStatus[$one['status']->value]['here']++;
                     } elseif ($hereStatus !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
-                        // Standing is a field of the person's account, so the line names who it is about and says no more (SEC-10).
-                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its standing here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                        // Status is a field of the person's account, so the line names who it is about and says no more (SEC-10).
+                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its status here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
                     }
                 }
             }
             $rows[] = ['measure' => "memberships on {$plan->name}", 'source' => $source, 'here' => $here];
-            foreach (Standing::cases() as $status) {
+            foreach (MembershipStatus::cases() as $status) {
                 if (isset($byStatus[$status->value])) {
                     $rows[] = ['measure' => "memberships on {$plan->name} that are {$status->value}", 'source' => $byStatus[$status->value]['source'], 'here' => $byStatus[$status->value]['here']];
                 }

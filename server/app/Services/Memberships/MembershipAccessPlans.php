@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Access\AccessPlans;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Memberships\Membership;
 use App\Support\Access\PlanGrant;
@@ -48,7 +48,7 @@ final readonly class MembershipAccessPlans implements AccessPlans
     {
         $covering = array_values(array_filter(
             $status->covering,
-            static fn (array $one): bool => $one['standing'] === Standing::Good || $one['standing'] === Standing::Grace,
+            static fn (array $one): bool => $one['status'] === MembershipStatus::Good || $one['status'] === MembershipStatus::Grace,
         ));
         if ($covering === []) {
             return [];
@@ -63,7 +63,7 @@ final readonly class MembershipAccessPlans implements AccessPlans
         $hours = $this->limits->hoursOf($plans);
         $above = self::aboveOf($granted);
         $grants = [];
-        foreach ($covering as ['membership' => $membership, 'standing' => $own]) {
+        foreach ($covering as ['membership' => $membership, 'status' => $own]) {
             $plan = $onPlans[$membership->id];
             $areas = $granted[$plan->id] ?? [];
             $grants[] = new PlanGrant(

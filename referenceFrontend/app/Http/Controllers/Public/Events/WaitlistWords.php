@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Public\Events;
 
 use App\ApiClient\CalendarEvent;
-use App\ApiClient\EventSeatsStanding;
+use App\ApiClient\EventSeatsStatus;
 use App\ApiClient\EventType;
 use App\ApiClient\WaitlistEntry;
 use App\ApiClient\WaitlistEntryState;
@@ -50,7 +50,7 @@ final class WaitlistWords
      */
     public static function full(CalendarEvent $event): ?string
     {
-        if ($event->seats?->standing !== EventSeatsStanding::Full) {
+        if ($event->seats?->status !== EventSeatsStatus::Full) {
             return null;
         }
 

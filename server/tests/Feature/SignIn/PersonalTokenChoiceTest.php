@@ -117,12 +117,12 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $unknown = $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value, headers: $area)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame($unknown->getContent(), $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $area)->assertStatus(403)->getContent(), 'Another person reached only by a role is answered as nobody.');
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $area)->assertStatus(200);
-        $this->callOperation('GET', '/api/v1/tokens/current', headers: $area)->assertStatus(200)->assertJsonPath('permissionsHeld', [])->assertJsonPath('scopes', ['membersRead']);
+        $this->callOperation('GET', '/api/v1/tokens/current', headers: $area)->assertStatus(200)->assertJsonPath('grantedPermissions', [])->assertJsonPath('scopes', ['membersRead']);
 
         $this->callOperation('GET', '/api/v1/people', headers: $powersAlone)->assertStatus(403)->assertJsonPath('error.message', 'This token was not given Members: read. Make a new token that includes it.');
         $this->callOperation('GET', '/api/v1/people', headers: $roles)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people/'.$other->public_id, headers: $roles)->assertStatus(200)->assertJsonPath('id', $other->public_id);
-        $held = (array) $this->callOperation('GET', '/api/v1/tokens/current', headers: $roles)->assertStatus(200)->json('permissionsHeld');
+        $held = (array) $this->callOperation('GET', '/api/v1/tokens/current', headers: $roles)->assertStatus(200)->json('grantedPermissions');
         $this->assertContains(Permission::MembersPersonListView->value, $held);
         $this->assertSame([], array_values(array_filter($held, static fn (string $key): bool => Permission::from($key)->area()->value !== 'members')), 'Only the area it was given.');
     }
@@ -193,8 +193,8 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $read = $this->tokenOf($member, [TokenScope::MembersRead]);
 
         $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words=Sample', headers: $read)->assertStatus(200);
-        $this->assertContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
-        $this->assertNotContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
+        $this->assertContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('grantedPermissions'));
+        $this->assertNotContains(Permission::from('members.websiteDirectory.view')->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('grantedPermissions'));
     }
 
     public function test_making_a_token_keeps_the_choice_in_the_catalogues_order_and_refuses_what_the_person_could_not_use_saying_which(): void

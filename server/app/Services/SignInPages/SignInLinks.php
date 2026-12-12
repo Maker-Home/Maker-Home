@@ -22,7 +22,7 @@ use App\Support\PublicId;
 use App\Support\SignInPages\IssuedLink;
 use App\Support\SignInPages\LinkPresses;
 use App\Support\SignInPages\OpenedLink;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -70,7 +70,7 @@ final readonly class SignInLinks
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long each type lives.
      * @param  RandomSource  $random  The secrets.
-     * @param  SignInPagesAddresses  $addresses  The link's address.
+     * @param  SignInPagesUrls  $addresses  The link's address.
      * @param  SuppressionList  $doNotSend  The list a used link's address leaves.
      * @param  SignInAddressRepository  $signInAddresses  The address a link of most types was sent to.
      * @param  BulkEnd  $bulkEnd  Uses up everyone's, a link at a time.
@@ -80,7 +80,7 @@ final readonly class SignInLinks
         private ClockInterface $clock,
         private SettingsReader $settings,
         private RandomSource $random,
-        private SignInPagesAddresses $addresses,
+        private SignInPagesUrls $addresses,
         private SuppressionList $doNotSend,
         private SignInAddressRepository $signInAddresses,
         private BulkEnd $bulkEnd,

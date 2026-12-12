@@ -57,7 +57,7 @@ final class KitExternalLinkTest extends TestCase
         $html = (string) $this->blade('<x-open-link :address="$address" />', ['address' => 'https://example.org/slides?x=1&y=2']);
         $refused = (string) $this->blade('<x-open-link address="https://someone@example.org/slides" />');
 
-        $this->assertStringContainsString('<p class="text-break font-monospace" data-testid="linkAddress">https://example.org/slides?x=1&amp;y=2</p>', $html);
+        $this->assertStringContainsString('<p class="text-break font-monospace" data-testid="linkUrl">https://example.org/slides?x=1&amp;y=2</p>', $html);
         $this->assertStringContainsString('<a class="btn btn-primary" href="https://example.org/slides?x=1&amp;y=2" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>', $html);
         $this->assertStringContainsString('example.org, opens in a new tab', $html);
         $this->assertStringContainsString('https://someone@example.org/slides', $refused, 'The address is still shown as text.');

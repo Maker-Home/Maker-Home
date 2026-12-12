@@ -7,8 +7,8 @@ namespace Tests\Feature\PaymentReports;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -99,7 +99,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
         $this->travel(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 1)->seconds();
         $providerReference = (string) $this->provider->charges[$charge->public_id]->providerReference;
 
-        $this->report($plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentOutcome::Succeeded, amount: new Money(1300, self::CURRENCY)));
+        $this->report($plugin, new PaymentReport(PaymentReportType::Charge, $providerReference, new \DateTimeImmutable('-1 minute'), $charge->public_id, null, PaymentStatus::Succeeded, amount: new Money(1300, self::CURRENCY)));
         $this->work();
 
         $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
@@ -190,7 +190,7 @@ final class AutomaticRefundsTest extends PaymentReportsTestCase
 
     public function test_a_refund_at_once_the_company_fails_or_refuses_fails_and_the_credit_awaits_again(): void
     {
-        ['payment' => $failed] = $this->unapplied('companyFault');
+        ['payment' => $failed] = $this->unapplied('providerFault');
         $this->failedAndHeld($failed);
 
         // An admin settles the charge by hand with an id the company does not know, so the company refuses the refund.

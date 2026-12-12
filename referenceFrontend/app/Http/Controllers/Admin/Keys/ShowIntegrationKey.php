@@ -129,7 +129,7 @@ final readonly class ShowIntegrationKey
             'maker' => $key->madeBy,
             'ownKey' => $key->publicId === $this->wiring->frontendKeyId(),
             'grid' => $grid instanceof Refusal ? null : $grid,
-            'unusable' => array_values(array_diff($key->permissions, $key->permissionsHeld)),
+            'unusable' => array_values(array_diff($key->permissions, $key->grantedPermissions)),
             'clientName' => $key->clientId === null ? null : ($this->clients->namesOf([$key->clientId])[$key->clientId] ?? null),
             'working' => $working,
             'fieldsOpen' => $working && $mayChange,
@@ -169,8 +169,8 @@ final readonly class ShowIntegrationKey
     private static function tone(IntegrationKey $key): Tone
     {
         return match (true) {
-            $key->state === IntegrationKeyState::Revoked, $key->state === IntegrationKeyState::Working && $key->permissionsHeld === [] => Tone::Danger,
-            $key->state === IntegrationKeyState::Working && (array_diff($key->permissions, $key->permissionsHeld) !== [] || $key->quiet) => Tone::Warning,
+            $key->state === IntegrationKeyState::Revoked, $key->state === IntegrationKeyState::Working && $key->grantedPermissions === [] => Tone::Danger,
+            $key->state === IntegrationKeyState::Working && (array_diff($key->permissions, $key->grantedPermissions) !== [] || $key->quiet) => Tone::Warning,
             $key->state === IntegrationKeyState::Working => Tone::Success,
             default => Tone::Neutral,
         };

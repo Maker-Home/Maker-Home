@@ -111,7 +111,7 @@ final readonly class ShowClassLinks
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  CalendarEvent  $event  The class.
-     * @return array<int, array{title: string, address: string, position: string}>
+     * @return array<int, array{title: string, url: string, position: string}>
      */
     public static function rows(Request $request, CalendarEvent $event): array
     {

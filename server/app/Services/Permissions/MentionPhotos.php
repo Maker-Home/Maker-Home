@@ -17,10 +17,10 @@ use App\Http\Resources\Reference;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\ResponseWriter;
-use App\Support\Api\SeenClasses;
 use App\Support\Api\TokenChoice;
+use App\Support\Api\VisibleClasses;
 use App\Support\Contract\References;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\PublicId;
 use Illuminate\Database\Eloquent\Model;
 
@@ -34,7 +34,7 @@ use Illuminate\Database\Eloquent\Model;
  * level as its rows grow. A mention stamps no role as used and counts no person answered.
  *
  * What is read is kept for the caller until it is forgotten. What the caller sees of a person the request worked
- * out already is taken from {@see SeenClasses}, and what is read here is not kept there, so the answer's own
+ * out already is taken from {@see VisibleClasses}, and what is read here is not kept there, so the answer's own
  * questions are asked as they were.
  */
 final class MentionPhotos
@@ -47,18 +47,18 @@ final class MentionPhotos
 
     /**
      * @param  Authorizer  $permissions  Which classes the caller sees of one person.
-     * @param  SeenClasses  $seen  What the caller sees of each person, where the request worked it out already.
+     * @param  VisibleClasses  $seen  What the caller sees of each person, where the request worked it out already.
      * @param  PersonPhotoFiles  $photos  Who has a picture, and when it was kept.
-     * @param  PictureAddresses  $addresses  The address of each picture.
+     * @param  PictureUrls  $addresses  The address of each picture.
      * @param  PeopleAuthorization  $authorization  Whom the caller holds the photo's read for.
      * @param  ?StudentAuthorization  $students  Which people are the caller's students; null where nobody is.
      * @param  ?BatchVisibility  $many  Which classes the caller sees of many people at once; null to ask once a person.
      */
     public function __construct(
         private readonly Authorizer $permissions,
-        private readonly SeenClasses $seen,
+        private readonly VisibleClasses $seen,
         private readonly PersonPhotoFiles $photos,
-        private readonly PictureAddresses $addresses,
+        private readonly PictureUrls $addresses,
         private readonly PeopleAuthorization $authorization,
         private readonly ?StudentAuthorization $students = null,
         private readonly ?BatchVisibility $many = null,

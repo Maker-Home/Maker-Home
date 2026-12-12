@@ -71,7 +71,7 @@ final class ListPluginInterfacesTest extends SystemTestCase
         $this->assertSame('the ability addsAccessRule', $byId['accessRule']['declaredBy']);
         $this->assertSame('the ability connectsWithOAuth', $byId['oAuthConnector']['declaredBy']);
         $this->assertSame('a setting of type choice, or a choice map, in the manifest', $byId['settingOptions']['declaredBy']);
-        $this->assertSame('1', $byId['accessRule']['version']);
+        $this->assertSame('2', $byId['accessRule']['version']);
         $this->assertSame('pricing', $byId['priceRule']['part']);
         $this->assertSame('reportsStatus', array_column($items[0]['methods'], 'ability', 'name')['details']);
         $this->assertNotEmpty($response->json('manifestFields'));

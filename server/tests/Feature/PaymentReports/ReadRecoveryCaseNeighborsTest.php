@@ -68,7 +68,7 @@ final class ReadRecoveryCaseNeighborsTest extends PayerListNeighborsTestCase
         $last = $this->opened();
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(RecoveryClosures::class)->close($closed, ActedBy::person($this->people->person()), 'Paid in person.')));
         [, $as] = $this->signedIn([Permission::MoneyRecoveryCaseView, ...self::EVERY_PAYER]);
-        $query = '?standing='.self::OPEN.'&type=itemTerm&contacted=false';
+        $query = '?status='.self::OPEN.'&type=itemTerm&contacted=false';
 
         $walked = $this->walkToTheEnd($as, [$first, $last], $query, 'the open cases');
         $left = $this->callOperation('GET', $this->path($closed->public_id).$query, headers: $as)->assertStatus(200);
@@ -85,7 +85,7 @@ final class ReadRecoveryCaseNeighborsTest extends PayerListNeighborsTestCase
 
         $record = '/api/v1/recoveryCases/'.$case->public_id;
         $this->assertAnsweredAsTheList('/api/v1/recoveryCases', $this->path($case->public_id), $record, $callers);
-        $this->assertAnsweredAsTheList('/api/v1/recoveryCases?standing='.self::OPEN, $this->path($case->public_id).'?standing='.self::OPEN, $record, $callers);
+        $this->assertAnsweredAsTheList('/api/v1/recoveryCases?status='.self::OPEN, $this->path($case->public_id).'?status='.self::OPEN, $record, $callers);
         $this->callOperation('GET', $this->path($case->public_id), headers: $callers['an adult of the payer\'s household'])->assertStatus(403)->assertJsonPath('error.permission', 'money.recoveryCase.view');
         $this->callOperation('GET', $this->path($case->public_id), headers: $callers['an admin who holds the list and not every payer\'s money'])->assertStatus(403)->assertJsonPath('error.permission', 'money.account.view');
         $this->callOperation('GET', $this->path($case->public_id), headers: $callers['a personal token narrowed to reading members, of a person the list answers'])->assertJsonPath('error.code', 'scopeExcludes');
@@ -121,7 +121,7 @@ final class ReadRecoveryCaseNeighborsTest extends PayerListNeighborsTestCase
         $case = $this->opened();
         [, $as] = $this->signedIn([Permission::MoneyRecoveryCaseView, ...self::EVERY_PAYER]);
 
-        $this->assertTakesOnlyTheListsFilters($this->path($case->public_id), $this->path($this->unknownId()->value), ['standing' => 'open', 'held' => 'yes', 'from' => 'today'], $as);
+        $this->assertTakesOnlyTheListsFilters($this->path($case->public_id), $this->path($this->unknownId()->value), ['status' => 'open', 'held' => 'yes', 'from' => 'today'], $as);
     }
 
     /**

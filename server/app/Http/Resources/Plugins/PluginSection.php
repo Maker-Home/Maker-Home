@@ -19,14 +19,14 @@ final readonly class PluginSection
      * @param  PluginSectionType  $type  Its type.
      * @param  ?PluginProblems  $problems  For `problems`: the problems with its settings the plugin reports; null for another type. Derived.
      * @param  ?PluginSettings  $settings  For `settings`: the plugin's state and settings; null for another type.
-     * @param  ?PluginFacts  $facts  For `facts`: its lines; null for another type. Derived.
+     * @param  ?PluginDetails  $details  For `details`: its lines; null for another type. Derived.
      * @param  ?ImportRunsSection  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
      */
     public function __construct(
         public PluginSectionType $type,
         #[Derived] public ?PluginProblems $problems = null,
         public ?PluginSettings $settings = null,
-        #[Derived] public ?PluginFacts $facts = null,
+        #[Derived] public ?PluginDetails $details = null,
         public ?ImportRunsSection $importRuns = null,
     ) {}
 
@@ -51,13 +51,13 @@ final readonly class PluginSection
     }
 
     /**
-     * The facts section.
+     * The details section.
      *
-     * @param  PluginFacts  $facts  What it holds.
+     * @param  PluginDetails  $details  What it holds.
      */
-    public static function ofFacts(PluginFacts $facts): self
+    public static function ofFacts(PluginDetails $details): self
     {
-        return new self(PluginSectionType::Facts, facts: $facts);
+        return new self(PluginSectionType::Details, details: $details);
     }
 
     /**

@@ -10,7 +10,7 @@ use App\Enums\Items\IncludedUnitType;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\People\ProfileFieldType;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -515,7 +515,7 @@ final readonly class RestSamples implements SampleChapter
             }
         }
         $statuses = $this->statuses->getStatusesNow($people);
-        $members = array_values(array_filter($people, static fn (Person $person): bool => ($statuses[$person->id] ?? null) === Standing::Good));
+        $members = array_values(array_filter($people, static fn (Person $person): bool => ($statuses[$person->id] ?? null) === MembershipStatus::Good));
         $made = 0;
         $free = $this->waitlist->unheld($item);
         foreach (array_splice($members, 0, $free) as $member) {
@@ -620,7 +620,7 @@ final readonly class RestSamples implements SampleChapter
             if ($definition === null || isset($there[$report.':'.$name])) {
                 continue;
             }
-            self::accepted($this->views->create($context->admin(), $definition, $name, null, ['standing' => $standing], $sort, $shared));
+            self::accepted($this->views->create($context->admin(), $definition, $name, null, ['status' => $standing], $sort, $shared));
             $made++;
         }
 

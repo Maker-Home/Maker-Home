@@ -13,7 +13,7 @@ use App\Support\Api\InputRecords;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use App\Support\Tasks\TaskListPosting;
@@ -26,9 +26,9 @@ use Illuminate\Validation\Rule;
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
 #[NamedInput('posting', 'taskListPostingInput')]
-#[NamedInput('posting.sharedPlaces.*', 'sharedPlaceInput')]
-#[Describes('The message transport that reaches the place.', field: 'posting.sharedPlaces.*.pluginId')]
-#[Describes('The transport\'s own name or id for the place.', field: 'posting.sharedPlaces.*.place')]
+#[NamedInput('posting.destinations.*', 'transportDestinationInput')]
+#[Describes('The message transport that reaches the destination.', field: 'posting.destinations.*.pluginId')]
+#[Describes('The transport\'s own name or id for the destination.', field: 'posting.destinations.*.destination')]
 final class ChangeTaskListRequest extends ApiRequest
 {
     /** The most roles one task list is given to. */
@@ -50,10 +50,10 @@ final class ChangeTaskListRequest extends ApiRequest
             'roleIds.*' => ['string', self::ID_PATTERN],
             'posting' => ['sometimes', 'array', 'min:1'],
             'posting.mode' => ['required_with:posting', Rule::enum(PostingMode::class)],
-            'posting.sharedPlaces' => ['present_with:posting', 'list', 'max:'.TaskListPosting::MOST_PLACES],
-            'posting.sharedPlaces.*' => ['array'],
-            'posting.sharedPlaces.*.pluginId' => ['required', 'string', self::ID_PATTERN],
-            'posting.sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
+            'posting.destinations' => ['present_with:posting', 'list', 'max:'.TaskListPosting::MOST_DESTINATIONS],
+            'posting.destinations.*' => ['array'],
+            'posting.destinations.*.pluginId' => ['required', 'string', self::ID_PATTERN],
+            'posting.destinations.*.destination' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
 
@@ -110,17 +110,17 @@ final class ChangeTaskListRequest extends ApiRequest
         if (! is_array($posting)) {
             return null;
         }
-        $places = [];
-        foreach (array_values((array) ($posting['sharedPlaces'] ?? [])) as $index => $place) {
-            $place = (array) $place;
-            $pluginId = PublicId::fromText((string) ($place['pluginId'] ?? ''));
+        $destinations = [];
+        foreach (array_values((array) ($posting['destinations'] ?? [])) as $index => $destination) {
+            $destination = (array) $destination;
+            $pluginId = PublicId::fromText((string) ($destination['pluginId'] ?? ''));
             if ($pluginId instanceof Refusal) {
-                return self::unknown("posting.sharedPlaces.{$index}.pluginId", 'No such transport posts to a shared place.');
+                return self::unknown("posting.destinations.{$index}.pluginId", 'No such transport posts to a destination.');
             }
-            $places[] = new SharedPlace($pluginId, (string) $place['place']);
+            $destinations[] = new TransportDestination($pluginId, (string) $destination['destination']);
         }
 
-        return new TaskListPosting(PostingMode::from((string) $posting['mode']), $places);
+        return new TaskListPosting(PostingMode::from((string) $posting['mode']), $destinations);
     }
 
     /**
@@ -131,6 +131,6 @@ final class ChangeTaskListRequest extends ApiRequest
      */
     private static function unknown(string $field, string $fault): Refusal
     {
-        return new Refusal(RefusalCode::UnknownReference, 'One of the ids names nothing that is there.', 'Each id names a role in use, or an installed message transport that posts to a shared place.', [$field => $fault]);
+        return new Refusal(RefusalCode::UnknownReference, 'One of the ids names nothing that is there.', 'Each id names a role in use, or an installed message transport that posts to a destination.', [$field => $fault]);
     }
 }

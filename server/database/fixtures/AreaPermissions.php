@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 
 /**
  * The permissions a fixture's role is given, by area: every one a role can hold there, or those that only view.
@@ -21,7 +21,7 @@ final class AreaPermissions
      */
     public static function every(Area ...$areas): array
     {
-        return array_values(array_filter(GivenPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true)
+        return array_values(array_filter(GrantedPermissions::listGrantableToRoles(), static fn (Permission $permission): bool => in_array($permission->area(), $areas, true)
             && ! in_array($permission, [Permission::SystemGlobalAdmin, Permission::SystemCallerAddressState, Permission::SystemSignInPass], true)));
     }
 

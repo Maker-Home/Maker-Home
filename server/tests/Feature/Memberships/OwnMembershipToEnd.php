@@ -8,8 +8,8 @@ use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -104,7 +104,7 @@ trait OwnMembershipToEnd
             $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
             $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         } elseif ($paidBy === 'hand') {
-            $payment = $this->ledger()->recordOutsidePayment($invoice, new Money($price - $codeOff - $lineOff - $creditFirst, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system());
+            $payment = $this->ledger()->recordExternalPayment($invoice, new Money($price - $codeOff - $lineOff - $creditFirst, self::CURRENCY), LedgerExternalMethod::Cash, $start, null, ActedBy::system());
             $this->assertInstanceOf(Payment::class, $payment);
         }
         $today = MembershipTermDays::after($start, $days);

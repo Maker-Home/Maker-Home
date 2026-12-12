@@ -84,9 +84,9 @@ final class MessageActivityTest extends MembershipsTestCase
         $response->assertStatus(200);
         $this->assertSame([$ofBroadcast->public_id, $test->public_id, $notice->public_id], $response->json('items.*.recordId'));
         $this->assertSame(['sent', 'sent', 'sent'], $response->json('items.*.what'));
-        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'broadcastId' => $broadcast->public_id], ApiTestCase::withoutTags($response->json('items.0.facts')));
-        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'delivered', 'test' => 'true'], ApiTestCase::withoutTags($response->json('items.1.facts')));
-        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'sent'], ApiTestCase::withoutTags($response->json('items.2.facts')));
+        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'broadcastId' => $broadcast->public_id], ApiTestCase::withoutTags($response->json('items.0.details')));
+        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'delivered', 'test' => 'true'], ApiTestCase::withoutTags($response->json('items.1.details')));
+        $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'sent'], ApiTestCase::withoutTags($response->json('items.2.details')));
         $this->assertStringNotContainsString(self::ADDRESS, (string) $response->getContent(), 'No line carries the address.');
         $this->assertStringNotContainsString(self::PARAMETER, (string) $response->getContent(), 'No line carries a parameter.');
     }
@@ -99,7 +99,7 @@ final class MessageActivityTest extends MembershipsTestCase
 
         $response = $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as);
 
-        $response->assertStatus(200)->assertJsonPath('items.0.facts', ['channel' => 'email', 'status' => 'sent']);
+        $response->assertStatus(200)->assertJsonPath('items.0.details', ['channel' => 'email', 'status' => 'sent']);
     }
 
     public function test_a_caller_without_the_permission_to_see_messages_is_given_no_line_and_the_type_is_not_offered(): void
@@ -171,7 +171,7 @@ final class MessageActivityTest extends MembershipsTestCase
             $lines = $source->listLines($person, MergedBound::newest(), $limit);
             $statements[] = $count - $before;
             $this->assertCount($limit, $lines);
-            $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->facts);
+            $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->details);
         }
 
         $this->assertSame($statements[0], $statements[1]);

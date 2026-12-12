@@ -6,11 +6,11 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\WorkingTable;
 use App\Models\Notifications\ChatAccount;
-use App\Models\Notifications\DoNotSendAddress;
 use App\Models\Notifications\Message;
-use App\Models\Notifications\NotificationSharedPlace;
+use App\Models\Notifications\NotificationDestination;
 use App\Models\Notifications\NotificationWording;
-use App\Models\Notifications\UntiedChatAccount;
+use App\Models\Notifications\SuppressedAddress;
+use App\Models\Notifications\UnlinkedChatAccount;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\TestCase;
 
@@ -22,11 +22,11 @@ use Tests\TestCase;
 final class NotificationsCensusTest extends TestCase
 {
     /** The part's record tables. */
-    private const array TABLES = ['messages', 'notification_wordings', 'notification_shared_places', 'do_not_send_addresses', 'chat_accounts', 'untied_chat_accounts'];
+    private const array TABLES = ['messages', 'notification_wordings', 'notification_destinations', 'suppressed_addresses', 'chat_accounts', 'unlinked_chat_accounts'];
 
     public function test_every_notifications_model_declares_every_column_and_reference(): void
     {
-        $models = [Message::class, NotificationWording::class, NotificationSharedPlace::class, DoNotSendAddress::class, ChatAccount::class, UntiedChatAccount::class];
+        $models = [Message::class, NotificationWording::class, NotificationDestination::class, SuppressedAddress::class, ChatAccount::class, UnlinkedChatAccount::class];
 
         foreach ($models as $model) {
             $this->assertContains($model, AuditedModelCensus::applicationModels());

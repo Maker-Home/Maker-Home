@@ -127,7 +127,7 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
         $made = $this->setTo($line, 3500, $as, $key)->assertStatus(201)
             ->assertJsonPath('type', 'correction')->assertJsonPath('amount.amount', -1500)->assertJsonPath('corrects', $line->public_id)
-            ->assertJsonPath('reason', 'The second hour was cut short.')->assertJsonPath('facts', null)->assertJsonPath('status', 'approved');
+            ->assertJsonPath('reason', 'The second hour was cut short.')->assertJsonPath('details', null)->assertJsonPath('status', 'approved');
         $again = $this->setTo($line, 3500, $as, $key)->assertStatus(201);
 
         $this->assertSame($made->json('id'), $again->json('id'));

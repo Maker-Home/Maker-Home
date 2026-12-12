@@ -16,12 +16,12 @@ final readonly class HardwareWebhookSubscription
 {
     /**
      * @param  PublicId  $id  The subscription's id, by which the delivery log is filtered.
-     * @param  ?string  $address  Where its hooks are delivered: `http://{address}:{port}/hook`, the address the piece's own report came from and the port it reported; null until it reports a port.
+     * @param  ?string  $url  Where its hooks are delivered: `http://{URL}:{port}/hook`, the URL the piece's own report came from and the port it reported; null until it reports a port.
      * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery to it was last taken; null where none ever was.
      */
     public function __construct(
         public PublicId $id,
-        public ?string $address,
+        public ?string $url,
         public ?\DateTimeInterface $lastDeliveredAt,
     ) {}
 }

@@ -85,9 +85,9 @@ final class LedgerActivityTest extends LedgerTestCase
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([['payment', 'refunded', $refund->public_id], ['invoice', 'raised', $invoice->public_id], ['payment', 'received', $payment->public_id]], $this->activityLines($response));
-        $this->assertSame(['amount' => '700', 'currency' => self::CURRENCY, 'paymentId' => $payment->public_id, 'paymentReference' => LedgerReferences::of($payment->public_id)], ApiTestCase::withoutTags($response->json('items.0.facts')));
-        $this->assertSame(['reference' => LedgerReferences::of($payment->public_id), 'amount' => '2000', 'currency' => self::CURRENCY, 'method' => LedgerPaymentMethod::Plugin->value, 'receivedOn' => $payment->received_on], ApiTestCase::withoutTags($response->json('items.2.facts')));
-        $this->assertSame(['reference' => LedgerReferences::of($invoice->public_id), 'invoiceType' => $invoice->type->value, 'total' => '2000', 'currency' => self::CURRENCY], ApiTestCase::withoutTags($response->json('items.1.facts')));
+        $this->assertSame(['amount' => '700', 'currency' => self::CURRENCY, 'paymentId' => $payment->public_id, 'paymentReference' => LedgerReferences::of($payment->public_id)], ApiTestCase::withoutTags($response->json('items.0.details')));
+        $this->assertSame(['reference' => LedgerReferences::of($payment->public_id), 'amount' => '2000', 'currency' => self::CURRENCY, 'method' => LedgerPaymentMethod::Plugin->value, 'receivedOn' => $payment->received_on], ApiTestCase::withoutTags($response->json('items.2.details')));
+        $this->assertSame(['reference' => LedgerReferences::of($invoice->public_id), 'invoiceType' => $invoice->type->value, 'total' => '2000', 'currency' => self::CURRENCY], ApiTestCase::withoutTags($response->json('items.1.details')));
         $details = json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
         foreach (['A sample invoice.', 'A note of the payment.', 'Given back.'] as $written) {
             $this->assertStringNotContainsString($written, $details, 'A line never carries a note or a reason.');

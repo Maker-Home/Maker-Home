@@ -12,7 +12,7 @@ use App\Services\Access\BuildingRoster;
 use App\Services\Access\RosterPhotos;
 use App\Services\Areas\Areas;
 use App\Support\Access\RosterEntry;
-use App\Support\Files\PictureAddresses;
+use App\Support\Files\PictureUrls;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
 
@@ -30,14 +30,14 @@ final readonly class ListPresences
      * @param  Areas  $areas  The area a filter names.
      * @param  ClockInterface  $clock  The moment it is read at.
      * @param  RosterPhotos  $photos  The photos the roster shows.
-     * @param  PictureAddresses  $addresses  The address of each photo.
+     * @param  PictureUrls  $addresses  The address of each photo.
      */
     public function __construct(
         private BuildingRoster $roster,
         private Areas $areas,
         private ClockInterface $clock,
         private RosterPhotos $photos,
-        private PictureAddresses $addresses,
+        private PictureUrls $addresses,
     ) {}
 
     /**

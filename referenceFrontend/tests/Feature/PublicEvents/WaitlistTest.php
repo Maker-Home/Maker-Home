@@ -90,7 +90,7 @@ final class WaitlistTest extends PortalTestCase
     {
         $this->signInAsMember();
         $until = CarbonImmutable::now('UTC')->addMinutes(20)->format(C::MOMENT);
-        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until]],
+        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => $until]],
             [...self::yours(true), 'waitlistEntry' => $this->entry('waiting', 3)]);
 
         $side = $this->side();
@@ -102,7 +102,7 @@ final class WaitlistTest extends PortalTestCase
     {
         $this->signInAsMember();
         $until = CarbonImmutable::now('UTC')->addMinutes(20)->format(C::MOMENT);
-        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'standing' => 'few', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => $until]],
+        $this->scriptEvent(['waitlistMode' => 'everyone', 'seats' => ['limit' => 8, 'left' => 1, 'status' => 'few', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => $until]],
             self::yours(false, 'eventFull', 'A seat is open for the waiting list until 3:30 pm.'));
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
@@ -299,7 +299,7 @@ final class WaitlistTest extends PortalTestCase
      */
     private static function full(): array
     {
-        return ['seats' => ['limit' => 8, 'left' => 0, 'standing' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]];
+        return ['seats' => ['limit' => 8, 'left' => 0, 'status' => 'full', 'waitlistOpen' => true, 'reservedForWaitlistUntil' => null]];
     }
 
     /**

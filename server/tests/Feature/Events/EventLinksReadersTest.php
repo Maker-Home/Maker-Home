@@ -29,8 +29,8 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
 {
     /** The links the event lists. */
     private const array LINKS = [
-        ['title' => 'Slides', 'address' => 'https://slides.example.com/open-night'],
-        ['title' => 'Safety video', 'address' => 'https://video.example.com/watch/open-night'],
+        ['title' => 'Slides', 'url' => 'https://slides.example.com/open-night'],
+        ['title' => 'Safety video', 'url' => 'https://video.example.com/watch/open-night'],
     ];
 
     public function test_the_people_registered_their_guardian_its_instructors_and_whoever_reads_every_event_are_given_the_links_and_nobody_else(): void

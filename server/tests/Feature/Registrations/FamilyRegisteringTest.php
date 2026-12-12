@@ -353,7 +353,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->app->make(SuspensionRepository::class)->suspend($child, 'Sample private reason.', ActedBy::person($this->people->withSignIn()), $until);
 
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)->json();
-        $this->assertArrayNotHasKey('standing', $read, 'The guardian has no place in the child\'s household, so is not told their standing.');
+        $this->assertArrayNotHasKey('status', $read, 'The guardian has no place in the child\'s household, so is not told their standing.');
 
         $refused = $this->registerFor($guardian, $child, $event, [], ['expectedTotal' => $total]);
 
@@ -443,7 +443,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
      */
     private function assertSaysNotWhy(string $answer, string $what): void
     {
-        foreach (['suspen', 'standing', 'MEM-10', 'Sample private reason'] as $word) {
+        foreach (['suspen', 'status', 'MEM-10', 'Sample private reason'] as $word) {
             $this->assertStringNotContainsStringIgnoringCase($word, $answer, $what.' says nothing of why.');
         }
     }

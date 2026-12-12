@@ -19,8 +19,8 @@ use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Memberships\Money;
 use Tests\Support\Integrations\Conformance\PaymentInterfaceConformance;
 use Tests\Support\Integrations\FakePaymentGateway;
@@ -52,7 +52,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     {
         $plugin = $this->plugin();
         $request = $this->checkout($this->reference('settles'), 1800);
-        $charged = $plugin->completeCheckout($this->completion($plugin, $request, PaymentOutcome::Succeeded, null, $this->refundsEnd(PaymentOutcome::Pending, null)));
+        $charged = $plugin->completeCheckout($this->completion($plugin, $request, PaymentStatus::Succeeded, null, $this->refundsEnd(PaymentStatus::Pending, null)));
         $this->assertInstanceOf(PaymentCheckoutResult::class, $charged);
         $this->assertNotNull($charged->charge?->providerReference);
         $refund = new PaymentRefundRequest($this->reference('refund-settles'), $this->reference('key-settles'), $request->referenceId, $charged->charge->providerReference, $request->amount, $request->amount);
@@ -63,7 +63,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
 
         $this->assertInstanceOf(PaymentRefund::class, $pending);
         $this->assertInstanceOf(PaymentRefund::class, $settled);
-        $this->assertSame([PaymentOutcome::Pending, PaymentOutcome::Succeeded], [$pending->outcome, $settled->outcome]);
+        $this->assertSame([PaymentStatus::Pending, PaymentStatus::Succeeded], [$pending->outcome, $settled->outcome]);
         $this->assertSame(1, $this->timesGivenBack($refund->referenceId));
     }
 
@@ -177,12 +177,12 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * field that names the outcome.
      *
      * @param  PaymentCheckout  $start  How the checkout began.
-     * @param  PaymentOutcome  $outcome  How it is to end.
+     * @param  PaymentStatus  $outcome  How it is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function entryFor(PaymentCheckout $start, PaymentOutcome $outcome, ?PaymentFailureReason $reason = null): array
+    protected function entryFor(PaymentCheckout $start, PaymentStatus $outcome, ?PaymentFailureReason $reason = null): array
     {
         return ['checkout' => $start->providerReference, 'testOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
@@ -190,12 +190,12 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /**
      * The fake's field for how a refund of the charge ends.
      *
-     * @param  PaymentOutcome  $outcome  How the refund is to end.
+     * @param  PaymentStatus  $outcome  How the refund is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function refundsEnd(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function refundsEnd(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         return ['refundOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
@@ -203,12 +203,12 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     /**
      * The fake's field for how later charges to a saved method end.
      *
-     * @param  PaymentOutcome  $outcome  How a later charge is to end.
+     * @param  PaymentStatus  $outcome  How a later charge is to end.
      * @param  ?PaymentFailureReason  $reason  Why, when it is to fail.
      * @return array<string, mixed>
      */
     #[\Override]
-    protected function chargesLater(PaymentOutcome $outcome, ?PaymentFailureReason $reason): array
+    protected function chargesLater(PaymentStatus $outcome, ?PaymentFailureReason $reason): array
     {
         return ['laterOutcome' => FakePaymentGateway::wordFor($outcome, $reason)];
     }
@@ -291,7 +291,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
     protected function sampleCalls(): array
     {
         $at = new \DateTimeImmutable('@1800000000');
-        $refund = new PaymentRefund($this->reference('refund-sample'), 'fake-re-sample', PaymentOutcome::Succeeded, null, new Money(500, self::CURRENCY), $at->modify('-1 hour'));
+        $refund = new PaymentRefund($this->reference('refund-sample'), 'fake-re-sample', PaymentStatus::Succeeded, null, new Money(500, self::CURRENCY), $at->modify('-1 hour'));
         $method = new SavedPaymentMethod('fake-pm-succeeded-sample', PaymentMethodType::Card, 'Visa', '4242', 12, (int) $at->modify('+3 years')->format('Y'));
 
         return [

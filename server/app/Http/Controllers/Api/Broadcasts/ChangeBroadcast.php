@@ -15,7 +15,7 @@ use App\Support\Refusal;
 
 /**
  * Change a draft broadcast (docs/design.md MSG-4): its name, its versions, its channels, its lists and its
- * shared places, as its page saves them. Once a send is ordered the broadcast is not changed; a send that has
+ * destinations, as its page saves them. Once a send is ordered the broadcast is not changed; a send that has
  * not started is canceled first, which makes the broadcast a draft again.
  */
 final readonly class ChangeBroadcast
@@ -39,7 +39,7 @@ final readonly class ChangeBroadcast
      * @return Broadcast|Refusal A refusal with code `broadcastOfAnnouncement` for a broadcast that sends an
      *                           announcement; `alreadySent` once a send of it is ordered;
      *                           `unknownReference` naming the field for a list that is not on record or was
-     *                           deleted, or a shared place at no transport that posts to one.
+     *                           deleted, or a destination at no transport that posts to one.
      */
     public function __invoke(ChangeBroadcastRequest $request, BroadcastRecord $broadcastId): Broadcast|Refusal
     {

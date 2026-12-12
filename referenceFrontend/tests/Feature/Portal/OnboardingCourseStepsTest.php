@@ -80,7 +80,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     private static function student(array $holdings = [], array $settable = self::SETTABLE): array
     {
         return self::personResponse(self::NEW_MEMBER, [
-            'displayName' => 'Sam', 'privatePhoto' => null, 'photoUrl' => ContractAnswers::PHOTO_URL, 'standing' => 'good',
+            'displayName' => 'Sam', 'privatePhoto' => null, 'photoUrl' => ContractAnswers::PHOTO_URL, 'status' => 'good',
             'dateOfBirth' => '2001-04-02',
             'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent'],
             'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'text', 'value' => 'Welding']],

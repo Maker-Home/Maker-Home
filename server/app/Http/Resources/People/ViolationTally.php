@@ -16,12 +16,12 @@ final readonly class ViolationTally
     /**
      * @param  int  $counting  How many of their violations count now.
      * @param  int  $points  The sum of the points of those.
-     * @param  ViolationThreshold  $thresholdReached  The threshold the points reach under the settings as they stand now.
+     * @param  ViolationThreshold  $threshold  The threshold the points reach under the settings as they stand now.
      */
     public function __construct(
         public int $counting,
         public int $points,
-        public ViolationThreshold $thresholdReached,
+        public ViolationThreshold $threshold,
     ) {}
 
     /**

@@ -7,7 +7,7 @@ namespace Tests\Feature\Memberships;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonMerger;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -50,7 +50,7 @@ final class MembershipMergeTest extends MembershipsTestCase
         $this->assertSame(2, $this->stored(Membership::class)->where('person_id', $kept->id)->count(), 'Both people\'s memberships stay.');
         $this->assertSame($keptOwn->id, $this->stored(Membership::class)->where('person_id', $kept->id)->orderBy('id')->firstOrFail()->id);
         $status = $this->app->make(MembershipStatuses::class)->getStatusNow($kept);
-        $this->assertSame(Standing::Good, $status->standing);
+        $this->assertSame(MembershipStatus::Good, $status->status);
         $this->assertSame($held->id, $status->membership?->id);
     }
 

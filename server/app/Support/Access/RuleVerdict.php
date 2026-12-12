@@ -6,7 +6,7 @@ namespace App\Support\Access;
 
 use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Enums\Access\AccessReason;
-use App\Enums\Integrations\AccessRuleOutcome;
+use App\Enums\Integrations\AccessRuleDecision;
 use App\Services\Access\AccessDecision;
 
 /**
@@ -32,9 +32,9 @@ final readonly class RuleVerdict
     public function reason(): ?AccessReason
     {
         return match ($this->verdict->outcome) {
-            AccessRuleOutcome::Deny => AccessReason::RuleDenied,
-            AccessRuleOutcome::Failed => AccessReason::RuleFailed,
-            AccessRuleOutcome::Allow, AccessRuleOutcome::NoOpinion => null,
+            AccessRuleDecision::Deny => AccessReason::RuleDenied,
+            AccessRuleDecision::Failed => AccessReason::RuleFailed,
+            AccessRuleDecision::Allow, AccessRuleDecision::NoOpinion => null,
         };
     }
 

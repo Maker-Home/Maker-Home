@@ -251,7 +251,7 @@ final class EventListBarTest extends EventsScreenTestCase
         return [
             'none' => [''],
             'another site' => ['?from='.urlencode('https://elsewhere.example/admin/events?state=draft')],
-            'another list' => ['?from='.urlencode('/admin/people?standing=lapsed')],
+            'another list' => ['?from='.urlencode('/admin/people?status=lapsed')],
         ];
     }
 

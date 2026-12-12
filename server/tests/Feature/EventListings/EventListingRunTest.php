@@ -18,14 +18,14 @@ use App\Enums\Integrations\PluginState;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingPlaces;
+use App\Services\EventListings\EventListingDestinations;
 use App\Services\EventListings\EventListingRepository;
 use App\Services\Events\EventInstructors;
 use App\Services\Events\EventRepeats;
 use App\Services\Events\EventRepository;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\EventListings\EventListingPlace;
+use App\Support\EventListings\EventListingDestination;
 use App\Support\EventListings\EventListingView;
 use App\Support\EventListings\ListingNotPostedYet;
 use App\Support\Events\EventInput;
@@ -37,13 +37,13 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * Each published event is posted to every place (docs/design.md EVT-13, EVT-38, EVT-15, SLK-5, QUE-3,
- * INT-11, INT-15, P8): once to a publisher and once to a transport's shared places; nowhere for a draft or
- * a private event; to the places in use when it was published and no others; a run of repeats as one
+ * Each published event is posted to every destination (docs/design.md EVT-13, EVT-38, EVT-15, SLK-5, QUE-3,
+ * INT-11, INT-15, P8): once to a publisher and once to a transport's destinations; nowhere for a draft or
+ * a private event; to the destinations in use when it was published and no others; a run of repeats as one
  * listing; once though a job runs twice; changed only where what it says changed; canceled when it is; a
- * place that is down tried again, one that takes it only by hand waiting in the task list, and a throw holding
+ * destination that is down tried again, one that takes it only by hand waiting in the task list, and a throw holding
  * nothing back; a plugin that is off asked nothing; an event for members in the short form, and nothing of a person in any listing; and a plugin
- * held on a developer's machine no place.
+ * held on a developer's machine no destination.
  *
  * Repeating an event 52 times and working each repeat's jobs takes seconds, so that test is in the group
  * `slow`.
@@ -53,7 +53,7 @@ final class EventListingRunTest extends EventListingsTestCase
     public function test_a_published_event_is_posted_once_to_a_publisher_and_once_to_a_transports_place(): void
     {
         $publisher = $this->publisher();
-        [$transport, $place] = $this->transport();
+        [$transport, $destination] = $this->transport();
         $event = $this->event();
 
         $this->announce(HookName::EventPublished, $event);
@@ -63,10 +63,10 @@ final class EventListingRunTest extends EventListingsTestCase
 
         $this->assertSame(1, $this->callsOf($publisher, 'post'));
         $posted = $this->listing($event, $publisher);
-        $this->assertStringStartsWith('scripted-'.$posted->public_id.'.1.post.', (string) $posted->outside_reference, 'The key is the listing, its round, the call and the digest.');
+        $this->assertStringStartsWith('scripted-'.$posted->public_id.'.1.post.', (string) $posted->external_reference, 'The key is the listing, its round, the call and the digest.');
         $this->assertNotNull($posted->posted_digest);
-        $carried = $this->outbox->to($place);
-        $this->assertCount(1, $carried, 'One post to the shared place.');
+        $carried = $this->outbox->to($destination);
+        $this->assertCount(1, $carried, 'One post to the destination.');
         $this->assertStringStartsWith('Intro to soldering, ', (string) $carried[0]->text);
         $this->assertStringEndsWith(self::FRONTEND.'/events/'.$event->public_id, (string) $carried[0]->text);
         $this->assertNull($this->listing($event, $transport)->address);
@@ -196,7 +196,7 @@ final class EventListingRunTest extends EventListingsTestCase
 
         try {
             $this->runJob($listing);
-            $this->fail('A place that is down is tried again.');
+            $this->fail('A destination that is down is tried again.');
         } catch (ListingNotPostedYet) {
         }
         $failed = $this->viewAt($event, $publisher);
@@ -243,7 +243,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->work([$event]);
         $again = array_values(array_filter($taskList->list(), static fn (TaskDetails $detail): bool => $detail->recordId->value === $listing->public_id));
         $this->assertSame([EventListingDue::Change], array_map(static fn (TaskDetails $detail): ?EventListingDue => $detail->eventListing?->due, $again), 'A change waits for a person again.');
-        $this->assertSame(0, $this->callsOf($publisher, 'change'), 'A listing posted by hand has no id at the place to change.');
+        $this->assertSame(0, $this->callsOf($publisher, 'change'), 'A listing posted by hand has no id at the destination to change.');
     }
 
     public function test_a_throw_holds_nothing_back(): void
@@ -304,9 +304,9 @@ final class EventListingRunTest extends EventListingsTestCase
         $handed = $this->script->listings[$publisher->name()];
         $this->assertCount(2, $handed);
         [$short, $whole] = $handed[0]->title === 'Members social' ? $handed : array_reverse($handed);
-        $this->assertSame(['Members social', ''], [$short->title, $short->place]);
+        $this->assertSame(['Members social', ''], [$short->title, $short->location]);
         $this->assertStringContainsString('members', strtolower($short->text), 'It says who it is for, as a visitor is told.');
-        $this->assertSame('Online', $whole->place);
+        $this->assertSame('Online', $whole->location);
         $said = (string) json_encode([$short, $whole]);
         foreach ($instructors as $instructor) {
             $this->assertStringNotContainsString($instructor->display_name, $said, 'No instructor is named.');
@@ -316,7 +316,7 @@ final class EventListingRunTest extends EventListingsTestCase
 
     public function test_a_transport_posts_a_published_a_changed_and_a_canceled_event_each_once(): void
     {
-        [, $place] = $this->transport();
+        [, $destination] = $this->transport();
         $event = $this->event();
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
@@ -330,7 +330,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
 
-        $texts = array_map(static fn (OutgoingMessage $message): string => (string) $message->text, $this->outbox->to($place));
+        $texts = array_map(static fn (OutgoingMessage $message): string => (string) $message->text, $this->outbox->to($destination));
         $this->assertCount(3, $texts);
         $this->assertStringStartsWith('Intro to soldering, ', $texts[0]);
         $this->assertStringContainsString('The parking lot', $texts[0]);
@@ -347,9 +347,9 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
         $this->app->forgetInstance(PluginRegistry::class);
 
-        $places = $this->app->make(EventListingPlaces::class)->all();
+        $destinations = $this->app->make(EventListingDestinations::class)->all();
 
-        $this->assertNotContains($publisher->id->value, array_map(static fn (EventListingPlace $place): string => $place->id()->value, $places));
+        $this->assertNotContains($publisher->id->value, array_map(static fn (EventListingDestination $destination): string => $destination->id()->value, $destinations));
     }
 
     /**
@@ -388,10 +388,10 @@ final class EventListingRunTest extends EventListingsTestCase
     }
 
     /**
-     * A listing of an event at a place as it stands now.
+     * A listing of an event at a destination as it stands now.
      *
      * @param  Event  $event  The event, the first of its run.
-     * @param  InstalledPlugin  $plugin  The place.
+     * @param  InstalledPlugin  $plugin  The destination.
      */
     private function viewAt(Event $event, InstalledPlugin $plugin): EventListingView
     {

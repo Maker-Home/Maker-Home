@@ -62,7 +62,7 @@ final class SessionsScreensTest extends AdminScreenTestCase
         $this->get('/admin/sessions/secondFactorResets?search=Sample')->assertNotFound();
         $this->get('/admin/sessions')->assertNotFound();
         $this->get('/admin/memberships')->assertNotFound();
-        $this->get('/admin/memberships?standing=good')->assertNotFound();
+        $this->get('/admin/memberships?status=good')->assertNotFound();
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/memberships'));
     }

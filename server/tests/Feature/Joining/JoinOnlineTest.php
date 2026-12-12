@@ -11,7 +11,7 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Enums\Purchases\PurchaseState;
 use App\Jobs\Ledger\SendLedgerNotice;
@@ -37,7 +37,7 @@ use App\Support\Documents\DocumentChange;
 use App\Support\Joining\JoiningSettings;
 use App\Support\People\NewPerson;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Agreements\TestAgreements;
@@ -99,7 +99,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertSame($person->id, $invoice->payer_person_id);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $person->id)->count());
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing, 'Paid and signed, the member is in good standing.');
+        $this->assertSame(MembershipStatus::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->status, 'Paid and signed, the member is in good standing.');
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'The day it was paid is the billing day.');
         $this->assertNotNull($this->app->make(PaymentMethods::class)->savedFor($person), 'The card entered is saved.');
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertJsonPath('made.1.type', 'membership')
@@ -142,7 +142,7 @@ final class JoinOnlineTest extends JoiningTestCase
             }
         }
         $this->assertSame([$through->origin], $asked, 'The charge is carried out in a worker, which carries the frontend the visitor joined through.');
-        $this->assertSame($through->origin.SignInPagesAddresses::FRONTEND_LINK, $this->app->make(LinkLandings::class)->landing($asked[0]));
+        $this->assertSame($through->origin.SignInPagesUrls::FRONTEND_LINK, $this->app->make(LinkLandings::class)->landing($asked[0]));
     }
 
     public function test_a_new_member_is_sent_the_set_up_link_then_the_receipt_then_the_welcome_and_none_carries_what_was_typed(): void
@@ -279,7 +279,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $person = $this->peopleAt($body['email'])[0];
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->purchase($purchaseId)), 'Placing does not fail on the signature dropped.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count(), 'The kept signature, refused for its audience, is not recorded.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing, 'A document for a set holds no membership.');
+        $this->assertSame(MembershipStatus::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->status, 'A document for a set holds no membership.');
 
         $this->join($this->fixture->plan(), $this->visitor())->assertStatus(201)->assertJsonPath('purchase.agreements', []);
     }

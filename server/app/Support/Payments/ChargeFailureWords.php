@@ -29,7 +29,7 @@ final class ChargeFailureWords
         return match ($charge->failure_reason) {
             PaymentFailureReason::TryAgainLater => 'The card was declined this time. You can try again later.',
             PaymentFailureReason::PayerMustAct => 'The card was declined. Check it with your bank, or save another card.',
-            PaymentFailureReason::CompanyFault => 'The payment company could not take the payment. You can try again later.',
+            PaymentFailureReason::ProviderFault => 'The payment company could not take the payment. You can try again later.',
             PaymentFailureReason::NeverWorks, null => 'The card was declined. Save another card to try again.',
         };
     }

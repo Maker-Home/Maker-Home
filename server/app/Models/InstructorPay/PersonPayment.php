@@ -7,7 +7,7 @@ namespace App\Models\InstructorPay;
 use App\Contracts\AuditedRecord;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Enums\AuditClass;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -33,7 +33,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $id
  * @property string $public_id
  * @property int $person_id The instructor paid.
- * @property LedgerOutsideMethod $method
+ * @property LedgerExternalMethod $method
  * @property ?string $reference The check's number or the transfer's reference; null for cash given none.
  * @property string $paid_on The day it was paid, `Y-m-d` in the organization's time zone.
  * @property ?string $note
@@ -113,7 +113,7 @@ final class PersonPayment extends Model implements AuditedRecord, RecordOfPerson
     {
         return [
             'person_id' => 'integer',
-            'method' => LedgerOutsideMethod::class,
+            'method' => LedgerExternalMethod::class,
             'recorded_by_person_id' => 'integer',
             'recorded_by_integration_key_id' => 'integer',
             'created_at' => 'immutable_datetime',

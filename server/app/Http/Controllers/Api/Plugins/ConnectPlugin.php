@@ -35,7 +35,7 @@ final readonly class ConnectPlugin
      */
     public function __invoke(ConnectPluginRequest $request, InstalledPlugin $pluginId): PluginConnectionStart|Refusal
     {
-        $address = $this->connections->start($pluginId, self::callerKey(Caller::of($request)), $request->returnAddress());
+        $address = $this->connections->start($pluginId, self::callerKey(Caller::of($request)), $request->returnUrl());
 
         return $address instanceof Refusal ? $address : new PluginConnectionStart($address);
     }

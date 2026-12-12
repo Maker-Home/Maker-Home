@@ -13,7 +13,7 @@ use App\Services\SecondFactorPages\SignInPresses;
 use App\Services\SecondFactorPages\StepFlows;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SecondFactor\FactorSetUp;
-use App\Support\SecondFactor\PasskeyAddress;
+use App\Support\SecondFactor\PasskeyOrigin;
 use App\Support\SecondFactorPages\StepOffer;
 use App\Support\SecondFactorPages\StepOutcome;
 use Illuminate\Http\JsonResponse;
@@ -275,7 +275,7 @@ final class StepFlowsTest extends SecondFactorPagesTestCase
         $this->givePassword($person);
         $origin = 'https://front-'.bin2hex(random_bytes(4)).'.example.org';
         $request = Request::create(rtrim((string) config('app.url'), '/').'/api/v1/frontendPasskeys', 'POST');
-        $request->attributes->set(PasskeyAddress::FIRST_PARTY_ORIGIN, $origin);
+        $request->attributes->set(PasskeyOrigin::FIRST_PARTY_ORIGIN, $origin);
         $this->swap('request', $request);
         $device = new SoftwareAuthenticator($origin);
         $registration = $this->factors->beginPasskey($person);

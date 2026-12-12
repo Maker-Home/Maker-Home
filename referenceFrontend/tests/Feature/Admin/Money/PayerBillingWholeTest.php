@@ -145,7 +145,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     public function test_the_failed_payments_are_drawn_where_one_is_open_and_absent_without(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->scriptPayer(lists: ['recoveryCases' => [B::recoveryCase('case', ['standing' => 'waitingOnMember', 'owed' => M::money(5000)])]]);
+        $this->scriptPayer(lists: ['recoveryCases' => [B::recoveryCase('case', ['status' => 'waitingOnMember', 'owed' => M::money(5000)])]]);
 
         $page = $this->tab();
 
@@ -262,7 +262,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         foreach (B::payerLists() as $path) {
             $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person, but for the open cases.');
         }
-        $this->assertSame(['limit' => '50', 'standing' => 'retrying,waitingOnMember,withAdmins'], $this->api->callsTo('GET', $payer.'/recoveryCases')[0]['query']);
+        $this->assertSame(['limit' => '50', 'status' => 'retrying,waitingOnMember,withAdmins'], $this->api->callsTo('GET', $payer.'/recoveryCases')[0]['query']);
         $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $payer.'/account'), 'query'));
         $this->assertStringContainsString('recurringItems', $this->api->callsTo('GET', $payer)[0]['query']['include']);
     }

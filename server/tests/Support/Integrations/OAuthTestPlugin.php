@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\OAuthCallback;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SettingChoice;
 use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StoredBackup;
@@ -37,9 +37,9 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * Always ready.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'Ready.');
+        return new SelfTestResult(true, 'Ready.');
     }
 
     /**

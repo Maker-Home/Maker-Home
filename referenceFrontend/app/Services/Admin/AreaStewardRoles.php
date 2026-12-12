@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Admin;
 
 use App\ApiClient\ApiPool;
-use App\ApiClient\GivenRole;
-use App\ApiClient\GivenRoleList;
 use App\ApiClient\HoldingLimitType;
 use App\ApiClient\PendingCall;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
+use App\ApiClient\RoleGrant;
+use App\ApiClient\RoleGrantList;
 use App\Support\Admin\Roles\PowerWords;
 use Illuminate\Container\Attributes\Scoped;
 
 /**
  * An area's stewards as holdings of roles (docs/design.md ACC-29, PRM-5): every holding that counts now of a
- * role given limited to the area, read from the list of holdings (listGivenRoles, a page of the largest size
+ * role given limited to the area, read from the list of holdings (listRoleGrants, a page of the largest size
  * at a time, up to {@see MOST_PAGES}), with what each role held there lets its holder do in the area, in the
  * words the Roles page gives a role ({@see PowerWords::of()}), counted over the permissions a holding limited to
  * an area can carry; and the roles a steward can be given, those that hold any such permission. Reading it
@@ -35,7 +35,7 @@ final class AreaStewardRoles
     /** The most pages of holdings read. */
     private const int MOST_PAGES = 5;
 
-    /** @var ?PendingCall<GivenRoleList> The first page of holdings, asked; null until it is, or where the person may not read them. */
+    /** @var ?PendingCall<RoleGrantList> The first page of holdings, asked; null until it is, or where the person may not read them. */
     private ?PendingCall $grants = null;
 
     /** Whether the reads have been asked in this request. */
@@ -57,7 +57,7 @@ final class AreaStewardRoles
      */
     public function readable(): bool
     {
-        return $this->access->mayCall('listGivenRoles');
+        return $this->access->mayCall('listRoleGrants');
     }
 
     /**
@@ -71,7 +71,7 @@ final class AreaStewardRoles
         }
         $this->asked = true;
         if ($this->readable()) {
-            $this->grants = $this->pool->listGivenRoles(null, null, null, self::PAGE_SIZE);
+            $this->grants = $this->pool->listRoleGrants(null, null, null, self::PAGE_SIZE);
             $this->catalogue->askAll();
             $this->catalogue->askRoles();
         }
@@ -82,7 +82,7 @@ final class AreaStewardRoles
      * and the roles a steward can be given; null where the person may not read them.
      *
      * @param  string  $areaId  The area.
-     * @return array{holdings: list<GivenRole>, powers: array<string, string>, roles: list<Role>}|Refusal|null
+     * @return array{holdings: list<RoleGrant>, powers: array<string, string>, roles: list<Role>}|Refusal|null
      */
     public function of(string $areaId): array|Refusal|null
     {
@@ -151,14 +151,14 @@ final class AreaStewardRoles
      * The holdings that count now limited to one area, up to {@see MOST_PAGES} pages of every holding.
      *
      * @param  string  $areaId  The area.
-     * @return list<GivenRole>|Refusal
+     * @return list<RoleGrant>|Refusal
      */
     private function listGrants(string $areaId): array|Refusal
     {
         $found = [];
         $cursor = null;
         for ($page = 0; $page < self::MOST_PAGES; $page++) {
-            $list = $page === 0 && $this->grants !== null ? $this->grants->answer() : $this->pool->listGivenRoles(null, null, $cursor, self::PAGE_SIZE)->answer();
+            $list = $page === 0 && $this->grants !== null ? $this->grants->answer() : $this->pool->listRoleGrants(null, null, $cursor, self::PAGE_SIZE)->answer();
             if ($list instanceof Refusal) {
                 return $list;
             }

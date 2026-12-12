@@ -28,7 +28,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\Notifications\SharedPlace;
+use App\Support\Notifications\TransportDestination;
 use App\Support\Notifications\Wording;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -44,7 +44,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * ADM-2, EVT-46, W-142): every message to a person, newest first, each naming whom it went to, where it came
  * from, who it is from and its subject, never its address, and its text by its read alone; each filter keeps
  * its rows in the query; whoever may read every person's messages lists them, a person lists and reads their
- * own, and another person's message, like a post to a shared place, is answered as an id of none. A message of
+ * own, and another person's message, like a post to a destination, is answered as an id of none. A message of
  * a class's thread names its registration.
  */
 final class ListMessagesTest extends AttendanceTestCase
@@ -137,7 +137,7 @@ final class ListMessagesTest extends AttendanceTestCase
         $post = $this->placePost();
         $missing = $this->read($this->unknownId()->value, $as);
         $placed = $this->read($post->public_id, $as);
-        $this->assertSame([$missing->status(), $missing->json('error.code')], [$placed->status(), $placed->json('error.code')], 'A post to a shared place is no message to a person.');
+        $this->assertSame([$missing->status(), $missing->json('error.code')], [$placed->status(), $placed->json('error.code')], 'A post to a destination is no message to a person.');
     }
 
     /**
@@ -187,17 +187,17 @@ final class ListMessagesTest extends AttendanceTestCase
     }
 
     /**
-     * A post recorded to a shared place, which belongs to nobody.
+     * A post recorded to a destination, which belongs to nobody.
      */
     private function placePost(): Message
     {
-        $place = new SharedPlace($this->transport->id, 'sample-channel');
+        $destination = new TransportDestination($this->transport->id, 'sample-channel');
 
         return $this->actors->actingAs(FakeActorContext::person(), fn (): Message => DB::transaction(fn (): Message => $this->app->make(MessageRecords::class)->record(
             'test.post',
-            Recipient::place($place),
+            Recipient::destination($destination),
             Channel::ChatChannel,
-            new Destination(null, $place->place, (int) $this->transport->recordId),
+            new Destination(null, $destination->destination, (int) $this->transport->recordId),
             [],
             'post-'.$this->unknownId()->value,
         )));

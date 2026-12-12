@@ -15,11 +15,11 @@ final readonly class TaskListPosting
      * The fields, as the contract names them.
      *
      * @param  PostingMode|string  $mode  What it posts.
-     * @param  list<SharedPlace>  $sharedPlaces  Where.
+     * @param  list<TransportDestination>  $destinations  Where.
      */
     public function __construct(
         public PostingMode|string $mode,
-        public array $sharedPlaces,
+        public array $destinations,
     ) {}
 
     /**
@@ -33,7 +33,7 @@ final readonly class TaskListPosting
     {
         return new self(
             mode: Decode::caseOrValue(PostingMode::class, Decode::asString(Decode::field($data, 'mode'))),
-            sharedPlaces: array_map(static fn (mixed $item): SharedPlace => SharedPlace::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'sharedPlaces'))),
+            destinations: array_map(static fn (mixed $item): TransportDestination => TransportDestination::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'destinations'))),
         );
     }
 
@@ -46,7 +46,7 @@ final readonly class TaskListPosting
     {
         $fields = [];
         $fields['mode'] = ($this->mode instanceof PostingMode ? $this->mode->value : $this->mode);
-        $fields['sharedPlaces'] = array_map(static fn (SharedPlace $item): array => $item->toArray(), $this->sharedPlaces);
+        $fields['destinations'] = array_map(static fn (TransportDestination $item): array => $item->toArray(), $this->destinations);
 
         return $fields;
     }

@@ -22,7 +22,7 @@ use App\Support\PublicId;
  * The message transports a notification can be handed to (docs/design.md MSG-1, INT-4, INT-11): asked of
  * the plugin registry, by what each declares it carries, never by its name. Email goes by the first
  * transport, in name order, that carries email, unless a setting chooses one; a direct message or a post goes by the transport the
- * account or the place is at. A transport is handed only inside its guard, and only while it is on.
+ * account or the destination is at. A transport is handed only inside its guard, and only while it is on.
  * Where the setting names the transport that sends email (INT-13), email goes by that one alone, and by
  * none while it is off or carries no email; texts go the same way by the transport their own setting
  * names, or the first that carries text.
@@ -136,7 +136,7 @@ final readonly class MessageTransports
         $pluginId = PublicId::fromText($value);
         $plugin = $pluginId instanceof PublicId ? $this->installed($pluginId) : null;
         if ($plugin === null || ! self::carries($plugin, $channel)) {
-            return 'No installed message transport with this id '.($channel->isShared() ? 'posts to a shared place' : 'carries '.$channel->value).'.';
+            return 'No installed message transport with this id '.($channel->isShared() ? 'posts to a destination' : 'carries '.$channel->value).'.';
         }
         if ($plugin->unfit !== null) {
             return "The {$plugin->name()} plugin does not fit: {$plugin->unfit}";
@@ -147,7 +147,7 @@ final readonly class MessageTransports
     }
 
     /**
-     * Whether a plugin is a message transport that declares it carries a channel, a shared place too
+     * Whether a plugin is a message transport that declares it carries a channel, a destination too
      * for a post.
      *
      * @param  InstalledPlugin  $plugin  The plugin.

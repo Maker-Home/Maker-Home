@@ -16,7 +16,7 @@ use App\Support\Dev\DevelopmentSite;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\SignIn\FrontendReturnAddresses;
+use App\Support\SignIn\FrontendRedirectUris;
 
 /**
  * The reference frontend as the server knows it, for a development environment and for the browser stage
@@ -30,7 +30,7 @@ use App\Support\SignIn\FrontendReturnAddresses;
  *
  * The client is registered with the two addresses a frontend sends a browser back to on the server's
  * pages: its sign-in's return and, on the same host, its reauthentication's return (SEC-59,
- * {@see FrontendReturnAddresses}), as `mh client add --frontend-key` registers a real frontend.
+ * {@see FrontendRedirectUris}), as `mh client add --frontend-key` registers a real frontend.
  *
  * Built through the client service and the key service, each in the one way they take an id, a secret or
  * a text that is given, which production refuses. Asked again for a client or a key that is already
@@ -79,7 +79,7 @@ final readonly class FrontendFixture
     public const string DEVELOPMENT_RETURN_URL = 'https://frontend.localhost:8191/signIn/return';
 
     /** The path on a frontend a reauthentication comes back to, on the host its sign-in comes back to. */
-    public const string REAUTHENTICATION_RETURN_PATH = FrontendReturnAddresses::REAUTHENTICATION_PATH;
+    public const string REAUTHENTICATION_RETURN_PATH = FrontendRedirectUris::REAUTHENTICATION_PATH;
 
     /** The name the frontend's client and key are given. */
     private const string NAME = 'Reference frontend';
@@ -157,7 +157,7 @@ final readonly class FrontendFixture
         if ($id instanceof Refusal || $text === null) {
             throw new \InvalidArgumentException('A frontend is registered with a client id the shape of a public id and a key the shape of a key.');
         }
-        $returnUrls = FrontendReturnAddresses::withReauthentications([$returnUrl, ...$otherReturnUrls]);
+        $returnUrls = FrontendRedirectUris::withReauthentications([$returnUrl, ...$otherReturnUrls]);
         $client = $this->clients->registerKnown($id, $clientSecret, self::NAME, $returnUrls)->client;
         $missing = array_values(array_diff($returnUrls, $client->redirect_uris));
         if ($missing !== []) {
@@ -177,13 +177,13 @@ final readonly class FrontendFixture
      * sending them to the server's own pages, and its secret is answered once, as registering it does.
      *
      * @param  string  $returnUrl  The exact address its sign-in comes back to.
-     * @return array{client: Client, secret: string, returnAddress: string}
+     * @return array{client: Client, secret: string, redirectUri: string}
      */
     public function otherClient(string $returnUrl): array
     {
         $registered = $this->clients->register(self::OTHER_CLIENT_NAME, [$returnUrl]);
 
-        return ['client' => $registered->client, 'secret' => $registered->secret, 'returnAddress' => $returnUrl];
+        return ['client' => $registered->client, 'secret' => $registered->secret, 'redirectUri' => $returnUrl];
     }
 
     /**
@@ -196,7 +196,7 @@ final readonly class FrontendFixture
      */
     public static function reauthenticationReturnUrl(string $returnUrl): string
     {
-        return FrontendReturnAddresses::reauthentication($returnUrl);
+        return FrontendRedirectUris::reauthentication($returnUrl);
     }
 
     /**

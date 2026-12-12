@@ -85,7 +85,7 @@ final readonly class JoinReferralService implements JoinReferrals
 
             return;
         }
-        if (! ($this->statuses->getStatusNow($holder)->standing?->isMember() ?? false)) {
+        if (! ($this->statuses->getStatusNow($holder)->status?->isMember() ?? false)) {
             $this->notRecorded($purchaseId, 'the code\'s holder is not in good standing or grace');
 
             return;

@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
  * A text is sent through one Messaging Service, never from a single number: sent with the service's id
  * and no sender, Twilio picks the sender from the service's pool. It goes to one number in its full form,
  * a plus and 7 to 15 digits, with the subject on a line of its own above the text, nothing escaped, since
- * a text has no markup, and at most 1,600 characters; any other channel, a shared place, another number
+ * a text has no markup, and at most 1,600 characters; any other channel, a destination, another number
  * or a longer text is `channelUnsupported` before any call. The plugin's own address for calls is the
  * text's status callback, and the setting `validitySeconds` bounds how long Twilio may queue it. Twilio
  * takes no idempotency key, so none is passed: a run that dies after Twilio's answer can send one text
@@ -108,34 +108,34 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      * @throws PluginFailure When Twilio's answer is larger than the plugin takes.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         $settings = TwilioSettings::read($this->context->settings);
         $faults = $settings->sendingFaults();
         if (array_intersect_key($faults, array_flip(['accountSid', 'apiKeySid', 'apiKeySecret', 'messagingServiceSid'])) !== []) {
-            return new SelfTestOutcome(false, 'Twilio cannot be called yet. '.implode(' ', $faults));
+            return new SelfTestResult(false, 'Twilio cannot be called yet. '.implode(' ', $faults));
         }
         [$status, $service] = $this->api->readService((string) $settings->messagingServiceSid, (string) $settings->apiKeySid, (string) $settings->apiKeySecret);
         if ($status === 401) {
-            return new SelfTestOutcome(false, 'Twilio refused the API key. Check the key\'s id and secret, and that the key may read the Messaging Service.');
+            return new SelfTestResult(false, 'Twilio refused the API key. Check the key\'s id and secret, and that the key may read the Messaging Service.');
         }
         if ($status === 404) {
-            return new SelfTestOutcome(false, 'Twilio has no Messaging Service with the id set that this key can read.');
+            return new SelfTestResult(false, 'Twilio has no Messaging Service with the id set that this key can read.');
         }
         if ($status !== 200 || $service === null || ($service['sid'] ?? null) !== $settings->messagingServiceSid) {
-            return new SelfTestOutcome(false, "Twilio answered the reading of the Messaging Service with status {$status}, which is not what its documentation gives.");
+            return new SelfTestResult(false, "Twilio answered the reading of the Messaging Service with status {$status}, which is not what its documentation gives.");
         }
         $detail = 'Twilio took the key and read the Messaging Service. '
             .(($service['us_app_to_person_registered'] ?? null) === true
                 ? 'The service says its sender is registered with the carriers.'
                 : 'The service does not say its sender is registered with the carriers, so texts to numbers in the United States are blocked until it is.')
-            .(($service['inbound_request_url'] ?? null) === $settings->callAddress
+            .(($service['inbound_request_url'] ?? null) === $settings->webhookUrl
                 ? ' Its address for incoming messages is the plugin\'s.'
                 : ' Its address for incoming messages is not the plugin\'s address, so replies of stop and help are not heard here.');
         $calls = $settings->callsRefusal();
         $detail .= ($faults === [] ? '' : ' '.implode(' ', $faults)).($calls === null ? '' : ' Twilio\'s calls cannot be proven yet: '.$calls);
 
-        return new SelfTestOutcome($faults === [], $detail);
+        return new SelfTestResult($faults === [], $detail);
     }
 
     /**
@@ -176,7 +176,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
             'To' => $to,
             'MessagingServiceSid' => (string) $settings->messagingServiceSid,
             'Body' => $body,
-            'StatusCallback' => (string) $settings->callAddress,
+            'StatusCallback' => (string) $settings->webhookUrl,
             'ValidityPeriod' => (string) $settings->validitySeconds,
         ], (string) $settings->apiKeySid, (string) $settings->apiKeySecret);
         if ($status === 201) {

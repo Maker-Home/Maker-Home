@@ -14,31 +14,31 @@ use App\Support\Api\ResolvedPath;
 use App\Support\Integrations\InstalledPlugin;
 
 /**
- * A place an event can be posted to, with its defaults, as {@see ListEventPublishers} gives its row to the caller,
+ * A destination an event can be posted to, with its defaults, as {@see ListEventPublishers} gives its row to the caller,
  * built again under the lock a change of its defaults takes, for the check of that change's `If-Match`
  * (docs/design.md API-26, EVT-38): the plugin's row locked `FOR UPDATE` ({@see EventPublisherDefaultRepository::set()}).
  * It has no read of one, so its tag is its row's. A caller without the list's permission drew no version, and is
- * asked no tag, and a plugin that is no place an event can be posted to now is given to nobody.
+ * asked no tag, and a plugin that is no destination an event can be posted to now is given to nobody.
  */
 final readonly class EventPublisherRecordResource implements PathRecordResource
 {
-    /** The path parameter that names a place. */
+    /** The path parameter that names a destination. */
     public const string PARAMETER = 'publisherId';
 
     /**
-     * @param  EventListingPlaces  $places  The places an event can be posted to now.
-     * @param  EventPublisherDefaultRepository  $defaults  The places' defaults.
+     * @param  EventListingDestinations  $destinations  The destinations an event can be posted to now.
+     * @param  EventPublisherDefaultRepository  $defaults  The destinations' defaults.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares.
      */
     public function __construct(
-        private EventListingPlaces $places,
+        private EventListingDestinations $destinations,
         private EventPublisherDefaultRepository $defaults,
         private ReadPermission $reads,
     ) {}
 
     /**
-     * Lock the plugin's row, and answer the place's row as the list would; nothing where the list gives the
-     * caller none, or the plugin is no place now.
+     * Lock the plugin's row, and answer the destination's row as the list would; nothing where the list gives the
+     * caller none, or the plugin is no destination now.
      *
      * @param  ResolvedPath  $path  The path's records, the plugin among them.
      * @param  Caller  $caller  Who is calling.
@@ -51,9 +51,9 @@ final readonly class EventPublisherRecordResource implements PathRecordResource
             return null;
         }
         PluginRecord::query()->whereKey($named->recordId)->lockForUpdate()->first();
-        foreach ($this->places->all() as $place) {
-            if ($place->id()->value === $named->id->value) {
-                return EventPublisher::of($place, $this->defaults->ofPlace($place));
+        foreach ($this->destinations->all() as $destination) {
+            if ($destination->id()->value === $named->id->value) {
+                return EventPublisher::of($destination, $this->defaults->ofPlace($destination));
             }
         }
 

@@ -66,4 +66,4 @@ An operation that is refused without an `Idempotency-Key` names the header as re
 
 A permission's row in `x-catalogues` says how it is held: its area, resource and action, where a screen draws it (`row` and `column`, or `tick`), and whether it is built in and for whom (`builtIn`, `builtInFor`, `relationshipsUnder18`).
 
-It also says whether it reads more than one person's data, whether good standing gives it (`heldInGoodStanding`), and what a holding may be limited to (`mayBeLimitedTo`).
+It also says whether it reads more than one person's data, whether good standing gives it (`grantedInGoodStanding`), and what a holding may be limited to (`mayBeLimitedTo`).

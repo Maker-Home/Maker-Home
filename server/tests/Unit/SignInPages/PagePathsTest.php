@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\SignInPages;
 
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Routing\Route;
 use Tests\TestCase;
 
@@ -38,7 +38,7 @@ final class PagePathsTest extends TestCase
 
     public function test_a_links_secret_travels_in_the_query_string(): void
     {
-        $url = (new SignInPagesAddresses('https://server.example.org/'))->link('aSecretOfFortyThreeCharactersWrittenInBase64');
+        $url = (new SignInPagesUrls('https://server.example.org/'))->link('aSecretOfFortyThreeCharactersWrittenInBase64');
 
         $this->assertSame('/signIn/links', parse_url($url, PHP_URL_PATH));
         $this->assertSame('secret=aSecretOfFortyThreeCharactersWrittenInBase64', parse_url($url, PHP_URL_QUERY));

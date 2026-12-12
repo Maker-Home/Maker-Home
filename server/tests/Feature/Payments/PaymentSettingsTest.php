@@ -244,7 +244,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
     private function unfit(InstalledPlugin $plugin): void
     {
         $manifest = $this->folders->root.'/'.$plugin->name().'/manifest.json';
-        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '9'], JSON_UNESCAPED_SLASHES));
+        file_put_contents($manifest, (string) json_encode([...(array) json_decode((string) file_get_contents($manifest), true), 'contractVersion' => '99'], JSON_UNESCAPED_SLASHES));
         $this->app->forgetInstance(PluginRegistry::class);
     }
 
@@ -256,7 +256,7 @@ final class PaymentSettingsTest extends PaymentsTestCase
         $this->swap(HeldRecords::class, new HeldRecords);
         $name = $this->folders->place([
             'capability' => 'importSourceInterface',
-            'contractVersion' => '2',
+            'contractVersion' => '3',
             'class' => HeldImportSource::class,
             'abilities' => ['readsPeople', 'readsMemberships', 'readsInvoices', 'readsPayments'],
             'settings' => [],

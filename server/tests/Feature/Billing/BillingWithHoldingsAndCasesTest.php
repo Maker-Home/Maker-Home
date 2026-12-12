@@ -9,11 +9,11 @@ use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PlanTerm;
-use App\Enums\Memberships\Standing;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
-use App\Enums\Recovery\RecoveryCaseStanding;
+use App\Enums\Recovery\RecoveryCaseStatus;
 use App\Jobs\Recovery\RetryFailedCharges;
 use App\Models\Items\RecurringItem;
 use App\Models\Ledger\Invoice;
@@ -163,7 +163,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertSame([[3000, PaymentsChargeState::Failed]], array_map(static fn (Charge $charge): array => [$charge->amount, $charge->state], $failed), 'The tote is charged alone, once.');
         $this->assertSame([[InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
         $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipDetails::addDays($due, 1))['state']);
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing, 'The membership stays in good standing.');
+        $this->assertSame(MembershipStatus::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->status, 'The membership stays in good standing.');
         // Told of the schedule's charge as of a take's, the holdings part leaves a renewal it did not raise to its case.
         $this->app->make(RecurringItems::class)->undoFailedTakes($failed[0]);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->undone_at, 'The holding is not undone.');
@@ -196,7 +196,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->work();
 
         $this->assertSame($charges, count($this->charges($payer)), 'A card saved months later charges nothing for the tote that ended.');
-        $this->assertSame(RecoveryCaseStanding::Ended, $this->app->make(RecoveryReader::class)->standing($case));
+        $this->assertSame(RecoveryCaseStatus::Ended, $this->app->make(RecoveryReader::class)->standing($case));
         $this->assertSame([], $this->openCases($payer));
     }
 

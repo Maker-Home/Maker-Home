@@ -45,15 +45,15 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->grantRoleTo($present, $role);
         $absentAccount = $this->tieChat($absent, $chat);
         $presentAccount = $this->tieChat($present, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $presentAccount]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $presentAccount]);
+        $channel = $this->synced($chat, $channelId, $role);
 
         $this->assertTrue($this->syncOnce($channel));
         $this->assertTrue($this->syncOnce($channel));
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $absentAccount, $presentAccount];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place));
+        $this->assertSame($expected, $this->membersOf($channelId));
         $this->assertSame(1, $this->kept->additionCalls, 'One call adds the absent, and a second run adds nobody.');
         $this->assertSame(0, $this->kept->removals);
         $this->assertNull($this->app->make(DirectorySyncMarks::class)->of([$channel->id])[$channel->id]->problem);
@@ -66,19 +66,19 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $person = $this->people->person();
         $grant = $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
+        $channel = $this->synced($chat, $channelId, $role);
         $this->syncOnce($channel);
 
-        $this->fake->chatChannels[$place]['members'] = [FakeMessageTransportPlugin::OWN_ACCOUNT];
+        $this->fake->chatChannels[$channelId]['members'] = [FakeMessageTransportPlugin::OWN_ACCOUNT];
         $this->syncOnce($channel);
-        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($place), 'A person who left is not put back.');
+        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($channelId), 'A person who left is not put back.');
 
         $this->end($grant);
         $this->syncOnce($channel);
         $this->grantRoleTo($person, $role);
         $this->syncOnce($channel);
-        $this->assertContains($account, $this->membersOf($place), 'Qualifying again puts them back.');
+        $this->assertContains($account, $this->membersOf($channelId), 'Qualifying again puts them back.');
         $this->assertSame(0, $this->kept->removals, 'Nobody absent is removed.');
     }
 
@@ -90,15 +90,15 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $person = $this->knownPerson();
         $grant = $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $account]);
+        $channel = $this->synced($chat, $channelId, $role);
         $this->syncOnce($channel);
 
         $this->end($grant);
         $this->syncOnce($channel);
         $this->syncOnce($channel);
 
-        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($place));
+        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($channelId));
         $this->assertSame(1, $this->kept->removals);
         $jobs = $this->workNotices();
         $this->assertSame([DirectorySyncNotices::REMOVED], array_map(static fn (SendDirectorySyncNotice $job): string => $job->key, $jobs));
@@ -120,14 +120,14 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $before = $this->people->person();
         $beforeAccount = $this->tieChat($before, $chat);
         $stranger = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $stranger, $beforeAccount]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $stranger, $beforeAccount]);
+        $channel = $this->synced($chat, $channelId, $role);
 
         $this->syncOnce($channel);
 
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $stranger];
         sort($expected);
-        $this->assertSame($expected, $this->membersOf($place));
+        $this->assertSame($expected, $this->membersOf($channelId));
     }
 
     public function test_a_removal_and_an_addition_the_chat_service_does_not_allow_tell_the_membership_role_once_each(): void
@@ -142,8 +142,8 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->grantRoleTo($out, $role);
         $outAccount = $this->tieChat($out, $chat);
         $this->fake->notAllowed = [$keptAccount, $outAccount];
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, $keptAccount]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, $keptAccount]);
+        $channel = $this->synced($chat, $channelId, $role);
 
         $this->syncOnce($channel);
         $this->syncOnce($channel);
@@ -162,8 +162,8 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
 
         $this->fake->notAllowed = [];
         $this->syncOnce($channel);
-        $this->assertContains($outAccount, $this->membersOf($place), 'Once allowed, the next run makes the change.');
-        $this->assertNotContains($keptAccount, $this->membersOf($place), 'Once allowed, the next run makes the change.');
+        $this->assertContains($outAccount, $this->membersOf($channelId), 'Once allowed, the next run makes the change.');
+        $this->assertNotContains($keptAccount, $this->membersOf($channelId), 'Once allowed, the next run makes the change.');
     }
 
     public function test_a_run_removes_at_most_the_setting_s_number_and_says_the_rest_wait_for_the_next(): void
@@ -175,18 +175,18 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         for ($n = 0; $n < 3; $n++) {
             $accounts[] = $this->tieChat($this->people->person(), $chat);
         }
-        $place = $this->place([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId([FakeMessageTransportPlugin::OWN_ACCOUNT, ...$accounts]);
+        $channel = $this->synced($chat, $channelId, $role);
         $marks = $this->app->make(DirectorySyncMarks::class);
 
         $this->syncOnce($channel);
         $this->assertSame(2, $this->kept->removals);
-        $this->assertCount(2, $this->membersOf($place));
+        $this->assertCount(2, $this->membersOf($channelId));
         $this->assertSame(DirectorySyncProblem::RemovalsLeftOver, $marks->of([$channel->id])[$channel->id]->problem);
 
         $this->syncOnce($channel);
         $this->assertSame(3, $this->kept->removals);
-        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($place));
+        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($channelId));
         $this->assertNull($marks->of([$channel->id])[$channel->id]->problem);
     }
 
@@ -197,18 +197,18 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $person = $this->people->person();
         $this->grantRoleTo($person, $role);
         $account = $this->tieChat($person, $chat);
-        $place = $this->place();
-        $channel = $this->synced($chat, $place, $role);
+        $channelId = $this->channelId();
+        $channel = $this->synced($chat, $channelId, $role);
         $marks = $this->app->make(DirectorySyncMarks::class);
         $this->fake->down = true;
 
         $this->assertTrue($this->syncOnce($channel));
-        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($place));
+        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($channelId));
         $this->assertSame(DirectorySyncProblem::Unavailable, $marks->of([$channel->id])[$channel->id]->problem);
 
         $this->fake->down = false;
         $this->syncOnce($channel);
-        $this->assertContains($account, $this->membersOf($place));
+        $this->assertContains($account, $this->membersOf($channelId));
         $this->assertNull($marks->of([$channel->id])[$channel->id]->problem);
     }
 
@@ -216,9 +216,9 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
     {
         $chat = $this->keeper();
         $role = $this->role();
-        $place = $this->place();
-        $channel = $this->synced($chat, $place, $role);
-        unset($this->fake->chatChannels[$place]);
+        $channelId = $this->channelId();
+        $channel = $this->synced($chat, $channelId, $role);
+        unset($this->fake->chatChannels[$channelId]);
 
         $this->syncOnce($channel);
 
@@ -230,7 +230,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
     {
         $chat = $this->keeper();
         $role = $this->role();
-        $this->synced($chat, $this->place(), $role);
+        $this->synced($chat, $this->channelId(), $role);
         $administration = $this->app->make(PluginAdministration::class);
 
         $off = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $administration->changeState($chat, PluginState::Off)));

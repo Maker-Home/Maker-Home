@@ -11,7 +11,7 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\ItemWaitlistEntryEnd;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Jobs\Items\SendItemWaitlistNotice;
@@ -101,7 +101,7 @@ final readonly class ItemWaitlists
                 if (! $locked->numbered) {
                     return new Refusal(RefusalCode::ItemNotNumbered, 'This service has no units to wait for. It can be taken at once.', 'The service hands out no numbered units, so it has no waitlist.');
                 }
-                if ($this->statuses->getStatusNow($person)->standing !== Standing::Good) {
+                if ($this->statuses->getStatusNow($person)->status !== MembershipStatus::Good) {
                     return new Refusal(RefusalCode::NotInGoodStanding, 'The waitlist is for members in good standing.', 'The person\'s standing is not good (SVC-1, SVC-10).');
                 }
                 if ($this->reader->freeFor($locked, null) > 0) {

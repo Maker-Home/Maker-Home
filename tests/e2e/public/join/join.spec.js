@@ -120,8 +120,8 @@ test('a visitor joins from the public home and is told they are a member', async
     await expect(page.getByTestId('joinSetUpLink')).toContainText(`Open the email we sent to ${email}`);
     expect(new URL(page.url()).pathname).toMatch(/^\/join\/purchases\/[A-Za-z0-9]{22}$/);
     await openPage(page, new URL(page.url()).pathname);
-    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
-    expect(member.standing).toBe('good');
+    const member = await runFixture(request, 'joiningScreens', 'statusOf', { email });
+    expect(member.status).toBe('good');
     const donePage = new URL(page.url()).pathname;
     await page.getByTestId('joinDoneButton').click();
     await expect(page.getByTestId('plans')).toBeVisible();
@@ -162,8 +162,8 @@ test('a decline says why and offers another try, and the visitor is not a member
 
     await expect(page.getByTestId('checkoutFailed')).toContainText('will not work for this payment');
     await expect(page.getByTestId('checkoutRetry')).toBeVisible();
-    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
-    expect(member.standing).toBeNull();
+    const member = await runFixture(request, 'joiningScreens', 'statusOf', { email });
+    expect(member.status).toBeNull();
 });
 
 test('a person signed in with no membership joins as themselves from their home', async ({ page, request }) => {
@@ -205,6 +205,6 @@ test('choosing another plan lets the joining go and goes back to the plans', asy
 
     await expect(page).toHaveURL(/\/join$/);
     await expect(page.getByTestId('plans')).toBeVisible();
-    const member = await runFixture(request, 'joiningScreens', 'standingOf', { email });
-    expect(member.standing).toBeNull();
+    const member = await runFixture(request, 'joiningScreens', 'statusOf', { email });
+    expect(member.status).toBeNull();
 });

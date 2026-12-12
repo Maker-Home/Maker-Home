@@ -17,18 +17,18 @@ use App\Support\Contract\NamedInput;
  */
 #[NamedInput('longVersion', 'broadcastLongVersionInput')]
 #[NamedInput('shortVersion', 'broadcastShortVersionInput')]
-#[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
+#[NamedInput('destinations.*', 'transportDestinationInput')]
 #[Describes('What the broadcast is called, for the admins; no recipient reads it.', field: 'name')]
 #[Describes('The channels it goes by, each once; none where it is left out.', field: 'channels')]
 #[Describes('The subject and body an email carries, plain text, sent as written; null or left out while it is not written.', field: 'longVersion')]
 #[Describes('The subject line, one line that is not blank.', field: 'longVersion.subject')]
 #[Describes('The body, plain text.', field: 'longVersion.body')]
-#[Describes('The body a text and a post to a shared place carry, plain text, sent as written; null or left out while it is not written.', field: 'shortVersion')]
+#[Describes('The body a text and a post to a destination carry, plain text, sent as written; null or left out while it is not written.', field: 'shortVersion')]
 #[Describes('The body, plain text.', field: 'shortVersion.body')]
 #[Describes('The ids of the mailing lists it goes to, each once; none where it is left out. A list that is not on record, or was deleted, is refused with unknownReference.', field: 'lists')]
-#[Describes('The shared places a post goes to; none where it is left out. A place at no transport that posts to one is refused with unknownReference.', field: 'sharedPlaces')]
-#[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.pluginId')]
-#[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
+#[Describes('The destinations a post goes to; none where it is left out. A destination at no transport that posts to one is refused with unknownReference.', field: 'destinations')]
+#[Describes('The message transport that reaches the destination.', field: 'destinations.*.pluginId')]
+#[Describes('The transport\'s own name or id for the destination.', field: 'destinations.*.destination')]
 #[Example(['name' => 'Open house', 'channels' => ['email'], 'longVersion' => ['subject' => 'Come to the open house', 'body' => 'Doors open at six.'], 'lists' => ['Lm4QwX9sTr2VbN7kPz5HdY']])]
 final class CreateBroadcastRequest extends ApiRequest
 {
@@ -59,7 +59,7 @@ final class CreateBroadcastRequest extends ApiRequest
             $this->shortBodySent(),
             $this->channelsSent() ?? [],
             $this->listsSent() ?? [],
-            $this->placesSent() ?? [],
+            $this->destinationsSent() ?? [],
         );
     }
 }

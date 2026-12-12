@@ -199,12 +199,12 @@ final readonly class DocumentRepository
      *                                 refusal where the caller may not write the document as it now stands; a
      *                                 refusal with code `documentRetired` for a retired document, or `invalidArgument`
      *                                 naming `signAgainBy` for a day on a document that need not be signed,
-     *                                 `body` for a text on a link, or `linkAddress` for an address on any other
+     *                                 `body` for a text on a link, or `linkUrl` for an address on any other
      *                                 document.
      */
     public function publish(Document $document, DocumentWriting $writing, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->published($document, $signAgainBy, $caller, $writing->linkUrl === null ? 'body' : 'linkAddress', function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
+        return $this->published($document, $signAgainBy, $caller, $writing->linkUrl === null ? 'body' : 'linkUrl', function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
             if ($current->body_format !== DocumentBodyFormat::Pdf && $writing->sameAs(DocumentVersions::writingOf($current))) {
                 return $current;
             }
@@ -270,9 +270,9 @@ final readonly class DocumentRepository
      * @param  Document  $document  The document.
      * @param  ?string  $signAgainBy  The day to sign again by; null for none.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
-     * @param  'body'|'pdfBase64'|'linkAddress'  $given  The field the version is given by: a text, a PDF, which
-     *                                                   only a document that must be signed takes, or a link's
-     *                                                   address, which only a link takes.
+     * @param  'body'|'pdfBase64'|'linkUrl'  $given  The field the version is given by: a text, a PDF, which
+     *                                               only a document that must be signed takes, or a link's
+     *                                               address, which only a link takes.
      * @param  Closure(Document, DocumentVersion): DocumentVersion  $write  Writes the version, given the document
      *                                                                      locked and the version it stands at,
      *                                                                      and answers it; the one it stands at
@@ -290,10 +290,10 @@ final readonly class DocumentRepository
                 return DocumentFiles::retired();
             }
             $current = $this->versions->current($locked);
-            if (($current->body_format === DocumentBodyFormat::Link) !== ($given === 'linkAddress')) {
-                return $given === 'linkAddress'
-                    ? StandardRefusals::invalidArgument(['linkAddress' => 'Only a link takes a web address.'], 'linkAddress is taken only on a document that is a link.')
-                    : StandardRefusals::invalidArgument([$given => 'A link takes a web address, not text or a file.'], 'The document is a link: a version of it takes title and linkAddress.');
+            if (($current->body_format === DocumentBodyFormat::Link) !== ($given === 'linkUrl')) {
+                return $given === 'linkUrl'
+                    ? StandardRefusals::invalidArgument(['linkUrl' => 'Only a link takes a web address.'], 'linkUrl is taken only on a document that is a link.')
+                    : StandardRefusals::invalidArgument([$given => 'A link takes a web address, not text or a file.'], 'The document is a link: a version of it takes title and linkUrl.');
             }
             if ($given === 'pdfBase64' && ! $locked->mustBeSigned()) {
                 return new Refusal(RefusalCode::DocumentNotAgreement, 'Only an agreement can be a PDF. Require signing first.', 'A version given as a PDF is taken only on a document that must be signed.');

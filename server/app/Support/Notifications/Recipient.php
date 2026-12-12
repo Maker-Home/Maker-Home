@@ -13,22 +13,22 @@ use App\Models\People\Person;
  * confirmed yet, as the code that confirms it is sent; an email address that is no person's, as the email
  * that asks the owner of an address a stranger typed to confirm a mailing list sign-up is (MSG-3, SEC-14),
  * which goes by email alone, is never known to be anyone's, and so is held to the day's cap of an address
- * nobody confirmed; or a shared place. It is what Laravel's
+ * nobody confirmed; or a destination. It is what Laravel's
  * notification system calls the notifiable.
  */
 final readonly class Recipient
 {
     /**
-     * @param  ?Person  $person  The person; null for a shared place and for an address alone.
+     * @param  ?Person  $person  The person; null for a destination and for an address alone.
      * @param  ?string  $email  The one email address to use in place of the person's own, or the address
      *                          alone; null for the person's own.
-     * @param  ?SharedPlace  $place  The shared place; null for a person.
+     * @param  ?TransportDestination  $destination  The destination; null for a person.
      * @param  ?string  $phone  The one number, in full form, a text goes to in place of the person's own; null for theirs.
      */
     private function __construct(
         public ?Person $person,
         public ?string $email,
-        public ?SharedPlace $place,
+        public ?TransportDestination $destination,
         public ?string $phone = null,
     ) {}
 
@@ -75,31 +75,31 @@ final readonly class Recipient
     }
 
     /**
-     * Whether it is an email address alone, with no person and no shared place.
+     * Whether it is an email address alone, with no person and no destination.
      */
     public function isAddressAlone(): bool
     {
-        return $this->person === null && $this->place === null && $this->email !== null;
+        return $this->person === null && $this->destination === null && $this->email !== null;
     }
 
     /**
-     * A shared place.
+     * A destination.
      *
-     * @param  SharedPlace  $place  The place.
+     * @param  TransportDestination  $destination  The destination.
      */
-    public static function place(SharedPlace $place): self
+    public static function destination(TransportDestination $destination): self
     {
-        return new self(null, null, $place);
+        return new self(null, null, $destination);
     }
 
     /**
      * What tells this recipient from another of the same notification, so a repeat is sent to nobody
-     * twice: the person's id and the address or the number named, the address alone, or the place.
+     * twice: the person's id and the address or the number named, the address alone, or the destination.
      */
     public function identity(): string
     {
-        if ($this->place !== null) {
-            return 'place:'.$this->place->pluginId->value.':'.$this->place->place;
+        if ($this->destination !== null) {
+            return 'destination:'.$this->destination->pluginId->value.':'.$this->destination->destination;
         }
         if ($this->person === null) {
             return 'address:'.mb_strtolower($this->email ?? '');

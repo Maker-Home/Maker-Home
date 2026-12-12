@@ -6,8 +6,8 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\MembershipWriter;
-use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
@@ -35,10 +35,10 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
 
         foreach ($read as $offset => $status) {
             $expected = match (true) {
-                $offset < 0 => Standing::Pending,
-                $offset <= 30 => Standing::Good,
-                $offset <= 44 => Standing::Grace,
-                default => Standing::Lapsed,
+                $offset < 0 => MembershipStatus::Pending,
+                $offset <= 30 => MembershipStatus::Good,
+                $offset <= 44 => MembershipStatus::Grace,
+                default => MembershipStatus::Lapsed,
             };
             $this->assertSame($expected, $status, "Day {$offset}.");
         }

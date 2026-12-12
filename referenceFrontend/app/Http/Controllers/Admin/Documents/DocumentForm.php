@@ -157,7 +157,7 @@ final readonly class DocumentForm
             'preview' => $preview ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'editorFiles' => $document === null ? [] : $this->page->editorFiles($document),
-            'olderFormat' => $document !== null && $document->linkAddress === null && in_array($document->bodyFormat, [DocumentBodyFormat::Marks, DocumentBodyFormat::Plain], true),
+            'olderFormat' => $document !== null && $document->linkUrl === null && in_array($document->bodyFormat, [DocumentBodyFormat::Marks, DocumentBodyFormat::Plain], true),
         ];
     }
 }

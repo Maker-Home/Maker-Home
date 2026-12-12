@@ -18,7 +18,7 @@ final class TableCellsTest extends TestCase
 
     public function test_a_cell_that_says_its_heading_keeps_it_and_a_wide_cell_moves_the_columns_on(): void
     {
-        $rows = TableCells::labelled('<tr><th scope="row" data-label="Own">A</th><td colspan="2">B</td><td>C</td></tr>', ['Name', 'Plan', 'Standing', 'Paid through']);
+        $rows = TableCells::labelled('<tr><th scope="row" data-label="Own">A</th><td colspan="2">B</td><td>C</td></tr>', ['Name', 'Plan', 'Status', 'Paid through']);
 
         $this->assertSame('<tr><th scope="row" data-label="Own">A</th><td colspan="2" data-label="Plan">B</td><td data-label="Paid through">C</td></tr>', $rows);
     }

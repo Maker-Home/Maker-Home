@@ -23,20 +23,20 @@ use Psr\Clock\ClockInterface;
  * `announcement`.
  */
 #[NamedInput('announcement', 'reopeningAnnouncementInput')]
-#[NamedInput('announcement.sharedPlaces.*', 'sharedPlaceInput')]
-#[NamedInput('announcement.persistentPlaces.*', 'persistentPlaceInput')]
+#[NamedInput('announcement.destinations.*', 'transportDestinationInput')]
+#[NamedInput('announcement.pinnedDestinations.*', 'pinnedDestinationInput')]
 #[Describes('The reopening announcement, posted as postAnnouncement posts one: shown from now until its endsAt, and sent where it is ticked.', field: 'announcement')]
 #[Describes(PostAnnouncementRequest::TITLE, field: 'announcement.title')]
 #[Describes(AnnouncementText::MARKS, field: 'announcement.body', checkedBeyondRules: true)]
 #[Describes('When it is no longer shown: a moment after now, or it is refused with invalidArgument.', field: 'announcement.endsAt', checkedBeyondRules: true)]
 #[Describes(PostAnnouncementRequest::WEBSITE_VISIBILITY, field: 'announcement.websiteVisibility')]
 #[Describes(PostAnnouncementRequest::CHANNELS, field: 'announcement.channels')]
-#[Describes(PostAnnouncementRequest::SHARED_PLACES, field: 'announcement.sharedPlaces')]
-#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.sharedPlaces.*.pluginId')]
-#[Describes(PostAnnouncementRequest::SHARED_PLACE, field: 'announcement.sharedPlaces.*.place')]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLACES, field: 'announcement.persistentPlaces', checkedBeyondRules: true)]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.persistentPlaces.*.pluginId')]
-#[Describes(PostAnnouncementRequest::PERSISTENT_PLACE, field: 'announcement.persistentPlaces.*.place')]
+#[Describes(PostAnnouncementRequest::DESTINATIONS, field: 'announcement.destinations')]
+#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.destinations.*.pluginId')]
+#[Describes(PostAnnouncementRequest::DESTINATION, field: 'announcement.destinations.*.destination')]
+#[Describes(PostAnnouncementRequest::PINNED_DESTINATIONS, field: 'announcement.pinnedDestinations', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.pinnedDestinations.*.pluginId')]
+#[Describes(PostAnnouncementRequest::PINNED_DESTINATION, field: 'announcement.pinnedDestinations.*.destination')]
 #[Example(['announcement' => ['title' => 'Open again', 'body' => 'The storm has passed and the space is open again.', 'endsAt' => '2030-09-19T00:00:00Z', 'websiteVisibility' => 'everyone', 'channels' => ['email']]])]
 final class LiftClosureRequest extends ApiRequest
 {
@@ -62,7 +62,7 @@ final class LiftClosureRequest extends ApiRequest
 
     /**
      * The checks the rules cannot state: an end after now, and the announcement's own checks: where a text
-     * or a post is ticked, its title and body fit in the short version, and each persistent place is named
+     * or a post is ticked, its title and body fit in the short version, and each pinned destination is named
      * once.
      *
      * @param  ClockInterface  $clock  The time now.

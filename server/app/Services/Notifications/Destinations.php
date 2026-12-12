@@ -16,7 +16,7 @@ use App\Support\Notifications\Recipient;
 /**
  * Where a message to a recipient goes on one channel (docs/design.md MSG-1, SLK-2, SEC-14): by email,
  * the address the recipient names or else the one the person's messages go to; by direct message, the
- * person's account at the first transport in use that carries chat; to a shared place, the place at its
+ * person's account at the first transport in use that carries chat; to a destination, the destination at its
  * transport; by text, the number the person may be texted at now, which they confirmed and consented to
  * texts at ({@see TextConsents}), by the transport texts go by; to one number named, by text and by no
  * other channel, that number, not known to be the person's, since the text confirms it. An email address
@@ -53,10 +53,10 @@ final readonly class Destinations
     {
         $person = $recipient->person;
         if ($channel === Channel::ChatChannel) {
-            $place = $recipient->place;
-            $plugin = $place === null ? null : $this->transports->installed($place->pluginId);
+            $destination = $recipient->destination;
+            $plugin = $destination === null ? null : $this->transports->installed($destination->pluginId);
 
-            return $place === null || $plugin?->recordId === null ? null : new Destination(null, $place->place, $plugin->recordId);
+            return $destination === null || $plugin?->recordId === null ? null : new Destination(null, $destination->destination, $plugin->recordId);
         }
         if ($person === null) {
             return $recipient->isAddressAlone() && $channel === Channel::Email ? new Destination((string) $recipient->email, null, null, false) : null;
@@ -90,7 +90,7 @@ final readonly class Destinations
 
     /**
      * The address a message to each of some people alone goes to on a channel, as {@see for()} gives it
-     * for one, in one read for them all: a person has no shared place of their own.
+     * for one, in one read for them all: a person has no destination of their own.
      *
      * @param  Channel  $channel  The channel.
      * @param  list<Person>  $people  The people.

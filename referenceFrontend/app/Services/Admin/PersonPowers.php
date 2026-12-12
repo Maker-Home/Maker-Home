@@ -9,9 +9,9 @@ use App\ApiClient\Certification;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationState;
-use App\ApiClient\GivenRole;
 use App\ApiClient\Refusal;
 use App\ApiClient\Role;
+use App\ApiClient\RoleGrant;
 use App\ApiClient\RoleList;
 use App\Support\Admin\Permissions\PermissionGrid;
 use App\Support\Admin\Roles\PowerWords;
@@ -28,7 +28,7 @@ use App\Support\Admin\Roles\PowerWords;
  * The roles' permissions come from the roles (listRoles), read only where the person holds one; a
  * certification's from its record (readCertification), read for each holding listed, which is few; the
  * grid the counts are of from the catalogue (listPermissions), read only where a source is listed. A
- * role's line names who gave it where the record answers the giver (`givenBy`). A read that is refused
+ * role's line names who gave it where the record answers the giver (`grantedBy`). A read that is refused
  * leaves a role's powers unsaid, and says a certification's by the short words of each permission its
  * holding carries (`carriedPermissions`).
  *
@@ -54,7 +54,7 @@ final readonly class PersonPowers
      * Ask, in the request's pool, for the roles where the person holds one, and for the record of each
      * certification they hold that counts now and carries permissions. It sends nothing.
      *
-     * @param  list<GivenRole>  $roles  The roles they hold now, as their record carries them.
+     * @param  list<RoleGrant>  $roles  The roles they hold now, as their record carries them.
      * @param  ?CertificationHoldingList  $holdings  Their certification holdings, as their record's include gave them; null where it gave none.
      */
     public function ask(array $roles, ?CertificationHoldingList $holdings): AskedPowers
@@ -73,7 +73,7 @@ final readonly class PersonPowers
      * source is listed.
      *
      * @param  AskedPowers  $asked  What was asked.
-     * @return list<array{title: string, given: ?GivenRole, powers: string, lastUsedAt: ?\DateTimeImmutable}>
+     * @return list<array{title: string, given: ?RoleGrant, powers: string, lastUsedAt: ?\DateTimeImmutable}>
      */
     public function drawn(AskedPowers $asked): array
     {
@@ -85,7 +85,7 @@ final readonly class PersonPowers
             $read = $call->answer();
             $certifications[$holdingId] = $read instanceof Refusal ? null : $read;
         }
-        $read = array_filter($roles, static fn (GivenRole $given): bool => isset($roleRecords[$given->role->id])) !== [] || array_filter($certifications) !== [];
+        $read = array_filter($roles, static fn (RoleGrant $given): bool => isset($roleRecords[$given->role->id])) !== [] || array_filter($certifications) !== [];
         $grid = $read ? $this->catalogue->grid() : null;
         $grid = $grid instanceof PermissionGrid ? $grid : null;
 
@@ -93,7 +93,7 @@ final readonly class PersonPowers
         foreach ($roles as $given) {
             $role = $roleRecords[$given->role->id] ?? null;
             $lines[] = [
-                'title' => $given->givenBy === null ? $given->role->name.' (role)' : $given->role->name.' (role, given by '.$given->givenBy->name.')',
+                'title' => $given->grantedBy === null ? $given->role->name.' (role)' : $given->role->name.' (role, given by '.$given->grantedBy->name.')',
                 'given' => $given,
                 'powers' => $role === null || $grid === null ? '' : PowerWords::of($grid, $role->permissions),
                 'lastUsedAt' => $given->lastUsedAt,

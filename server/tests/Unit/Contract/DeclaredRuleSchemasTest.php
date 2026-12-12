@@ -16,8 +16,8 @@ use App\Support\People\AnyProfileFieldValue;
 use App\Support\Scheduling\JobParameterValue;
 use App\Support\Settings\AnyObject;
 use App\Support\Settings\AnyValue;
-use App\Support\SignIn\ReturnAddress;
-use App\Support\WebAddress;
+use App\Support\SignIn\RedirectUri;
+use App\Support\WebUrl;
 use Illuminate\Support\Facades\Validator;
 use Tests\TestCase;
 
@@ -38,10 +38,10 @@ final class DeclaredRuleSchemasTest extends TestCase
     {
         return [
             JobParameterValue::class => [new JobParameterValue, ['"a word"', '12', '1.5', 'true', '"'.str_repeat('a', 1000).'"'], ['"'.str_repeat('a', 1001).'"', '[1]', '{"a": 1}']],
-            ReturnAddress::class => [new ReturnAddress, ['"https://app.example.org/back"', '"https://app.example.org"', '"https://app.example.org/a@b?c=d"'],
+            RedirectUri::class => [new RedirectUri, ['"https://app.example.org/back"', '"https://app.example.org"', '"https://app.example.org/a@b?c=d"'],
                 ['"http://app.example.org/back"', '"https://app.example.org/back#here"', '"https://someone@app.example.org/back"', '"https:///back"', '"app.example.org"', '12']],
-            WebAddress::class => [new WebAddress, ['"https://quarry.example/lathe.pdf"', '"HTTP://Quarry.example"', '"https://quarry.example\\\\@other.example/"', '" https://quarry.example/"'],
-                ['"javascript:alert(1)"', '"ftp://quarry.example/"', '"the lathe manual"', '"https://quarry.example/'.str_repeat('a', WebAddress::MAX).'"', '12']],
+            WebUrl::class => [new WebUrl, ['"https://quarry.example/lathe.pdf"', '"HTTP://Quarry.example"', '"https://quarry.example\\\\@other.example/"', '" https://quarry.example/"'],
+                ['"javascript:alert(1)"', '"ftp://quarry.example/"', '"the lathe manual"', '"https://quarry.example/'.str_repeat('a', WebUrl::MAX).'"', '12']],
             PlainSettingValue::class => [new PlainSettingValue, ['"text"', '3', '2.5', 'false'], ['[1]', '{"a": 1}']],
             PickSettingValue::class => [new PickSettingValue, ['{"id": "1", "name": "Checking"}', '{}'], ['[1]', '"text"', '3']],
             AnyValue::class => [new AnyValue, ['"text"', '3', 'false', '[1]', '{"a": 1}'], []],
@@ -70,10 +70,10 @@ final class DeclaredRuleSchemasTest extends TestCase
 
     public function test_what_no_pattern_holds_is_said_in_words(): void
     {
-        $this->assertFalse(Validator::make(['value' => 'https://127.0.0.1/back'], ['value' => [new ReturnAddress]])->passes());
-        $this->assertStringContainsString('not a loopback IP address', (string) (new ReturnAddress)->contractSchema()['description']);
-        $this->assertFalse(Validator::make(['value' => 'https://someone@quarry.example/'], ['value' => [new WebAddress]])->passes());
-        $this->assertStringContainsString('no user name or password', (string) (new WebAddress)->contractSchema()['description']);
+        $this->assertFalse(Validator::make(['value' => 'https://127.0.0.1/back'], ['value' => [new RedirectUri]])->passes());
+        $this->assertStringContainsString('not a loopback IP address', (string) (new RedirectUri)->contractSchema()['description']);
+        $this->assertFalse(Validator::make(['value' => 'https://someone@quarry.example/'], ['value' => [new WebUrl]])->passes());
+        $this->assertStringContainsString('no user name or password', (string) (new WebUrl)->contractSchema()['description']);
     }
 
     public function test_every_rule_that_declares_its_schema_is_held_here(): void

@@ -6,7 +6,7 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Integrations\BackupDestinationAbility;
 use App\Support\Backups\BackupSettings;
@@ -36,9 +36,9 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
      * The plugin's own test, guarded.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome|Refusal
+    public function selfTest(): SelfTestResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'backupDestinationInterface.selfTest', fn (): SelfTestOutcome|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.selfTest', fn (): SelfTestResult|Refusal => $this->inner->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestResult);
     }
 
     /**

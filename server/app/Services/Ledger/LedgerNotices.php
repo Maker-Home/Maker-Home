@@ -152,7 +152,7 @@ final readonly class LedgerNotices
         if ($view->owed() === 0) {
             return null;
         }
-        $payAt = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').'/portal';
+        $payAt = rtrim($this->settings->text(SystemSettings::FRONTEND_URL), '/').'/portal';
 
         return [$view->payer, [
             'reference' => LedgerReferences::of($invoice->public_id),

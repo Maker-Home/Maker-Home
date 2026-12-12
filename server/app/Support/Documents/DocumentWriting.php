@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Documents;
 
-use App\Support\WebAddress;
+use App\Support\WebUrl;
 
 /**
  * What one version of a document says (docs/design.md CNT-4, CNT-7): its title and its body as kept
@@ -27,7 +27,7 @@ final readonly class DocumentWriting
      * A link: its title and its web address, as kept.
      *
      * @param  string  $title  The title.
-     * @param  string  $url  The address, as {@see WebAddress::read()} keeps it.
+     * @param  string  $url  The address, as {@see WebUrl::read()} keeps it.
      */
     public static function link(string $title, string $url): self
     {

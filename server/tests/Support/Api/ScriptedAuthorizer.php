@@ -11,16 +11,16 @@ use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use Tests\Support\Permissions\AnswersEachKey;
-use Tests\Support\Permissions\AnswersOneKey;
+use Tests\Support\Permissions\GrantsEachKey;
+use Tests\Support\Permissions\GrantsOneKey;
 
 /**
  * The permission function for tests: the test says which permissions a person holds, which records each
  * person reaches, and which visibility classes they see of whom. Anything not said is refused.
  */
-final class ScriptedAuthorizer implements AnswersOneKey, Authorizer
+final class ScriptedAuthorizer implements Authorizer, GrantsOneKey
 {
-    use AnswersEachKey;
+    use GrantsEachKey;
 
     /** @var array<string, list<Permission>> Person id to the permissions held. */
     private array $granted = [];

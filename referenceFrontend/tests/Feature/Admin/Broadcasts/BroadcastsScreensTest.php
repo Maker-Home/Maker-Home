@@ -9,8 +9,8 @@ use App\Http\Controllers\Admin\Broadcasts\BroadcastWords;
 use App\Http\Controllers\Admin\Broadcasts\ShowBroadcast;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
-use App\Support\Admin\Lists\ListAddress;
 use App\Support\Admin\Lists\ListBar;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
@@ -64,7 +64,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Broadcasts');
         $page->assertSeeInOrder(['Name', 'Status', 'Sent by', 'Send time', 'Recipients', 'Delivered']);
         $page->assertSeeInOrder(['Spring open house', 'Draft', '—', '—', '—', 'Class news', 'Scheduled', '15 Jan 2030', '—', 'Shop closed', 'Sending', 'Sample Sender', '449', '297', 'Wrong date', 'Canceled', 'Winter news', 'Sent', 'Sample Sender', '15 Jan 2030', '449', '430']);
-        $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'?'.ListAddress::FIELD.'=%2Fadmin%2Fbroadcasts"', false);
+        $page->assertSee('href="http://localhost/admin/broadcasts/'.A::id('draft').'?'.ListUrl::FIELD.'=%2Fadmin%2Fbroadcasts"', false);
         $page->assertSee('href="http://localhost/admin/broadcasts?cursor=nextBroadcasts"', false);
         $page->assertSee('data-mh-target="'.ListBar::TARGET.'"', false);
         $this->assertMatchesRegularExpression('#data-testid="pill-status".*?<summary class="btn mh-btn--soft mh-pill">Status<#s', (string) $page->getContent(), 'Status is on the bar, not set.');
@@ -90,7 +90,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_draft_is_its_form_under_the_head_with_preview_the_tests_send_and_delete_in_more(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting']]]));
+        $this->api->respond('GET', self::API, 200, self::broadcast(['channels' => ['email', 'text', 'chatChannel'], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting']]]));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('members', 'Members', 412), self::mailingList('makers', 'Makers', 40)]));
 
         $page = $this->get(self::PAGE);
@@ -111,7 +111,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#value="Spring open house".*name="channels\[email\]" value="1" checked.*name="channels\[text\]" value="1" checked.*Come see the shop.*Doors open at six &lt;sharp&gt;\..*Open house tonight at six\.#s', $form);
         $this->assertMatchesRegularExpression('#value="'.A::id('members').'" checked#', $form);
         $this->assertDoesNotMatchRegularExpression('#value="'.A::id('makers').'" checked#', $form);
-        $this->assertStringContainsString('name="places[0][place]" value="C0PLACE01"', $form);
+        $this->assertStringContainsString('name="destinations[0][destination]" value="C0PLACE01"', $form);
         $this->assertStringNotContainsString('disabled class="mh-record__fields"', $form, 'A draft\'s fields are open.');
         $page->assertDontSee('data-testid="editBroadcast"', false)->assertDontSee('data-testid="preview"', false)->assertDontSee('data-testid="results"', false)->assertDontSee('Cancel send');
         $page->assertDontSee('data-mh-read-again', false);
@@ -207,7 +207,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_sending_broadcast_shows_its_results_as_read_and_offers_to_stop(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('GET', self::API, 200, self::sending(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'sent']]]));
+        $this->api->respond('GET', self::API, 200, self::sending(['channels' => ['email', 'text', 'chatChannel'], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'sent']]]));
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -263,7 +263,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'channels' => ['email' => '1', 'chatChannel' => '1'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => ['body' => ''],
             'listsShown' => '1', 'lists' => [A::id('members')],
-            'places' => [['pluginId' => A::id('chat'), 'place' => 'announcements'], ['pluginId' => '', 'place' => '']],
+            'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements'], ['pluginId' => '', 'destination' => '']],
         ];
 
         $this->from(url('/admin/broadcasts/new'))->post('/admin/broadcasts', $form)->assertRedirect(url(self::PAGE))->assertSessionMissing(AdminFeedback::DONE);
@@ -273,7 +273,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertSame([
             'name' => 'Spring open house', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'],
-            'lists' => [A::id('members')], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements']],
+            'lists' => [A::id('members')], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements']],
         ], $calls[0]['body']);
         $this->assertSame(['0123456789abcdef0123456789abcdef', '0123456789abcdef0123456789abcdef'], array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $calls), 'A second press sends the same key, so one broadcast is made.');
     }
@@ -314,7 +314,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->assertSame([
             'name' => 'Summer open house', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six.'], 'shortVersion' => null,
-            'lists' => [A::id('members')], 'sharedPlaces' => [],
+            'lists' => [A::id('members')], 'destinations' => [],
         ], $call['body']);
         $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
         $this->assertSame('Broadcast saved', $done);
@@ -329,7 +329,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\nBring a friend."],
             'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members'], ['id' => A::id('old'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Old list']],
-            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements', 'name' => 'announcements', 'state' => 'waiting']]]));
+            'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements', 'name' => 'announcements', 'state' => 'waiting']]]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412)]));
         $this->api->respond('PATCH', self::API, 200, self::broadcast());
         $fields = self::fieldsOf((string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent());
@@ -340,7 +340,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $calls = $this->api->callsTo('PATCH', self::API);
         $this->assertCount(1, $calls, 'A form sent as drawn sends nothing; a changed one is sent once.');
         $this->assertSame(['name' => 'Summer open house', 'channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\r\nBring a friend."],
-            'shortVersion' => ['body' => 'Open house tonight at six.'], 'lists' => [A::id('members'), A::id('old')], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements']]], $calls[0]['body'],
+            'shortVersion' => ['body' => 'Open house tonight at six.'], 'lists' => [A::id('members'), A::id('old')], 'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements']]], $calls[0]['body'],
             'What the old form sent, a list the answer does not hold kept by its name.');
     }
 
@@ -355,7 +355,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'next' => ['id' => A::id('older'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Winter news'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
 
         $html = (string) $this->get(self::PAGE.'?'.$kept)->assertOk()->getContent();
 
@@ -396,17 +396,17 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['chatChannel']]));
 
         $this->post('/admin/broadcasts', ['name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef', 'channels' => ['chatChannel' => '1'],
-            'places' => [['pluginId' => 'SomePlugin', 'place' => 'general']], 'mhRepeater' => 'add places'])->assertRedirect(url('/admin/broadcasts/new'));
+            'destinations' => [['pluginId' => 'SomePlugin', 'destination' => 'general']], 'mhRepeater' => 'add destinations'])->assertRedirect(url('/admin/broadcasts/new'));
         $new = (string) $this->get('/admin/broadcasts/new')->assertOk()->getContent();
         $this->patch(self::PAGE.'?'.self::kept(), ['etag' => self::TAG, 'name' => 'Spring open house', 'channels' => ['chatChannel' => '1'],
-            'places' => [['pluginId' => 'SomePlugin', 'place' => 'general']], 'mhRepeater' => 'add places'])->assertRedirect(url(self::PAGE).'?'.self::kept());
+            'destinations' => [['pluginId' => 'SomePlugin', 'destination' => 'general']], 'mhRepeater' => 'add destinations'])->assertRedirect(url(self::PAGE).'?'.self::kept());
         $draft = (string) $this->get(self::PAGE.'?'.self::kept())->assertOk()->getContent();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/broadcasts'), 'Add saves nothing.');
         $this->assertSame([], $this->api->callsTo('PATCH', self::API));
         foreach ([$new, $draft] as $page) {
-            $this->assertStringContainsString('name="places[0][place]" value="general"', $page);
-            $this->assertStringContainsString('name="places[1][place]" value=""', $page);
+            $this->assertStringContainsString('name="destinations[0][destination]" value="general"', $page);
+            $this->assertStringContainsString('name="destinations[1][destination]" value=""', $page);
             $this->assertStringContainsString('value="Spring open house"', $page);
         }
         $this->assertStringContainsString('data-mh-record-changed', InPlace::part($draft, 'broadcastHead'));
@@ -415,18 +415,18 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     public function test_a_refused_save_marks_the_chat_row_it_came_from_and_keeps_what_was_typed(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->respond('POST', '/api/v1/broadcasts', 422, A::refusal('unknownReference', 'A chat channel is at no chat service.', ['sharedPlaces.0.pluginId' => 'No chat service has this id.']));
+        $this->api->respond('POST', '/api/v1/broadcasts', 422, A::refusal('unknownReference', 'A chat channel is at no chat service.', ['destinations.0.pluginId' => 'No chat service has this id.']));
         $this->api->respond('GET', '/api/v1/mailingLists', 200, A::list([]));
 
         $sent = $this->from('/admin/broadcasts/new')->post('/admin/broadcasts', [
             'name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef', 'channels' => ['chatChannel' => '1'],
-            'shortVersion' => ['body' => 'Open house tonight.'], 'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'NoSuchPlugin', 'place' => 'general']],
+            'shortVersion' => ['body' => 'Open house tonight.'], 'destinations' => [['pluginId' => '', 'destination' => ''], ['pluginId' => 'NoSuchPlugin', 'destination' => 'general']],
         ]);
         $form = $this->get('/admin/broadcasts/new');
 
         $sent->assertRedirect(url('/admin/broadcasts/new'));
         $form->assertSee('A chat channel is at no chat service.')->assertSee('Open house tonight.');
-        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="broadcastPlacePlugin1" name="places\[1\]\[pluginId\]" value="NoSuchPlugin"#', (string) $form->getContent());
+        $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="broadcastPlacePlugin1" name="destinations\[1\]\[pluginId\]" value="NoSuchPlugin"#', (string) $form->getContent());
     }
 
     public function test_preview_of_the_saved_text_redraws_the_head_and_the_preview_section_after_the_form(): void
@@ -568,7 +568,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', self::API, 200, self::broadcast());
 
         $again = $this->sendThroughReauthentication('POST', self::API.'/send', 202, self::sending(), url(self::PAGE.'/send').'?'.self::kept(), 'PUT', self::PAGE.'/send',
-            ['when' => 'now', 'etag' => self::TAG, ListAddress::FIELD => '/admin/announcements/'.A::id('notice')], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
+            ['when' => 'now', 'etag' => self::TAG, ListUrl::FIELD => '/admin/announcements/'.A::id('notice')], 'sendBroadcast', ['broadcastId' => self::BROADCAST]);
 
         $again->assertRedirect(url(self::PAGE).'?'.self::kept());
         $this->assertSame('Broadcast sent', session('admin.done'));
@@ -664,7 +664,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $this->api->respond('DELETE', self::API, 409, A::refusal('alreadySent', 'A broadcast with a test on record is kept.'));
         $this->api->fallback('GET', self::API, 200, self::broadcast());
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
-        $list = ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
+        $list = ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=draft');
 
         $this->delete(self::PAGE.'?'.$list, ['etag' => self::TAG])->assertRedirect('/admin/broadcasts?status=draft')->assertSessionMissing(AdminFeedback::DONE);
         $this->delete(self::PAGE.'?'.self::kept(), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts'));
@@ -682,18 +682,18 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
         $untrusted = ['https://elsewhere.example/admin/broadcasts', '//elsewhere.example/admin/broadcasts', '/admin/broadcasts/../../elsewhere', '/broadcasts'];
 
         foreach ($untrusted as $from) {
-            $location = $this->delete(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode($from), ['etag' => self::TAG])->assertStatus(303)->headers->get('Location');
+            $location = $this->delete(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode($from), ['etag' => self::TAG])->assertStatus(303)->headers->get('Location');
             $this->assertSame(url('/admin/broadcasts'), $location, $from);
         }
-        $this->delete(self::PAGE.'?'.ListAddress::FIELD.'='.rawurlencode('/admin/broadcasts?status=sent'), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts?status=sent'));
+        $this->delete(self::PAGE.'?'.ListUrl::FIELD.'='.rawurlencode('/admin/broadcasts?status=sent'), ['etag' => self::TAG])->assertRedirect(url('/admin/broadcasts?status=sent'));
     }
 
     /**
-     * The place the page was opened from, an announcement's page, as an address's query carries it.
+     * The destination the page was opened from, an announcement's page, as an address's query carries it.
      */
     private static function kept(): string
     {
-        return ListAddress::FIELD.'='.rawurlencode('/admin/announcements/'.A::id('notice'));
+        return ListUrl::FIELD.'='.rawurlencode('/admin/announcements/'.A::id('notice'));
     }
 
     /**
@@ -739,7 +739,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
             'id' => self::BROADCAST,
             'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Spring open house', 'status' => 'draft', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six <sharp>.'], 'shortVersion' => ['body' => 'Open house tonight at six.'],
-            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'sharedPlaces' => [],
+            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'destinations' => [],
             'sendAt' => null, 'sendOrderedBy' => null, 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [], 'createdAt' => A::MOMENT, 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]], 'announcementId' => null,
             ...$fields,

@@ -39,7 +39,7 @@
 @use('App\Http\Controllers\Admin\Keys\ChangeIntegrationKey')
 @use('App\Http\Controllers\Admin\Keys\ShowIntegrationKey')
 @use('App\Support\Admin\KeyNetworks')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\Words')
 @use('App\Support\Kit\NoPermission')
@@ -71,7 +71,7 @@
                                         :when="$key->hardware === null || ! \App\Support\Admin\HardwareWords::typeSendsKey($key->hardware->type)" words="Replace it on its hardware's page, which sends the new key">
                         <x-confirm-action item id="replaceKey" testid="replaceKey" label="Replace the key" :title="'Replace '.$key->name.'?'" confirm="Replace" tone="primary" page
                                           :action="route('admin.keys.replace', ['integrationKeyId' => $key->id, ...$kept])">
-                            <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                            <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                             <p>The key gets a new value, shown once on the next page. The old value stops working immediately. You may be asked to confirm it is you.</p>
                             <p @class(['mb-0' => ! $ownKey]) data-testid="replaceKeyWords">A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.</p>
                             @if ($ownKey)
@@ -85,7 +85,7 @@
                     <x-confirm-action item id="revokeKey" testid="revokeKey" label="Revoke the key" :title="'Revoke '.$key->name.'?'" confirm="Revoke" method="delete" :target="\App\Http\Controllers\Admin\Keys\ShowIntegrationKey::DETAILS"
                                       :action="route('admin.keys.revoke', ['integrationKeyId' => $key->id, ...$kept])"
                                       :etag="RecordTags::forForm(request(), null, $key->etag)">
-                        <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                        <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                         <p @class(['mb-0' => ! $ownKey])>The key stops working immediately, for good. It stays in the list as revoked. You may be asked to confirm it is you.</p>
                         @if ($ownKey && $key->firstParty && $key->clientId !== null)
                             <p class="text-danger mb-0" data-testid="ownKeyRevokeWarning">This is the key this site itself uses, and nobody can sign in to this site without it. Revoking it stops every page of this site immediately, for you and everyone else. The site stays down until a system admin creates a new key for it on the server. The install guide says how.</p>
@@ -110,8 +110,8 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @if (isset($kept[ListAddress::FIELD]))
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @if (isset($kept[ListUrl::FIELD]))
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endif
                 <input type="hidden" name="{{ ChangeIntegrationKey::DRAWN_NAME }}" value="{{ $key->name }}">
                 <input type="hidden" name="{{ ChangeIntegrationKey::DRAWN_EVERY }}" value="{{ $key->heartbeatIntervalSeconds ?? '' }}">
@@ -176,7 +176,7 @@
                     <dt class="col-sm-4">Permissions given</dt>
                     <dd class="col-sm-8">{{ count($key->permissions) }}</dd>
                     <dt class="col-sm-4">Can use now</dt>
-                    <dd class="col-sm-8" data-testid="keyPermissionsHeld">{{ $key->permissionsHeld === [] ? 'Nothing' : count($key->permissionsHeld) }}</dd>
+                    <dd class="col-sm-8" data-testid="keyPermissionsHeld">{{ $key->grantedPermissions === [] ? 'Nothing' : count($key->grantedPermissions) }}</dd>
                 </dl>
             @endif
             <p class="form-hint mb-0 mt-2">A key can only do what the person who created it is still allowed to do. Its permissions cannot be changed: for other permissions, create a new key.</p>

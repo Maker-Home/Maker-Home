@@ -13,11 +13,11 @@ final readonly class SetEventLinksRequestLinks
      * The fields, as the contract names them.
      *
      * @param  string  $title  What the link is called, one line, as a document's title is held.
-     * @param  string  $address  The web address: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.
+     * @param  string  $url  The web url: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. Nothing fetches it.
      */
     public function __construct(
         public string $title,
-        public string $address,
+        public string $url,
     ) {}
 
     /**
@@ -31,7 +31,7 @@ final readonly class SetEventLinksRequestLinks
     {
         return new self(
             title: Decode::asString(Decode::field($data, 'title')),
-            address: Decode::asString(Decode::field($data, 'address')),
+            url: Decode::asString(Decode::field($data, 'url')),
         );
     }
 
@@ -44,7 +44,7 @@ final readonly class SetEventLinksRequestLinks
     {
         $fields = [];
         $fields['title'] = $this->title;
-        $fields['address'] = $this->address;
+        $fields['url'] = $this->url;
 
         return $fields;
     }

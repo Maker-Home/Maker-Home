@@ -14,7 +14,7 @@ final readonly class RecordPersonPaymentRequest
      *
      * @param  string  $personId  The instructor paid.
      * @param  list<string>  $earningIds  The approved lines of the instructor it covers, each not paid yet, at least one, in one currency.
-     * @param  LedgerOutsideMethod  $method  How it was paid.
+     * @param  LedgerExternalMethod  $method  How it was paid.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone: today or earlier.
      * @param  string|null|Omitted  $reference  The check's number or the transfer's reference: needed for a check and a transfer, and optional for cash.
      * @param  string|null|Omitted  $note  A note.
@@ -22,7 +22,7 @@ final readonly class RecordPersonPaymentRequest
     public function __construct(
         public string $personId,
         public array $earningIds,
-        public LedgerOutsideMethod $method,
+        public LedgerExternalMethod $method,
         public string $paidOn,
         public string|null|Omitted $reference = Omitted::Field,
         public string|null|Omitted $note = Omitted::Field,
@@ -40,7 +40,7 @@ final readonly class RecordPersonPaymentRequest
         return new self(
             personId: Decode::asString(Decode::field($data, 'personId')),
             earningIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'earningIds'))),
-            method: Decode::case(LedgerOutsideMethod::class, Decode::asString(Decode::field($data, 'method'))),
+            method: Decode::case(LedgerExternalMethod::class, Decode::asString(Decode::field($data, 'method'))),
             paidOn: Decode::asString(Decode::field($data, 'paidOn')),
             reference: array_key_exists('reference', $data) ? (($data['reference']) === null ? null : Decode::asString($data['reference'])) : Omitted::Field,
             note: array_key_exists('note', $data) ? (($data['note']) === null ? null : Decode::asString($data['note'])) : Omitted::Field,

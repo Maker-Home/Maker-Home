@@ -13,7 +13,7 @@ use App\Enums\Events\AgeLine;
 use App\Services\Contract\CatalogueBlock;
 use App\Support\Api\RefusalResponse;
 use App\Support\Contract\ContractFrame;
-use App\Support\Permissions\GivenPermissions;
+use App\Support\Permissions\GrantedPermissions;
 use Tests\TestCase;
 
 /**
@@ -40,7 +40,7 @@ final class EventsCatalogueTest extends TestCase
         $this->assertSame([Relationship::Audience], Permission::EventsEventMineView->builtInRelationships());
         $this->assertSame([Relationship::Audience], Permission::EventsCourseMineView->builtInRelationships(), 'A person reads the courses they can come to.');
         $this->assertFalse(Permission::EventsEventMineView->isGrantable());
-        $this->assertNotContains(Permission::EventsEventMineView, GivenPermissions::listGrantableToRoles());
+        $this->assertNotContains(Permission::EventsEventMineView, GrantedPermissions::listGrantableToRoles());
     }
 
     public function test_each_events_refusal_code_has_the_status_of_its_type_and_a_meaning(): void

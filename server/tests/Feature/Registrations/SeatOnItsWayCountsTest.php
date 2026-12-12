@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\Events\EventRepository;
@@ -102,7 +102,7 @@ final class SeatOnItsWayCountsTest extends OnItsWayTestCase
         $this->assertNotNull($resting->confirmed_at, 'The later one is paid.');
 
         $held = $this->provider->charges[$charge->public_id];
-        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, null, PaymentOutcome::Failed, PaymentFailureReason::NeverWorks, $held->amount, now()->toDateTimeImmutable());
+        $this->provider->charges[$charge->public_id] = new PaymentCharge($charge->public_id, null, PaymentStatus::Failed, PaymentFailureReason::NeverWorks, $held->amount, now()->toDateTimeImmutable());
         $this->settle();
         $this->work();
 

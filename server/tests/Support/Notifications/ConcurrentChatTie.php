@@ -11,7 +11,7 @@ use App\Contracts\People\PersonRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Audit\Actor;
@@ -78,7 +78,7 @@ final class ConcurrentChatTie
         $locks->releaseForSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoTiesAtOnce');
         try {
-            $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, TiedBy::Hand));
+            $result = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, LinkedBy::Hand));
         } catch (QueryException) {
             fwrite(STDOUT, 'databaseError');
 

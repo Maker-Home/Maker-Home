@@ -8,7 +8,7 @@ use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Models\People\Person;
 use App\Services\Notifications\SuppressionListService;
 use App\Support\Refusal;
@@ -30,8 +30,8 @@ final class ReadPersonTest extends PeopleOperationsTestCase
     /** The fields of every class a person sees of themselves: all but what admins record. */
     private const array OWN_FIELDS = [
         'id', 'etag', 'displayName', 'legalName', 'legalNameLocked', 'email', 'emailConfirmed', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'guardianOf',
-        'inChargeElsewhere', 'importedAt', 'photoUrl', 'useGravatar', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'standing',
-        'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'untiedChatAccounts', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance', 'courseFields',
+        'inChargeElsewhere', 'importedAt', 'photoUrl', 'useGravatar', 'dateOfBirth', 'statedAge', 'under18', 'signInAddress', 'secondFactorSetUp', 'privatePhoto', 'householdId', 'suspended', 'status',
+        'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'unlinkedChatAccounts', 'profileFields', 'mayBeTexted', 'household', 'memberships', 'roles', 'noShowWarning', 'balance', 'courseFields',
     ];
 
     public function test_a_member_reads_their_own_record_with_the_fields_of_their_classes(): void
@@ -43,21 +43,21 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $this->assertSame(self::OWN_FIELDS, array_keys((array) $response->json()));
         $this->assertSame([$person->display_name, $person->legal_name], [$response->json('displayName'), $response->json('legalName')]);
         $this->assertSame($person->date_of_birth, $response->json('dateOfBirth'));
-        $this->assertSame(['channel' => 'email', 'plugin' => null, 'address' => $response->json('email'), 'working' => true, 'notWorkingReason' => null, 'tiedBy' => null], ApiTestCase::withoutTags($response->json('contactPoints.0')));
+        $this->assertSame(['channel' => 'email', 'plugin' => null, 'address' => $response->json('email'), 'working' => true, 'suppressionReason' => null, 'linkedBy' => null], ApiTestCase::withoutTags($response->json('contactPoints.0')));
         $this->assertSame(['name' => $person->emergency_contact_name, 'phone' => $person->emergency_contact_phone, 'relationship' => 'Friend'], ApiTestCase::withoutTags($response->json('emergencyContact')));
         $this->assertNull($response->json('signInAddress'));
         $this->assertFalse($response->json('suspended'));
-        $this->assertNull($response->json('standing'), 'No membership covers them, so they stand nowhere.');
+        $this->assertNull($response->json('status'), 'No membership covers them, so they stand nowhere.');
     }
 
     public function test_an_email_address_on_the_do_not_send_list_reads_as_not_working_with_the_reason(): void
     {
         $person = $this->person();
         $email = (string) $this->emailOf($person);
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, NotWorkingReason::Bounced, null)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($email, SuppressionReason::Bounced, null)));
 
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200)
-            ->assertJsonPath('contactPoints.0.address', $email)->assertJsonPath('contactPoints.0.working', false)->assertJsonPath('contactPoints.0.notWorkingReason', 'bounced');
+            ->assertJsonPath('contactPoints.0.address', $email)->assertJsonPath('contactPoints.0.working', false)->assertJsonPath('contactPoints.0.suppressionReason', 'bounced');
     }
 
     public function test_a_typed_second_address_of_a_person_who_signs_in_reads_as_email_not_confirmed_while_they_are_reached_at_the_sign_in_address(): void
@@ -86,7 +86,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
 
         $seen = $read(Permission::MembersPersonView, Permission::MembersMembershipView);
 
-        foreach (['displayName', 'legalName', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'standing'] as $field) {
+        foreach (['displayName', 'legalName', 'email', 'phone', 'postalAddress', 'emergencyContact', 'contactPoints', 'guardians', 'signInAddress', 'secondFactorSetUp', 'suspension', 'createdAt', 'householdId', 'status'] as $field) {
             $this->assertArrayHasKey($field, $seen, "{$field} is seen by every admin who can look the person up.");
         }
         foreach (['dateOfBirth', 'statedAge', 'under18'] as $field) {
@@ -102,9 +102,9 @@ final class ReadPersonTest extends PeopleOperationsTestCase
         $byPayer = $this->callOperation('GET', '/api/v1/people/'.$adult->public_id, headers: $this->signedIn($payer))->assertStatus(200);
         $byAdult = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $this->signedIn($adult))->assertStatus(200);
 
-        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byPayer->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'status', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byPayer->json()));
         $this->assertSame($household->public_id, $byPayer->json('householdId'));
-        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'standing', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byAdult->json()));
+        $this->assertSame(['id', 'etag', 'displayName', 'householdId', 'suspended', 'status', 'plan', 'paidThrough', 'registrationBlockedUntil', 'referralCode', 'referrals', 'household', 'memberships', 'noShowWarning', 'balance', 'courseFields'], array_keys((array) $byAdult->json()));
     }
 
     public function test_a_guardian_reads_their_child_s_profile_and_stops_on_the_child_s_eighteenth_birthday(): void

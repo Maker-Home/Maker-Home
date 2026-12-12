@@ -320,7 +320,7 @@ final readonly class RefundOrders
             $order = new RefundOrder([
                 'payment_id' => $payment->id,
                 'charge_id' => $from->charge?->id,
-                'charge_company_reference' => $from->charge === null ? $from->providerReference : null,
+                'charge_provider_reference' => $from->charge === null ? $from->providerReference : null,
                 'plugin_id' => $from->pluginRecordId,
                 'person_id' => $payment->payer_person_id,
                 'amount' => $amount->amount,
@@ -711,7 +711,7 @@ final readonly class RefundOrders
         }
         $charge = Charge::query()->where('public_id', $payment->reference)->first();
 
-        return $charge !== null && $charge->state === PaymentsChargeState::Succeeded && $charge->company_reference !== null ? $charge : null;
+        return $charge !== null && $charge->state === PaymentsChargeState::Succeeded && $charge->provider_reference !== null ? $charge : null;
     }
 
     /**
@@ -791,9 +791,9 @@ final readonly class RefundOrders
         if ($charge !== null) {
             $plugin = $this->offered($charge->plugin_id);
 
-            return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $charge->plugin_id, $charge, (string) $charge->company_reference, new Money($charge->amount, $charge->currency));
+            return $plugin instanceof Refusal ? $plugin : new RefundSource($plugin, $charge->plugin_id, $charge, (string) $charge->provider_reference, new Money($charge->amount, $charge->currency));
         }
-        $providerReference = $payment->brought_by_import ? $this->imported->of($payment)?->company_reference : null;
+        $providerReference = $payment->brought_by_import ? $this->imported->of($payment)?->provider_reference : null;
         $named = $providerReference === null ? null : $this->importedPaymentsPlugin($payment);
         if ($providerReference === null || $named === null || $named->recordId === null || ! $named->can(PaymentAbility::RefundsExternalCharges)) {
             return self::notRefundableHere();

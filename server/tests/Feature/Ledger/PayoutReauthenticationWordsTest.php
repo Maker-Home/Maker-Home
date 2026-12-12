@@ -6,7 +6,7 @@ namespace Tests\Feature\Ledger;
 
 use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\CreditPayoutOrder;
 use App\Models\People\Person;
@@ -84,7 +84,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
     private function orderFor(Person $payer, Person $by): CreditPayoutOrder
     {
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
-        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerOutsideMethod::Check, null, ActedBy::person($by));
+        $order = $this->ledger()->orderPayout($payer, $this->ledgerRows->money(200), LedgerExternalMethod::Check, null, ActedBy::person($by));
         $this->assertInstanceOf(CreditPayoutOrder::class, $order);
 
         return $order;
@@ -101,7 +101,7 @@ final class PayoutReauthenticationWordsTest extends LedgerTestCase
         $asked = $this->callOperationFromRead('POST', '/api/v1/tokens/current/requestReauthentication', [
             'operationId' => 'confirmCreditPayout',
             'pathParameters' => ['creditPayoutOrderId' => $orderId],
-            'returnAddress' => $made['client']->redirect_uris[0],
+            'redirectUri' => $made['client']->redirect_uris[0],
             'state' => 'state-of-the-sample-client',
         ], $made['headers'])->assertStatus(201);
 

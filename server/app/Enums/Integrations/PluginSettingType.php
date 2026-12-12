@@ -24,10 +24,10 @@ enum PluginSettingType: string
     case Boolean = 'boolean';
 
     /**
-     * The address of an outside system that the plugin calls: an https address, checked when it is
+     * The URL of an outside system that the plugin calls: an https URL, checked when it is
      * saved and again at every call (SEC-65).
      */
-    case Address = 'address';
+    case Url = 'url';
 
     /**
      * One pick from a list the plugin reads from its outside system (INT-17): `{id, name}`, the outside
@@ -51,7 +51,7 @@ enum PluginSettingType: string
     public function accepts(string|int|float|bool|array $value): bool
     {
         return match ($this) {
-            self::Text, self::Address => is_string($value),
+            self::Text, self::Url => is_string($value),
             self::Integer => is_int($value),
             self::Number => is_int($value) || is_float($value),
             self::Boolean => is_bool($value),

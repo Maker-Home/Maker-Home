@@ -42,7 +42,7 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
     }
 
     /**

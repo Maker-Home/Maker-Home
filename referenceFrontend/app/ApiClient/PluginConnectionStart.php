@@ -14,10 +14,10 @@ final readonly class PluginConnectionStart
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $address  The company's address to send the admin to. It carries a state of one use, good for ten minutes.
+     * @param  string  $url  The company's URL to send the admin to. It carries a state of one use, good for ten minutes.
      */
     public function __construct(
-        public string $address,
+        public string $url,
     ) {}
 
     /**
@@ -30,7 +30,7 @@ final readonly class PluginConnectionStart
     public static function fromArray(array $data): self
     {
         return new self(
-            address: Decode::asString(Decode::field($data, 'address')),
+            url: Decode::asString(Decode::field($data, 'url')),
         );
     }
 
@@ -42,7 +42,7 @@ final readonly class PluginConnectionStart
     public function toArray(): array
     {
         $fields = [];
-        $fields['address'] = $this->address;
+        $fields['url'] = $this->url;
 
         return $fields;
     }

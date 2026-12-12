@@ -22,9 +22,9 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
 use App\Jobs\Api\PurgeIdempotencyKeys;
-use App\Services\Api\AnsweredReachesColumn;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Api\IdempotentResponseSecrets;
+use App\Services\Api\ResponseAuthorizationsColumn;
 use App\Services\Contract\ContractFiles;
 use App\Services\Permissions\MentionPhotos;
 use App\Support\Api\ApiControllerDispatcher;
@@ -54,8 +54,8 @@ use App\Support\Api\RequestMemo;
 use App\Support\Api\ResourceFieldCatalogue;
 use App\Support\Api\ResponseWriter;
 use App\Support\Api\SectionPager;
-use App\Support\Api\SeenClasses;
 use App\Support\Api\StatementTally;
+use App\Support\Api\VisibleClasses;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\SettingDeclaration;
@@ -97,7 +97,7 @@ final class ApiServiceProvider extends ServiceProvider
     {
         $this->app->singleton(OperationDeclarations::class);
         $this->app->singleton(PathRecords::class);
-        $this->app->singleton(SeenClasses::class);
+        $this->app->singleton(VisibleClasses::class);
         $this->app->singleton(StatementTally::class);
         // Bound, so the answer writer is given it: the picture beside each person an answer mentions.
         $this->app->singleton(MentionPhotos::class);
@@ -109,7 +109,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(ExceptionResponses::class);
         $this->app->singleton(CursorPager::class);
         $this->app->singleton(IdempotencyKeyStore::class);
-        $this->app->singleton(AnsweredReachesColumn::class);
+        $this->app->singleton(ResponseAuthorizationsColumn::class);
         $this->app->singleton(ControllerDispatcher::class, ApiControllerDispatcher::class);
         $this->app->singleton(RequestTimeLimit::class, $this->app->runningInConsole() ? NoRequestTimeLimit::class : PhpRequestTimeLimit::class);
 

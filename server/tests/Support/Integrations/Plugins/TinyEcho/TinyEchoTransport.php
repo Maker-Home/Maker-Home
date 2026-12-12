@@ -7,7 +7,7 @@ namespace Tests\Support\Integrations\Plugins\TinyEcho;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\SentMessage;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -32,11 +32,11 @@ final readonly class TinyEchoTransport implements MessageTransportInterface
      * Pass once the key is set.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
         return $this->context->settings->text('apiKey') === null
-            ? new SelfTestOutcome(false, 'No key is set.')
-            : new SelfTestOutcome(true, 'The key is set.');
+            ? new SelfTestResult(false, 'No key is set.')
+            : new SelfTestResult(true, 'The key is set.');
     }
 
     /**

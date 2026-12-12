@@ -93,13 +93,13 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
     public function test_connect_sends_the_return_address_and_leads_through_a_step_that_links_to_the_company(): void
     {
         $this->holding(...self::MANAGES);
-        $this->api->respond('POST', self::PLUGIN_PATH.'/connect', 200, ['address' => 'https://appcenter.example/connect?state=one']);
+        $this->api->respond('POST', self::PLUGIN_PATH.'/connect', 200, ['url' => 'https://appcenter.example/connect?state=one']);
 
         $this->from(url(self::PAGE))->post(self::PAGE.'/connect')->assertRedirect(url(self::PAGE.'/connect'));
         $step = (string) $this->get(self::PAGE.'/connect')->assertOk()->getContent();
         $again = $this->get(self::PAGE.'/connect');
 
-        $this->assertSame(['returnAddress' => url(self::PAGE.'/connection')], $this->onlyCallTo('POST', self::PLUGIN_PATH.'/connect')['body']);
+        $this->assertSame(['returnUrl' => url(self::PAGE.'/connection')], $this->onlyCallTo('POST', self::PLUGIN_PATH.'/connect')['body']);
         $this->assertStringContainsString('href="https://appcenter.example/connect?state=one"', $step, 'The step links to the company.');
         $again->assertRedirect(url(self::PAGE));
     }
@@ -212,7 +212,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
                     ]],
             ],
             'leastAuthority' => null,
-            'incomingWebhookAddress' => null,
+            'incomingWebhookUrl' => null,
             'listensTo' => [],
             'recentFaultCount' => 0,
             'connected' => $connected,

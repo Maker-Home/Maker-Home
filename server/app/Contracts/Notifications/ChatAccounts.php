@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Notifications;
 
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
@@ -37,7 +37,7 @@ interface ChatAccounts
      * @param  Person  $person  The person.
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  string  $account  The transport's own id for the account.
-     * @param  TiedBy  $tiedBy  How it was found.
+     * @param  LinkedBy  $linkedBy  How it was found.
      * @return ChatAccountLink|Refusal The person's tie there now, and whether it was taken from another
      *                                 person's match. A refusal with code `notFound` for a plugin that is not a chat
      *                                 transport the system can use; `chatAccountTaken` when another person
@@ -48,7 +48,7 @@ interface ChatAccounts
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
-    public function link(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy): ChatAccountLink|Refusal;
+    public function link(Person $person, InstalledPlugin $plugin, string $account, LinkedBy $linkedBy): ChatAccountLink|Refusal;
 
     /**
      * Whether an admin untied the account from the person by hand at a transport, so that nothing but a

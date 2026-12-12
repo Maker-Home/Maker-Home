@@ -7,7 +7,7 @@ namespace App\Services\People;
 use App\Contracts\People\ChatAccounts;
 use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
-use App\Support\People\UntiedChatAccountView;
+use App\Support\People\UnlinkedChatAccountView;
 
 /**
  * The chat accounts until the messages part binds its own: nobody has one, because nothing can tie one
@@ -31,7 +31,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * None.
      *
      * @param  Person  $person  The person.
-     * @return list<UntiedChatAccountView>
+     * @return list<UnlinkedChatAccountView>
      */
     #[\Override]
     public function getUnlinkedAccounts(Person $person): array
@@ -55,7 +55,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * None.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, list<UntiedChatAccountView>>
+     * @return array<int, list<UnlinkedChatAccountView>>
      */
     #[\Override]
     public function getUnlinkedAccountsByPerson(array $people): array

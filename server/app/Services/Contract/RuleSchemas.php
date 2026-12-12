@@ -43,7 +43,7 @@ use Illuminate\Validation\Rules\Enum;
  * - Type: exactly one of `string`, `integer`, `numeric`, `boolean` (in a body; a query's is
  *   {@see QueryBoolean}, since the rule refuses the text `true`), `list` (items under `field.*`), or
  *   `array` (named fields under `field.name`, or values under `field.*`, which make a map), or an enum
- *   rule (`Rule::enum(Standing::class)`), or a rule object that {@see DeclaresSchema}, where a free-form
+ *   rule (`Rule::enum(MembershipStatus::class)`), or a rule object that {@see DeclaresSchema}, where a free-form
  *   object (`x-freeForm`) declares no fields.
  * - Bounds: `min`, `max`, `between`, `size`, read as lengths, numbers, items or fields by the type. A
  *   body that must carry some of its fields says so with {@see MinimumFields} on the form request.

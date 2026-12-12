@@ -18,11 +18,11 @@ use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SavedPaymentMethod;
-use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\SelfTestResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentMethodType;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -82,9 +82,9 @@ final readonly class SamplePayments implements PaymentInterface
      * It always passes: there is nothing outside to reach.
      */
     #[\Override]
-    public function selfTest(): SelfTestOutcome
+    public function selfTest(): SelfTestResult
     {
-        return new SelfTestOutcome(true, 'The sample payment company is on this machine, and its test fields choose each outcome.');
+        return new SelfTestResult(true, 'The sample payment company is on this machine, and its test fields choose each outcome.');
     }
 
     /**
@@ -130,13 +130,13 @@ final readonly class SamplePayments implements PaymentInterface
             return new Refusal(RefusalCode::InvalidArgument, 'Choose an outcome in the sample fields.', 'The entry names no testOutcome the sample company knows.');
         }
         $refunds = $completion->entry['refundOutcome'] ?? null;
-        $refundWord = is_string($refunds) && self::outcomeOf($refunds) !== null ? $refunds : PaymentOutcome::Succeeded->value;
+        $refundWord = is_string($refunds) && self::outcomeOf($refunds) !== null ? $refunds : PaymentStatus::Succeeded->value;
         $later = $completion->entry['laterOutcome'] ?? $word;
-        $saved = $completion->saveMethod && $chosen[0] !== PaymentOutcome::Failed
+        $saved = $completion->saveMethod && $chosen[0] !== PaymentStatus::Failed
             ? $this->saveMethod(is_string($later) && self::outcomeOf($later) !== null ? $later : $word, $completion->referenceId, $refundWord)
             : null;
         if ($completion->amount->amount === 0) {
-            return $saved === null ? new PaymentCheckoutResult(null, null, $chosen[1] ?? PaymentFailureReason::CompanyFault) : new PaymentCheckoutResult(null, $saved);
+            return $saved === null ? new PaymentCheckoutResult(null, null, $chosen[1] ?? PaymentFailureReason::ProviderFault) : new PaymentCheckoutResult(null, $saved);
         }
 
         return new PaymentCheckoutResult($this->take($completion->referenceId, $completion->amount, $chosen[0], $chosen[1], $refundWord), $saved);
@@ -153,9 +153,9 @@ final readonly class SamplePayments implements PaymentInterface
     {
         $method = $this->methodOf($request->methodToken);
         $chosen = $method === null ? null : self::outcomeOf($method['later']);
-        $refundWord = $method['refunds'] ?? PaymentOutcome::Succeeded->value;
+        $refundWord = $method['refunds'] ?? PaymentStatus::Succeeded->value;
 
-        return $this->take($request->referenceId, $request->amount, ...($chosen ?? [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks]), refundWord: $refundWord);
+        return $this->take($request->referenceId, $request->amount, ...($chosen ?? [PaymentStatus::Failed, PaymentFailureReason::NeverWorks]), refundWord: $refundWord);
     }
 
     /**
@@ -172,17 +172,17 @@ final readonly class SamplePayments implements PaymentInterface
             return $kept;
         }
         $charge = $this->getCharge($request->chargeReferenceId);
-        if ($charge === null || $charge->outcome !== PaymentOutcome::Succeeded || $charge->providerReference !== $request->chargeProviderReference) {
+        if ($charge === null || $charge->outcome !== PaymentStatus::Succeeded || $charge->providerReference !== $request->chargeProviderReference) {
             return new Refusal(RefusalCode::NotFound, 'That charge was not taken by the sample company.', 'No charge that succeeded is held under that reference and id.');
         }
         $data = $this->kept('charge:'.$request->chargeReferenceId);
         $given = (int) ($this->context->cache->get('refunded:'.$request->chargeReferenceId) ?? 0);
         if ($given + $request->amount->amount > $charge->amount->amount) {
-            [$outcome, $reason] = [PaymentOutcome::Failed, PaymentFailureReason::NeverWorks];
+            [$outcome, $reason] = [PaymentStatus::Failed, PaymentFailureReason::NeverWorks];
         } else {
-            [$outcome, $reason] = self::outcomeOf(is_string($data['refunds'] ?? null) ? $data['refunds'] : PaymentOutcome::Succeeded->value) ?? [PaymentOutcome::Succeeded, null];
+            [$outcome, $reason] = self::outcomeOf(is_string($data['refunds'] ?? null) ? $data['refunds'] : PaymentStatus::Succeeded->value) ?? [PaymentStatus::Succeeded, null];
         }
-        if ($outcome !== PaymentOutcome::Failed) {
+        if ($outcome !== PaymentStatus::Failed) {
             $this->context->cache->put('refunded:'.$request->chargeReferenceId, (string) ($given + $request->amount->amount), self::KEEP_SECONDS);
             $this->context->cache->put('givenBack:'.$request->referenceId, (string) ($this->timesGivenBack($request->referenceId) + 1), self::KEEP_SECONDS);
         }
@@ -234,7 +234,7 @@ final readonly class SamplePayments implements PaymentInterface
     {
         [$outcome, $reason, $at] = $this->standing($data);
 
-        return new PaymentCharge($reference, $outcome === PaymentOutcome::Failed ? null : 'sample-ch-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at, true, $reason === null ? null : 'sample_'.$reason->value);
+        return new PaymentCharge($reference, $outcome === PaymentStatus::Failed ? null : 'sample-ch-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at, true, $reason === null ? null : 'sample_'.$reason->value);
     }
 
     /**
@@ -287,7 +287,7 @@ final readonly class SamplePayments implements PaymentInterface
     {
         [$outcome, $reason, $at] = $this->standing($data);
 
-        return new PaymentRefund($reference, $outcome === PaymentOutcome::Failed ? null : 'sample-re-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at);
+        return new PaymentRefund($reference, $outcome === PaymentStatus::Failed ? null : 'sample-re-'.$reference, $outcome, $reason, new Money((int) $data['amount'], (string) $data['currency']), $at);
     }
 
     /**
@@ -300,7 +300,7 @@ final readonly class SamplePayments implements PaymentInterface
     {
         $kept = $this->context->cache->get($key);
         $data = $kept === null ? null : json_decode($kept, true);
-        if (! is_array($data) || ! is_string($data['outcome'] ?? null) || PaymentOutcome::tryFrom($data['outcome']) === null || ! is_int($data['amount'] ?? null)
+        if (! is_array($data) || ! is_string($data['outcome'] ?? null) || PaymentStatus::tryFrom($data['outcome']) === null || ! is_int($data['amount'] ?? null)
             || ! is_string($data['currency'] ?? null) || ! is_int($data['at'] ?? null)) {
             return null;
         }
@@ -313,18 +313,18 @@ final readonly class SamplePayments implements PaymentInterface
      * Where a kept charge or refund stands now: a pending one a minute old has succeeded.
      *
      * @param  array{outcome: string, reason: ?string, amount: int, currency: string, at: int, refunds?: string}  $data  What was kept.
-     * @return array{0: PaymentOutcome, 1: ?PaymentFailureReason, 2: \DateTimeImmutable}
+     * @return array{0: PaymentStatus, 1: ?PaymentFailureReason, 2: \DateTimeImmutable}
      */
     private function standing(array $data): array
     {
-        $outcome = PaymentOutcome::from($data['outcome']);
+        $outcome = PaymentStatus::from($data['outcome']);
         $reason = is_string($data['reason'] ?? null) ? PaymentFailureReason::tryFrom($data['reason']) : null;
         $at = new \DateTimeImmutable('@'.$data['at']);
-        if ($outcome === PaymentOutcome::Pending && $this->now()->getTimestamp() - $data['at'] >= self::PENDING_SECONDS) {
-            return [PaymentOutcome::Succeeded, null, $at->modify('+'.self::PENDING_SECONDS.' seconds')];
+        if ($outcome === PaymentStatus::Pending && $this->now()->getTimestamp() - $data['at'] >= self::PENDING_SECONDS) {
+            return [PaymentStatus::Succeeded, null, $at->modify('+'.self::PENDING_SECONDS.' seconds')];
         }
 
-        return [$outcome, $outcome === PaymentOutcome::Failed ? ($reason ?? PaymentFailureReason::CompanyFault) : null, $at];
+        return [$outcome, $outcome === PaymentStatus::Failed ? ($reason ?? PaymentFailureReason::ProviderFault) : null, $at];
     }
 
     /**
@@ -344,11 +344,11 @@ final readonly class SamplePayments implements PaymentInterface
      *
      * @param  string  $reference  The system's own reference.
      * @param  Money  $amount  The amount.
-     * @param  PaymentOutcome  $outcome  How it ends.
+     * @param  PaymentStatus  $outcome  How it ends.
      * @param  ?PaymentFailureReason  $reason  Why, when it fails.
      * @param  string  $refundWord  How a refund of it ends.
      */
-    private function take(string $reference, Money $amount, PaymentOutcome $outcome, ?PaymentFailureReason $reason, string $refundWord = 'succeeded'): PaymentCharge
+    private function take(string $reference, Money $amount, PaymentStatus $outcome, ?PaymentFailureReason $reason, string $refundWord = 'succeeded'): PaymentCharge
     {
         $held = $this->getCharge($reference);
         if ($held !== null) {
@@ -356,7 +356,7 @@ final readonly class SamplePayments implements PaymentInterface
         }
         $record = ['outcome' => $outcome->value, 'reason' => $reason?->value, 'amount' => $amount->amount, 'currency' => $amount->currency, 'at' => $this->now()->getTimestamp(), 'refunds' => $refundWord];
         $this->context->cache->put('charge:'.$reference, json_encode($record, JSON_THROW_ON_ERROR), self::KEEP_SECONDS);
-        if ($outcome !== PaymentOutcome::Failed) {
+        if ($outcome !== PaymentStatus::Failed) {
             $this->context->cache->put('taken:'.$reference, (string) ($this->timesTaken($reference) + 1), self::KEEP_SECONDS);
         }
 
@@ -454,17 +454,17 @@ final readonly class SamplePayments implements PaymentInterface
      * The outcome a word chooses; null for a word that chooses none.
      *
      * @param  string  $word  The word.
-     * @return ?array{0: PaymentOutcome, 1: ?PaymentFailureReason}
+     * @return ?array{0: PaymentStatus, 1: ?PaymentFailureReason}
      */
     private static function outcomeOf(string $word): ?array
     {
-        $outcome = PaymentOutcome::tryFrom($word);
-        if ($outcome === PaymentOutcome::Succeeded || $outcome === PaymentOutcome::Pending) {
+        $outcome = PaymentStatus::tryFrom($word);
+        if ($outcome === PaymentStatus::Succeeded || $outcome === PaymentStatus::Pending) {
             return [$outcome, null];
         }
         $reason = PaymentFailureReason::tryFrom($word);
 
-        return $reason === null ? null : [PaymentOutcome::Failed, $reason];
+        return $reason === null ? null : [PaymentStatus::Failed, $reason];
     }
 
     /**

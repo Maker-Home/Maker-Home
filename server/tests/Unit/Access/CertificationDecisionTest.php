@@ -9,7 +9,7 @@ use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Events\RegistrationState;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -73,7 +73,7 @@ final class CertificationDecisionTest extends TestCase
         parent::setUp();
         $this->at = new \DateTimeImmutable('@2000000000');
         $this->statuses = new ScriptedStatuses;
-        $this->statuses->standing = Standing::Good;
+        $this->statuses->standing = MembershipStatus::Good;
         $this->registrations = new ScriptedAccessRegistrations;
         $this->certifications = new ScriptedAccessCertifications;
         $this->decision = new AccessDecision($this->statuses, $this->registrations, new ScriptedAccessDoors, $this->certifications, ...(new ScriptedStepsFiveAndSix)->parts());
@@ -179,16 +179,16 @@ final class CertificationDecisionTest extends TestCase
     public function test_every_reason_is_collected_after_the_membership_and_the_first_is_unchanged(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
 
         $this->assertSame([AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->badge($this->saw)->reasons);
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipLapsed, AccessReason::CertificationMissing], $this->decision->decide(new AccessQuestion(new Person, $this->at, false, null, AccessCredentialType::Badge, 3, $this->saw))->reasons);
 
-        $this->statuses->standing = Standing::Grace;
+        $this->statuses->standing = MembershipStatus::Grace;
         $this->certifications->statuses = [2 => CertificationState::DueForRenewal];
         $this->assertSame(AccessNotice::PaymentOverdue, $this->badge($this->saw)->notice, 'The payment overdue is told first.');
 
-        $this->statuses->standing = Standing::Suspended;
+        $this->statuses->standing = MembershipStatus::Suspended;
         $this->assertSame([AccessReason::Suspended], $this->badge($this->saw)->reasons, 'A suspension is the one reason.');
     }
 
@@ -200,7 +200,7 @@ final class CertificationDecisionTest extends TestCase
         $this->assertTrue($this->badge($this->saw)->allowed, 'A member registered for a class at the saw now (EVT-36).');
         $this->assertFalse($this->badge($this->saw, $this->at->modify('+1 day'))->allowed, 'Outside its window it does not.');
 
-        $this->statuses->standing = Standing::Lapsed;
+        $this->statuses->standing = MembershipStatus::Lapsed;
         $this->assertTrue($this->badge($this->saw)->allowed, 'A registration that let the person in passes the step.');
 
         $this->certifications->questions = [];

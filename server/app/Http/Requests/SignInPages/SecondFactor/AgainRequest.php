@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\SignInPages\SecondFactor;
 
 use App\Http\Requests\SignInPages\PageRequest;
-use App\Support\SignInPages\SignInPagesAddresses;
+use App\Support\SignInPages\SignInPagesUrls;
 use Illuminate\Validation\Validator;
 
 /**
@@ -32,9 +32,9 @@ final class AgainRequest extends PageRequest
     public function rules(): array
     {
         return [
-            'client' => ['required_with:returnAddress,state', 'string', 'max:100'],
-            'returnAddress' => ['required_with:client,state', 'string', 'max:2000'],
-            'state' => ['required_with:client,returnAddress', 'string', 'min:'.self::LEAST_STATE, 'max:'.self::GREATEST_STATE],
+            'client' => ['required_with:redirectUri,state', 'string', 'max:100'],
+            'redirectUri' => ['required_with:client,state', 'string', 'max:2000'],
+            'state' => ['required_with:client,redirectUri', 'string', 'min:'.self::LEAST_STATE, 'max:'.self::GREATEST_STATE],
         ];
     }
 
@@ -58,16 +58,16 @@ final class AgainRequest extends PageRequest
     /**
      * What the client sent, or null when the address carried no query.
      *
-     * @return ?array{client: string, returnAddress: string, state: string}
+     * @return ?array{client: string, redirectUri: string, state: string}
      */
     public function sent(): ?array
     {
         $client = $this->validated('client');
-        $address = $this->validated('returnAddress');
+        $address = $this->validated('redirectUri');
         $state = $this->validated('state');
 
         return is_string($client) && is_string($address) && is_string($state)
-            ? ['client' => $client, 'returnAddress' => $address, 'state' => $state]
+            ? ['client' => $client, 'redirectUri' => $address, 'state' => $state]
             : null;
     }
 
@@ -77,6 +77,6 @@ final class AgainRequest extends PageRequest
     #[\Override]
     protected function getRedirectUrl(): string
     {
-        return SignInPagesAddresses::LINK_NOT_WORKING;
+        return SignInPagesUrls::LINK_NOT_WORKING;
     }
 }

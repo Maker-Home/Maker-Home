@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Capabilities;
 
 use App\Enums\Integrations\PaymentFailureReason;
-use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\PaymentStatus;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -18,7 +18,7 @@ final readonly class PaymentRefund
     /**
      * @param  string  $referenceId  The system's own id for the refund.
      * @param  ?string  $providerReference  The payment company's own id for it; given once it succeeded.
-     * @param  PaymentOutcome  $outcome  Where it stands.
+     * @param  PaymentStatus  $outcome  Where it stands.
      * @param  ?PaymentFailureReason  $failureReason  Why it failed; given when it failed and only then.
      * @param  Money  $amount  What it gives back.
      * @param  \DateTimeImmutable  $at  When it came to stand where it does, by the payment company's time.
@@ -28,7 +28,7 @@ final readonly class PaymentRefund
     public function __construct(
         public string $referenceId,
         public ?string $providerReference,
-        public PaymentOutcome $outcome,
+        public PaymentStatus $outcome,
         public ?PaymentFailureReason $failureReason,
         public Money $amount,
         public \DateTimeImmutable $at,
@@ -36,7 +36,7 @@ final readonly class PaymentRefund
         if (! PaymentFields::isReference($referenceId) || ($providerReference !== null && ! PaymentFields::isProviderRecordId($providerReference))) {
             throw new PluginNonsense('A refund names the system\'s own id for it, and the payment company\'s in printable characters.');
         }
-        if (($outcome === PaymentOutcome::Failed) !== ($failureReason !== null) || ($outcome === PaymentOutcome::Succeeded && $providerReference === null)) {
+        if (($outcome === PaymentStatus::Failed) !== ($failureReason !== null) || ($outcome === PaymentStatus::Succeeded && $providerReference === null)) {
             throw new PluginNonsense('A failed refund says why, and only a failed one; one that succeeded carries the payment company\'s own id.');
         }
         if (! PaymentFields::isAmount($amount)) {

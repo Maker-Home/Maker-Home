@@ -105,12 +105,12 @@ abstract class CheckoutTestCase extends PortalTestCase
      * How a checkout of fields is shown, with the hosts given for its script directive.
      *
      * @param  list<string>  $scriptHosts  The hosts its scripts load from.
-     * @param  list<array{address: string, integrity: ?string}>  $scripts  Its outside scripts.
+     * @param  list<array{url: string, integrity: ?string}>  $scripts  Its outside scripts.
      * @return array<string, mixed>
      */
     protected static function fields(array $scriptHosts = [], array $scripts = []): array
     {
-        return ['type' => 'fields', 'scripts' => $scripts, 'hosts' => self::hosts($scriptHosts), 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'address' => null, 'nonceAttribute' => null];
+        return ['type' => 'fields', 'scripts' => $scripts, 'hosts' => self::hosts($scriptHosts), 'settings' => ['checkout' => 'sample-co-1', 'saveMethod' => false], 'url' => null, 'nonceAttribute' => null];
     }
 
     /**
@@ -120,7 +120,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected static function redirect(): array
     {
-        return ['type' => 'redirect', 'scripts' => [], 'hosts' => self::hosts(), 'settings' => [], 'address' => 'https://pay.example.com/checkout/abc', 'nonceAttribute' => null];
+        return ['type' => 'redirect', 'scripts' => [], 'hosts' => self::hosts(), 'settings' => [], 'url' => 'https://pay.example.com/checkout/abc', 'nonceAttribute' => null];
     }
 
     /**
@@ -192,7 +192,7 @@ abstract class CheckoutTestCase extends PortalTestCase
      */
     protected static function fieldsWithHosts(): array
     {
-        return [...self::fields(), 'hosts' => self::PLUGIN_HOSTS, 'scripts' => [['address' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null]]];
+        return [...self::fields(), 'hosts' => self::PLUGIN_HOSTS, 'scripts' => [['url' => 'https://js.pay.example.com/v1/pay.js', 'integrity' => null]]];
     }
 
     /**

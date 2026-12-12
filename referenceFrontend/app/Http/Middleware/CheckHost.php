@@ -12,7 +12,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The first step of every request (bootstrap/app.php): in production, a request whose Host is not the
- * host of one of the frontend's own addresses, MH_FRONTEND_ADDRESSES, is answered not found, before
+ * host of one of the frontend's own addresses, MH_FRONTEND_ORIGINS, is answered not found, before
  * anything reads it (docs/design.md API-17, SEC-55). Every absolute link, form action and redirect the
  * frontend draws names the Host of the request, and the web server takes any name on the connector's
  * listener, so without this a sender who made one up would be shown pages that name it. The answer is a
@@ -37,7 +37,7 @@ final readonly class CheckHost
      * @param  Request  $request  The request, as it arrived.
      * @param  Closure(Request): Response  $next  The rest of the layer.
      *
-     * @throws \RuntimeException In production, when MH_FRONTEND_ADDRESSES is not set or holds what is not
+     * @throws \RuntimeException In production, when MH_FRONTEND_ORIGINS is not set or holds what is not
      *                           an address.
      */
     public function handle(Request $request, Closure $next): Response
@@ -61,7 +61,7 @@ final readonly class CheckHost
     private function ownHosts(): array
     {
         $hosts = [];
-        foreach ($this->wiring->frontendUrls() as $url) {
+        foreach ($this->wiring->frontendOrigins() as $url) {
             $host = parse_url($url, PHP_URL_HOST);
             if (is_string($host)) {
                 $hosts[] = $host;

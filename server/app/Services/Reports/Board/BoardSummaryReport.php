@@ -225,7 +225,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     #[\Override]
     public function rowPermissions(): array
     {
-        return [Permission::MoneyPaymentView, Permission::MoneyOutsideSaleView, Permission::EventsDemandView];
+        return [Permission::MoneyPaymentView, Permission::MoneyExternalSaleView, Permission::EventsDemandView];
     }
 
     /**
@@ -314,15 +314,15 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
             foreach ([0, 1] as $period) {
                 $atEnd = [];
                 foreach ($members[$period + 1] as $one) {
-                    if ($one->membership !== null && $one->standing !== null) {
-                        $atEnd[] = ['membership' => $one->membership, 'standing' => $one->standing];
+                    if ($one->membership !== null && $one->status !== null) {
+                        $atEnd[] = ['membership' => $one->membership, 'status' => $one->status];
                     }
                 }
                 $planKeys = $this->plans->keysAt(array_map(static fn (array $one): Membership => $one['membership'], $atEnd), $moments[$period + 1]);
                 foreach ($atEnd as $one) {
                     $planKey = $planKeys[$one['membership']->id] ?? null;
                     if ($planKey !== null) {
-                        $byPlan[$period][$planKey][$one['standing']->value] = ($byPlan[$period][$planKey][$one['standing']->value] ?? 0) + 1;
+                        $byPlan[$period][$planKey][$one['status']->value] = ($byPlan[$period][$planKey][$one['status']->value] ?? 0) + 1;
                     }
                 }
             }

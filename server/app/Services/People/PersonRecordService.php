@@ -57,7 +57,7 @@ final readonly class PersonRecordService implements PersonRepository
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  PeopleAnnouncements  $hooks  Announces each change.
-     * @param  StandingPeople  $standing  Checks the person changed still stands, under a lock.
+     * @param  UnmergedPeople  $standing  Checks the person changed still stands, under a lock.
      * @param  ClockInterface  $clock  When an address is confirmed.
      * @param  LegalNameLocks  $locks  Whether a legal name is locked.
      * @param  LegalNameChangeReasonColumn  $reasonColumn  Whether a person keeps why their legal name changed yet.
@@ -67,7 +67,7 @@ final readonly class PersonRecordService implements PersonRepository
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PeopleAnnouncements $hooks,
-        private StandingPeople $standing,
+        private UnmergedPeople $standing,
         private ClockInterface $clock,
         private LegalNameLocks $locks,
         private LegalNameChangeReasonColumn $reasonColumn,
@@ -776,7 +776,7 @@ final readonly class PersonRecordService implements PersonRepository
             return true;
         }
         if ($current !== null && ! $current->for_sign_in) {
-            $current->fill(['value' => $value, 'confirmed_at' => $confirmedAt, 'not_working_reason' => null]);
+            $current->fill(['value' => $value, 'confirmed_at' => $confirmedAt, 'suppression_reason' => null]);
             $current->save();
 
             return true;
@@ -791,7 +791,7 @@ final readonly class PersonRecordService implements PersonRepository
             'for_messages' => true,
             'for_sign_in' => false,
             'confirmed_at' => $confirmedAt,
-            'not_working_reason' => null,
+            'suppression_reason' => null,
         ]))->save();
 
         return true;

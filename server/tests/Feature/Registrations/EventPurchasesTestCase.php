@@ -58,7 +58,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Checkout, function (Charge $charge): void {
             $this->app->make(CheckoutOutcomes::class)->charged($charge);
         });
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
     }
 
     /**

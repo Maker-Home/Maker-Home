@@ -16,7 +16,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\CalendarFeeds\MakeCalendarFeedAddress;
+use App\Http\Controllers\Api\CalendarFeeds\MakeCalendarFeedUrl;
 use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Http\Controllers\Api\CalendarFeeds\ReadPersonCalendarFeed;
 use App\Http\Middleware\CheckPermission;
@@ -41,7 +41,7 @@ Route::get('/people/{personId}/calendarFeed', [ReadPersonCalendarFeed::class, '_
     CheckScope::none(),
 ]);
 // The person's own alone. No idempotency key: a kept answer would hold the address.
-Route::post('/people/{personId}/calendarFeed/resetAddress', [MakeCalendarFeedAddress::class, '__invoke'])->middleware([
+Route::post('/people/{personId}/calendarFeed/resetUrl', [MakeCalendarFeedUrl::class, '__invoke'])->middleware([
     CheckPermission::byPath(onlyFor: [Relationship::Own], addressesPerson: []),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::Recent),

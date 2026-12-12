@@ -14,7 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * In production the frontend answers only the names it is served on, the hosts of MH_FRONTEND_ADDRESSES,
+ * In production the frontend answers only the names it is served on, the hosts of MH_FRONTEND_ORIGINS,
  * so no page, link, form or redirect is ever drawn for a Host a sender made up; any other is not found,
  * before anything reads the request. A developer's machine and a test run answer any name (docs/design.md
  * D202).
@@ -81,11 +81,11 @@ final class HostCheckTest extends TestCase
     /**
      * Run as production does, with the frontend served on these addresses.
      *
-     * @param  string  $urls  MH_FRONTEND_ADDRESSES.
+     * @param  string  $urls  MH_FRONTEND_ORIGINS.
      */
     private function inProduction(string $urls): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Production);
-        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_addresses' => $urls]));
+        $this->app->instance(FrontendWiring::class, FrontendWiring::fromConfiguration([...config('frontend'), 'frontend_origins' => $urls]));
     }
 }

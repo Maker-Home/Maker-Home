@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Certifications;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Http\Requests\PermissionListFields;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Permissions\PermissionSetRules;
@@ -30,7 +30,7 @@ trait ReadsCertificationPermissions
         return [
             'permissions' => ['present', 'list', 'max:600'],
             'permissions.*' => PermissionListFields::itemRules(),
-            'within' => ['required', Rule::enum(GivenWithin::class)],
+            'within' => ['required', Rule::enum(GrantedWithin::class)],
         ];
     }
 
@@ -60,7 +60,7 @@ trait ReadsCertificationPermissions
     public function set(): CertificationPermissionSet
     {
         $permissions = $this->validated('permissions');
-        $within = GivenWithin::tryFrom((string) $this->validated('within'));
+        $within = GrantedWithin::tryFrom((string) $this->validated('within'));
         if (! is_array($permissions) || $within === null) {
             throw new \LogicException('A set of permissions is read once the input has been checked.');
         }

@@ -77,7 +77,7 @@ final readonly class MarkEventListingPosted
             return StandardRefusals::notFound();
         }
 
-        $marked = $this->repository->markPosted($listing, $by, $request->address());
+        $marked = $this->repository->markPosted($listing, $by, $request->listingUrl());
         if ($marked instanceof Refusal) {
             return $marked;
         }

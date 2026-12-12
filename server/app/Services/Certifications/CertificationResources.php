@@ -12,7 +12,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Events\EventAudience;
-use App\Enums\Permissions\GivenWithin;
+use App\Enums\Permissions\GrantedWithin;
 use App\Enums\Permissions\GrantType;
 use App\Http\Resources\Certifications\CarriedPermission;
 use App\Http\Resources\Certifications\Certification as CertificationResource;
@@ -196,9 +196,9 @@ final readonly class CertificationResources
     {
         $withReach = array_key_exists('permissions_within', $certification->getAttributes());
         $within = match ($withReach ? $certification->permissionsWithin() : null) {
-            null => GivenWithin::Everywhere,
-            PermissionsWithin::Area => GivenWithin::Area,
-            PermissionsWithin::Course => GivenWithin::Course,
+            null => GrantedWithin::Everywhere,
+            PermissionsWithin::Area => GrantedWithin::Area,
+            PermissionsWithin::Course => GrantedWithin::Course,
             false => null,
         };
 

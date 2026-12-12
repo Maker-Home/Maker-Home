@@ -6,7 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Http\Controllers\Admin\Documents\ListDocuments;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -45,7 +45,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
      */
     private static function document(array $fields = []): array
     {
-        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null,
+        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkUrl' => null, 'pdf' => null,
             'audience' => ['set' => 'goodStanding', 'record' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'audienceInUse' => true, 'files' => [], 'courses' => [], 'certifications' => [], 'yours' => ['mayChange' => true, 'mayPublish' => true, 'mayRetire' => true, 'mayDeleteVersions' => true], ...$fields];
     }
@@ -58,7 +58,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
      */
     private static function version(int $number): array
     {
-        return ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null,
+        return ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkUrl' => null, 'pdf' => null,
             'files' => [], 'madeByPersonId' => null, 'madeByIntegrationKey' => null, 'signAgainBy' => null, 'createdAt' => A::MOMENT];
     }
 
@@ -88,7 +88,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
             'place' => 1, 'totalSize' => 4, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
         $from = '/admin/documents?signing=true';
-        $kept = ListAddress::FIELD.'='.rawurlencode($from);
+        $kept = ListUrl::FIELD.'='.rawurlencode($from);
 
         $html = (string) $this->get(self::page().'?'.$kept)->assertOk()->getContent();
         $direct = (string) $this->get(self::page())->assertOk()->getContent();
@@ -115,7 +115,7 @@ final class DocumentPagesStepTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/1', 200, self::version(1));
         $this->api->respond('GET', '/api/v1/documents/'.A::id('page').'/versions/3', 200, self::version(3));
-        $kept = ListAddress::FIELD.'='.rawurlencode('/admin/documents');
+        $kept = ListUrl::FIELD.'='.rawurlencode('/admin/documents');
 
         $first = InPlace::part((string) $this->get(self::page().'/versions/1?'.$kept)->assertOk()->getContent(), 'versionHead');
         $latest = InPlace::part((string) $this->get(self::page().'/versions/3')->assertOk()->getContent(), 'versionHead');

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * A transport a task list posts to still takes on the task list's posts (docs/design.md INT-15, QUE-4, R213): while
- * a task list that posts has a place at it, it is not switched off, since a transport that is off posts
+ * a task list that posts has a destination at it, it is not switched off, since a transport that is off posts
  * nothing; once the task list posts elsewhere, or nothing, it may go.
  */
 final class TaskListPlaceDependentsTest extends TasksTestCase
@@ -24,19 +24,19 @@ final class TaskListPlaceDependentsTest extends TasksTestCase
         $manager = $this->manager();
         $transport = $this->transport();
         $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', [
-            'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
+            'posting' => ['mode' => 'eachItem', 'destinations' => [['pluginId' => $transport->id->value, 'destination' => 'placeholderChannel']]],
         ], $manager['headers'])->assertStatus(200);
 
         try {
             $refused = $this->changeState($transport, PluginState::Off);
         } finally {
-            $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/taskLists/goneQuiet', ['posting' => ['mode' => 'none', 'destinations' => []]], $manager['headers'])->assertStatus(200);
         }
         $off = $this->changeState($transport, PluginState::Off);
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::StillDependedOn, $refused->code);
-        $this->assertStringContainsString('The task lists Gone quiet post to places at it; change where they post first.', $refused->message);
+        $this->assertStringContainsString('The task lists Gone quiet post to destinations at it; change where they post first.', $refused->message);
         $this->assertInstanceOf(InstalledPlugin::class, $off, 'A task list that posts nothing leaves nothing at it.');
         $this->assertSame(PluginState::Off, $off->state);
     }

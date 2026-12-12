@@ -83,9 +83,9 @@ final class EventAccessFields
 
         return [
             ...($nested ? [self::FIELD => ['sometimes', 'array', 'min:1']] : []),
-            $prefix.'areaIds' => [$present, 'list', 'max:'.EventAccess::MOST_PLACES],
+            $prefix.'areaIds' => [$present, 'list', 'max:'.EventAccess::MOST_DESTINATIONS],
             $prefix.'areaIds.*' => ['string', self::ID_PATTERN, 'distinct'],
-            $prefix.'tools' => [$present, 'list', 'max:'.EventAccess::MOST_PLACES],
+            $prefix.'tools' => [$present, 'list', 'max:'.EventAccess::MOST_DESTINATIONS],
             $prefix.'tools.*' => ['array'],
             $prefix.'tools.*.toolId' => ['required', 'string', self::ID_PATTERN],
             $prefix.'tools.*.instructorFirst' => ['required', 'boolean:strict'],
@@ -93,7 +93,7 @@ final class EventAccessFields
             $prefix.'startsBeforeSeconds' => $window,
             $prefix.'endsAfterSeconds' => $window,
             $prefix.'instructorFirstAtOutsideDoors' => [$whole, 'boolean:strict'],
-            $prefix.'unlockAreas' => ['sometimes', 'list', 'max:'.EventAccess::MOST_PLACES],
+            $prefix.'unlockAreas' => ['sometimes', 'list', 'max:'.EventAccess::MOST_DESTINATIONS],
             $prefix.'unlockAreas.*' => ['array'],
             $prefix.'unlockAreas.*.areaId' => ['required', 'string', self::ID_PATTERN],
             $prefix.'unlockAreas.*.unlockSeconds' => ['required', 'integer:strict', 'min:'.self::FEWEST_UNLOCK_SECONDS],

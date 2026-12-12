@@ -9,7 +9,7 @@ use App\Http\Controllers\Admin\DirectorySyncs\RemoveDirectorySync;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -107,7 +107,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::MANAGES);
         $this->scriptForm();
         $query = 'set=completedCourse&courseId='.A::id('course');
-        $from = ListAddress::FIELD.'='.rawurlencode($this->page());
+        $from = ListUrl::FIELD.'='.rawurlencode($this->page());
 
         $this->from(url($this->page()))->get('/admin/directorySyncs/new?'.$query)->assertRedirect(url('/admin/directorySyncs/new').'?'.$query.'&'.$from);
         $form = $this->get('/admin/directorySyncs/new?'.$query.'&'.$from);
@@ -116,7 +116,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $html = (string) $form->getContent();
         $this->assertStringContainsString('href="'.e($this->page()).'" title="Back to the page you came from" data-testid="back"', InPlace::part($html, 'directorySyncNewHead'));
         $this->assertStringContainsString('action="http://localhost/admin/directorySyncs/new?'.e($query).'&amp;'.$from.'"', $html, 'It is sent to its own address as it was opened.');
-        $form->assertSee('<input type="hidden" name="'.ListAddress::FIELD.'" value="'.e($this->page()).'">', false);
+        $form->assertSee('<input type="hidden" name="'.ListUrl::FIELD.'" value="'.e($this->page()).'">', false);
         $form->assertSee('data-testid="directorySyncFixedPart">Course directory: Laser cutting</p>', false)->assertSee('name="fixed" value="1"', false);
         $form->assertSee('<input type="hidden" name="set" value="completedCourse">', false);
         $form->assertSee('<input type="hidden" name="courseId" value="'.A::id('course').'">', false);
@@ -141,18 +141,18 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGES);
         $page = url($this->page());
-        $new = url('/admin/directorySyncs/new').'?set=completedCourse&courseId='.A::id('course').'&'.ListAddress::FIELD.'='.rawurlencode($this->page());
+        $new = url('/admin/directorySyncs/new').'?set=completedCourse&courseId='.A::id('course').'&'.ListUrl::FIELD.'='.rawurlencode($this->page());
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $this->api->respond('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->from($new)->post('/admin/directorySyncs/new', $fields)->assertRedirect($page);
         $done = session(AdminFeedback::DONE);
         $unfixed = $this->from($new)->post('/admin/directorySyncs/new', ['fixed' => ''] + $fields);
 
         $sent = $this->api->callsTo('POST', self::CHANNELS);
-        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedCourse', 'recordId' => A::id('course')], 'place' => 'C0LASER'], $sent[0]['body']);
+        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedCourse', 'recordId' => A::id('course')], 'channelId' => 'C0LASER'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertNull($done);
         $unfixed->assertRedirect(url('/admin/directorySyncs'));
@@ -164,11 +164,11 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
         $this->api->respond('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
-        $from = ListAddress::FIELD.'='.rawurlencode($this->page());
-        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
+        $from = ListUrl::FIELD.'='.rawurlencode($this->page());
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'channelId' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->post('/admin/directorySyncs/new?'.$from, $fields)->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course').'&'.$from);
-        $this->post('/admin/directorySyncs/new', [ListAddress::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course').'&'.$from);
+        $this->post('/admin/directorySyncs/new', [ListUrl::FIELD => $this->page()] + $fields)->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course').'&'.$from);
     }
 
     public function test_stop_syncing_redraws_the_card_in_place(): void
@@ -274,7 +274,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
         $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
-            ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
+            ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'channelId' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
         ]));
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([self::course()]));
@@ -338,7 +338,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private,
+            'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'plugin' => ['id' => A::id('chatPlugin'), 'etag' => '"r5435d98aa161912cf3e9823677396231"', 'name' => 'Chat'], 'channelId' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('course'), 'etag' => '"rbaa78d20cb7b7a1f236fa2f3a024a216"', 'name' => 'Laser cutting']],
             'removesPeople' => false, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];

@@ -6,7 +6,7 @@ namespace App\Services\Reports\Money;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
-use App\Enums\Ledger\LedgerOutsideMethod;
+use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Services\Ledger\LedgerPeriods;
 use App\Support\Ledger\LedgerMovement;
@@ -102,7 +102,7 @@ final class MoneyReportWords
      */
     public static function shownWith(LedgerMovement $movement): ?Permission
     {
-        return $movement->isOutside() ? Permission::MoneyOutsideSaleView : null;
+        return $movement->isOutside() ? Permission::MoneyExternalSaleView : null;
     }
 
     /**
@@ -127,15 +127,15 @@ final class MoneyReportWords
     /**
      * A way of paying, or of paying credit out, in words.
      *
-     * @param  LedgerPaymentMethod|LedgerOutsideMethod  $method  The way.
+     * @param  LedgerPaymentMethod|LedgerExternalMethod  $method  The way.
      */
-    public static function method(LedgerPaymentMethod|LedgerOutsideMethod $method): string
+    public static function method(LedgerPaymentMethod|LedgerExternalMethod $method): string
     {
         return match ($method) {
             LedgerPaymentMethod::Plugin => 'Online',
-            LedgerPaymentMethod::Cash, LedgerOutsideMethod::Cash => 'Cash',
-            LedgerPaymentMethod::Check, LedgerOutsideMethod::Check => 'Check',
-            LedgerPaymentMethod::Transfer, LedgerOutsideMethod::Transfer => 'Transfer',
+            LedgerPaymentMethod::Cash, LedgerExternalMethod::Cash => 'Cash',
+            LedgerPaymentMethod::Check, LedgerExternalMethod::Check => 'Check',
+            LedgerPaymentMethod::Transfer, LedgerExternalMethod::Transfer => 'Transfer',
         };
     }
 

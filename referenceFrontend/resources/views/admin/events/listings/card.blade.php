@@ -26,7 +26,7 @@
                 @foreach ($event->listings as $listing)
                     @php
                         $place = $listing->publisher->id;
-                        $view = $listing->address !== null && preg_match('#^https?://#i', $listing->address) === 1 ? $listing->address : null;
+                        $view = $listing->url !== null && preg_match('#^https?://#i', $listing->url) === 1 ? $listing->url : null;
                         $mark = ListingWords::mark($listing->due);
                         $prepared = $listing->status === EventListingStatus::Waiting ? $listing->prepared : null;
                     @endphp

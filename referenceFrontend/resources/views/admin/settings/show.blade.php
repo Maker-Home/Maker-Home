@@ -32,7 +32,7 @@
 @use('App\ApiClient\SettingType')
 @use('App\Http\Controllers\Admin\Settings\ChangeSetting')
 @use('App\Http\Controllers\Admin\Settings\ShowSetting')
-@use('App\Support\Admin\Lists\ListAddress')
+@use('App\Support\Admin\Lists\ListUrl')
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\SettingWords')
 @use('App\Support\Kit\NoPermission')
@@ -74,7 +74,7 @@
                     <x-confirm-action item id="secretConfirm" testid="secretConfirm" label="Make secret" :title="'Make '.$name.' a secret?'" confirm="Make secret" tone="primary" keep-label="Go back"
                                       :action="route('admin.settings.secret', ['settingKey' => $settingKey, ...$kept])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::DETAILS"
                                       :etag="RecordTags::forForm(request(), null, $setting->etag)">
-                        <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                        <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                         <x-field id="secretValue" field="value" label="Value" :type="SettingWords::severalLines($settingKey) ? 'textarea' : 'text'" :value="$current" autocomplete="off" spellcheck="false" />
                         <p>The value above is saved and never shown again, here or anywhere else. You may be asked to confirm it is you.</p>
                         <p class="mb-0">You can't undo this. Every later value is hidden too, until the setting is reset to its default.</p>
@@ -86,7 +86,7 @@
                     <x-confirm-action item id="unset" testid="unsetConfirm" label="Reset to default" :title="'Reset '.$name.' to its default?'" confirm="Reset to default" method="delete"
                                       :action="route('admin.settings.clear', ['settingKey' => $settingKey, ...$kept])" :target="\App\Http\Controllers\Admin\Settings\ShowSetting::DETAILS"
                                       :etag="RecordTags::forForm(request(), null, $setting->etag)">
-                        <x-slot:fields>@isset($kept[ListAddress::FIELD])<input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">@endisset</x-slot:fields>
+                        <x-slot:fields>@isset($kept[ListUrl::FIELD])<input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">@endisset</x-slot:fields>
                         <dl class="row" data-testid="unsetValues">
                             <dt class="col-sm-4">Now</dt>
                             <dd class="col-sm-8">@include('admin.settings.value', ['setting' => $setting])</dd>
@@ -106,8 +106,8 @@
                 @csrf
                 @method('PATCH')
                 <x-record-tag :etag="$etag" />
-                @isset($kept[ListAddress::FIELD])
-                    <input type="hidden" name="{{ ListAddress::FIELD }}" value="{{ $kept[ListAddress::FIELD] }}">
+                @isset($kept[ListUrl::FIELD])
+                    <input type="hidden" name="{{ ListUrl::FIELD }}" value="{{ $kept[ListUrl::FIELD] }}">
                 @endisset
                 @if ($refused !== null)
                     <div class="mh-record__refusal" data-testid="settingRefused"><x-refusal :refusal="$refused" /></div>

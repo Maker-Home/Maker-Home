@@ -103,7 +103,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     #[\Override]
     public function listRecordsForStatus(PersonStatus $status, array $recordIds): array
     {
-        if ($recordIds === [] || ! ($status->standing?->isMember() ?? false) || $status->membership === null) {
+        if ($recordIds === [] || ! ($status->status?->isMember() ?? false) || $status->membership === null) {
             return [];
         }
         $plan = $this->plans->now($status->membership);
@@ -161,7 +161,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
     {
         $status = $this->status->at($person, $at);
 
-        return ($status->standing?->isMember() ?? false) && $status->membership !== null && $this->plans->now($status->membership)->id === $plan->id;
+        return ($status->status?->isMember() ?? false) && $status->membership !== null && $this->plans->now($status->membership)->id === $plan->id;
     }
 
     /**

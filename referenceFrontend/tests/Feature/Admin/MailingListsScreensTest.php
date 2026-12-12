@@ -10,7 +10,7 @@ use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
-use App\Support\Admin\Lists\ListAddress;
+use App\Support\Admin\Lists\ListUrl;
 use App\Support\Kit\NoPermission;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -74,7 +74,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Mailing lists');
         $page->assertSeeInOrder(['Name', 'Type', 'Recipients', 'Status']);
         $page->assertSeeInOrder(['Newsletter', 'Subscribed', '40', 'In use', 'All members', 'Computed', '120', 'In use', 'Old announcements', 'Retired', 'Imported announcements', 'Managed by the import']);
-        $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('news').'?'.ListAddress::FIELD.'='.rawurlencode(self::FROM).'"', false);
+        $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('news').'?'.ListUrl::FIELD.'='.rawurlencode(self::FROM).'"', false);
         $page->assertSee('href="http://localhost/admin/mailingLists/new" data-testid="newMailingList"', false);
         $page->assertSee('data-mh-target="mailingListsList"', false)->assertSee('cursor=nextPage', false);
         $this->assertSame('second', $this->api->callsTo('GET', self::LISTS)[0]['query']['cursor'] ?? null);
@@ -244,7 +244,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->api->respond('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->respond('GET', self::LISTS.'/'.$id.'/members', 200, A::list([]));
 
-        $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here&'.ListAddress::FIELD.'='.rawurlencode('/admin/people'));
+        $page = $this->get('/admin/mailingLists/'.$id.'?cursor=here&'.ListUrl::FIELD.'='.rawurlencode('/admin/people'));
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
@@ -257,7 +257,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('Take over', $head);
         $this->assertStringNotContainsString('editMailingList', $html, 'The fields are open: there is no Edit.');
         $form = InPlace::part($html, 'mailingListDetails');
-        $this->assertMatchesRegularExpression('#<form id="mailingListForm"[^>]*action="http://localhost/admin/mailingLists/'.$id.'\?'.preg_quote(ListAddress::FIELD.'='.rawurlencode('/admin/people'), '#').'"[^>]*data-mh-target="'.ShowMailingList::PARTS.'"#', $form);
+        $this->assertMatchesRegularExpression('#<form id="mailingListForm"[^>]*action="http://localhost/admin/mailingLists/'.$id.'\?'.preg_quote(ListUrl::FIELD.'='.rawurlencode('/admin/people'), '#').'"[^>]*data-mh-target="'.ShowMailingList::PARTS.'"#', $form);
         $this->assertStringContainsString('<input type="hidden" name="_method" value="PATCH">', $form);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $form);
         $this->assertStringContainsString('value="Laser people"', $form);
@@ -272,7 +272,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-mh-read-again', $html);
         $this->assertSame('here', $this->api->callsTo('GET', self::LISTS.'/'.$id.'/members')[0]['query']['cursor'] ?? null);
         $recipients = InPlace::part($html, ShowMailingList::RECIPIENTS);
-        $this->assertStringContainsString('?'.ListAddress::FIELD.'='.rawurlencode('/admin/people').'&amp;cursor=nextAddress" rel="next" data-testid="nextPage" data-mh-target="mailingListRecipients"', $recipients, 'The recipients\' pages keep where the page was opened from.');
+        $this->assertStringContainsString('?'.ListUrl::FIELD.'='.rawurlencode('/admin/people').'&amp;cursor=nextAddress" rel="next" data-testid="nextPage" data-mh-target="mailingListRecipients"', $recipients, 'The recipients\' pages keep where the page was opened from.');
 
         $this->get('/admin/mailingLists/'.$id)->assertSee('The holders of one certification: the record is no longer on record');
     }
@@ -280,7 +280,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_save_sends_the_name_the_description_and_the_tick_with_the_version_tag_and_redraws_the_page_in_place_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::ALL);
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
         $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: 'News.'));
         $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'The newsletter', 'subscribed'));
@@ -304,7 +304,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
     {
         $this->signInHolding(self::ALL);
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', openToPublic: true, description: "Line one.\nLine two."));
         $this->api->fallback('GET', self::LISTS.'/'.A::id('news').'/members', 200, A::list([]));
         $this->scriptNeighbors('news');
@@ -349,10 +349,10 @@ final class MailingListsScreensTest extends AdminScreenTestCase
             'next' => ['id' => A::id('third'), 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'Third list'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
 
         $html = (string) $this->get('/admin/mailingLists/'.A::id('news').'?'.$kept)->assertOk()->getContent();
-        $untrusted = (string) $this->get('/admin/mailingLists/'.A::id('news').'?'.ListAddress::FIELD.'='.rawurlencode('https://elsewhere.example/admin/mailingLists'))->assertOk()->getContent();
+        $untrusted = (string) $this->get('/admin/mailingLists/'.A::id('news').'?'.ListUrl::FIELD.'='.rawurlencode('https://elsewhere.example/admin/mailingLists'))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'mailingListHead');
         $this->assertStringContainsString('href="'.e(self::FROM).'" title="Back to the list" data-testid="back"', $head);
@@ -370,7 +370,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_a_list_in_the_imports_charge_has_no_save_and_is_taken_over_in_place_once_confirmed_keeping_where_it_was_opened_from(): void
     {
         $this->signInHolding(self::ALL);
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('imported')).'?'.$kept;
         $this->api->respond('GET', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed', inCharge: 'source'));
         $this->api->respond('PATCH', self::LISTS.'/'.A::id('imported'), 200, self::list('imported', 'Imported announcements', 'subscribed'));
@@ -400,7 +400,7 @@ final class MailingListsScreensTest extends AdminScreenTestCase
     public function test_delete_retires_the_list_in_place_once_confirmed_keeping_where_it_was_opened_from_and_a_refusal_is_said_in_the_apis_words(): void
     {
         $this->signInHolding(self::ALL);
-        $kept = ListAddress::FIELD.'='.rawurlencode(self::FROM);
+        $kept = ListUrl::FIELD.'='.rawurlencode(self::FROM);
         $page = url('/admin/mailingLists/'.A::id('news')).'?'.$kept;
         $this->api->respond('GET', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed'));
         $this->api->respond('PATCH', self::LISTS.'/'.A::id('news'), 200, self::list('news', 'Newsletter', 'subscribed', retiredAt: A::MOMENT));

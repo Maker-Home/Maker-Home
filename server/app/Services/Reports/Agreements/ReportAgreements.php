@@ -6,7 +6,7 @@ namespace App\Services\Reports\Agreements;
 
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Memberships\Standing;
+use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Reports\ReportColumnType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -67,7 +67,7 @@ final readonly class ReportAgreements
      */
     public static function standingParameter(): ReportParameter
     {
-        return new ReportParameter('standing', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (Standing $standing): string => $standing->value, Standing::cases()), PeopleListReport::NO_STANDING], filters: VisibilityClass::Account);
+        return new ReportParameter('status', 'Only the people who stood so, or none for those with no membership.', [...array_map(static fn (MembershipStatus $status): string => $status->value, MembershipStatus::cases()), PeopleListReport::NO_STANDING], filters: VisibilityClass::Account);
     }
 
     /**
@@ -132,12 +132,12 @@ final readonly class ReportAgreements
     }
 
     /**
-     * Where a person stood, as a cell and the standing parameter write it: the standing, or `none`.
+     * Where a person stood, as a cell and the status parameter write it: the status, or `none`.
      *
-     * @param  ?Standing  $standing  The standing; null for none.
+     * @param  ?MembershipStatus  $status  The status; null for none.
      */
-    public static function standingOf(?Standing $standing): string
+    public static function standingOf(?MembershipStatus $status): string
     {
-        return $standing->value ?? PeopleListReport::NO_STANDING;
+        return $status->value ?? PeopleListReport::NO_STANDING;
     }
 }

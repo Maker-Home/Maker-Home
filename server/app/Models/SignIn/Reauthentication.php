@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $sign_in_session_id
  * @property string $operation The operation, as the contract names it.
  * @property list<string> $record_ids The public ids its path names, in order.
- * @property ?string $return_address Null for a reauthentication a first-party frontend asked, which the server's pages never give.
+ * @property ?string $redirect_uri Null for a reauthentication a first-party frontend asked, which the server's pages never give.
  * @property ?string $state The client's value, sent back with the browser; null exactly when the address is.
  * @property CarbonImmutable $expires_at When the reauthentication can no longer be given.
  * @property ?CarbonImmutable $given_at
@@ -40,7 +40,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('reauthentications')]
-#[Fillable(['sign_in_session_id', 'operation', 'record_ids', 'return_address', 'state', 'expires_at', 'given_at', 'given_with'])]
+#[Fillable(['sign_in_session_id', 'operation', 'record_ids', 'redirect_uri', 'state', 'expires_at', 'given_at', 'given_with'])]
 final class Reauthentication extends Model implements AuditedRecord
 {
     use Audited;
@@ -60,7 +60,7 @@ final class Reauthentication extends Model implements AuditedRecord
             'sign_in_session_id' => AuditClass::Ordinary,
             'operation' => AuditClass::Ordinary,
             'record_ids' => AuditClass::Ordinary,
-            'return_address' => AuditClass::Ordinary,
+            'redirect_uri' => AuditClass::Ordinary,
             'state' => AuditClass::Secret,
             'expires_at' => AuditClass::Ordinary,
             'given_at' => AuditClass::Ordinary,

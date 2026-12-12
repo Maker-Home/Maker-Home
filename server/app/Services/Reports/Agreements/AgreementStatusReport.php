@@ -34,7 +34,7 @@ use App\Support\Reports\ReportRowValues;
  * It holds personal data. Its permission reaches a person's own records and their child's, and the engine
  * keeps a caller who holds it only that way to the rows of the people it reaches. A run for a day before
  * today tells who was on file by then, which is of the class `admin` (REP-2). The people are read a batch
- * at a time, each batch's standings and parts read together and its days to sign again once for each
+ * at a time, each batch's statuses and parts read together and its days to sign again once for each
  * agreement, so a run costs a few reads for each batch and one more for each further agreement, and none for
  * each person. It stores nothing.
  */
@@ -96,7 +96,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
         return [
             new ReportNumber('On file', 'A person is on file from the day their record was created. A record merged into another is not on file; the person it was merged into is.'),
             new ReportNumber('Agreement', 'The agreement chosen, or each agreement the areas at the top list as the lists stand when the report is run, by its title now; a row for each person and each agreement.'),
-            new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
+            new ReportNumber('Status', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
             new ReportNumber('Current', 'Whether every part the agreement takes of the person was signed and still counted at the end of the day, or now for today: their own signature for an adult, and their own and a parent\'s or guardian\'s for a person under 18. A signature that ran out, or of a version everyone had to sign again by then, does not count.'),
             new ReportNumber('Still to sign', 'The parts not signed or no longer counting then, the person\'s own first, then the guardian\'s; empty where the person is current.'),
             new ReportNumber('Sign again by', 'The day by which a person current then must sign a newer version, where one was published that everyone must sign again; empty where none asks it.'),
@@ -128,7 +128,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
     {
         return [
             new ReportColumn('person', 'Person', ReportColumnType::Text),
-            new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            new ReportColumn('status', 'Status', ReportColumnType::Text, VisibilityClass::Account),
             ReportAgreements::column(),
             new ReportColumn('current', 'Current', ReportColumnType::Boolean),
             new ReportColumn('stillToSign', 'Still to sign', ReportColumnType::Text),
@@ -230,7 +230,7 @@ final readonly class AgreementStatusReport implements ReportDefinition
         }
         $titles = $this->agreement->titles($agreements);
         $onlyCurrent = $query->parameter('current');
-        $onlyStanding = $query->parameter('standing');
+        $onlyStatus = $query->parameter('status');
         $readers = $this->asked->readersOf($agreements);
         $rows = [];
         $people = $this->listing->query(new PersonFilter)->where('created_at', '<=', $query->atText());
@@ -256,12 +256,12 @@ final readonly class AgreementStatusReport implements ReportDefinition
                 $status = ReportAgreements::standingOf($statuses[$person->id] ?? null);
                 $missing = $parts[$index]['stillToSign'];
                 $current = $missing === [];
-                if (($onlyCurrent !== null && $current !== ($onlyCurrent === 'true')) || ($onlyStanding !== null && $status !== $onlyStanding)) {
+                if (($onlyCurrent !== null && $current !== ($onlyCurrent === 'true')) || ($onlyStatus !== null && $status !== $onlyStatus)) {
                     continue;
                 }
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
-                    'standing' => $status,
+                    'status' => $status,
                     ReportAgreements::COLUMN => $titles[$agreement->id],
                     'current' => $current,
                     'stillToSign' => ReportAgreements::parts($missing),

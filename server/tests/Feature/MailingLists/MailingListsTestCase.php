@@ -62,7 +62,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->settings->set(SystemSettings::FRONTEND_ADDRESS, self::FRONTEND);
+        $this->settings->set(SystemSettings::FRONTEND_URL, self::FRONTEND);
         $this->outbox = new TransportOutbox;
         $this->swap(TransportOutbox::class, $this->outbox);
         $this->placeTransport();

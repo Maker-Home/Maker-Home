@@ -13,7 +13,7 @@
     that confirms it is the person keeps it.
 
     The part #announcementDetails holds the form (#announcementForm, PATCH to the page's own address, acting in
-    place), with $etag, its refusal, and in hidden fields the fields as drawn ($drawn), so a form sent unchanged
+    destination), with $etag, its refusal, and in hidden fields the fields as drawn ($drawn), so a form sent unchanged
     sends nothing, and the moment each moment's field showed. Its one section, Announcement: Title; Body, with
     the marks it may use; Starts ($startsAt), open while it is scheduled ($startEditable) and drawn disabled once
     it has started; Ends ($endsAt); and Website. Where $fieldsOpen is false the fields are drawn disabled with one
@@ -23,8 +23,8 @@
 
     After the form, the part #announcementWhere, the section Where it went: where it was sent ($broadcast, the
     broadcast that sent it, or $broadcastRefused, the server's words where it could not be read), each channel
-    with its figures as the server gives them and each shared place with its state, and a link to the
-    broadcast's page; then each persistent place with where it stands there, as they stood when the page was
+    with its figures as the server gives them and each destination with its state, and a link to the
+    broadcast's page; then each pinned destination with where it stands there, as they stood when the page was
     loaded.
 --}}
 @use('App\ApiClient\AnnouncementWebsiteVisibility')
@@ -43,7 +43,7 @@
     $website = $faults->form === $form ? old(AnnouncementInput::WEBSITE, $chosen) : $chosen;
     $postedBy = AnnouncementWords::postedBy($announcement);
     $count = static fn (?int $figure): string => $figure === null ? '—' : \App\Support\Admin\SystemWords::number($figure);
-    $persistent = $announcement->persistentPlaces ?? [];
+    $persistent = $announcement->pinnedDestinations ?? [];
 @endphp
 <x-layouts.admin :title="$title">
     <x-slot:scripts>
@@ -121,14 +121,14 @@
                                     <dt class="col-6">{{ BroadcastWords::channel($row->channel) }}</dt>
                                     <dd class="col-6" data-testid="whereChannel">{{ $count($row->sent) }} of {{ $count($row->recipients) }} sent{{ $row->failed > 0 ? ', '.$count($row->failed).' failed' : '' }}</dd>
                                 @endforeach
-                                @foreach ($broadcast->sharedPlaces ?? [] as $place)
-                                    <dt class="col-6">{{ $place->name ?? $place->place }}</dt>
-                                    <dd class="col-6"><x-status :tone="BroadcastWords::placeTone($place->state)" data-testid="wherePlace">{{ BroadcastWords::placeState($place->state) }}</x-status></dd>
+                                @foreach ($broadcast->destinations ?? [] as $destination)
+                                    <dt class="col-6">{{ $destination->name ?? $destination->destination }}</dt>
+                                    <dd class="col-6"><x-status :tone="BroadcastWords::destinationTone($destination->state)" data-testid="wherePlace">{{ BroadcastWords::destinationState($destination->state) }}</x-status></dd>
                                 @endforeach
                             @endif
-                            @foreach ($persistent as $place)
-                                <dt class="col-6">{{ $place->name }} description</dt>
-                                <dd class="col-6"><x-status :tone="AnnouncementWords::persistentPlaceTone($place)" data-testid="wherePersistent">{{ AnnouncementWords::persistentPlaceState($place) }}</x-status></dd>
+                            @foreach ($persistent as $destination)
+                                <dt class="col-6">{{ $destination->name }} description</dt>
+                                <dd class="col-6"><x-status :tone="AnnouncementWords::pinTone($destination)" data-testid="wherePinned">{{ AnnouncementWords::pinState($destination) }}</x-status></dd>
                             @endforeach
                         </dl>
                     @endif

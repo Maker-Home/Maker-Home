@@ -363,7 +363,7 @@
                                     @if ($piece->webhookSubscription === null)
                                         None
                                     @else
-                                        {{ $piece->webhookSubscription->address ?? 'No address yet: it has not said where it listens' }}
+                                        {{ $piece->webhookSubscription->url ?? 'No address yet: it has not said where it listens' }}
                                         <div class="form-hint" data-testid="hardwareLastDelivery">{{ $piece->webhookSubscription->lastDeliveredAt === null ? 'Nothing delivered yet' : 'Last delivered '.$moments->show($piece->webhookSubscription->lastDeliveredAt) }}</div>
                                         <a href="{{ route('admin.webhookDeliveries', ['webhookSubscriptionId' => $piece->webhookSubscription->id]) }}" data-testid="hardwareDeliveries">Delivery log</a>
                                     @endif

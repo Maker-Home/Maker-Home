@@ -10,7 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\Enums\SearchArea;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\Lists\ListTotal;
-use App\Support\Search\SearchGroupAddress;
+use App\Support\Search\SearchGroupPath;
 use App\Support\Search\TypedWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -66,7 +66,7 @@ final readonly class ShowSearchGroup
      * The page.
      *
      * @param  Request  $request  The request, with the words, the cursor and the cursors before in its query.
-     * @param  string  $searchGroupKey  The group's part of the address ({@see SearchGroupAddress}), which the route holds to them.
+     * @param  string  $searchGroupKey  The group's part of the address ({@see SearchGroupPath}), which the route holds to them.
      * @param  string  $searchArea  The area, a value of {@see SearchArea}, which the route gives after the path's own.
      *
      * @throws NotFoundHttpException For a group the area does not offer.
@@ -74,7 +74,7 @@ final readonly class ShowSearchGroup
     public function __invoke(Request $request, string $searchGroupKey, string $searchArea): Response|RedirectResponse
     {
         $area = SearchArea::from($searchArea);
-        $group = SearchGroupAddress::groupOf($searchGroupKey);
+        $group = SearchGroupPath::groupOf($searchGroupKey);
         if ($group === null || ! $area->offers($group)) {
             throw new NotFoundHttpException;
         }
@@ -87,7 +87,7 @@ final readonly class ShowSearchGroup
         $result = $this->api->listSearchResults($group, $words->text, $cursor, self::PAGE, returnTotalSize: true);
         $refusal = $result instanceof Refusal ? $this->refusals->forPerson($result, 'listSearchResults') : null;
         $at = fn (?string $pageCursor, array $pagesBefore, bool $absolute = true): string => $this->urls->route($area->groupRoute(), array_filter([
-            'searchGroupKey' => SearchGroupAddress::of($group),
+            'searchGroupKey' => SearchGroupPath::of($group),
             TypedWords::FIELD => $words->text,
             self::CURSOR => $pageCursor,
             self::BEFORE => $pagesBefore === [] ? null : $pagesBefore,

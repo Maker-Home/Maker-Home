@@ -19,9 +19,9 @@ use App\Support\FirstParty\FrontendOrigin;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\SignIn\FrontendReturnAddresses;
+use App\Support\SignIn\FrontendRedirectUris;
+use App\Support\SignIn\RedirectUri;
 use App\Support\SignIn\RegisteredClientSecret;
-use App\Support\SignIn\ReturnAddress;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -33,7 +33,7 @@ use Illuminate\Database\ConnectionInterface;
  * can register the first; and how a development client is made.
  *
  * It registers through the same service as registerClient, with the same rule for each return address
- * ({@see ReturnAddress}), and prints the client's id and its secret this once: the secret is kept only
+ * ({@see RedirectUri}), and prints the client's id and its secret this once: the secret is kept only
  * as a hash. The write is made as the command line acting for the person named with `--for`, who must
  * be a system admin, one whose roles give `system.client.create`, and who is not suspended; the audit
  * trail records it as the command line's, on this host and account, for that person. The name and the
@@ -56,7 +56,7 @@ use Illuminate\Database\ConnectionInterface;
  * makes nothing where what has the name changed since it was shown, so two runs at once never both pass
  * the check. The client is a frontend
  * then, so beside each return address given it is registered with the address its reauthentication comes back
- * to on the same host ({@see FrontendReturnAddresses}), as the sample data's frontend is, since a
+ * to on the same host ({@see FrontendRedirectUris}), as the sample data's frontend is, since a
  * reauthentication is refused for an address the client did not register. Without the option nothing but the
  * client is made.
  *
@@ -146,7 +146,7 @@ final class AddCommand extends Command
             return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs: give --return-address for each.');
         }
         foreach ($urls as $url) {
-            $refused = strlen($url) > self::RETURN_URL_MAX ? 'A redirect URI is at most '.self::RETURN_URL_MAX.' characters.' : ReturnAddress::refusal($url);
+            $refused = strlen($url) > self::RETURN_URL_MAX ? 'A redirect URI is at most '.self::RETURN_URL_MAX.' characters.' : RedirectUri::refusal($url);
             if ($refused !== null) {
                 return $this->refuse("{$url}: {$refused}");
             }
@@ -155,7 +155,7 @@ final class AddCommand extends Command
             return $this->refuse('None of the redirect URIs is on a host a frontend can state as its own address, so a key that passes on sign-ins could never be used: give one on a plain host name.');
         }
         if ($withKey) {
-            $urls = FrontendReturnAddresses::withReauthentications($urls);
+            $urls = FrontendRedirectUris::withReauthentications($urls);
             if (count($urls) > self::RETURN_URLS_MAX) {
                 return $this->refuse('A client has 1 to '.self::RETURN_URLS_MAX.' redirect URIs, its reauthentications\' among them: give fewer --return-address.');
             }

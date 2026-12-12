@@ -10,7 +10,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Support\PublicId;
 
 /**
- * One task of a task list as a path names it (docs/design.md QUE-2): the task list and the task's fact as it
+ * One task of a task list as a path names it (docs/design.md QUE-2): the task list and the task's detail as it
  * holds now. A task is reached through the roles its task list is given to, as its task list is, and a task
  * about a person only by a caller who may see all its task list tells of that person (R106), so a task the
  * caller is not given is not found before its input is read.
@@ -19,11 +19,11 @@ final readonly class TaskInPath implements PersonDisclosure, RoleAuthorizedRecor
 {
     /**
      * @param  TaskListInPath  $taskList  The task list it is in.
-     * @param  TaskDetails  $fact  Why it is there.
+     * @param  TaskDetails  $detail  Why it is there.
      */
     public function __construct(
         public TaskListInPath $taskList,
-        public TaskDetails $fact,
+        public TaskDetails $detail,
     ) {}
 
     /**
@@ -43,7 +43,7 @@ final readonly class TaskInPath implements PersonDisclosure, RoleAuthorizedRecor
     #[\Override]
     public function subjectId(): ?PublicId
     {
-        return $this->fact->person?->publicId();
+        return $this->detail->person?->publicId();
     }
 
     /**

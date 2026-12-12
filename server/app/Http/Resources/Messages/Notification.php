@@ -14,7 +14,7 @@ use App\Services\Notifications\NotificationRoles;
 use App\Services\Notifications\NotificationWordings;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\SharedPlace as Place;
+use App\Support\Notifications\TransportDestination as Destination;
 use App\Support\Notifications\Wording;
 use App\Support\PublicId;
 
@@ -30,14 +30,14 @@ final readonly class Notification
      * @param  string  $key  Its key in the catalogue.
      * @param  ?HookName  $hook  The hook that triggers it; null where what triggers it is not a hook.
      * @param  Audience  $audience  Who is told.
-     * @param  ?NotificationGroup  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9): its part's for a notice to the person concerned or the payer, the group of a role's notices for one to a role; null for a post to a shared place, which nobody chooses for.
+     * @param  ?NotificationGroup  $group  The group a person finds it under where they choose how they are told (NTF-3, POR-9): its part's for a notice to the person concerned or the payer, the group of a role's notices for one to a role; null for a post to a destination, which nobody chooses for.
      * @param  list<PublicId>  $roleIds  The roles told, where the audience is a role (NTF-5).
      * @param  list<Channel>  $channels  The channels it may use.
      * @param  bool  $canBeTurnedOff  Whether the person can turn it off entirely (NTF-3).
      * @param  Timing  $timing  When it goes.
      * @param  ?NotificationLongVersion  $longVersion  Its long version, which email carries; left out where none of its channels carries it.
      * @param  ?NotificationShortVersion  $shortVersion  Its short version, which a chat message carries; left out where none of its channels carries it.
-     * @param  list<SharedPlace>  $sharedPlaces  The shared places it is posted to (SLK-5).
+     * @param  list<TransportDestination>  $destinations  The destinations it is posted to (SLK-5).
      */
     public function __construct(
         public string $key,
@@ -50,7 +50,7 @@ final readonly class Notification
         public Timing $timing,
         #[MayBeLeftOut] public ?NotificationLongVersion $longVersion,
         #[MayBeLeftOut] public ?NotificationShortVersion $shortVersion,
-        public array $sharedPlaces,
+        public array $destinations,
     ) {}
 
     /**
@@ -58,11 +58,11 @@ final readonly class Notification
      *
      * @param  NotificationEntry  $entry  The notification.
      * @param  NotificationRoles  $roles  The roles it tells.
-     * @param  NotificationWordings  $wordings  Its wordings and shared places.
+     * @param  NotificationWordings  $wordings  Its wordings and destinations.
      */
     public static function read(NotificationEntry $entry, NotificationRoles $roles, NotificationWordings $wordings): self
     {
-        return self::of($entry, $roles->roleIdsOf($entry), $wordings->wordingsOf($entry), $wordings->sharedPlacesOf($entry));
+        return self::of($entry, $roles->roleIdsOf($entry), $wordings->wordingsOf($entry), $wordings->destinationsOf($entry));
     }
 
     /**
@@ -71,9 +71,9 @@ final readonly class Notification
      * @param  NotificationEntry  $entry  The notification.
      * @param  list<PublicId>  $roleIds  The roles it tells, for a notification to a role.
      * @param  list<Wording>  $wordings  Its wording in each version its channels carry.
-     * @param  list<Place>  $places  Its shared places.
+     * @param  list<Destination>  $destinations  Its destinations.
      */
-    public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $places): self
+    public static function of(NotificationEntry $entry, array $roleIds, array $wordings, array $destinations): self
     {
         $long = null;
         $short = null;
@@ -95,7 +95,7 @@ final readonly class Notification
             $entry->timing,
             $long,
             $short,
-            array_map(SharedPlace::of(...), $places),
+            array_map(TransportDestination::of(...), $destinations),
         );
     }
 }

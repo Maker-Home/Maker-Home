@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\ClassReviews;
 
 use App\ApiClient\ApiPool;
 use App\ApiClient\ClassReviewList as Reviews;
-use App\ApiClient\ClassReviewPictureStanding;
+use App\ApiClient\ClassReviewPictureStatus;
 use App\ApiClient\ClassReviewState;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Events\CourseChoices;
@@ -83,7 +83,7 @@ final readonly class ClassReviewList
             views: [
                 new BuiltInView('Answered', [self::STATE => ClassReviewState::Answered->value]),
                 new BuiltInView('May be quoted', [self::QUOTABLE => 'yes']),
-                new BuiltInView('Pictures to approve', [self::PICTURES => ClassReviewPictureStanding::Waiting->value]),
+                new BuiltInView('Pictures to approve', [self::PICTURES => ClassReviewPictureStatus::Waiting->value]),
             ],
         );
     }
@@ -101,7 +101,7 @@ final readonly class ClassReviewList
             courseId: $query->get(self::COURSE),
             state: ClassReviewState::tryFrom($query->get(self::STATE) ?? ''),
             quotable: $query->bool(self::QUOTABLE),
-            pictures: ClassReviewPictureStanding::tryFrom($query->get(self::PICTURES) ?? ''),
+            pictures: ClassReviewPictureStatus::tryFrom($query->get(self::PICTURES) ?? ''),
             answeredFrom: $query->moment(self::FROM, $zone),
             answeredBefore: $query->moment(self::BEFORE, $zone),
             answeredPreset: $query->preset(self::PRESET)?->value,

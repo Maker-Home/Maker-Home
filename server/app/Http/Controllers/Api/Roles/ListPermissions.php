@@ -90,7 +90,7 @@ final readonly class ListPermissions
             $text('tick'),
             $builtIn ? true : null,
             $builtIn ? $holders : null,
-            ($entry['heldInGoodStanding'] ?? false) === true ? true : null,
+            ($entry['grantedInGoodStanding'] ?? false) === true ? true : null,
             $key->mayBeLimitedTo() === [] ? null : $key->mayBeLimitedTo(),
             $builtIn && $under18 !== [] ? $under18 : null,
         );

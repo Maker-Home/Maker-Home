@@ -53,7 +53,7 @@
                     <x-dropdown.item :href="route('admin.payments.refund', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="refund" operation="orderRefund">Refund</x-dropdown.item>
                 @endif
                 @if (! $payment->awaitingDecision)
-                    <x-dropdown.item :href="route('admin.payments.outsideRefund', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="recordOutsideRefund" operation="recordOutsideRefund">Record a refund made outside</x-dropdown.item>
+                    <x-dropdown.item :href="route('admin.payments.externalRefund', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::HEAD" testid="recordExternalRefund" operation="recordExternalRefund">Record a refund made outside</x-dropdown.item>
                 @else
                     <x-permitted-action item operation="releasePaymentCredit" label="Keep it as credit" testid="releaseForm">
                         <x-confirm-action item id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"

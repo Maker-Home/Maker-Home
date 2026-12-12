@@ -7,7 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
-use App\Enums\Notifications\TiedBy;
+use App\Enums\Notifications\LinkedBy;
 use App\Services\Integrations\PluginAdministration;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
@@ -44,7 +44,7 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($chat, PluginState::Off));
         $person = $this->people->person();
 
-        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->plugin($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->plugin($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), LinkedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::ChatTransportOff, $refused->code);

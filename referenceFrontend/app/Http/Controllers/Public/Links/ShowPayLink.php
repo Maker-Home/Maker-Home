@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Public\Links;
 
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\RecoveryCaseDetail;
-use App\ApiClient\RecoveryCaseStanding;
+use App\ApiClient\RecoveryCaseStatus;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Api\RefusalsForPeople;
@@ -106,7 +106,7 @@ final readonly class ShowPayLink
      */
     public static function owes(RecoveryCaseDetail $case): bool
     {
-        return $case->owed->amount > 0 && ! in_array($case->standing, [RecoveryCaseStanding::Recovered, RecoveryCaseStanding::Ended], true);
+        return $case->owed->amount > 0 && ! in_array($case->status, [RecoveryCaseStatus::Recovered, RecoveryCaseStatus::Ended], true);
     }
 
     /**

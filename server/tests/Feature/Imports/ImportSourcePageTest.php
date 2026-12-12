@@ -48,9 +48,9 @@ final class ImportSourcePageTest extends ImportsTestCase
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as);
 
         $page->assertStatus(200)->assertJsonPath('name', $source->name())->assertJsonPath('capability', 'importSourceInterface');
-        $this->assertSame(['facts', 'importRuns'], array_column((array) $page->json('sections'), 'type'));
+        $this->assertSame(['details', 'importRuns'], array_column((array) $page->json('sections'), 'type'));
         $this->assertStringNotContainsString('"settings":{', (string) $page->getContent(), 'No setting, state or address of the plugin is shown.');
-        $lines = (array) $page->json('sections.0.facts.lines');
+        $lines = (array) $page->json('sections.0.details.lines');
         $this->assertSame([
             ['Last run', 'Finished, a full run', 'good'],
             ['Now', 'No run is waiting or running', null],
@@ -76,9 +76,9 @@ final class ImportSourcePageTest extends ImportsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'p2'], $as)->assertStatus(201);
         $after = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
-        $before->assertJsonPath('sections.0.facts.lines.2.value', '1 record')
+        $before->assertJsonPath('sections.0.details.lines.2.value', '1 record')
             ->assertJsonPath('sections.1.importRuns.mayStartRuns', true)->assertJsonPath('sections.1.importRuns.mayLinkRecords', true)->assertJsonPath('sections.1.importRuns.mayUnlinkRecords', true)->assertJsonPath('sections.1.importRuns.maySettleGoneRecords', true)->assertJsonPath('sections.1.importRuns.mayRefreshPeople', true);
-        $after->assertJsonPath('sections.0.facts.lines.2', ['label' => 'Waiting for a person', 'value' => 'None', 'at' => null, 'tone' => null])
+        $after->assertJsonPath('sections.0.details.lines.2', ['label' => 'Waiting for a person', 'value' => 'None', 'at' => null, 'tone' => null])
             ->assertJsonPath('sections.1.importRuns.waitingForAPerson', 0);
         $this->assertSame($before->json('etag'), $after->json('etag'), 'The count is worked out as it is read, so the page keeps its tag.');
     }
@@ -100,9 +100,9 @@ final class ImportSourcePageTest extends ImportsTestCase
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
-        $page->assertJsonPath('sections.0.facts.lines.3.label', 'Next run')
-            ->assertJsonPath('sections.0.facts.lines.3.value', 'A full run a person scheduled is due');
-        $due = CarbonImmutable::parse((string) $page->json('sections.0.facts.lines.3.at'));
+        $page->assertJsonPath('sections.0.details.lines.3.label', 'Next run')
+            ->assertJsonPath('sections.0.details.lines.3.value', 'A full run a person scheduled is due');
+        $due = CarbonImmutable::parse((string) $page->json('sections.0.details.lines.3.at'));
         $now = CarbonImmutable::now();
         $this->assertTrue($due > $now && $due <= $now->addHour(), 'An hourly mirror is due within the hour.');
         $this->assertSame(0, $due->minute);
@@ -117,7 +117,7 @@ final class ImportSourcePageTest extends ImportsTestCase
         // A full run that leaves documents to bring needs a source larger than a run's share; its line is written as the run writes it.
         $this->app->make(WorkingStore::class)->write(WorkingTable::ImportComparisonRows, static fn (Builder $rows): bool => $rows->insert(['import_run_id' => $leftOver->id, 'position' => 99, 'measure' => MoneyImport::INVOICES_TO_BRING, 'source_figure' => 3, 'here_figure' => 0, 'created_at' => now(), 'updated_at' => now()]));
         [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
-        $next = fn (InstalledPlugin $of): array => (array) $this->callOperation('GET', '/api/v1/plugins/'.$of->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines.3');
+        $next = fn (InstalledPlugin $of): array => (array) $this->callOperation('GET', '/api/v1/plugins/'.$of->id->value, headers: $as)->assertStatus(200)->json('sections.0.details.lines.3');
 
         $incremental = $next($source);
         $leftToBring = $next($other);
@@ -151,8 +151,8 @@ final class ImportSourcePageTest extends ImportsTestCase
         $this->travel(10)->minutes();
         $scheduleSooner = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
-        $mirrorSooner->assertJsonPath('sections.0.facts.lines.3.value', 'A full dry run a person scheduled is due');
-        $scheduleSooner->assertJsonPath('sections.0.facts.lines.3.value', 'An incremental run is due');
+        $mirrorSooner->assertJsonPath('sections.0.details.lines.3.value', 'A full dry run a person scheduled is due');
+        $scheduleSooner->assertJsonPath('sections.0.details.lines.3.value', 'An incremental run is due');
     }
 
     public function test_the_last_run_says_its_type(): void
@@ -165,7 +165,7 @@ final class ImportSourcePageTest extends ImportsTestCase
 
         $page = $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200);
 
-        $page->assertJsonPath('sections.0.facts.lines.0.value', 'Finished, an incremental run');
+        $page->assertJsonPath('sections.0.details.lines.0.value', 'Finished, an incremental run');
     }
 
     public function test_a_caller_who_may_view_plugins_alone_is_shown_the_settings_and_not_the_runs(): void

@@ -23,7 +23,7 @@ use Psr\Clock\ClockInterface;
  * The answer for an announcement (docs/design.md MSG-12), and who may read which. A visitor reads a current
  * announcement shown to everyone on the website; anyone signed in, a person or an integration key, reads
  * every current one; a caller who reads every broadcast reads every one, scheduled and ended among them, and is
- * given who posted it, its broadcast, when it was retired and its persistent places, each with where it stands
+ * given who posted it, its broadcast, when it was retired and its pinned destinations, each with where it stands
  * there. A page is answered in a fixed number of statements however many it holds, and for a caller who is
  * given none of those, in none.
  */
@@ -34,14 +34,14 @@ final readonly class AnnouncementResources
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
      * @param  ClockInterface  $clock  The time now, at which each stands.
-     * @param  PersistentPlaceStates  $persistentPlaces  Where each stands at its persistent places.
+     * @param  PinStates  $pinnedDestinations  Where each stands at its pinned destinations.
      */
     public function __construct(
         private Authorizer $permissions,
         private PersonMentions $mentions,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
-        private PersistentPlaceStates $persistentPlaces,
+        private PinStates $pinnedDestinations,
     ) {}
 
     /**
@@ -85,7 +85,7 @@ final readonly class AnnouncementResources
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and its persistent places.
+     * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and its pinned destinations.
      * @return list<AnnouncementResource>
      */
     public function of(array $announcements, Caller $caller, bool $readsAll): array
@@ -103,7 +103,7 @@ final readonly class AnnouncementResources
             $broadcastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->broadcast_id, $announcements)));
             $broadcasts = $broadcastKeys === [] ? [] : Broadcast::query()->whereIn('id', $broadcastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->mentions->givenTo($caller);
-            $persistent = $this->persistentPlaces->getByAnnouncement($announcements, $now);
+            $persistent = $this->pinnedDestinations->getByAnnouncement($announcements, $now);
         }
         $resources = [];
         foreach ($announcements as $announcement) {

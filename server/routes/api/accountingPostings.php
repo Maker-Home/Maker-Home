@@ -56,7 +56,7 @@ Route::post('/accountingPostings/{postingId}/repost', [RepostAccountingPosting::
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::PostingStateRefused, RefusalCode::StillThere),
+    DeclareRefusals::using(RefusalCode::PostingStateRefused, RefusalCode::AlreadyExists),
     // It posts again only once the books show the object gone, so a second press finds the first's.
     RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

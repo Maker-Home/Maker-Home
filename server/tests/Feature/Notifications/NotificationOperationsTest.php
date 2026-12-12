@@ -11,10 +11,10 @@ use App\Enums\CredentialType;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
-use App\Enums\People\NotWorkingReason;
+use App\Enums\People\SuppressionReason;
 use App\Models\Notifications\Message;
 use App\Models\Permissions\Role;
-use App\Services\Notifications\Receivers\SharedPlacesOfEntry;
+use App\Services\Notifications\Receivers\EntryDestinations;
 use App\Services\Notifications\SuppressionListService;
 use App\Services\Tasks\TaskListSummaries;
 use App\Support\Api\Caller;
@@ -29,7 +29,7 @@ use Tests\ApiTestCase;
 
 /**
  * The operations on the catalogue of notifications (docs/design.md NTF-1, SLK-5, SLK-9, D201): listing
- * and reading it with its long and its short version, changing either or both and the shared places with
+ * and reading it with its long and its short version, changing either or both and the destinations with
  * a recent reauthentication, previewing a version, and an admin's test send of a version, each answered as it
  * declares and never stored along the way.
  * A key alone sends a test to the person it names, and a person may name another.
@@ -37,7 +37,7 @@ use Tests\ApiTestCase;
 final class NotificationOperationsTest extends NotificationsTestCase
 {
     /** The fields of a notification, in their order. */
-    private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'group', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'sharedPlaces'];
+    private const array FIELDS = ['key', 'etag', 'hook', 'audience', 'group', 'roleIds', 'channels', 'canBeTurnedOff', 'timing', 'longVersion', 'shortVersion', 'destinations'];
 
     public function test_the_catalogue_is_listed_in_key_order_and_paged(): void
     {
@@ -68,7 +68,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $response->assertStatus(200)->assertJsonPath('hook', 'signInAddress.changed')->assertJsonPath('audience', 'person')
             ->assertJsonPath('channels', ['email', 'chatDirectMessage'])->assertJsonPath('canBeTurnedOff', false)->assertJsonPath('timing', 'atOnce')
             ->assertJsonPath('longVersion.subject', 'Your sign-in address was changed')->assertJsonPath('longVersion.channels', ['email'])
-            ->assertJsonPath('shortVersion.channels', ['chatDirectMessage'])->assertJsonPath('sharedPlaces', [])->assertJsonPath('roleIds', []);
+            ->assertJsonPath('shortVersion.channels', ['chatDirectMessage'])->assertJsonPath('destinations', [])->assertJsonPath('roleIds', []);
         $this->assertSame(['body', 'channels'], array_keys((array) $response->json('shortVersion')), 'The short version has no subject.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $board = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->orderBy('id')->pluck('public_id')->all();
@@ -136,7 +136,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         [, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $person = $this->knownPerson('Sample Member Three');
         $this->tieChat($person, $chat);
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($person), SuppressionReason::Bounced, null));
 
         $default = 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.';
 
@@ -197,8 +197,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $byChannel = $this->callOperation('PATCH', $path, ['wording' => [['channel' => 'email', 'subject' => 'S', 'body' => 'Hi.']]], $as);
         $byChannel->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->assertNotSame([], array_filter(array_keys((array) $byChannel->json('error.fields')), static fn (string $field): bool => str_starts_with($field, 'wording')), 'A wording by channel is a field the operation does not declare.');
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'place' => 'placeholderChannel']]], $as)
-            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
+        $this->callOperation('PATCH', $path, ['destinations' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'destination' => 'placeholderChannel']]], $as)
+            ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['destinations']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, ['shortVersion' => ['body' => 'Your link: {link}']], $this->withTagOf('/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK, $as))
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion']]]);
         $this->callOperation('PATCH', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY, ['longVersion' => ['subject' => 'New', 'body' => '{taskListName} {link}']], $this->withTagOf('/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY, $as))
@@ -239,14 +239,14 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $directOnly = $this->transport(['carriesChat']);
         $path = '/api/v1/notifications/'.$entry->key;
 
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $directOnly->id->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
-            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['sharedPlaces.0.pluginId']]]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'place' => 'placeholderChannel']]], $this->withTagOf($path, $as))
+        $this->callOperation('PATCH', $path, ['destinations' => [['pluginId' => $directOnly->id->value, 'destination' => 'placeholderChannel']]], $this->withTagOf($path, $as))
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['destinations.0.pluginId']]]);
+        $this->callOperation('PATCH', $path, ['destinations' => [['pluginId' => $this->transport(['carriesChat'])->id->value, 'destination' => 'placeholderChannel']]], $this->withTagOf($path, $as))
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $changed = $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as));
-        $changed->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
-        $this->callOperation('PATCH', $path, ['sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as))
-            ->assertStatus(200)->assertJsonPath('sharedPlaces', [['pluginId' => $posting->id->value, 'place' => 'otherPlaceholderChannel']]);
+        $changed = $this->callOperation('PATCH', $path, ['destinations' => [['pluginId' => $posting->id->value, 'destination' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'destination' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as));
+        $changed->assertStatus(200)->assertJsonPath('destinations', [['pluginId' => $posting->id->value, 'destination' => 'placeholderChannel'], ['pluginId' => $posting->id->value, 'destination' => 'otherPlaceholderChannel']]);
+        $this->callOperation('PATCH', $path, ['destinations' => [['pluginId' => $posting->id->value, 'destination' => 'otherPlaceholderChannel']]], $this->withTagOf($path, $as))
+            ->assertStatus(200)->assertJsonPath('destinations', [['pluginId' => $posting->id->value, 'destination' => 'otherPlaceholderChannel']]);
     }
 
     public function test_a_preview_fills_the_saved_or_the_unsaved_version_with_made_up_values_and_stores_nothing(): void
@@ -362,7 +362,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], [...$as, 'Idempotency-Key' => 'post-test-'.bin2hex(random_bytes(8))])->assertStatus(202);
 
-        $this->assertCount(1, $this->outbox->carried, 'Nothing is posted to a shared place.');
+        $this->assertCount(1, $this->outbox->carried, 'Nothing is posted to a destination.');
         $this->assertFalse($this->outbox->carried[0]['message']->to->isDestination());
         $this->assertNull($this->outbox->carried[0]['message']->subject);
         $this->assertStringStartsWith('Sample list: a new task is waiting. ', $this->outbox->carried[0]['message']->text);
@@ -377,7 +377,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $entry = new NotificationEntry(
             key: 'test.post'.ucfirst(strtr(bin2hex(random_bytes(6)), '0123456789', 'ghijklmnop')),
             hook: HookName::PersonUpdated,
-            receivers: SharedPlacesOfEntry::class,
+            receivers: EntryDestinations::class,
             audience: Audience::Channel,
             channels: [Channel::ChatChannel],
             canBeTurnedOff: false,
@@ -387,15 +387,15 @@ final class NotificationOperationsTest extends NotificationsTestCase
             samples: ['organization' => 'Organization name', 'when' => 'a moment'],
         );
         $this->app->make(NotificationCatalogue::class)->declare($entry);
-        $place = 'placeholderChannel'.bin2hex(random_bytes(3));
+        $destination = 'placeholderChannel'.bin2hex(random_bytes(3));
 
         $this->callOperation('PATCH', '/api/v1/notifications/'.$entry->key, [
             'shortVersion' => ['body' => 'Edited: a change was made at {organization}.'],
-            'sharedPlaces' => [['pluginId' => $posting->id->value, 'place' => $place]],
+            'destinations' => [['pluginId' => $posting->id->value, 'destination' => $destination]],
         ], $this->withTagOf('/api/v1/notifications/'.$entry->key, $as))->assertStatus(200);
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $this->knownPerson()->public_id]));
 
-        $posts = $this->outbox->to($place);
+        $posts = $this->outbox->to($destination);
         $this->assertCount(1, $posts);
         $this->assertTrue($posts[0]->to->isDestination());
         $this->assertStringStartsWith('Edited: a change was made at ', $posts[0]->text, 'The post is the edited wording, not the default.');
@@ -411,7 +411,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
 
         $this->callOperation('POST', $path, ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->callOperation('POST', '/api/v1/notifications/'.TaskListSummaries::NEW_ITEM_KEY.'/sendTest', ['version' => 'short'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
-        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($admin), NotWorkingReason::Bounced, null));
+        DB::transaction(fn (): bool => $this->app->make(SuppressionListService::class)->add($this->emailOf($admin), SuppressionReason::Bounced, null));
         $this->callOperation('POST', $path, ['version' => 'long'], $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
         $this->callOperation('POST', '/api/v1/notifications/'.SignInPagesNotices::SIGN_IN_LINK.'/sendTest', ['version' => 'short'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);
         $this->callOperation('POST', $path, ['version' => 'fax'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['version']]]);

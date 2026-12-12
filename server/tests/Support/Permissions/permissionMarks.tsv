@@ -44,7 +44,7 @@ certifications.certificationHolding.create	area course
 certifications.certificationHolding.mine.view	
 certifications.certificationHolding.revoke	area course
 certifications.certificationHolding.view	area course
-events.calendarFeed.mine.resetAddress	
+events.calendarFeed.mine.resetUrl	
 events.checkInSignatureRequest.create	
 events.checkInSignatureRequest.mine.create	
 events.checkInTablet.create	
@@ -419,7 +419,7 @@ money.legacySubscription.mine.view
 money.legacySubscription.view	
 money.membershipRenewal.delete	
 money.membershipRenewal.edit	
-money.outsideSale.view	
+money.externalSale.view	
 money.payArrangement.delete	
 money.payArrangement.edit	
 money.payment.create	

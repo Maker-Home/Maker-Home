@@ -16,7 +16,7 @@ use App\Support\Refusal;
 interface BackupDestinationInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '2';
+    public const string VERSION = '3';
 
     /**
      * Write one backup. Writing one under a name it already holds with the same checksum stores nothing
