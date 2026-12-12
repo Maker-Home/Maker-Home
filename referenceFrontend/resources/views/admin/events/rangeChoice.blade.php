@@ -6,8 +6,8 @@
     cancel") as its title and as words a screen reader reads after it; where $thisEventOpen is true, This
     event never is, since an edit or a change of instructors acts on an event that is over too. $form is the
     form, whose refusal of `range` is drawn under the choice, and whose sent choice is drawn again after a
-    refusal; This event is chosen otherwise. The form's button follows the choice by
-    data-mh-shown-when="range:…" (public/assets/formFits.js).
+    refusal; This event is chosen otherwise. The form's button follows the choice (<x-fits>), drawn by the
+    choice as App\Support\Admin\Events\EventDetailsDrawn::rangeChosen(request(), ) gives it.
 --}}
 @use('App\ApiClient\EventRange')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -19,8 +19,7 @@
         EventRange::ThisAndFollowing->value => $ranges->thisAndFollowing,
         EventRange::AllEvents->value => $ranges->allEvents,
     ];
-    $sent = $faults->form === $form ? old($name) : null;
-    $chosen = is_string($sent) && isset($counts[$sent]) ? $sent : EventRange::ThisEvent->value;
+    $chosen = \App\Support\Admin\Events\EventDetailsDrawn::rangeChosen(request(), $ranges, $faults, $form, $thisEventOpen ?? false);
     $rangeFault = $faults->fieldFor($form, $name);
     $thisEventOpen ??= false;
 @endphp

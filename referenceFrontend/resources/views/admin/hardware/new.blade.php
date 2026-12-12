@@ -36,9 +36,9 @@
         <x-field field="name" id="hardwareName" label="Name" width="medium" :value="old('name', '')" required maxlength="100" :error="$refused?->fields['name'] ?? null" hint="What people call it, such as Laser 1 or Front door." />
         <x-choices class="mb-3" name="type" id="hardwareType" label="Type" required stacked :hide-label="false" :value="$chosen"
                    :choices="collect($types)->mapWithKeys(static fn (\App\ApiClient\HardwareType $type): array => [$type->value => HardwareWords::type($type)])->all()" :error="$refused?->fields['type'] ?? null" />
-        @include('admin.hardware.credentialTypeTicks', ['ticked' => $reads, 'refused' => $refused, 'idPrefix' => 'hardware'])
+        @include('admin.hardware.credentialTypeTicks', ['ticked' => $reads, 'refused' => $refused, 'idPrefix' => 'hardware', 'typeChosen' => $chosen])
         <x-field field="location" id="hardwareLocation" label="Location" type="select" hint="The area it is in, or the tool it is on. It can be moved later." :error="$refused?->fields['location.id'] ?? null">
-            @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at, 'fitType' => true])
+            @include('admin.hardware.whereOptions', ['places' => $places, 'chosen' => $at, 'fitType' => true, 'typeChosen' => $chosen])
         </x-field>
     </x-modal-page>
 </x-layouts.admin>

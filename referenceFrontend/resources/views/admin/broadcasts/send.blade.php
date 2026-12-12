@@ -5,8 +5,8 @@
     the server's counts alone, BroadcastWords::reach()), or that they could not be counted; no total is drawn,
     since one person may be counted on two channels and a chat channel's count is of channels. Then When:
     Now or At a set time, with the date and time in the organization's time, as the event form takes a
-    start. The press is Send now (the window's Save) or Schedule, as When is chosen; formFits.js shows the
-    one that fits, and with script off both are drawn and the server takes only the one When asks for. A
+    start. The press is Send now (the window's Save) or Schedule, as When is chosen; only the one that fits
+    stands (<x-fits>), and the server takes only the one When asks for. A
     refusal is drawn at the top in the server's words, the field it names marked. It sends the saved text, and
     says so. It is a form's own page (<x-modal-page>): Send in More on the broadcast's page opens it in a modal,
     whose save redraws the page's head, fields and results; its addresses keep the place the broadcast's page was
@@ -21,13 +21,14 @@
     $typed = $faults->form === $form;
     $when = $typed ? (string) old('when', SendBroadcast::NOW) : SendBroadcast::NOW;
     $whenFault = $faults->fieldFor($form, 'when');
+    $whenChosen = $when === SendBroadcast::LATER ? SendBroadcast::LATER : SendBroadcast::NOW;
     $status = $broadcast->status instanceof BroadcastStatus ? $broadcast->status : BroadcastStatus::tryFrom($broadcast->status);
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page operation="sendBroadcast" :title="$title" id="sendBroadcast" testid="sendForm" save="Send now" save-shown-when="when:now" method="put"
+    <x-modal-page operation="sendBroadcast" :title="$title" id="sendBroadcast" testid="sendForm" save="Send now" save-shown-when="when:now" :save-current="$whenChosen" method="put"
                   :back="route('admin.broadcasts.show', ['broadcastId' => $broadcast->id, ...$kept])" :action="route('admin.broadcasts.order', ['broadcastId' => $broadcast->id, ...$kept])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Broadcasts\SendBroadcast::FORM, $broadcast->etag)">
         <x-slot:line>Nothing is sent until you press Send now or Schedule. It sends the saved text.</x-slot:line>
@@ -47,13 +48,13 @@
         @if ($status !== BroadcastStatus::Draft && $status !== BroadcastStatus::Scheduled)
             <p class="text-secondary" data-testid="alreadyStarted">Its send has started, so it cannot be sent again.</p>
         @endif
-        <x-choices class="mb-3" name="when" id="broadcastWhen" label="When" :choices="[SendBroadcast::NOW => 'Now', SendBroadcast::LATER => 'At a set time']" :value="$when === SendBroadcast::LATER ? SendBroadcast::LATER : SendBroadcast::NOW" :error="$whenFault" testid="when" stacked :hide-label="false" />
-        <div data-mh-shown-when="when:later">
+        <x-choices class="mb-3" name="when" id="broadcastWhen" label="When" :choices="[SendBroadcast::NOW => 'Now', SendBroadcast::LATER => 'At a set time']" :value="$whenChosen" :error="$whenFault" testid="when" stacked :hide-label="false" />
+        <x-fits when="when:later" :current="$whenChosen">
             <x-field :form="$form" :faults="$faults" field="sendAt" label="Date and time" type="datetime-local" width="medium" hint="In the organization's time." testid="sendAt" />
-        </div>
+        </x-fits>
         <p class="text-secondary mb-0">You may be asked to confirm it is you.</p>
         <x-slot:actions>
-            <x-button variant="primary" name="press" :value="SendBroadcast::LATER" testid="schedule" data-mh-shown-when="when:later">Schedule</x-button>
+            <x-button variant="primary" name="press" :value="SendBroadcast::LATER" testid="schedule" shown-when="when:later" :current="$whenChosen">Schedule</x-button>
         </x-slot:actions>
     </x-modal-page>
 </x-layouts.admin>

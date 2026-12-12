@@ -9,10 +9,9 @@
 
     Dates you can teach, drawn where a course the person may offer to teach is listed: the dates typed, or
     one empty date, with Remove on each and "+ Add date" under them (<x-repeater>,
-    portal.teaching.offerDate). It is shown only while such a course is chosen (data-mh-shown-when,
-    public/assets/formFits.js, which this page and the page of classes that opens it load); with script off it stands under the dropdown with a hint that says when it
-    is used, and no date is required by the browser, so the form sends either way and Send checks the first
-    date of an offer. What you know about it, required, and Send. A refusal is drawn at the top in the
+    portal.teaching.offerDate). It is shown only while such a course is chosen (<x-fits>), with a hint
+    that says when it is used, and no date is required by the browser, so Send checks the first date of an
+    offer. What you know about it, required, and Send. A refusal is drawn at the top in the
     server's words and at its field, what was typed kept. $idempotencyKey is the key the form sends, so a
     second press sends once.
 --}}
@@ -50,11 +49,11 @@
             @endforeach
         </x-field>
         @if ($offerCourses !== [])
-            <fieldset class="mb-3" data-testid="offerDates" data-mh-shown-when="pick:{{ implode(' ', $offerCourses) }}">
+            <x-fits as="fieldset" class="mb-3" data-testid="offerDates" :when="'pick:'.implode(' ', $offerCourses)" :current="$picked">
                 <legend class="form-label">Dates you can teach</legend>
                 <div class="form-hint mb-2">For a course you teach that needs a teacher.</div>
                 <x-repeater name="starts" thing="date" :rows="$dates" :blank="[]" row="portal.teaching.offerDate" :with="['form' => $form, 'faults' => $faults]" />
-            </fieldset>
+            </x-fits>
         @endif
         <x-field :form="$form" :faults="$faults" field="note" label="What you know about it" type="textarea" required />
     </x-modal-page>

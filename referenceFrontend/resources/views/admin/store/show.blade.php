@@ -34,8 +34,8 @@
     it is a donation and whether it has numbered units, which are set when it is made; of a donation, its
     numbered units and its tax class; of an item that is no donation, Any amount; of an item with numbered units,
     One time; and of one without, Included with. On a new item the choices of donation and of numbered units
-    decide it as they are made, by formFits.js (data-mh-enabled-when), which this page loads; with script off
-    every field is enabled and the server judges. Every field is drawn disabled with the kit's sentence where
+    decide it as they are made (<x-fits>), drawn as chosen and kept in step by formFits.js, which this page
+    loads; the server judges what is sent. Every field is drawn disabled with the kit's sentence where
     $fieldsOpen is false. After a refusal, or a press of Add or Remove with script off, the form is drawn with
     what was typed.
 
@@ -181,15 +181,15 @@
                     </div>
                     <x-choices class="mb-3" name="takenBy" :id="$form.'-takenBy'" label="Who can buy it" required stacked :hide-label="false" :value="$takenBy" :form="$form" field="takenBy" :faults="$faults"
                                :choices="collect(ItemTakenBy::cases())->mapWithKeys(static fn (ItemTakenBy $case): array => [$case->value => StoreWords::buyerChoice($case)])->all()" />
-                    <fieldset class="mb-3" @if ($item === null) data-mh-enabled-when="donation:0" @endif data-testid="numberedField" @disabled($item !== null)>
+                    <x-fits as="fieldset" class="mb-3" :enabled-when="$item === null ? 'donation:0' : null" :current="$chosenDonation ? '1' : '0'" :disabled="$item !== null" data-testid="numberedField">
                         <x-choices name="numbered" :id="$form.'-numbered'" label="Numbered units" :choices="$yesNo" :value="$chosenNumbered ? '1' : '0'"
                                    :hint="StoreWords::NUMBERED_HINT" :form="$form" field="numbered" :faults="$faults" :aria-describedby="$item === null ? $form.'-numberedDonation' : $setWhenMade.'-numbered'" />
                         @if ($item === null)
-                            <div class="form-hint" id="{{ $form }}-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">{{ StoreWords::NO_UNITS_FOR_DONATION }}</div>
+                            <x-fits.words class="form-hint" id="{{ $form }}-numberedDonation" data-testid="numberedDonation">{{ StoreWords::NO_UNITS_FOR_DONATION }}</x-fits.words>
                         @else
                             <div class="form-hint" id="{{ $setWhenMade }}-numbered" data-testid="numberedSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
                         @endif
-                    </fieldset>
+                    </x-fits>
                     <x-field :form="$form" :faults="$faults" field="gracePeriodDays" label="Grace period, in days" type="number" width="short" :value="$graceDays" required :hint="StoreWords::GRACE_HINT" api-field="gracePeriodSeconds" />
                     <x-field :form="$form" :faults="$faults" field="clearDays" label="Days to clear a unit" type="number" width="short" :value="$clearDays" required :hint="StoreWords::CLEAR_DAYS_HINT" api-field="clearDays" />
                     <div class="mb-3">
@@ -212,7 +212,7 @@
                             <div class="invalid-feedback d-block mb-2" id="{{ $form }}-prices-error">{{ $pricesFault }}</div>
                         @endif
                         <x-repeater :name="ItemInput::PRICES" thing="price" :rows="$rows" :blank="['term' => '', 'amount' => '', 'any' => false]" row="admin.store.priceRow" testid="priceRow"
-                                    :with="['form' => $form, 'faults' => $faults, 'terms' => $terms, 'item' => $item, 'pricesFault' => $pricesFault]" />
+                                    :with="['form' => $form, 'faults' => $faults, 'terms' => $terms, 'item' => $item, 'pricesFault' => $pricesFault, 'donationCurrent' => $chosenDonation ? '1' : '0', 'numberedCurrent' => $chosenNumbered ? '1' : '0']" />
                     </fieldset>
                     @if ($item === null || $item->numbered)
                         @include('admin.store.includedUnits')
@@ -229,7 +229,7 @@
                     @if ($classesRefusal !== null)
                         <x-refusal :refusal="$classesRefusal" />
                     @elseif ($classes !== null)
-                        <fieldset @if ($item === null) data-mh-enabled-when="donation:0" @endif @disabled($item?->donation === true) data-testid="taxClassField">
+                        <x-fits as="fieldset" :enabled-when="$item === null ? 'donation:0' : null" :current="$chosenDonation ? '1' : '0'" :disabled="$item?->donation === true" data-testid="taxClassField">
                             @if ($drawnTaxClass !== null)
                                 <input type="hidden" name="{{ ChangeItem::DRAWN_TAX_CLASS }}" value="{{ $drawnTaxClass }}">
                             @endif
@@ -237,9 +237,9 @@
                                      :options="($classes !== [] || ($item?->taxClassKey ?? '') === '' ? ['' => 'Default'] : []) + collect($classes)->mapWithKeys(static fn ($class): array => [$class->key => $class->name.($class->taxed ? '' : ' (not taxed)')])->all()" />
                             <x-field :form="$form" :faults="$faults" :field="SaveItem::ADVISED_BY" :name="SaveItem::ADVISED_BY" label="Who advised this tax class" width="long" value="" autocomplete="off" :no-permission="! $mayTax" />
                             @if ($item === null || $item->donation)
-                                <div class="form-hint mb-3" data-mh-disabled-words @if ($item === null) hidden @endif data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</div>
+                                <x-fits.words class="form-hint mb-3" data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</x-fits.words>
                             @endif
-                        </fieldset>
+                        </x-fits>
                     @endif
                 </fieldset>
             </x-record-section>

@@ -4,7 +4,7 @@
     it is null:
     - `registration`: required here, not needed, or on another site, each a radio button with a short line
       where it needs one.
-    - `prices`: while people register here (data-mh-shown-when), a class's prices, materials fee, seats,
+    - `prices`: while people register here (<x-fits>), a class's prices, materials fee, seats,
       duration and tax classes, its course's, drawn read only from $classCourse (the course as readCourse
       answered it, or a ShownRefusal, or null where no course is known yet) and $classTaxClasses
       (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), with a link to the course, and the
@@ -32,7 +32,8 @@
 
     It draws its fields alone: where it stands is the caller's. $classPricesWhen and $ownPricesWhen are
     the choices of course a class's and a general event's prices are shown for, or null where the course is
-    not chosen on the form (App\Support\Admin\Events\EventDetailsDrawn::courseChoice()). $form is the form's
+    not chosen on the form (App\Support\Admin\Events\EventDetailsDrawn::courseChoice()), and $courseNow the
+    course the form's choice is drawn with. $form is the form's
     name, $faults the page's faults, $values each field's value as the record holds it, $now the value a
     field stands at and $fault a field's fault (EventDetailsDrawn), and $fromLabel, where not null, says that a
     field left empty is the event's it starts from.
@@ -47,10 +48,13 @@
 @php
     $parts ??= null;
     $classEvent ??= null;
+    $courseNow ??= null;
     $registrationChoices = [
         EventRegistration::Here->value => ['Required: people register here', null],
         EventRegistration::None->value => ['Not needed: just show up', 'It is free.'],
     ];
+    // The choice of registration the form is drawn with: none chosen where it stands at none offered.
+    $registrationNow = isset($now) && isset($registrationChoices[$now('registration')]) ? $now('registration') : null;
 @endphp
 @if ($parts === null || in_array('registration', $parts, true))
 <x-choices class="mb-3" data-testid="registrationChoices" name="registration" :id="$form.'-registration'" label="Registration" stacked :hide-label="false" :value="$now('registration')"
@@ -65,10 +69,10 @@
     $soldOut = array_values(array_filter($levels ?? [], static fn (\App\ApiClient\PricingLevel $level): bool => ! $level->retired && $level->soldOut === true));
     $soldOutWords = 'Sold out: '.implode(', ', array_map(static fn (\App\ApiClient\PricingLevel $level): string => $level->name, $soldOut)).'.';
 @endphp
-<fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="pricesAndSeats">
+<x-fits as="fieldset" class="mb-3" :when="'registration:'.EventRegistration::Here->value" :current="$registrationNow" data-testid="pricesAndSeats">
     <legend class="form-label">Prices and seats, where people register here</legend>
     @if ($classCourse !== null)
-        <div class="mb-3" data-testid="classPricesAndSeats"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
+        <x-fits class="mb-3" data-testid="classPricesAndSeats" :when="$classPricesWhen" :current="$courseNow">
             @if ($classCourse instanceof ShownRefusal && $classEvent === null)
                 <x-refusal :refusal="$classCourse" />
             @else
@@ -107,10 +111,10 @@
                     <x-refusal :refusal="$classCourse" />
                 @endif
             @endif
-        </div>
+        </x-fits>
     @endif
     @if ($ownPrices)
-        <div data-testid="ownPricesAndSeats"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
+        <x-fits data-testid="ownPricesAndSeats" :when="$ownPricesWhen" :current="$courseNow">
             <p class="form-hint mt-0">
                 {{ $fromLabel !== null ? 'Left empty, its pricing levels are those of the event it starts from. ' : '' }}Where registration is not needed, none is sent. An event for members takes no nonmember's price.
             </p>
@@ -170,19 +174,19 @@
             @endif
             <x-field :form="$form" :faults="$faults" :field="\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS" label="Change of option, hours before the event" type="number" width="short" :value="$values[\App\Http\Controllers\Admin\Events\EventInput::CHANGE_HOURS] ?? ''" :hint="\App\Support\Admin\Events\PricingLevelForm::CHANGE_HOURS_HINT" />
             @include('admin.shared.keepsMaterialsFee', ['form' => $form, 'faults' => $faults, 'value' => $now(\App\Support\Admin\Events\PricingLevelForm::KEEPS_FEE) === '1' ? '1' : '0'])
-        </div>
+        </x-fits>
     @endif
-</fieldset>
+</x-fits>
 @endif
 @if (($parts === null || in_array('terms', $parts, true)) && ($terms ?? null) !== null)
     @include('admin.shared.termsFields', ['form' => $form, 'faults' => $faults, 'closes' => $terms['closes'], 'cancel' => $terms['cancel'], 'refund' => $terms['refund'],
-        'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value])
+        'classLine' => $terms['classLine'] ?? null, 'fromLabel' => $fromLabel, 'shownWhen' => 'registration:'.EventRegistration::Here->value, 'shownCurrent' => $registrationNow])
 @endif
 @if ($parts === null || in_array('guests', $parts, true))
-<fieldset class="mb-3" data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="guestsAndWaitlist">
+<x-fits as="fieldset" class="mb-3" :when="'registration:'.EventRegistration::Here->value" :current="$registrationNow" data-testid="guestsAndWaitlist">
     <legend class="visually-hidden">Guests and when a seat frees, where people register here</legend>
     @include('admin.events.guestFields')
-</fieldset>
+</x-fits>
 @endif
 @if (($parts === null || in_array('items', $parts, true)) && ($itemRows ?? null) !== null)
     @include('admin.store.listedFields', ['rows' => $itemRows, 'listed' => $itemsListed, 'form' => $form, 'whyOff' => $itemsWhyOff])

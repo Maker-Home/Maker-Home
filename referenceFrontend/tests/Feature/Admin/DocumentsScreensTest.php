@@ -557,7 +557,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get('/admin/documents/'.A::id('page'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="audienceList-certificationHolders">.*You may not see the certifications\.#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="audienceList-certificationHolders"[^>]*>.*You may not see the certifications\.#s', $html);
         $this->assertStringNotContainsString('id="document-certificationId"', $html, 'No list of certifications is drawn.');
         $this->assertStringContainsString('Sample basic', $html, 'The other lists are drawn as they are.');
     }

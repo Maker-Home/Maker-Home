@@ -81,7 +81,7 @@ final class DocumentLinkScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
         $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled/', $html);
         $this->assertMatchesRegularExpression('/name="bodyType" value="link"\s+data-testid="bodyType-link"/', $html, 'Link is offered, and not chosen to start.');
-        $this->assertMatchesRegularExpression('/<div\s+data-mh-shown-when="bodyType:link"\s+data-testid="linkAddressField">/', $html, 'The web address is shown while Link is chosen.');
+        $this->assertMatchesRegularExpression('/<div\s+data-testid="linkAddressField"\s+data-mh-shown-when="bodyType:link" hidden>/', $html, 'The web address is shown while Link is chosen, and drawn hidden while Text is.');
         $this->assertStringContainsString('name="linkAddress"', $html);
     }
 

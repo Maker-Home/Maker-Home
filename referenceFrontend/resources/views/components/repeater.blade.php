@@ -36,9 +36,9 @@
     stays in the markup for a screen reader, the column's heading saying it on screen. Below 36rem, a phone,
     each row stands as a small bordered card, every field on its own line with its label. Not given, each
     row is a block of its fields with Remove beside them; `ordered` is for such rows alone.
-    `columnsShownWhen`, by heading, marks a column's heading data-mh-shown-when with the rule given
-    (public/assets/formFits.js), so the column shows only while a choice of the form fits it; the row's
-    view marks its cell of that column alike. With script off every column shows.
+    `columnsShownWhen`, by heading, stands a column only while a choice of the form fits it: each a rule
+    (`when`) and the choice's value as the form is drawn (`current`), as <x-fits> takes them, which draws
+    the heading; the row's view draws its cell of that column alike.
 --}}
 @props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false, 'mark' => \App\Support\Kit\Repeater::PLACE, 'columns' => null, 'columnsShownWhen' => []])
 @php
@@ -60,7 +60,7 @@
             <thead>
                 <tr>
                     @foreach ($repeater['columns'] as $heading => $width)
-                        <th scope="col" class="mh-repeater-table__col--{{ $width }}"@if (isset($repeater['columnsShownWhen'][$heading])) data-mh-shown-when="{{ $repeater['columnsShownWhen'][$heading] }}"@endif>{{ $heading }}</th>
+                        <x-fits as="th" scope="col" class="mh-repeater-table__col--{{ $width }}" :when="$repeater['columnsShownWhen'][$heading]['when'] ?? null" :current="$repeater['columnsShownWhen'][$heading]['current'] ?? null">{{ $heading }}</x-fits>
                     @endforeach
                     <th scope="col" class="mh-repeater-table__col--actions"><span class="visually-hidden">{{ \App\Support\Kit\TableCells::ACTIONS }}</span></th>
                 </tr>

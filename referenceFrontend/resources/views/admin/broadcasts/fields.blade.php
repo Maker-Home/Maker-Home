@@ -12,7 +12,7 @@
     the broadcast's own lists are drawn ticked and disabled, with "You can't see mailing lists." where the
     fields are open ($fieldsOpen), and no list is sent, so a save leaves them as they are. Then, for a chat
     channel, the rows of chat service and channel ($transports: the message transports by name, or null where
-    they are typed by id), shown by formFits.js only while Chat channel is ticked: the broadcast's channels, or
+    they are typed by id), shown only while Chat channel is ticked (<x-fits>): the broadcast's channels, or
     one empty row where it has none, with Remove on each and "+ Add channel" under them (<x-repeater>,
     admin.broadcasts.placeRow); not once its send has started ($started), since Results lists each chat channel
     with its state. After a refusal what was typed is put back and each field the API names is
@@ -112,13 +112,13 @@
     </fieldset>
 
     @unless ($started)
-        <fieldset class="mb-0" data-mh-shown-when="channels[chatChannel]:1" data-testid="broadcastPlaces">
+        <x-fits as="fieldset" class="mb-0" when="channels[chatChannel]:1" :current="in_array('chatChannel', $chosenChannels, true) ? '1' : ''" data-testid="broadcastPlaces">
             <legend class="form-label">Chat channels</legend>
             @if ($placesFault !== null)
                 <div class="invalid-feedback d-block">{{ $placesFault }}</div>
             @endif
             <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.broadcasts.placeRow"
                         :with="['form' => $form, 'faults' => $faults, 'transports' => $transports]" />
-        </fieldset>
+        </x-fits>
     @endunless
 </x-record-section>

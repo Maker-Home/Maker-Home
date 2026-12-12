@@ -57,9 +57,9 @@
     the page it shows is not answering, in its own words. Under it, for a piece whose
     type asks the access check ($activity not null), the card Recent activity (admin.hardware.activityCard).
     The card Settings draws each setting its type states (App\Support\Admin\HardwareSettingFields). A setting
-    used only with some choices of another stands in a fieldset marked data-mh-enabled-when
-    (public/assets/formFits.js), drawn disabled while that other holds another choice, with words in its hint
-    that say when it is used; disabled, it is not sent, and the server takes it as left out.
+    used only with some choices of another stands in a fieldset (<x-fits>), drawn disabled while that other
+    holds another choice, with words in its hint that say when it is used; disabled, it is not sent, and the
+    server takes it as left out.
 
     Beside the section, the At a glance column (admin.hardware.glance): whether it is in service and when it
     was last seen, and the Summary.
@@ -246,10 +246,10 @@
                                     @endforeach
                                     <option value="{{ ChangeHardware::WEB_PAGE }}" @selected($layoutChosen === ChangeHardware::WEB_PAGE)>Web page</option>
                                 </x-field>
-                                <div data-mh-shown-when="layout:{{ ChangeHardware::WEB_PAGE }}" data-testid="screenUrlGroup">
+                                <x-fits :when="'layout:'.ChangeHardware::WEB_PAGE" :current="$layoutChosen" data-testid="screenUrlGroup">
                                     <x-field :field="ChangeHardware::URL" id="screenUrl" label="Address" type="url" width="long" :value="$typed ? (string) old(ChangeHardware::URL, '') : ($piece->screen->url ?? '')" maxlength="2048" placeholder="https://example.org/news"
                                              hint="The web page it shows, beginning with https://. Its key gives that page nothing." :error="$refused?->fields['url'] ?? null" testid="screenUrl" />
-                                </div>
+                                </x-fits>
                             @else
                                 <x-field field="layout" id="screenLayout" label="Screen" width="medium" :value="$typed ? old('layout', '') : $piece->screen->layout" maxlength="32" :error="$refused?->fields['layout'] ?? null"
                                          hint="The name of a screen the hardware knows, such as welcome. Leave it empty, with no lines, for the hardware's default screen." />
@@ -282,9 +282,8 @@
                                     @php($field = HardwareSettingFields::FIELD.'.'.$setting['name'])
                                     @php($shown = $typed ? (string) old($field, '') : $settingValues[$setting['name']])
                                     @php($hint = trim($setting['description'].($setting['type'] === 'integer' && $setting['ranges'] !== [] ? ' '.HardwareSettingFields::rangesInWords($setting['ranges']).'.' : '').($setting['nullable'] ? ' Leave it empty for none.' : '').' '.HardwareSettingFields::usedWhenWords($setting, $settings)))
-                                    @if ($setting['usedWhen'] !== null)
-                                        <fieldset data-mh-enabled-when="{{ HardwareSettingFields::FIELD.'['.$setting['usedWhen']['setting'].']:'.implode(' ', $setting['usedWhen']['choices']) }}" @disabled(! HardwareSettingFields::usedNow($setting, $nowValues)) data-testid="{{ 'hardwareSettingUsed'.$setting['name'] }}">
-                                    @endif
+                                    @php($usedWhen = $setting['usedWhen'] === null ? null : HardwareSettingFields::FIELD.'['.$setting['usedWhen']['setting'].']:'.implode(' ', $setting['usedWhen']['choices']))
+                                    <x-fits :as="$usedWhen === null ? 'div' : 'fieldset'" :enabled-when="$usedWhen" :current="$setting['usedWhen'] === null ? null : ($nowValues[$setting['usedWhen']['setting']] ?? '')" :data-testid="$usedWhen === null ? null : 'hardwareSettingUsed'.$setting['name']">
                                     @if ($setting['type'] === 'choice')
                                         <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" type="select" :hint="$hint" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']">
                                             @if ($setting['nullable'])
@@ -315,9 +314,7 @@
                                         <x-field :field="$field" :id="'hardwareSetting'.$setting['name']" :label="$setting['label']" :type="match ($setting['type']) { 'integer' => 'number', 'moment' => 'datetime-local', default => 'text' }" :width="match ($setting['type']) { 'integer' => 'short', 'moment' => 'medium', default => 'full' }" :value="$shown" :hint="$hint"
                                                  :required="! $setting['nullable'] && $settingsOpen" :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="'hardwareSetting'.$setting['name']" />
                                     @endif
-                                    @if ($setting['usedWhen'] !== null)
-                                        </fieldset>
-                                    @endif
+                                    </x-fits>
                                 @endforeach
                                 @unless ($settingsOpen || $retired)
                                     <div class="form-hint mb-3">{{ NoPermission::WORDS }}</div>

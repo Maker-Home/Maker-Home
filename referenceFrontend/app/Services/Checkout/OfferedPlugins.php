@@ -57,7 +57,7 @@ final class OfferedPlugins
      *
      * @param  PaymentPluginUse|string  $use  The use, as the server gave it.
      * @param  bool  $savesMethod  Whether the checkout saves the method entered.
-     * @param  ?string  $shownWhen  The rule of the choice of the form it is shown under (`data-mh-shown-when`, public/assets/formFits.js); null for always.
+     * @param  ?string  $shownWhen  The rule of the choice of the form it is shown under (`<x-fits>`); null for always.
      */
     public function choice(PaymentPluginUse|string $use, bool $savesMethod = false, ?string $shownWhen = null): PaymentChoice
     {

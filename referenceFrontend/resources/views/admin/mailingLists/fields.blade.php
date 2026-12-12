@@ -5,8 +5,8 @@
     computed list the people it follows, one of $sets (listPeopleSets, by key, or its refusal) in its words,
     with the record a set names chosen from $records (by the type of record: its records by id, or the refusal
     of their read, when the field is drawn disabled and says the person can't see them); for a subscribed list,
-    whether the public may ask to join it. formFits.js shows only what the type and the set chosen take; with
-    script off all of it shows. A list's page asks, for a subscribed list, whether the public may ask to join
+    whether the public may ask to join it. Only what the type and the set chosen take stands (<x-fits>). A
+    list's page asks, for a subscribed list, whether the public may ask to join
     it: its type and its people are fixed once it is made, and its page says them as text. After a refusal
     what was typed is put back.
 --}}
@@ -18,6 +18,8 @@
     $typed = $faults->form === $form;
     $type = $typed ? (string) old(MailingListInput::TYPE, '') : 'computed';
     $chosenSet = $typed ? (string) old(MailingListInput::SET, '') : '';
+    $typeCurrent = $type === '' ? null : $type;
+    $setCurrent = $sets instanceof ShownRefusal || $chosenSet === '' ? null : $chosenSet;
     $setFault = $faults->fieldFor($form, MailingListInput::SET_FIELD);
     $recordFault = $faults->fieldFor($form, MailingListInput::RECORD_FIELD);
     $subscribed = $list === null || $list->type === \App\ApiClient\MailingListType::Subscribed;
@@ -29,7 +31,7 @@
 @if ($list === null)
     <x-choices class="mb-3" :name="MailingListInput::TYPE" :id="$form.'-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="['computed' => 'Computed', 'subscribed' => 'Subscribed']"
                :form="$form" :faults="$faults" :field="MailingListInput::TYPE" hint="A computed list follows the roll by itself. People join and leave a subscribed list, and confirm their address by email." />
-    <div data-mh-shown-when="{{ MailingListInput::TYPE }}:computed">
+    <x-fits :when="MailingListInput::TYPE.':computed'" :current="$typeCurrent">
         @if ($sets instanceof ShownRefusal)
             <fieldset class="mb-3" data-testid="mailingListSets">
                 <legend class="form-label required">People</legend>
@@ -47,7 +49,7 @@
                 $chosen = $typed ? (string) old($field, '') : '';
                 $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
             @endphp
-            <div data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="mailingListRecord-{{ $recordTypeValue }}">
+            <x-fits :when="MailingListInput::SET.':'.implode(' ', $setsOf($recordType))" :current="$setCurrent" data-testid="mailingListRecord-{{ $recordTypeValue }}">
                 @if ($choices instanceof ShownRefusal)
                     <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" disabled :hint="MailingListWords::cannotSee($recordType)">
                         <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
@@ -60,12 +62,12 @@
                         @endforeach
                     </x-field>
                 @endif
-            </div>
+            </x-fits>
         @endforeach
-    </div>
+    </x-fits>
 @endif
 @if ($subscribed)
-    <div class="mb-3" @if ($list === null) data-mh-shown-when="{{ MailingListInput::TYPE }}:subscribed" @endif>
+    <x-fits class="mb-3" :when="$list === null ? MailingListInput::TYPE.':subscribed' : null" :current="$typeCurrent">
         <x-field :field="MailingListInput::OPEN_TO_PUBLIC" id="mailingListOpen" label="Open to the public" type="checkbox" value="1" :checked="$open" hint="Anyone can ask to join it from the website. An address is added only after its owner confirms it from an email." />
-    </div>
+    </x-fits>
 @endif

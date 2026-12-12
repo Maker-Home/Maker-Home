@@ -10,7 +10,8 @@
       canceled, so nothing of it is sent. A refusal of a link is drawn at
       its row, and one of the list under the rows.
     - `posting`: where the event is posted (admin.events.listings.choices, $listingChoices), as its listings
-      say, drawn disabled while another choice than This event is chosen for an event of a run ($runRanges).
+      say, drawn disabled while another choice than This event is chosen for an event of a run ($runRanges,
+      with $rangeNow the choice the form is drawn with); $courseNow is the course the form is drawn with.
       On a new event's page ($drawn false) it is drawn as nothing was posted yet, and $leftGeneral, where
       true, says that a choice left for a general event is the one of the event it starts from.
 
@@ -23,6 +24,8 @@
     $drawn ??= true;
     $leftGeneral ??= false;
     $runRanges ??= null;
+    $rangeNow ??= null;
+    $courseNow ??= null;
 @endphp
 @if (($parts === null || in_array('links', $parts, true)) && $links !== null)
     <fieldset class="mb-3" @disabled($linksWhyOff !== null || ($closed ?? false)) data-testid="eventLinksGroup">
@@ -42,5 +45,6 @@
 @endif
 @if ($parts === null || in_array('posting', $parts, true))
     @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $leftGeneral, 'drawn' => $drawn, 'typedKept' => $typedKept, 'listingChoices' => $listingChoices,
-        'rangeShownWhen' => $runRanges === null ? null : ['on' => 'range:'.EventRange::ThisEvent->value, 'off' => 'range:'.EventRange::ThisAndFollowing->value.' '.EventRange::AllEvents->value]])
+        'rangeShownWhen' => $runRanges === null ? null : ['on' => 'range:'.EventRange::ThisEvent->value, 'off' => 'range:'.EventRange::ThisAndFollowing->value.' '.EventRange::AllEvents->value],
+        'rangeCurrent' => $rangeNow, 'courseNow' => $courseNow])
 @endif

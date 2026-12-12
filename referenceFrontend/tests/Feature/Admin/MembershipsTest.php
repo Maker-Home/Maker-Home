@@ -217,7 +217,7 @@ final class MembershipsTest extends AdminTestCase
             ->assertSee('id="assign-reason-hint">For a sponsored membership.</div>', false)
             ->assertSee('id="assign-endsOn-hint">For a sponsored membership. Leave empty for no end date.</div>', false)
             ->assertDontSee('checked', false)
-            ->assertSeeInOrder(['<div data-mh-shown-when="withoutCharge:1" data-testid="sponsoredFields">', 'name="reason"', 'name="endsOn"', '</div>'], false);
+            ->assertSeeInOrder(['<div data-testid="sponsoredFields" data-mh-shown-when="withoutCharge:1">', 'name="reason"', 'name="endsOn"', '</div>'], false);
         $this->assertMatchesRegularExpression('#<script src="/assets/formFits\.js\?v=\d+" defer></script>#', (string) $form->getContent());
         $form->assertSee('action="http://localhost/admin/people/'.self::OTHER.'/memberships" data-testid="assignForm">', false)->assertDontSee('name="personId"', false);
         self::assertEveryFormCarriesTheToken($form);

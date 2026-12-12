@@ -88,7 +88,7 @@
                     <x-card title="Details" id="codeFieldsTitle" testid="codeFields" :level="3">
                         <x-field :form="$form" :faults="$faults" field="words" label="Description" :value="$code->words" :required="! $off" hint="As the invoice line it takes something off shows it." autocomplete="off" :no-permission="$off" />
                         @include('admin.money.discountCodes.eligibleAffiliations', ['affiliationTypeId' => $code->affiliationType?->id ?? '', 'affiliationTypeName' => $code->affiliationType?->name, 'byItself' => $code->appliesByItself, 'off' => $off])
-                        @include('admin.money.discountCodes.limits', ['usesAllowed' => (string) ($code->usesAllowed ?? ''), 'usesPerPerson' => (string) ($code->usesPerPerson ?? ''), 'startsOn' => $code->startsOn, 'endsOn' => $code->endsOn ?? '', 'off' => $off])
+                        @include('admin.money.discountCodes.limits', ['byItself' => $code->appliesByItself, 'usesAllowed' => (string) ($code->usesAllowed ?? ''), 'usesPerPerson' => (string) ($code->usesPerPerson ?? ''), 'startsOn' => $code->startsOn, 'endsOn' => $code->endsOn ?? '', 'off' => $off])
                     </x-card>
                     <x-slot:side>
                         <x-card title="Discount" id="codeDiscountTitle" testid="summary" :level="3">

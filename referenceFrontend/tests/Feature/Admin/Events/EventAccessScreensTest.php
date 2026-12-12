@@ -101,7 +101,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()], ['registration' => 'none']));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-shown-when="registration:here" data-testid="eventEditAccess"', $html, 'Its fields stand only while people register here.');
+        $this->assertStringContainsString('data-testid="eventEditAccess" data-mh-shown-when="registration:here" hidden>', $html, 'Its fields stand only while people register here, and the event is drawn registering nowhere.');
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
     }
 
@@ -130,7 +130,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $page = $this->get(self::EDIT)->assertOk();
 
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-mh-shown-when="registration:here" data-testid="eventEditAccess"', '<legend class="form-label">'.EventAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
+        $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-testid="eventEditAccess" data-mh-shown-when="registration:here">', '<legend class="form-label">'.EventAccessWords::LINE.'</legend>', 'data-testid="listingChoices"'], false);
         $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
         $this->assertFalse($group->hasAttribute('disabled'));
         $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'An event of no run asks no range.');

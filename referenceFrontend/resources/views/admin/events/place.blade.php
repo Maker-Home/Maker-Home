@@ -21,19 +21,21 @@
     if ($leftLabel !== null) {
         $types = ['' => $leftLabel, ...$types];
     }
+    // The choice the parts below are drawn by (<x-fits>): none where the one it stands at is not offered.
+    $typeNow = isset($types[$type]) ? $type : null;
 @endphp
 <x-choices class="mb-3" name="place[type]" :id="$form.'-placeType'" label="Location" :value="$type" :choices="$types" :error="$placeFaults->fieldFor($form, 'place.type')"
            hint="An event in an area books the areas each meeting names, under its times. Online and somewhere else book no area." />
-<div data-mh-shown-when="place[type]:{{ EventPlaceType::Area->value }}">
+<x-fits :when="'place[type]:'.EventPlaceType::Area->value" :current="$typeNow">
     @if ($areas instanceof ShownRefusal)
         <div class="mb-3"><x-refusal :refusal="$areas" /></div>
     @elseif ($areas === [])
         <p class="form-hint mb-3" data-testid="noAreas">No area is set up yet. An admin who manages areas adds one first.</p>
     @endif
-</div>
-<div data-mh-shown-when="place[type]:{{ EventPlaceType::Online->value }}">
+</x-fits>
+<x-fits :when="'place[type]:'.EventPlaceType::Online->value" :current="$typeNow">
     <x-field :form="$form" :faults="$placeFaults" field="place.onlineLink" label="The link people join by" type="url" width="long" :value="$values['place.onlineLink'] ?? ''" hint="Only admins see it here." />
-</div>
-<div data-mh-shown-when="place[type]:{{ EventPlaceType::Elsewhere->value }}">
+</x-fits>
+<x-fits :when="'place[type]:'.EventPlaceType::Elsewhere->value" :current="$typeNow">
     <x-field :form="$form" :faults="$placeFaults" field="place.words" label="Location, in a few words" width="long" :value="$values['place.words'] ?? ''" hint="One line, for a place that is not one of the areas, such as the venue of a fair." />
-</div>
+</x-fits>

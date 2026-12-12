@@ -3,8 +3,8 @@
     (App\Http\Controllers\Admin\Documents\DocumentForm, CNT-1, CNT-7): $form is the form's name on its page,
     $input what the form holds (DocumentInput), and $choices the plans, roles and certifications to choose
     from, each list by id, or its refusal, drawn in the server's words in place of its choices. The plan,
-    the role or the certification is asked for the choice that names one; formFits.js shows only the list
-    the choice takes, and with script off every list shows. After a refusal the choice sent is put back.
+    the role or the certification is asked for the choice that names one, and only the list the choice
+    takes is shown (<x-fits>). After a refusal the choice sent is put back.
     The people registered for a class of its course follow the courses that carry the document: where
     $carriedByCourse is not given true, its choice says that nobody reads it until a course carries it.
 --}}
@@ -27,7 +27,7 @@
            :hints="($carriedByCourse ?? false) ? [] : ['courseRegistrants' => DocumentWords::NO_COURSE_YET]" :error="$audienceFault"
            hint="Everyone means anyone, signed in or not. A member who is not in the audience is told who the document is for." />
 @foreach ($lists as $field => $list)
-    <div class="mb-3" data-mh-shown-when="{{ DocumentInput::AUDIENCE }}:{{ $list['set'] }}" data-testid="audienceList-{{ $list['set'] }}">
+    <x-fits class="mb-3" :when="DocumentInput::AUDIENCE.':'.$list['set']" :current="$chosen === '' ? null : $chosen" :data-testid="'audienceList-'.$list['set']">
         @if ($list['choices'] instanceof ShownRefusal)
             <label class="form-label" for="{{ $form }}-{{ $field }}">{{ $list['label'] }}</label>
             <x-refusal :refusal="$list['choices']" />
@@ -45,5 +45,5 @@
                 @endforeach
             </x-field>
         @endif
-    </div>
+    </x-fits>
 @endforeach

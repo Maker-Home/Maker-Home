@@ -17,9 +17,10 @@
     `disabled` draws the set disabled. `testid` names each radio button `<testid>-<value>` for the tests.
     `hideLabel` keeps the question for a screen reader alone, as a row's heading says it; stacked rows hide
     it unless `hideLabel` is false, where the rows alone do not say it.
+    `shownWhen` and `current` stand the set only while a choice of its form fits, as <x-fits> takes them.
     Classes: .mh-choices, .mh-choices--stacked, .mh-choices__set, .mh-choices__choice.
 --}}
-@props(['name', 'label', 'choices', 'value' => null, 'id' => null, 'stacked' => false, 'disabledChoices' => [], 'hints' => [], 'hint' => null, 'form' => null, 'field' => null, 'faults' => null, 'error' => null, 'required' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => null])
+@props(['name', 'label', 'choices', 'value' => null, 'id' => null, 'stacked' => false, 'disabledChoices' => [], 'hints' => [], 'hint' => null, 'form' => null, 'field' => null, 'faults' => null, 'error' => null, 'required' => false, 'disabled' => false, 'testid' => null, 'hideLabel' => null, 'shownWhen' => null, 'current' => null])
 @php
     $base = $id ?? $name;
     $hidden = $hideLabel ?? $stacked;
@@ -27,7 +28,7 @@
     $fault = is_string($error) && $error !== '' ? $error : ($form !== null && $field !== null ? $faults->fieldFor($form, $field) : null);
     $setDescribedBy = trim(($hint !== null ? $base.'-hint ' : '').($fault !== null ? $base.'-error' : ''));
 @endphp
-<fieldset {{ $attributes->class(['mh-choices', 'mh-choices--stacked' => $stacked]) }}{{ $disabled ? ' disabled' : '' }}>
+<fieldset {{ $attributes->class(['mh-choices', 'mh-choices--stacked' => $stacked]) }}{{ $disabled ? ' disabled' : '' }}{!! \App\Support\Kit\Fits::shownMarks($shownWhen, $current) !!}>
     <legend @class(['visually-hidden' => $hidden, 'form-label' => ! $hidden, 'required' => $required])>{{ $label }}</legend>
     <div class="mh-choices__set">
         @foreach ($choices as $choiceValue => $choiceLabel)

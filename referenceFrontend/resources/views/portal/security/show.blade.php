@@ -11,8 +11,8 @@
     words of $choices (App\Support\SignIn\TokenChoiceWords), the server's list of what this person may
     choose. Under the name the form asks what the new token can do: everything, chosen at first, or only
     what is chosen, one select for each area the list gives, in its order, and a box for the admin work;
-    an entry the person cannot use now is drawn disabled with why. formFits.js shows the areas only while
-    "Only what you choose" is chosen; with script off they always show.
+    an entry the person cannot use now is drawn disabled with why. The areas stand only while "Only what
+    you choose" is chosen (<x-fits>).
     Each list is a table that stacks on a phone, a page at a time, and a part of the page that its pager
     redraws in place (ShowSecurity::SESSIONS, PHONES and TOKENS), the form that makes a token left out of
     the tokens' part, so what is typed in it stays. A form that signs this browser out is
@@ -186,7 +186,7 @@
                         <input class="form-check-input" type="radio" name="{{ $maker::CHOICE }}" value="{{ $maker::CHOSEN }}" @checked($choice === $maker::CHOSEN)>
                         <span class="form-check-label">Only what you choose</span>
                     </label>
-                    <div class="ms-4 mt-2" data-mh-shown-when="{{ $maker::CHOICE }}:{{ $maker::CHOSEN }}" data-testid="tokenAreas">
+                    <x-fits class="ms-4 mt-2" :when="$maker::CHOICE.':'.$maker::CHOSEN" :current="$choice" data-testid="tokenAreas">
                         @foreach ($choices->areas() as $row)
                             @php
                                 $field = 'tokenArea-'.$row['area'];
@@ -215,7 +215,7 @@
                                 <span class="form-hint d-block" id="tokenInclude-{{ $value }}-hint">{{ $entry->scope === \App\ApiClient\Scope::RolePowers ? 'What your roles let you do, in the areas chosen above.' : $entry->meaning }}@if (! $entry->usable) {{ $entry->scope === \App\ApiClient\Scope::RolePowers ? 'You hold no role.' : \App\Support\Kit\NoPermission::WORDS }}@endif</span>
                             </label>
                         @endforeach
-                    </div>
+                    </x-fits>
                     @if ($scopesFault !== null)
                         <div class="invalid-feedback d-block" id="tokenChoiceError" data-testid="tokenChoiceError">{{ $scopesFault }}</div>
                     @endif

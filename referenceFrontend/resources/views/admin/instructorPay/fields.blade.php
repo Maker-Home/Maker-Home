@@ -4,9 +4,9 @@
     are sent under `pay` (App\Http\Controllers\Admin\InstructorPay\PayArrangementInput), with the
     signature of what it drew, so a save sends the arrangement only where it changed. On a class it opens
     with From the course, ticked while the class follows its course; the fields hide while it is ticked
-    (data-mh-shown-when, assets/formFits.js). The type comes first, the flat fee chosen where nothing is
-    set; the fields of the types not chosen hide with script on, and with script off every field is drawn
-    and only the chosen type's are sent. An amount is typed in $pay['currency']. $pay['shares'], for a
+    (<x-fits>). The type comes first, the flat fee chosen where nothing is set; the fields of the types not
+    chosen hide, and only the chosen type's are sent. $shownWhen, where given, is the choice of the form the
+    whole group stands for, drawn as $shownCurrent. An amount is typed in $pay['currency']. $pay['shares'], for a
     class taught by more than one, is each instructor with the percent in force, which must total 100. A
     fault is drawn on its field (`pay.amount` on the chosen type's). After a refusal of the form that kept
     what was typed, the fields hold it; otherwise they hold the arrangement as it stands. The whole group
@@ -39,8 +39,10 @@
     $sharesFault = $faults->fieldFor($form, $group.'.'.PayArrangementInput::SHARES);
     $enteredShares = $again ? old($group.'.'.PayArrangementInput::SHARES, []) : [];
     $fieldsWhen = $fromCourse === null ? null : $group.'['.PayArrangementInput::FROM_COURSE.']:';
+    $typeNow = $type === '' ? null : $type;
+    $hoursNow = $entered('hours') === '' ? null : $entered('hours');
 @endphp
-<fieldset class="mb-3" @disabled($pay['whyOff'] !== null || ($off ?? false)) @if (isset($shownWhen)) data-mh-shown-when="{{ $shownWhen }}"@endif data-testid="instructorPayGroup">
+<x-fits as="fieldset" class="mb-3" :disabled="$pay['whyOff'] !== null || ($off ?? false)" :when="$shownWhen ?? null" :current="$shownCurrent ?? null" data-testid="instructorPayGroup">
     <legend class="form-label">Instructor pay</legend>
     @if ($pay['once'])
         <p class="form-hint" data-testid="paySetOnce">{{ PayArrangementWords::SET_ONCE }}</p>
@@ -52,7 +54,7 @@
             <x-field :field="$group.'.'.PayArrangementInput::FROM_COURSE" :name="$group.'['.PayArrangementInput::FROM_COURSE.']'" :id="$form.'-pay-fromCourse'" label="From the course" type="checkbox" value="1" :checked="$fromCourse" testid="payFromCourseChoice" />
         </div>
     @endif
-    <div @if ($fieldsWhen !== null) data-mh-shown-when="{{ $fieldsWhen }}"@endif data-testid="payOwnFields">
+    <x-fits :when="$fieldsWhen" :current="$fromCourse === true ? '1' : ''" data-testid="payOwnFields">
         <x-choices class="mb-3" :name="$group.'[type]'" :id="$form.'-pay-type'" label="Type" required stacked :hide-label="false" :value="$type" :choices="PayArrangementWords::TYPES" :error="$faults->fieldFor($form, $group.'.type')" />
         @foreach ($amountFields as $chosen => $label)
             @php
@@ -60,28 +62,28 @@
                 $inputId = $form.'-pay-'.$field;
                 $fault = $type === $chosen ? $amountFault : null;
             @endphp
-            <div data-mh-shown-when="{{ $group }}[type]:{{ $chosen }}" data-testid="{{ $chosen }}Fields">
+            <x-fits :when="$group.'[type]:'.$chosen" :current="$typeNow" :data-testid="$chosen.'Fields'">
                 <x-field :field="$group.'.'.$field" :name="$group.'['.$field.']'" :id="$inputId" :label="$label" width="short" :value="$entered($field)" inputmode="decimal" autocomplete="off" :error="$fault">
                     <x-slot:suffix><span class="input-group-text">{{ $pay['currency'] }}</span></x-slot:suffix>
                 </x-field>
-            </div>
+            </x-fits>
             @if ($chosen === 'flat')
-                <div data-mh-shown-when="{{ $group }}[type]:flat">
+                <x-fits :when="$group.'[type]:flat'" :current="$typeNow">
                     <x-choices class="mb-3" :name="$group.'[per]'" :id="$form.'-pay-per'" label="Paid for" :value="$entered('per')" :choices="['class' => 'The class', 'meeting' => 'Each meeting']" :error="$faults->fieldFor($form, $group.'.per')" />
-                </div>
+                </x-fits>
             @elseif ($chosen === 'hourly')
-                <div class="mb-3" data-mh-shown-when="{{ $group }}[type]:hourly">
+                <x-fits class="mb-3" :when="$group.'[type]:hourly'" :current="$typeNow">
                     <x-choices :name="$group.'[hours]'" :id="$form.'-pay-hours'" label="Hours" :value="$entered('hours')" :choices="['scheduled' => 'Scheduled', 'taught' => 'Taught']" :error="$faults->fieldFor($form, $group.'.hours')" />
-                    <p class="form-hint mb-0" data-mh-shown-when="{{ $group }}[hours]:taught" data-testid="taughtLine">Instructors press Start class, and submitting attendance ends it.</p>
-                </div>
+                    <x-fits as="p" class="form-hint mb-0" :when="$group.'[hours]:taught'" :current="$hoursNow" data-testid="taughtLine">Instructors press Start class, and submitting attendance ends it.</x-fits>
+                </x-fits>
             @endif
         @endforeach
-        <div data-mh-shown-when="{{ $group }}[type]:feePercent" data-testid="feePercentFields">
+        <x-fits :when="$group.'[type]:feePercent'" :current="$typeNow" data-testid="feePercentFields">
             <x-field :form="$form" :faults="$faults" :field="$group.'.percent'" :name="$group.'[percent]'" label="Percent" type="number" width="short" :value="$drawn['percent']" required hint="1 to 100." autocomplete="off" />
             <div class="mb-3">
                 <x-field :field="$group.'.materialsFeeCounts'" :name="$group.'[materialsFeeCounts]'" :id="$form.'-pay-materialsFeeCounts'" label="Count the materials fee" type="checkbox" value="1" :checked="$materials" />
             </div>
-        </div>
+        </x-fits>
         @if ($pay['shares'] !== [])
             <fieldset class="mb-3" data-testid="sharesFields">
                 <legend class="form-label required">Percent for each instructor</legend>
@@ -98,8 +100,8 @@
                 @endif
             </fieldset>
         @endif
-    </div>
+    </x-fits>
     @if ($pay['whyOff'] !== null)
         <div class="form-hint mb-3" data-testid="instructorPayNoPermission">{{ $pay['whyOff'] }}</div>
     @endif
-</fieldset>
+</x-fits>

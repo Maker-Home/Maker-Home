@@ -2,7 +2,7 @@
     The Signing card's fields on a document's page (App\Http\Controllers\Admin\Documents\ShowDocument, CNT-7,
     AGR-1, AGR-3, MEM-4), one group of the page's form, which its Save sends ($form is the form's name, as
     its refusal names it): It must be signed, a tick, on for an agreement ($agreement); and, shown while it is
-    on (formFits.js), Hold a membership until it is signed, a tick, with under it on an agreement that holds
+    on (<x-fits>), Hold a membership until it is signed, a tick, with under it on an agreement that holds
     one the sentence of the day it holds from (AgreementWords::holds()), or, where the answer says it holds
     nobody now (`holding` false) since it is for a set of people ($audience), that it holds nobody while it is for
     them, and whether signatures expire, with
@@ -46,7 +46,7 @@
         <x-field field="signing" :name="AgreementInput::SIGNED" id="documentSigned" label="It must be signed" type="checkbox" value="1" :checked="$signed" :error="$signedFault"
                  hint="People who can read it will be asked to sign it." testid="signed" />
     </fieldset>
-    <div data-mh-shown-when="{{ AgreementInput::SIGNED }}:1" data-testid="signingTerms">
+    <x-fits :when="AgreementInput::SIGNED.':1'" :current="$signed ? '1' : '0'" data-testid="signingTerms">
         <fieldset class="mb-0" @disabled(! $setOpen)>
             <legend class="visually-hidden">Its terms</legend>
             <input type="hidden" name="{{ AgreementInput::HOLDS }}" value="0">
@@ -58,5 +58,5 @@
             @endif
             @include('admin.documents.expires', ['form' => $form, 'days' => $signing?->signatureLifetimeDays])
         </fieldset>
-    </div>
+    </x-fits>
 </fieldset>

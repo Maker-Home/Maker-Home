@@ -3,7 +3,7 @@
     EVT-18, EVT-20, EVT-25), a form's own page (<x-modal-page>): the course and the instructor ($offer);
     how many people are interested in the course and the days and times that suit most of them, where
     $demand, the course's demand, is given (ClassDemandWords); Start,
-    one of the starts offered or another, typed; End, needed where the course states no length ($length,
+    one of the starts offered or another, typed, its field standing only while it is chosen (<x-fits>); End, needed where the course states no length ($length,
     null for none) and otherwise left empty for its length; Areas, the class's areas with the part each is
     held for (admin.events.meetingAreas, EVT-25), chosen among $areas (what listEventAreas gave, or a
     ShownRefusal), none for no place yet; and Accept. A double booking is the warning the
@@ -57,9 +57,9 @@
                 <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'startsAt') }}</div>
             @endif
         </div>
-        <div data-mh-shown-when="start:{{ AcceptOffer::TYPED }}">
+        <x-fits :when="'start:'.AcceptOffer::TYPED" :current="isset($starts[$startNow]) ? $startNow : null">
             <x-field :form="$form" :faults="$faults" field="startsAt" label="Another start" type="datetime-local" width="medium" />
-        </div>
+        </x-fits>
         <x-field :form="$form" :faults="$faults" field="endsAt" label="End" type="datetime-local" width="medium" :required="$length === null" :hint="$length === null ? null : 'Left empty, '.CourseWords::length($length).' after the start.'" />
         @include('admin.events.meetingAreas', ['form' => $form, 'faults' => $faults, 'prefix' => 'areas', 'rows' => \App\Support\Admin\Events\MeetingAreaRows::typed($typedAreas), 'areaChoices' => \App\Support\Admin\Events\MeetingAreaRows::choices($areas instanceof ShownRefusal ? [] : $areas), 'mark' => \App\Support\Kit\Repeater::PLACE])
         <p class="form-hint mt-n2 mb-3">Left with no area, the class has no place yet.</p>

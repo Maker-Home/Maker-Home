@@ -7,7 +7,8 @@
     and says that a field left empty follows it. $classLine, where given, stands under the legend: a class's
     form says the class starts with its course's terms and keeps its own. $fromLabel, where given, says that
     a field left empty is the event's it starts from. $shownWhen, where given, is the choice the group is
-    shown for (data-mh-shown-when), as an event's while people register here.
+    shown for, as an event's while people register here, and $shownCurrent that choice as the form is drawn
+    (<x-fits>).
 --}}
 @use('App\Http\Controllers\Public\Events\TermsWords')
 @use('App\Support\Admin\Events\TermsForm')
@@ -16,13 +17,14 @@
     $classLine ??= null;
     $fromLabel ??= null;
     $shownWhen ??= null;
+    $shownCurrent ??= null;
     $defaults = $termsDefaults->values();
     $setting = static fn (?string $words): string => $fromLabel ?? ('Left empty, it follows the organization\'s setting'.($words === null ? '.' : ': '.lcfirst($words).'.'));
     $closesDefault = $defaults[TermsForm::CLOSES] === null ? null : TermsWords::hoursBefore($defaults[TermsForm::CLOSES]);
     $cancelDefault = $defaults[TermsForm::CANCEL] === null ? null : TermsWords::hoursBefore($defaults[TermsForm::CANCEL]);
     $refundDefault = $defaults[TermsForm::REFUND] === null ? null : TermsWords::shareAfter($defaults[TermsForm::REFUND]);
 @endphp
-<fieldset class="mb-3" data-testid="termsFields"@if ($shownWhen !== null) data-mh-shown-when="{{ $shownWhen }}"@endif>
+<x-fits as="fieldset" class="mb-3" data-testid="termsFields" :when="$shownWhen" :current="$shownCurrent">
     <legend class="form-label">Registration and cancellation</legend>
     @if ($classLine !== null)
         <p class="form-hint mt-0" data-testid="termsClassLine">{{ $classLine }}</p>
@@ -35,4 +37,4 @@
              :hint="'The percent of what was paid that a later cancel gets back, from 0 to 100, until the start. '.$setting($refundDefault)">
         <x-slot:suffix><span class="input-group-text">%</span></x-slot:suffix>
     </x-field>
-</fieldset>
+</x-fits>

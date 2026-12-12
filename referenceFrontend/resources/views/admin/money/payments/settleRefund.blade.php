@@ -2,7 +2,7 @@
     The form that settles a stuck refund by hand (App\Http\Controllers\Admin\Money\Payments\ShowSettleRefund,
     PAY-10, PAY-16): $order is the order, whose amount and person the title names. The admin states what
     the payment company's own records show: given back, with the company's id for the refund and the day,
-    which formFits.js shows only while that is chosen, or not given back. It is a form's own page
+    shown only while that is chosen (<x-fits>), or not given back. It is a form's own page
     (<x-modal-page>), carrying $idempotencyKey; the API asks a reauthentication each time.
 --}}
 @use('App\Http\Controllers\Admin\Money\Payments\ShowSettleRefund')
@@ -25,9 +25,9 @@
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <x-choices class="mb-3" name="outcome" label="What do the payment company's records show?" required stacked :hide-label="false" :value="$chosen" :error="$faults->fieldFor($form, 'outcome')"
                    :choices="['givenBack' => 'The money was refunded', 'notGivenBack' => 'Nothing was refunded']" />
-        <div data-mh-shown-when="outcome:givenBack">
+        <x-fits when="outcome:givenBack" :current="$chosen === '' ? null : $chosen">
             <x-field :form="$form" :faults="$faults" field="providerReference" label="The payment company's id for the refund" width="long" value="" hint="As its own records show it." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="givenBackOn" label="Refund date" type="date" width="short" value="" />
-        </div>
+        </x-fits>
     </x-modal-page>
 </x-layouts.admin>

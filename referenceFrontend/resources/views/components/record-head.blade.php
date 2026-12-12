@@ -48,13 +48,14 @@
 
     A record whose one form is saved in several ways, as an event of a run saves this event, this and the
     following ones, or all of them, gives `saves`, a list of the Saves beside the head's own, each with the
-    `name` and `value` its button sends, its `words`, the choice of the form it is shown for (`shownWhen`, as
-    data-mh-shown-when, `name:value`) and its `testid`; `saveShownWhen` is the choice the head's own Save is
-    shown for. Each is a button of the head marked as Save is (data-mh-record-save), which sends the form by
-    its form attribute and is drawn disabled with `saveWhyOff` as Save is. public/assets/formFits.js shows
-    each only while its choice is chosen, reading the choice in the form the button names, and the head's
-    script holds every Save back, and lets every one be pressed, together. With script off every Save
-    shows, and the one pressed sends its pair. The Saves of `saves` stand after Save on a wide screen, and
+    `name` and `value` its button sends, its `words`, the choice of the form it is shown for (`shownWhen`,
+    `name:value`, as <x-fits> takes it) and its `testid`; `saveShownWhen` is the choice the head's own Save is
+    shown for, and `saveCurrent` that choice's value as the form is drawn, which decides which Save is drawn
+    hidden. Each is a button of the head marked as Save is (data-mh-record-save), which sends the form by
+    its form attribute and is drawn disabled with `saveWhyOff` as Save is. public/assets/formFits.js keeps
+    each in step with its choice, reading the choice in the form the button names, and the head's
+    script holds every Save back, and lets every one be pressed, together. With script off the Save drawn for
+    the choice as it stood sends its pair. The Saves of `saves` stand after Save on a wide screen, and
     below the kit's small breakpoint in a row of their own under the first, so the row of the stepping and
     More still fits a narrow screen.
 
@@ -84,7 +85,7 @@
     left with changes not saved, and a field at fault is scrolled to. Save is disabled until a field changes
     only where the head draws Discard.
 --}}
-@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null])
+@props(['title', 'steps' => null, 'form' => null, 'save' => 'Save', 'saveWhyOff' => null, 'sections' => [], 'flags' => [], 'disabled' => [], 'discard' => null, 'redraw' => null, 'part' => 'recordHead', 'changed' => false, 'line' => null, 'tone' => \App\Enums\Tone::Neutral, 'actions' => null, 'act' => null, 'renews' => false, 'saves' => [], 'saveShownWhen' => null, 'saveCurrent' => null])
 @php
     $markTone = $tone instanceof \App\Enums\Tone ? $tone : \App\Enums\Tone::from($tone);
     $hasAct = $act !== null && trim((string) $act) !== '';
@@ -134,7 +135,7 @@
                 {{ $act }}
             @endif
             @if ($form !== null && $saveWhyOff === null)
-                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save :data-mh-shown-when="$saveShownWhen" testid="save">{{ $save }}</x-button>
+                <x-button small variant="primary" :form="$form" :id="$part.'Save'" data-mh-record-save :shown-when="$saveShownWhen" :current="$saveCurrent" testid="save">{{ $save }}</x-button>
             @elseif ($form !== null)
                 <x-permitted-action :when="false" :label="$save" testid="save" small :words="$saveWhyOff" />
             @endif
@@ -143,7 +144,7 @@
             <div class="mh-record-head__saves" data-testid="recordSaves">
                 @foreach ($saves as $other)
                     @if ($saveWhyOff === null)
-                        <x-button small variant="primary" :form="$form" :name="$other['name']" :value="$other['value']" data-mh-record-save :data-mh-shown-when="$other['shownWhen'] ?? null" :testid="$other['testid'] ?? null">{{ $other['words'] }}</x-button>
+                        <x-button small variant="primary" :form="$form" :name="$other['name']" :value="$other['value']" data-mh-record-save :shown-when="$other['shownWhen'] ?? null" :current="$saveCurrent" :testid="$other['testid'] ?? null">{{ $other['words'] }}</x-button>
                     @else
                         <x-permitted-action :when="false" :label="$other['words']" :testid="$other['testid'] ?? 'save'" small :words="$saveWhyOff" />
                     @endif

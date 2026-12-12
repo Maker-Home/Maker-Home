@@ -32,9 +32,9 @@
     where the web server refused the whole request. The script never sends a form that holds a password field, so a page that changes a
     sign-in secret is never drawn with this (a test of the views holds to that). `shownOnce` marks a form
     whose answer shows a secret once (data-mh-shown-once): the script leaves it to the browser, so that
-    answer is always a whole page of its own and never drawn in the modal. `saveShownWhen` marks Save as
-    shown only while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a
-    second button in `actions` stands for the other choice; with script off both are drawn. `etag` is the
+    answer is always a whole page of its own and never drawn in the modal. `saveShownWhen` stands Save
+    only while a choice of the form fits it, and `saveCurrent` is that choice's value as the form is drawn,
+    as <x-fits> takes them, where a second button in `actions` stands for the other choice. `etag` is the
     version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
     beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
     `operation` names the call of the API the form's Save makes, by its id, with `also` and `relationships`
@@ -51,7 +51,7 @@
     place of Cancel. It takes no `action` and no `save`, and `testid` names the box. A class given is added to
     the box's own, as a part of the page that styles what the box holds.
 --}}
-@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@props(['title', 'back', 'action' => null, 'save' => null, 'readOnly' => false, 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'saveCurrent' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
 @php
     $verb = strtoupper($method);
     $boxWidth = \App\Enums\PageWidth::from($width);
@@ -85,7 +85,7 @@
                 @method($verb)
             @endif
             @if (str_contains((string) $slot, 'data-mh-repeater'))
-                <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
+                <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"{!! \App\Support\Kit\Fits::shownMarks($saveShownWhen, $saveCurrent) !!}>{{ $save }}</button>
             @endif
             <div class="mh-modal__fields">
                 {{ $slot }}
@@ -96,10 +96,10 @@
                     {{ $actions }}
                 @endif
                 @if ($saveDisabled !== null)
-                    <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :data-mh-shown-when="$saveShownWhen" />
+                    <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" :shown-when="$saveShownWhen" :current="$saveCurrent" />
                 @else
-                    <x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="$save" testid="modalSave" :data-mh-shown-when="$saveShownWhen">
-                        <x-button variant="primary" :data-mh-shown-when="$saveShownWhen">{{ $save }}</x-button>
+                    <x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="$save" testid="modalSave" :shown-when="$saveShownWhen" :current="$saveCurrent">
+                        <x-button variant="primary" :shown-when="$saveShownWhen" :current="$saveCurrent">{{ $save }}</x-button>
                     </x-permitted-action>
                 @endif
             </footer>

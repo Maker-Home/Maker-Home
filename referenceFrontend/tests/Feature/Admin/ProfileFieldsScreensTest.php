@@ -201,7 +201,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
         $this->assertMatchesRegularExpression('#name="type"\s+data-testid="profileFieldType"[^>]*>\s*<option value="text"\s*selected>Text</option>\s*<option value="number"\s*>Number</option>\s*<option value="date"\s*>Date</option>\s*<option value="boolean"\s*>Yes or no</option>\s*<option value="choice"\s*>Single choice</option>\s*<option value="multipleChoice"\s*>Multiple choice</option>#', $html);
         $this->assertStringContainsString('The type can&#039;t be changed later.', $html);
-        $this->assertStringContainsString('data-testid="profileFieldChoices"  data-mh-shown-when="type:choice multipleChoice"', $html);
+        $this->assertStringContainsString('data-testid="profileFieldChoices" data-mh-shown-when="type:choice multipleChoice" hidden>', $html);
         $this->assertStringContainsString('One per line, in the order people see them.', $html);
         $this->assertLessThan(strpos($html, 'name="type"'), strpos($html, 'name="key"'), 'Type comes after Key.');
     }

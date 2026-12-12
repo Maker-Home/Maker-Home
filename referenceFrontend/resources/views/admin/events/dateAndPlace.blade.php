@@ -51,10 +51,12 @@
 @php
     $parts ??= ['times', 'place'];
     $refusal = $faults->refusalFor($form);
+    // The Location the form is drawn with, which a meeting's Areas follow; a new event's first choice is none yet.
+    $placeTypeNow = $faults->form === $form ? (is_string(old('place.type')) ? old('place.type') : '') : ($values['place.type'] ?? '');
 @endphp
 @if (in_array('times', $parts, true))
     <fieldset @disabled($ownWhyOff !== null || ($closed ?? false)) data-testid="eventTimes">
-        @include('admin.events.dateAndTime', ['form' => $form, 'rows' => null, 'start' => $typedStart, 'ofRun' => false, 'areaChoices' => $areaChoices, 'firstAreas' => $firstAreas ?? []])
+        @include('admin.events.dateAndTime', ['form' => $form, 'rows' => null, 'start' => $typedStart, 'ofRun' => false, 'areaChoices' => $areaChoices, 'firstAreas' => $firstAreas ?? [], 'placeTypeNow' => $placeTypeNow])
     </fieldset>
 @endif
 @if (in_array('place', $parts, true))
@@ -112,6 +114,9 @@
         $drawnMeetingIds = array_values(array_filter(is_array($sentDrawn[EventInput::MEETING_IDS] ?? null) ? $sentDrawn[EventInput::MEETING_IDS] : [], is_string(...)));
         $drawnAreas = array_filter(is_array($sentDrawn[EventInput::MEETING_AREAS] ?? null) ? $sentDrawn[EventInput::MEETING_AREAS] : [], is_string(...));
     }
+    $placeTypeTyped = $placeTyped && $faults->form === $form ? old('place.type') : null;
+    $placeTypeNow = is_string($placeTypeTyped) ? $placeTypeTyped : $placeValues['place.type'];
+    $placeTypeNow = $placeTypeNow === '' ? null : $placeTypeNow;
     $isMove = $event->state === EventState::Published;
     $refusal = $faults->refusalFor($form);
 @endphp
@@ -124,7 +129,7 @@
             @foreach ($drawnAreas as $meetingId => $signature)
                 <input type="hidden" name="{{ EventInput::DRAWN }}[{{ EventInput::MEETING_AREAS }}][{{ $meetingId }}]" value="{{ $signature }}">
             @endforeach
-            @include('admin.events.dateAndTime', ['form' => $form, 'rows' => $rows, 'start' => $start, 'ofRun' => $ofRun, 'rule' => $event->recurrence, 'ruleDay' => $firstDay, 'areaChoices' => $areaChoices])
+            @include('admin.events.dateAndTime', ['form' => $form, 'rows' => $rows, 'start' => $start, 'ofRun' => $ofRun, 'rule' => $event->recurrence, 'ruleDay' => $firstDay, 'areaChoices' => $areaChoices, 'placeTypeNow' => $placeTypeNow])
             @if ($ownWhyOff !== null)
                 <div class="form-hint mb-3" data-testid="eventTimesNoPermission">{{ $ownWhyOff }}</div>
             @endif

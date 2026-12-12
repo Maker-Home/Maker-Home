@@ -104,6 +104,35 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertSame(['refresherCourse' => 'renewalMethods[]:refresherCourse', 'course' => 'renewalMethods[]:course'], $hints, 'Each way\'s hint stands while that way is ticked.');
     }
 
+    public function test_the_server_draws_the_renewal_hidden_for_one_that_never_expires_and_shown_for_one_that_expires_by_a_way_ticked(): void
+    {
+        $this->signInHolding(self::KEEPER);
+        $hidden = static function (string $html): array {
+            $document = new \DOMDocument;
+            @$document->loadHTML($html);
+            $drawn = [];
+            foreach ((new \DOMXPath($document))->query('//*[@data-mh-shown-when-filled or @data-mh-shown-when]') ?: [] as $part) {
+                if ($part instanceof \DOMElement && $part->getAttribute('data-testid') !== '') {
+                    $drawn[$part->getAttribute('data-testid')] = $part->hasAttribute('hidden');
+                }
+            }
+
+            return $drawn;
+        };
+
+        $this->script(self::certification());
+        $never = $hidden((string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent());
+        $this->script(self::certification(['validityDays' => 365, 'renewalMethods' => ['refresherCourse']]));
+        $expires = $hidden((string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent());
+
+        $this->assertTrue($never['certificationRenewal'], 'A certification with no validity is drawn without its renewal.');
+        $this->assertTrue($never['certificationRenewalDays']);
+        $this->assertTrue($never['certificationRefreshedBy']);
+        $this->assertFalse($expires['certificationRenewal'], 'One that expires is drawn with its renewal.');
+        $this->assertFalse($expires['certificationRenewalDays'], 'A way ticked draws the days of renewal.');
+        $this->assertFalse($expires['certificationRefreshedBy'], 'The refresher ticked draws Refreshed by.');
+    }
+
     public function test_a_viewer_has_every_group_disabled_and_a_steward_what_it_carries(): void
     {
         $this->signInHolding(['certifications.certification.view', 'system.role.view']);

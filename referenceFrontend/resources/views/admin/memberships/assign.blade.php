@@ -3,8 +3,8 @@
     is the person it is for, and $plans the plans the API gave, with $plansRefusal where it refused (a
     dropdown, since a plan is one of as many as the organization keeps). Payment is one of two choices:
     paid by the member, or sponsored, without charge; Reason and Ends on are for a sponsored membership and
-    are sent only for one: formFits.js hides them while Paid by the member is chosen, and with script off
-    they show with their hints. $idempotencyKey is the key the form sends, so a second press assigns no second
+    are sent only for one: they are hidden while Paid by the member is chosen (<x-fits>), and show with
+    their hints otherwise. $idempotencyKey is the key the form sends, so a second press assigns no second
     membership. It is a form's own page (<x-modal-page>): the person's page opens it in a modal, and it is a
     page of its own with script off.
 --}}
@@ -40,9 +40,9 @@
         </x-field>
         <x-choices class="mb-3" data-testid="payment" name="withoutCharge" :id="$form.'-withoutCharge'" label="Payment" required stacked :hide-label="false" :value="$payment" :error="$paymentFault"
                    :choices="array_map(static fn (array $choice): string => $choice[0], $payments)" :hints="array_map(static fn (array $choice): string => $choice[1], $payments)" />
-        <div data-mh-shown-when="withoutCharge:{{ AssignMembership::SPONSORED }}" data-testid="sponsoredFields">
+        <x-fits :when="'withoutCharge:'.AssignMembership::SPONSORED" :current="is_string($payment) && isset($payments[$payment]) ? $payment : null" data-testid="sponsoredFields">
             <x-field :form="$form" :faults="$faults" field="reason" label="Reason" type="textarea" hint="For a sponsored membership." />
             <x-field :form="$form" :faults="$faults" field="endsOn" label="Ends on" type="date" width="short" hint="For a sponsored membership. Leave empty for no end date." />
-        </div>
+        </x-fits>
     </x-modal-page>
 </x-layouts.admin>

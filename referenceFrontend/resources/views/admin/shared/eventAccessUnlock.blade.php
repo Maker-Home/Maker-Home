@@ -2,9 +2,8 @@
     One door kept unlocked by itself (EVT-39), under its door in admin/shared/eventAccessFields.blade.php,
     which it is included from and whose values it reads ($group, $id, $unlockLine, $unlockFaults,
     $unlockLimit, $unlockHint): a tick "Keep unlocked", "for" hours and minutes, the hours offered up to the
-    limit, and the hint. $unlockAreaId is the door's area, $unlockDepth how far the line is stepped in, and
-    $unlockShownWhen the rule that shows it only while its door is ticked (public/assets/formFits.js), null
-    where the door's list is drawn disabled and the line with it. The pair carries the seconds it was drawn
+    limit, and the hint. $unlockAreaId is the door's area and $unlockDepth how far the line is stepped in.
+    The pair carries the seconds it was drawn
     from. A refusal at the door's unlock is drawn under the line in the server's words.
 --}}
 @use('App\Support\Admin\EventAccessWords')
@@ -15,7 +14,7 @@
     $unlockFault = $unlockFaults[$unlockAreaId] ?? null;
     $unlockId = $id('unlock-'.$unlockAreaId);
 @endphp
-<div class="mh-inside-{{ min($unlockDepth, 3) }} mb-2" @if ($unlockShownWhen !== null) data-mh-shown-when="{{ $unlockShownWhen }}" @endif data-testid="eventAccessUnlock">
+<div class="mh-inside-{{ min($unlockDepth, 3) }} mb-2" data-testid="eventAccessUnlock">
     <div class="d-flex flex-wrap align-items-center gap-2">
         <label class="form-check mb-0">
             <input class="form-check-input" type="checkbox" name="{{ $unlockName }}[on]" value="1" @checked($unlock['on']) aria-describedby="{{ $unlockId }}-hint" data-testid="eventAccessUnlockOn">

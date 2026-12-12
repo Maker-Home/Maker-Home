@@ -27,9 +27,8 @@
     empty; $privateOffered whether private is offered, which it is not on a published event; and
     $fromLabel, where not null, says under each choice that one left unchosen is the event's it starts from.
 
-    Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
-    script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
-    A general event's facts hide while a course is chosen, the course's read
+    Fields that do not fit a choice stand in <x-fits>, drawn by the course the form is drawn with, and the
+    frontend sends nothing that does not fit. A general event's facts hide while a course is chosen, the course's read
     only facts and prices while another is, and one line stands in their place while a course is chosen
     whose facts are not drawn. None of the general event's facts is sent for a class.
 
@@ -68,6 +67,7 @@
     $classPricesWhen = $choice['classPricesWhen'];
     $ownPricesWhen = $choice['ownPricesWhen'];
     $courseLineWhen = $choice['courseLineWhen'];
+    $courseNow = \App\Support\Admin\Events\EventDetailsDrawn::courseNow($now('courseId'), $courseLeftLabel, array_map('strval', array_keys($offeredCourses)));
     $scheduledCourse = ! $isClass ? $classCourse : null;
     $knownCourseName = $classCourse instanceof Course ? $classCourse->name : $class?->course?->name;
 @endphp
@@ -101,7 +101,7 @@
 @endif
 
 @if ($courseLineWhen !== null)
-    <p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="{{ $courseLineWhen }}">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course's.</p>
+    <x-fits as="p" class="form-hint mb-3" data-testid="courseFactsLine" :when="$courseLineWhen" :current="$courseNow">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course's.</x-fits>
 @endif
 @endif
 @if ($drawsPart('facts'))
@@ -109,7 +109,7 @@
     @php
         $facts = $scheduledCourse instanceof Course ? $scheduledCourse : $class;
     @endphp
-    <section class="mb-3" aria-labelledby="{{ $form }}-courseFacts" data-testid="classCourseFacts"@if ($classPricesWhen !== null) data-mh-shown-when="{{ $classPricesWhen }}"@endif>
+    <x-fits as="section" class="mb-3" :aria-labelledby="$form.'-courseFacts'" data-testid="classCourseFacts" :when="$classPricesWhen" :current="$courseNow">
         <h3 class="h4" id="{{ $form }}-courseFacts">From its course</h3>
         @if ($scheduledCourse instanceof ShownRefusal)
             <x-refusal :refusal="$scheduledCourse" />
@@ -120,9 +120,9 @@
             @endforeach
             <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Agreements required: {{ $facts->agreementsAsked ? 'yes' : 'no' }}.</p>
         @endif
-    </section>
+    </x-fits>
 @else
-    <div data-testid="generalFacts"@if ($ownPricesWhen !== null) data-mh-shown-when="{{ $ownPricesWhen }}"@endif>
+    <x-fits data-testid="generalFacts" :when="$ownPricesWhen" :current="$courseNow">
         @if (! $courseFixed && $keptCourse === null)
             <p class="form-hint mt-0">For a general event alone. A class is sent none of these: it takes them from its course.</p>
         @endif
@@ -148,7 +148,7 @@
                 <x-refusal :refusal="$categories" />
             @endif
         </fieldset>
-    </div>
+    </x-fits>
 @endif
 @endif
 

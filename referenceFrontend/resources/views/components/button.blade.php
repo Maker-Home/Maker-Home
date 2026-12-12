@@ -24,9 +24,13 @@
     inside: where the person may not make the call the button makes, or the page's own condition does not
     hold, it is drawn disabled with the kit's one sentence in its place, never left out.
 
+    `shownWhen` is the rule of a choice of its form it stands only while, and `current` that choice's
+    value as the form is drawn, as <x-fits> takes them: the button is drawn hidden where they do not fit,
+    in either state, and public/assets/formFits.js keeps it in step.
+
         <x-button variant="primary" :href="route('admin.invoices.create', ['personId' => $person->id])" modal target="accountHead" operation="raiseInvoice" testid="raiseInvoice">Create an invoice</x-button>
 --}}
-@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'newTab' => false, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true])
+@props(['variant' => \App\Enums\ButtonVariant::Secondary, 'small' => false, 'href' => null, 'name' => null, 'value' => null, 'icon' => null, 'of' => null, 'modal' => false, 'target' => null, 'newTab' => false, 'showsOnly' => false, 'testid' => null, 'operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'shownWhen' => null, 'current' => null])
 @php
     $look = $variant instanceof \App\Enums\ButtonVariant ? $variant : \App\Enums\ButtonVariant::from($variant);
     $classes = $attributes->class(['btn', $look->colour(), 'btn-sm' => $small])->get('class');
@@ -41,9 +45,10 @@
         }
     }
     $marks .= ($target !== null ? ' data-mh-target="'.e($target).'"' : '')
-        .($testid !== null ? ' data-testid="'.e($testid).'"' : '');
+        .($testid !== null ? ' data-testid="'.e($testid).'"' : '')
+        .\App\Support\Kit\Fits::shownMarks($shownWhen, $current);
 @endphp
-<x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="trim(strip_tags((string) $slot))" :testid="$testid" :small="$small">
+<x-permitted-action :operation="$operation" :also="$also" :relationships="$relationships" :when="$when" :label="trim(strip_tags((string) $slot))" :testid="$testid" :small="$small" :shown-when="$shownWhen" :current="$current">
 @if ($href !== null)
 <a class="{{ $classes }}" href="{{ $href }}"{!! $marks !!}>@if ($icon !== null)<x-icon :name="$icon" /> @endif{{ $slot }}@if ($of !== null)<span class="visually-hidden"> {{ $of }}</span>@endif</a>
 @else

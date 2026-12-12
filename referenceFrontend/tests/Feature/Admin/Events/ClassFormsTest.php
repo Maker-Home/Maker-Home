@@ -102,7 +102,7 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder([
             'name="courseId"',
-            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course&#039;s.</p>',
+            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'" hidden>Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course&#039;s.</p>',
             '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"',
             'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="seatLimit"', 'name="seats"', 'name="pricingLevels[0][memberPrice]"', 'name="pricingLevels[0][nonmemberPrice]"', 'name="pricingLevels[0][materialsFee]"',
         ], false);

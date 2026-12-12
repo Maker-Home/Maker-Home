@@ -222,7 +222,7 @@
                     @else
                         <div data-mh-pill-of="{{ $line }}:{{ $place['id'] }}" data-testid="eventAccessArea">
                             <div class="fw-medium">{{ $place['name'] }}</div>
-                            @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $place['id'], 'unlockDepth' => 1, 'unlockShownWhen' => null])
+                            @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $place['id'], 'unlockDepth' => 1])
                         </div>
                     @endif
                 @endforeach

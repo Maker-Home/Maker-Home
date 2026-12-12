@@ -14,9 +14,8 @@
     synced yet ($channels, by the service's plugin id), or a new one with its name and whether it is private;
     both are always offered. Where the chat services hold more channels than the API reads in one request,
     $channelsShown is the count it read, and the line under the selects says "Showing the first 2,000
-    channels." with it. formFits.js shows only what the choices take: the record's select of the part chosen,
-    the select of the service chosen, and the existing or the new channel's fields; with script off all of it
-    shows.
+    channels." with it. Only what the choices take stands (<x-fits>): the record's select of the part chosen,
+    the select of the service chosen, and the existing or the new channel's fields.
 
     The form (#directorySyncNewForm) is sent as a page (data-mh-page) to the page's own address, its query (the
     fixed part and where it was opened from, $query) kept, so the dialog that confirms it is the person is
@@ -104,30 +103,30 @@
                     @endif
                     <x-choices class="mb-3" data-testid="channelChoice" :name="DirectorySyncInput::CHANNEL" :id="$form.'-channel'" label="Channel" required stacked :hide-label="false"
                                :choices="[DirectorySyncInput::EXISTING => 'An existing channel', DirectorySyncInput::NEW => 'A new channel']" :value="$chosenChannel" :error="$channelFault" />
-                    <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::EXISTING }}">
+                    <x-fits :when="DirectorySyncInput::CHANNEL.':'.DirectorySyncInput::EXISTING" :current="$chosenChannel === '' ? null : $chosenChannel">
                         @foreach ($services as $service)
                             @php
                                 $selectId = 'directorySync-place-'.$loop->index;
                                 $chosenPlace = $typed ? (string) old(DirectorySyncInput::PLACE.'.'.$service->pluginId, '') : '';
                                 $serviceChannels = $channels[$service->pluginId] ?? [];
                             @endphp
-                            <div @if ($several) data-mh-shown-when="{{ DirectorySyncInput::PLUGIN }}:{{ $service->pluginId }}" @endif data-testid="existingChannel">
+                            <x-fits :when="$several ? DirectorySyncInput::PLUGIN.':'.$service->pluginId : null" :current="$chosenPlugin === '' ? null : $chosenPlugin" data-testid="existingChannel">
                                 <x-field field="place" :name="DirectorySyncInput::placeField($service->pluginId)" :id="$selectId" :label="'Existing channel'.($several ? ', '.$service->name : '')" type="select" :error="$placeFault">
                                     <option value="">{{ $serviceChannels === [] ? 'No channel to choose' : 'Choose one' }}</option>
                                     @foreach ($serviceChannels as $channel)
                                         <option value="{{ $channel->place }}" @selected($chosenPlace === $channel->place)>{{ $channel->name }}{{ $channel->private ? ', private' : '' }}</option>
                                     @endforeach
                                 </x-field>
-                            </div>
+                            </x-fits>
                         @endforeach
                         @if ($channelsShown !== null)
                             <div class="form-text" data-testid="channelsMore">Showing the first {{ \App\Support\Admin\SystemWords::number($channelsShown) }} channels.</div>
                         @endif
-                    </div>
-                    <div data-mh-shown-when="{{ DirectorySyncInput::CHANNEL }}:{{ DirectorySyncInput::NEW }}" data-testid="newChannel">
+                    </x-fits>
+                    <x-fits :when="DirectorySyncInput::CHANNEL.':'.DirectorySyncInput::NEW" :current="$chosenChannel === '' ? null : $chosenChannel" data-testid="newChannel">
                         <x-field :form="$form" :faults="$faults" :field="DirectorySyncInput::NAME" :name="DirectorySyncInput::NAME" label="Name" width="long" value="" autocomplete="off" />
                         <x-field field="private" :name="DirectorySyncInput::PRIVATE" :id="$form.'-private'" label="Private" type="checkbox" value="1" :checked="$private" />
-                    </div>
+                    </x-fits>
                     <p class="form-hint mb-0" data-testid="directorySyncWithin">{{ $within }}</p>
                 </x-record-section>
                 </fieldset>

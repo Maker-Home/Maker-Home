@@ -24,10 +24,10 @@
     secret once (data-mh-shown-once): the browser sends it itself, never a script, and the page it answers
     is drawn whole; it carries no target. `etag` is the version of the record the box's form changes, as
     App\Support\Admin\RecordTags::forForm() gave it, drawn beside the forgery token (<x-record-tag>);
-    null for a box that changes no record of its own. `confirmShownWhen` marks the real button as shown only
-    while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a further
-    button in `actions`, a slot drawn before it, stands for each other choice; with script off all are
-    drawn, as a form's own page draws them (<x-modal-page>'s `saveShownWhen`).
+    null for a box that changes no record of its own. `confirmShownWhen` stands the real button only
+    while a choice of the form fits it, and `confirmCurrent` is that choice's value as the box is drawn,
+    as <x-fits> takes them, where a further button in `actions`, a slot drawn before it, stands for each
+    other choice, as a form's own page draws them (<x-modal-page>'s `saveShownWhen`).
 
     `item` draws the opening button as a line of the kit's dropdown button (<x-dropdown>), in the danger
     colour where `tone` is danger; with script off the box opens in place under its line, and with script
@@ -37,7 +37,7 @@
     so `action`, `method`, `fields`, `target`, `page`, `signOut` and `etag` are those of that form, and
     `name` and `value` are the pair Confirm sends with it.
 --}}
-@props(['id', 'label', 'title', 'action' => null, 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null, 'confirmShownWhen' => null, 'actions' => null, 'item' => false, 'form' => null, 'name' => null, 'value' => null, 'shownOnce' => false])
+@props(['id', 'label', 'title', 'action' => null, 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null, 'confirmShownWhen' => null, 'confirmCurrent' => null, 'actions' => null, 'item' => false, 'form' => null, 'name' => null, 'value' => null, 'shownOnce' => false])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
@@ -55,7 +55,7 @@
                 @if ($actions !== null && trim((string) $actions) !== '')
                     {{ $actions }}
                 @endif
-                <x-button :variant="$tone" :form="$form" :name="$name" :value="$value" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
+                <x-button :variant="$tone" :form="$form" :name="$name" :value="$value" :shown-when="$confirmShownWhen" :current="$confirmCurrent">{{ $confirm }}</x-button>
             </footer>
         @else
             <form class="mh-modal__form" method="post" action="{{ $action }}"@if ($signOut) data-mh-sign-out @elseif ($shownOnce) data-mh-page data-mh-shown-once @elseif ($target !== null) data-mh-target="{{ $target }}" @elseif ($page) data-mh-page @endif>
@@ -75,7 +75,7 @@
                     @if ($actions !== null && trim((string) $actions) !== '')
                         {{ $actions }}
                     @endif
-                    <x-button :variant="$tone" :data-mh-shown-when="$confirmShownWhen">{{ $confirm }}</x-button>
+                    <x-button :variant="$tone" :shown-when="$confirmShownWhen" :current="$confirmCurrent">{{ $confirm }}</x-button>
                 </footer>
             </form>
         @endif

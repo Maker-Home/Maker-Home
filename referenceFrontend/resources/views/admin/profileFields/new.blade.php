@@ -43,7 +43,7 @@
                              :hint="ProfileFieldWords::KEY_HINT" />
                     <x-field :form="$form" :faults="$faults" field="type" label="Type" type="select" :options="ProfileFieldWords::TYPES" value="text" required testid="profileFieldType"
                              :hint="ProfileFieldWords::TYPE_HINT" />
-                    @include('admin.profileFields.choices', ['form' => $form, 'choices' => [], 'hint' => ProfileFieldWords::CHOICES_HINT, 'shownWhen' => 'type:choice multipleChoice'])
+                    @include('admin.profileFields.choices', ['form' => $form, 'choices' => [], 'hint' => ProfileFieldWords::CHOICES_HINT, 'shownWhen' => 'type:choice multipleChoice', 'typeChosen' => $faults->form === $form ? (string) old('type', 'text') : 'text'])
                     @include('admin.profileFields.visibility', ['form' => $form, 'visibility' => null, 'inDirectory' => false])
                 </x-record-section>
             </fieldset>

@@ -12,8 +12,8 @@
     starts at 13 for a weekly rule and 12 for a monthly one. Every rule is drawn, and those the day does
     not fit are hidden; the words of each, and which are hidden, follow the start as it is typed in the
     field named $dayFrom (data-mh-day-from, public/assets/formFits.js), and with script off or no day they
-    say how often alone ("Weekly"). The parts follow the choices by data-mh-shown-when, and the unit's
-    words and the count by the marks of the same script.
+    say how often alone ("Weekly"). The parts follow the choices (<x-fits>, drawn by the rule and the
+    unit chosen), and the unit's words and the count by the marks of the same script.
 
     $form is the form's name; $start the first meeting's day in the organization's time zone
     (App\Support\Admin\Events\RepeatStart), as drawn or as typed, or null; $dayFrom the field of the first
@@ -102,7 +102,7 @@
         </x-field>
     </div>
 
-    <div data-mh-shown-when="{{ EventInput::REPEAT }}:{{ RepeatPreset::Custom->value }}" data-testid="repeatCustom">
+    <x-fits :when="EventInput::REPEAT.':'.RepeatPreset::Custom->value" :current="$presetValue" data-testid="repeatCustom">
         <div class="mb-3" data-testid="repeatEvery">
             <label class="form-label" for="{{ $form }}-interval">Repeat every</label>
             <div class="d-flex flex-wrap gap-2">
@@ -118,7 +118,7 @@
             @endif
         </div>
 
-        <fieldset class="mb-3" data-mh-shown-when="{{ $frequencyName }}:{{ RecurrenceFrequency::Weekly->value }}" data-testid="repeatOn">
+        <x-fits as="fieldset" class="mb-3" :when="$frequencyName.':'.RecurrenceFrequency::Weekly->value" :current="$frequency->value" data-testid="repeatOn">
             <legend class="form-label">Repeat on</legend>
             <div class="d-flex flex-nowrap gap-1">
                 @foreach (EventWords::WEEKDAYS as $code => $weekday)
@@ -130,9 +130,9 @@
             @if ($weekdayFault !== null)
                 <div class="invalid-feedback d-block">{{ $weekdayFault }}</div>
             @endif
-        </fieldset>
+        </x-fits>
 
-        <div class="mb-3" data-mh-shown-when="{{ $frequencyName }}:{{ RecurrenceFrequency::Monthly->value }}" data-testid="repeatMonthly">
+        <x-fits class="mb-3" :when="$frequencyName.':'.RecurrenceFrequency::Monthly->value" :current="$frequency->value" data-testid="repeatMonthly">
             <select @class(['form-select', 'is-invalid' => $monthlyFault !== null]) id="{{ $form }}-monthly" name="{{ EventInput::MONTHLY }}" aria-label="Day of the month" data-mh-day-from="{{ $dayFrom }}">
                 @foreach (MonthlyRepeat::cases() as $case)
                     <option value="{{ $case->value }}" data-mh-alone="{{ $case->words(null) }}" data-mh-on-day="{{ $case->onDay() }}" @if ($case->fit() !== null) data-mh-fits="{{ $case->fit() }}" data-mh-instead="{{ $case->instead()?->value }}" @endif @selected($case === $monthly) @if (! RepeatStart::takes($start, $case->fit())) hidden @endif>{{ $case->words($start) }}</option>
@@ -141,10 +141,10 @@
             @if ($monthlyFault !== null)
                 <div class="invalid-feedback d-block">{{ $monthlyFault }}</div>
             @endif
-        </div>
-    </div>
+        </x-fits>
+    </x-fits>
 
-    <fieldset class="mb-3" data-mh-shown-when="{{ EventInput::REPEAT }}:{{ $ruleValues }}" data-testid="repeatEnds">
+    <x-fits as="fieldset" class="mb-3" :when="EventInput::REPEAT.':'.$ruleValues" :current="$presetValue" data-testid="repeatEnds">
         <legend class="form-label">Ends</legend>
         <div class="form-check">
             <input class="form-check-input" type="radio" id="{{ $form }}-endsNever" name="{{ EventInput::REPEAT_ENDS }}" value="{{ RepeatEnd::Never->value }}" @checked($end === RepeatEnd::Never)>
@@ -171,5 +171,5 @@
         @if ($fault(EventInput::REPEAT_ENDS) !== null)
             <div class="invalid-feedback d-block">{{ $fault(EventInput::REPEAT_ENDS) }}</div>
         @endif
-    </fieldset>
+    </x-fits>
 @endif

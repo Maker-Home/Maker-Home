@@ -41,8 +41,8 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#<option value="" selected>Does not repeat</option>#', $html);
         $page->assertSee('name="repeat" data-mh-day-from="meetings[0][startsAt]"', false)->assertSee('data-mh-on-day="Weekly on {weekday}"', false)->assertSee('data-mh-alone="Weekly"', false);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', $html);
-        $page->assertSee('data-mh-shown-when="repeat:custom" data-testid="repeatCustom"', false)->assertSee('data-mh-shown-when="recurrence[frequency]:weekly"', false);
-        $page->assertSee('data-mh-shown-when="repeat:weekly daily weekdays monthlyWeekday monthlyDay monthlyLast yearly custom" data-testid="repeatEnds"', false);
+        $page->assertSee('data-testid="repeatCustom" data-mh-shown-when="repeat:custom" hidden>', false)->assertSee('data-testid="repeatOn" data-mh-shown-when="recurrence[frequency]:weekly">', false);
+        $page->assertSee('data-testid="repeatEnds" data-mh-shown-when="repeat:weekly daily weekdays monthlyWeekday monthlyDay monthlyLast yearly custom" hidden>', false);
         $page->assertSeeInOrder(['Repeat every', 'name="recurrence[interval]" value="1"', '<option value="weekly" data-mh-one="week" data-mh-many="weeks" selected>week</option>'], false);
         $this->assertSame(1, preg_match_all('#class="btn-check"[^>]*\bchecked\b[^>]*\bdisabled>#', $html), 'Only the event\'s own day is pressed, and it stays pressed.');
         $this->assertMatchesRegularExpression('#value="'.$own.'" autocomplete="off" data-testid="weekday-'.$own.'" checked disabled>#', $html);
@@ -386,10 +386,10 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->assertSame(['This event', 'This and following events', 'All events'], $choices[1]);
         $this->assertMatchesRegularExpression('#name="range" value="thisEvent" checked\s*>#', $box);
         $this->assertMatchesRegularExpression('#data-testid="range-allEvents" title="Nothing left to cancel">\s*<input[^>]*value="allEvents"\s+disabled>\s*<label[^>]*>All events<span class="visually-hidden">, Nothing left to cancel</span>#', $box);
-        $this->assertStringContainsString('<p data-mh-shown-when="range:thisEvent" data-testid="cancelPeople-thisEvent">1 registered person will be told and refunded.</p>', $box);
-        $this->assertStringContainsString('<p data-mh-shown-when="range:thisAndFollowing" data-testid="cancelPeople-thisAndFollowing">4 registered people will be told and refunded.</p>', $box);
+        $this->assertStringContainsString('<p data-testid="cancelPeople-thisEvent" data-mh-shown-when="range:thisEvent">1 registered person will be told and refunded.</p>', $box);
+        $this->assertStringContainsString('<p data-testid="cancelPeople-thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" hidden>4 registered people will be told and refunded.</p>', $box);
         $this->assertStringNotContainsString('cancelPeople-allEvents', $box);
-        $this->assertStringContainsString('data-mh-shown-when="range:thisAndFollowing" data-testid="cancelRange-thisAndFollowing">Cancel 3 events</button>', $box);
+        $this->assertStringContainsString('data-testid="cancelRange-thisAndFollowing" data-mh-shown-when="range:thisAndFollowing" hidden>Cancel 3 events</button>', $box);
         $this->assertStringNotContainsString('cancelRange-allEvents', $box, 'A choice that would cancel nothing has no button.');
         $this->assertStringContainsString('<button type="submit" class="btn btn-danger" data-mh-shown-when="range:thisEvent">Cancel event</button>', $box);
         $this->assertStringNotContainsString('It frees its area.', $box);
@@ -443,7 +443,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="meetingRows"'], false);
         $this->assertMatchesRegularExpression('#value="thisAndFollowing"\s+disabled>#', $html);
-        $page->assertSee('data-mh-shown-when="range:allEvents" data-testid="saveRange-allEvents">Save 6 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-mh-shown-when="range:thisEvent" data-testid="save">Save</button>', false);
+        $page->assertSee('data-testid="saveRange-allEvents" data-mh-shown-when="range:allEvents" hidden>Save 6 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary btn-sm" form="eventForm" id="eventHeadSave" data-mh-record-save data-testid="save" data-mh-shown-when="range:thisEvent">Save</button>', false);
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Facts as drawn are not sent.');
         $this->assertStringNotContainsString('registered people', InPlace::part($html, 'eventDetails'), 'The form says nothing of who is told: Cancel does.');
         $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('moved by the same number of days');

@@ -9,10 +9,12 @@
 // sign again. Where several check boxes share the name, as a list of doors does, those whose values are
 // listed are read, and the element is shown while any of them is ticked: a door's line is shown only while
 // that door is ticked, and a certification's days of renewal only while one of its ways of renewal is
-// ticked. It is only an enhancement: with script off every field shows, and the frontend's
-// server sends nothing that does not fit. An element that stands in no form, as a record head's Save, is
-// read in the form its form attribute names. It works on a form drawn in the page and on one a modal shows,
-// stores nothing and talks to no address.
+// ticked. The server draws each such element as it should stand, hidden or not, through <x-fits>
+// (App\Support\Kit\Fits), by the same rule and the value the form is drawn with; this keeps it in step
+// as the person changes a choice, and with script off it stands as drawn. A field it hides asks nothing:
+// one drawn hidden is not required until it is shown. An element that stands in no form, as a record
+// head's Save, is read in the form its form attribute names. It works on a form drawn in the page and on
+// one a modal shows, and on markup added after, stores nothing and talks to no address.
 // Two more marks keep a form's words and numbers with its choices, as the repeat form's "Repeat every 2
 // weeks" does. A select marked data-mh-plural-of="name" says each option's data-mh-one while the number
 // field of that name in its form holds 1, and its data-mh-many otherwise. A number field marked
@@ -32,8 +34,8 @@
 // read as one marked data-mh-shown-when is, and is disabled where that one would be hidden: a fieldset with
 // every field in it, or an option of a select, whose select then takes its first option not disabled where
 // the one disabled was chosen. Each element inside it marked data-mh-disabled-words, the few
-// words that say why, is shown only while it is disabled. With script off every field is enabled and the
-// words stand hidden, as drawn.
+// words that say why (<x-fits.words>), is shown only while it is disabled. The server draws it enabled or
+// disabled, and its words, as <x-fits> decides; with script off it stands as drawn.
 // One more shows a field only once others of its form are changed, as an event's Reason for a move is asked
 // only where a time or the place changed. An element marked data-mh-shown-on-change="meetings place" is
 // hidden while every field of its form whose name is one of those, or starts with one of them and a
@@ -52,7 +54,7 @@
 // One more shows a field only while another holds something, as a certification's renewal is asked only
 // where it expires. An element marked data-mh-shown-when-filled="name" is hidden while every field of that
 // name in its form is empty, spaces aside, and shown once one holds something, as the person types. It is
-// read as one marked data-mh-shown-when is, and may stand around ones so marked. With script off it shows.
+// drawn by <x-fits> and kept as one marked data-mh-shown-when is, and may stand around ones so marked.
 'use strict';
 
 (() => {
@@ -212,13 +214,25 @@
     };
 
     /**
+     * The elements a selector matches under a root, the root itself first where it matches.
+     *
+     * @param {ParentNode} root Where to look.
+     * @param {string} selector The selector.
+     * @returns {Element[]}
+     */
+    const within = (root, selector) => [
+        ...(root instanceof Element && root.matches(selector) ? [root] : []),
+        ...root.querySelectorAll(selector),
+    ];
+
+    /**
      * Show each element marked data-mh-shown-when-filled under a root while a field it names in its form
      * holds something, spaces aside, and hide it while every one is empty.
      *
      * @param {ParentNode} root Where to look.
      */
     const filled = (root) => {
-        for (const element of root.querySelectorAll('[data-mh-shown-when-filled]')) {
+        for (const element of within(root, '[data-mh-shown-when-filled]')) {
             const form = formOf(element);
             const name = element.getAttribute('data-mh-shown-when-filled') || '';
             if (!form || name === '') {
@@ -236,14 +250,14 @@
      * @param {ParentNode} root Where to look.
      */
     const apply = (root) => {
-        for (const element of root.querySelectorAll('[data-mh-shown-when]')) {
+        for (const element of within(root, '[data-mh-shown-when]')) {
             const fit = fitsChoice(element, element.getAttribute('data-mh-shown-when') || '');
             if (fit !== null) {
                 show(element, fit);
             }
         }
         filled(root);
-        for (const element of root.querySelectorAll('[data-mh-enabled-when]')) {
+        for (const element of within(root, '[data-mh-enabled-when]')) {
             const fit = fitsChoice(element, element.getAttribute('data-mh-enabled-when') || '');
             if (fit === null || !('disabled' in element)) {
                 continue;
@@ -431,17 +445,30 @@
         follow(document, event.target instanceof Element ? event.target : null);
         changes(document);
     });
-    new MutationObserver(() => {
+    // Markup added after the page loaded, as a modal's or a row's, is drawn by the server as it stands; it
+    // is read against the form it now stands in, which may have changed since it was drawn.
+    new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+            for (const added of mutation.addedNodes) {
+                if (added instanceof Element) {
+                    apply(added);
+                }
+            }
+        }
         days(document);
         rows(document);
-        apply(document);
         follow(document, null);
         changes(document);
         keys(document, null);
     }).observe(document.body, { childList: true, subtree: true });
+    // The server drew each marked element as it stands; a field it drew hidden is not required until shown.
+    for (const element of within(document, '[data-mh-shown-when], [data-mh-shown-when-filled]')) {
+        if (element instanceof HTMLElement && element.hidden) {
+            show(element, false);
+        }
+    }
     days(document);
     rows(document);
-    apply(document);
     follow(document, null);
     changes(document);
     keys(document, null);

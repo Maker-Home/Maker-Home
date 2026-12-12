@@ -21,7 +21,7 @@ final class KitRecordSavesTest extends TestCase
 {
     /** The head of a form saved in three ways, as a page draws it. */
     private const string HEAD = <<<'BLADE'
-        <x-record-head title="Spring" form="runForm" discard="/runs/spring" save-shown-when="range:thisOne"
+        <x-record-head title="Spring" form="runForm" discard="/runs/spring" save-shown-when="range:thisOne" save-current="thisOne"
                        :saves="[['name' => 'range', 'value' => 'following', 'words' => 'Save 3 classes', 'shownWhen' => 'range:following', 'testid' => 'saveFollowing'], ['name' => 'range', 'value' => 'all', 'words' => 'Save 8 classes', 'shownWhen' => 'range:all', 'testid' => 'saveAll']]" :save-why-off="$off" />
         BLADE;
 
@@ -29,8 +29,8 @@ final class KitRecordSavesTest extends TestCase
     {
         $html = (string) $this->blade(self::HEAD, ['off' => null]);
 
-        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="runForm" id="recordHeadSave" data-mh-record-save(="")? data-mh-shown-when="range:thisOne" data-testid="save">Save</button>#', $html, 'The head\'s own Save is shown for its choice.');
-        $this->assertMatchesRegularExpression('#<div class="mh-record-head__saves" data-testid="recordSaves">\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="following" form="runForm" data-mh-record-save(="")? data-mh-shown-when="range:following" data-testid="saveFollowing">Save 3 classes</button>\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="all" form="runForm" data-mh-record-save(="")? data-mh-shown-when="range:all" data-testid="saveAll">Save 8 classes</button>\s*</div>#', $html);
+        $this->assertMatchesRegularExpression('#<button type="submit" class="btn btn-primary btn-sm" form="runForm" id="recordHeadSave" data-mh-record-save(="")? data-testid="save" data-mh-shown-when="range:thisOne">Save</button>#', $html, 'The head\'s own Save is shown for its choice, the one drawn.');
+        $this->assertMatchesRegularExpression('#<div class="mh-record-head__saves" data-testid="recordSaves">\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="following" form="runForm" data-mh-record-save(="")? data-testid="saveFollowing" data-mh-shown-when="range:following" hidden>Save 3 classes</button>\s*<button type="submit" class="btn btn-primary btn-sm" name="range" value="all" form="runForm" data-mh-record-save(="")? data-testid="saveAll" data-mh-shown-when="range:all" hidden>Save 8 classes</button>\s*</div>#', $html);
         $this->assertSame(4, substr_count($html, 'data-mh-record-save'), 'Every Save is marked for the head\'s script, the twin for the keyboard among them.');
     }
 
@@ -60,7 +60,7 @@ final class KitRecordSavesTest extends TestCase
         $this->assertStringContainsString("for (const save of head.querySelectorAll('[data-mh-record-save]')) {", $head, 'Every Save is held back and let go together.');
         $this->assertStringNotContainsString("head.querySelector('[data-mh-record-save]')", $head);
         $this->assertStringContainsString("const named = document.getElementById(element.getAttribute('form') || '');", $fits, 'An element in no form is read in the form it names.');
-        $this->assertSame(2, substr_count($fits, 'const form = formOf(element);'), 'A choice and a change are both read in that form.');
+        $this->assertSame(3, substr_count($fits, 'const form = formOf(element);'), 'A choice, a field filled and a change are each read in that form.');
         $this->assertStringNotContainsString("element.closest('form');\n        const split", $fits);
         $this->assertStringContainsString('grid-template-areas: "steps actions" "saves saves" "title title";', $css, 'Below the small breakpoint the Saves stand in a row of their own.');
     }
@@ -75,8 +75,8 @@ final class KitRecordSavesTest extends TestCase
         $this->assertStringContainsString('<script src="/assets/formFits.js?v=', $html);
         $this->assertStringContainsString('<script src="/assets/recordHead.js?v=', $html);
         $this->assertStringContainsString('data-mh-record-form="sampleSeriesForm"', $html);
-        $this->assertStringContainsString('data-testid="sampleSaveFollowing">Save 3 classes</button>', $html);
-        $this->assertStringContainsString('data-testid="sampleSaveAll">Save 8 classes</button>', $html);
+        $this->assertStringContainsString('data-testid="sampleSaveFollowing" data-mh-shown-when="range:following" hidden>Save 3 classes</button>', $html);
+        $this->assertStringContainsString('data-testid="sampleSaveAll" data-mh-shown-when="range:all" hidden>Save 8 classes</button>', $html);
         $this->assertStringNotContainsString('data-testid="sampleSeriesSent"', $html);
         $this->assertStringContainsString('The last Save sent: All classes.', $sent);
         $this->assertStringContainsString('href="/components/record/saves"', (string) $this->get('/components/record')->assertOk()->getContent(), 'The record parts lead to it.');

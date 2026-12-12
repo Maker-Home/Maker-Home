@@ -7,8 +7,8 @@
     A tick some types of hardware may not read (HW-2) fits the type: on a piece's own form, whose type is
     $type, it is drawn disabled where that type may not read it, with the words why
     (HardwareWords::readsOnly()); on the form that adds a piece ($type null), it is disabled, with those
-    words, while a type that may not read it is chosen (data-mh-enabled-when, public/assets/formFits.js),
-    and with script off stands enabled, the server refusing what does not fit.
+    words, while a type that may not read it is chosen ($typeChosen, the type the form is drawn with,
+    <x-fits>), the server refusing what does not fit.
 --}}
 @use('App\ApiClient\AccessCredentialType')
 @use('App\ApiClient\HardwareType')
@@ -16,21 +16,22 @@
 @use('App\Support\Admin\AccessRecordWords')
 @use('App\Support\Admin\HardwareWords')
 @php($type ??= null)
+@php($typeChosen ??= null)
 <fieldset class="mb-3" aria-describedby="{{ $idPrefix }}ReadsHint{{ $refused?->concerns('credentialTypes') ? ' '.$idPrefix.'ReadsError' : '' }}" data-testid="credentialTypes">
     <legend class="form-label">Reads</legend>
     @foreach (AccessCredentialType::cases() as $credential)
         @php($reading = HardwareWords::typesReading($credential))
         @php($fits = count($reading) === count(HardwareType::cases()))
         @php($off = $type instanceof HardwareType && ! in_array($type->value, $reading, true))
-        <fieldset @if (! $fits && $type === null) data-mh-enabled-when="type:{{ implode(' ', $reading) }}" @endif @disabled($off) data-testid="credentialType-{{ $credential->value }}">
+        <x-fits as="fieldset" :enabled-when="! $fits && $type === null ? 'type:'.implode(' ', $reading) : null" :current="$typeChosen" :disabled="$off" data-testid="credentialType-{{ $credential->value }}">
             <label class="form-check mb-0">
                 <input class="form-check-input" type="checkbox" name="{{ ChangeHardware::READS }}[]" value="{{ $credential->value }}" @checked(in_array($credential->value, $ticked, true))>
                 <span class="form-check-label">{{ AccessRecordWords::credentialType($credential) }}</span>
             </label>
             @unless ($fits)
-                <div class="form-hint mb-1" data-mh-disabled-words @unless ($off) hidden @endunless>{{ HardwareWords::readsOnly($credential) }}</div>
+                <x-fits.words class="form-hint mb-1">{{ HardwareWords::readsOnly($credential) }}</x-fits.words>
             @endunless
-        </fieldset>
+        </x-fits>
     @endforeach
     <div class="form-hint" id="{{ $idPrefix }}ReadsHint">What its maker says it reads.</div>
     <x-field-error field="credentialTypes" :id="$idPrefix.'ReadsError'" />

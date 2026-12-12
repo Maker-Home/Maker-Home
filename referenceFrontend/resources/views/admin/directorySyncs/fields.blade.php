@@ -7,7 +7,7 @@
     record: its records by id, or the refusal of their read, when the field is drawn disabled), as the mailing
     list's fields have them. $chosenSet is the part chosen and $chosenRecords the record chosen in each record's
     field, by the field's name: what was typed after a refusal, the directory sync's own on its page, nothing on
-    the add form. formFits.js shows only the record's select of the part chosen; with script off all of it shows.
+    the add form. Only the record's select of the part chosen stands (<x-fits>).
 --}}
 @use('App\ApiClient\PeopleSetRecordType')
 @use('App\Http\Controllers\Admin\MailingLists\MailingListInput')
@@ -17,6 +17,7 @@
 @php
     $setFault = $faults->fieldFor($form, MailingListInput::SET_FIELD);
     $recordFault = $faults->fieldFor($form, MailingListInput::RECORD_FIELD);
+    $setCurrent = $sets instanceof ShownRefusal || (string) $chosenSet === '' ? null : (string) $chosenSet;
     $setsOf = static fn (PeopleSetRecordType $recordType): array => is_array($sets) ? array_keys(array_filter($sets, static fn (\App\ApiClient\MailingListPeopleSet $set): bool => $set->recordType === $recordType)) : [];
 @endphp
 @if ($sets instanceof ShownRefusal)
@@ -36,7 +37,7 @@
         $chosen = $chosenRecords[$field] ?? '';
         $fault = $recordFault !== null && in_array($chosenSet, $setsOf($recordType), true) ? $recordFault : null;
     @endphp
-    <div data-mh-shown-when="{{ MailingListInput::SET }}:{{ implode(' ', $setsOf($recordType)) }}" data-testid="directorySyncRecord-{{ $recordTypeValue }}">
+    <x-fits :when="MailingListInput::SET.':'.implode(' ', $setsOf($recordType))" :current="$setCurrent" data-testid="directorySyncRecord-{{ $recordTypeValue }}">
         @if ($choices instanceof ShownRefusal)
             <x-field :field="$field" :id="$fieldId" :label="MailingListWords::recordLabel($recordType)" type="select" disabled :hint="MailingListWords::cannotSee($recordType)">
                 <option value="">{{ MailingListWords::cannotSee($recordType) }}</option>
@@ -49,5 +50,5 @@
                 @endforeach
             </x-field>
         @endif
-    </div>
+    </x-fits>
 @endforeach

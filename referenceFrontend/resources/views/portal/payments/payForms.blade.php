@@ -53,7 +53,8 @@
                          :checked="MembershipChoices::paysMembershipTerm($invoice)" />
             </div>
         @endif
-        <x-feature::billing.pay-with :choice="$payChoice" />
+        @php($saveTicked = $faults->form === ShowPayments::newCardPayForm($invoice->id) ? old(PayWithNewCard::SAVE_FIELD) === '1' : MembershipChoices::paysMembershipTerm($invoice))
+        <x-feature::billing.pay-with :choice="$payChoice" :current="$method === null && $methodsRefused === null ? ($saveTicked ? '1' : '') : null" />
         <x-button :variant="$method === null ? 'primary' : 'secondary'" :of="'invoice '.$invoice->reference">Pay with a new card</x-button>
     </form>
 </div>

@@ -9,8 +9,8 @@
     says why (IncludedWords::cannotSee). Saving sends every row whole
     (App\Http\Controllers\Admin\Store\ItemInput): the field ItemInput::INCLUDED_DRAWN says the form drew
     the rows, so a save with every row removed sends none. For a new item it is enabled only while it has
-    numbered units, and says so while it is disabled (data-mh-enabled-when, public/assets/formFits.js). What the server or the form refused of
-    the rows is drawn in the fieldset, in its words.
+    numbered units, and says so while it is disabled (<x-fits>). What the server or the form refused of the
+    rows is drawn in the fieldset, in its words.
 --}}
 @use('App\ApiClient\IncludedUnitType')
 @use('App\Http\Controllers\Admin\Store\ItemInput')
@@ -31,10 +31,10 @@
         }
     }
 @endphp
-<fieldset class="mb-3" data-testid="includedField" @if ($item === null) data-mh-enabled-when="numbered:1" @endif>
+<x-fits as="fieldset" class="mb-3" data-testid="includedField" :enabled-when="$item === null ? 'numbered:1' : null" :current="$chosenNumbered ? '1' : '0'">
     <legend class="form-label">Included with</legend>
     @if ($item === null)
-        <div class="form-hint mb-2" data-mh-disabled-words hidden data-testid="includedNumberedOnly">{{ \App\Support\Admin\StoreWords::INCLUDED_NUMBERED_ONLY }}</div>
+        <x-fits.words class="form-hint mb-2" data-testid="includedNumberedOnly">{{ \App\Support\Admin\StoreWords::INCLUDED_NUMBERED_ONLY }}</x-fits.words>
     @endif
     <input type="hidden" name="{{ ItemInput::INCLUDED_DRAWN }}" value="1">
     @foreach ($includedFaults as $words)
@@ -50,4 +50,4 @@
     @endif
     <x-repeater :name="ItemInput::INCLUDED" thing="plan, role or certification" :rows="$includedRows" :blank="ItemInput::includedBlank($listable)" row="admin.store.includedRow"
                 :with="['form' => $form, 'included' => $included, 'listable' => $listable, 'deniedWords' => $deniedWords]" :disabled="$listable === [] ? $form.'-includedDenied' : null" />
-</fieldset>
+</x-fits>

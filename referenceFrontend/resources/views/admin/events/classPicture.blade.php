@@ -5,14 +5,14 @@
     are set on the course, with Open the course, a link to the course's page, which is its form, drawn disabled with the kit's
     sentence for a person who may not change the course (changeCourse), whose form sets both. Each entry is a course: `id`, `name`, `picture` (a
     CoursePicture, or null for none or where the course could not be read) and `when`, the choice of the
-    form's course it is shown for (data-mh-shown-when, public/assets/formFits.js), or null where the course
-    is known as the form is drawn. With script off every entry is drawn.
+    form's course it is shown for (<x-fits>), or null where the course is known as the form is drawn;
+    $courseNow is the course the form's choice is drawn with.
 --}}
 @foreach ($classCourses as $entry)
-    <div class="mb-3" data-testid="classPicture"@if ($entry['when'] !== null) data-mh-shown-when="{{ $entry['when'] }}"@endif>
+    <x-fits class="mb-3" data-testid="classPicture" :when="$entry['when']" :current="$courseNow ?? null">
         <span class="form-label d-block">Description and picture</span>
         <x-picture class="mh-event-picture mh-event-picture--thumb mb-2" :picture="$entry['picture']" :alt="$entry['name']" lazy testid="classCoursePicture" />
         <p class="form-hint mt-0 mb-2" data-testid="classPictureLine">A class's description and picture are its course's. Change them on the course.</p>
         <x-button small :href="route('admin.courses.show', ['courseId' => $entry['id']])" testid="editClassCourse" operation="changeCourse">Open the course</x-button>
-    </div>
+    </x-fits>
 @endforeach

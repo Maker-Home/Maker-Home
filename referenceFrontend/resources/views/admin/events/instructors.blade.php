@@ -17,7 +17,7 @@
     For an event of a run, Remove's "are you sure" first asks which events take the change
     (admin/events/rangeChoice.blade.php, EVT-15): This event, This and following events or All events. The
     button alone carries the count the read answered ($event->ranges): "Remove"
-    or "Remove from 4 events", following the choice by data-mh-shown-when, and a button of a range sends
+    or "Remove from 4 events", following the choice (<x-fits>), and a button of a range sends
     that range itself. This event is offered and chosen on an event that is over too, since a change of
     instructors acts on it. This event's list, with the person added or taken off, is then set on each
     event of the choice.
@@ -62,15 +62,16 @@
                     </td>
                     @if ($instructors['open'])
                         <td>
+                            @php($removeRange = $runRanges === null ? null : \App\Support\Admin\Events\EventDetailsDrawn::rangeChosen(request(), $runRanges, $faults, EventInstructorCard::FORM.'Remove'.$loop->index, true))
                             @if ($instructorsRedrawForm)
                             <x-permitted-action operation="setEventInstructors" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
                                                   :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS_AND_PAY"
-                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null" :confirmCurrent="$removeRange">
                                     @if ($runRanges !== null)
                                         <x-slot:actions>
                                             @foreach ($rangeCounts as $range => $rangeCount)
-                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" data-mh-shown-when="range:{{ $range }}">Remove from {{ $events($rangeCount->events) }}</x-button>
+                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" :shown-when="'range:'.$range" :current="$removeRange">Remove from {{ $events($rangeCount->events) }}</x-button>
                                             @endforeach
                                         </x-slot:actions>
                                         @include('admin.events.rangeChoice', ['form' => EventInstructorCard::FORM.'Remove'.$loop->index, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])
@@ -81,11 +82,11 @@
                             <x-permitted-action operation="setEventInstructors" label="Remove" testid="removeInstructor" small>
                                 <x-confirm-action :id="'removeInstructor'.$loop->index" testid="removeInstructor" label="Remove" small :title="'Remove '.$instructor->name.' from the instructors?'" confirm="Remove" method="delete"
                                                   :action="route('admin.events.instructors.remove', ['eventId' => $event->id, 'personId' => $instructor->id, ...\App\Http\Controllers\Admin\Courses\ChangeCourse::listOf(request())])" :target="\App\Http\Controllers\Admin\Events\ShowEvent::INSTRUCTORS"
-                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+                                                  :etag="RecordTags::forForm(request(), EventInstructorCard::FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null" :confirmCurrent="$removeRange">
                                     @if ($runRanges !== null)
                                         <x-slot:actions>
                                             @foreach ($rangeCounts as $range => $rangeCount)
-                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" data-mh-shown-when="range:{{ $range }}">Remove from {{ $events($rangeCount->events) }}</x-button>
+                                                <x-button variant="danger" :name="EventInput::RANGE" :value="$range" :testid="'removeRange-'.($range)" :shown-when="'range:'.$range" :current="$removeRange">Remove from {{ $events($rangeCount->events) }}</x-button>
                                             @endforeach
                                         </x-slot:actions>
                                         @include('admin.events.rangeChoice', ['form' => EventInstructorCard::FORM.'Remove'.$loop->index, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => true])

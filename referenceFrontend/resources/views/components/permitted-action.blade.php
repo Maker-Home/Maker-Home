@@ -18,19 +18,21 @@
     drawn as that tile, its icon above its label and the words shown under it. `item` draws it as a line
     of the kit's dropdown button (<x-dropdown.item>): muted, and the words shown as a second, small line
     under its label, since the kit's stylesheet takes the pointer off a disabled line and a title alone
-    would never show.
+    would never show. `shownWhen` and `current` draw the disabled button hidden where the choice they name
+    does not fit, as <x-fits> does, and the working control in the slot is given them itself.
 
         <x-permitted-action operation="closeRecoveryCase" label="Close" testid="close"><button ...>Close</button></x-permitted-action>
 --}}
-@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'icon' => null, 'item' => false, 'words' => \App\Support\Kit\NoPermission::WORDS])
+@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'icon' => null, 'item' => false, 'words' => \App\Support\Kit\NoPermission::WORDS, 'shownWhen' => null, 'current' => null])
+@php($fitMarks = \App\Support\Kit\Fits::shownMarks($shownWhen, $current))
 @php($mayCall = static fn (string $one): bool => app(\App\Services\Admin\CurrentPerson::class)->mayCallAs($one, $relationships))
 @php($callable = ($operation === null || array_any(explode('|', $operation), $mayCall)) && ($also === null || array_all(explode(',', $also), $mayCall)))
 @if ($when && $callable)
     {{ $slot }}
 @elseif ($item)
-    <button type="button" {{ $attributes->class(['dropdown-item', 'mh-dropdown__off']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}">{{ $label }}<span class="visually-hidden">,</span> <span class="mh-dropdown__words">{{ $words }}</span></button>
+    <button type="button" {{ $attributes->class(['dropdown-item', 'mh-dropdown__off']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"{!! $fitMarks !!}>{{ $label }}<span class="visually-hidden">,</span> <span class="mh-dropdown__words">{{ $words }}</span></button>
 @elseif ($icon !== null)
-    <button type="button" {{ $attributes->class(['mh-icon-tile']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"><x-icon :name="$icon" /><span>{{ $label }}<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">{{ $words }}</span></button>
+    <button type="button" {{ $attributes->class(['mh-icon-tile']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"{!! $fitMarks !!}><x-icon :name="$icon" /><span>{{ $label }}<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">{{ $words }}</span></button>
 @else
-    <button type="button" {{ $attributes->class(['btn', 'btn-outline-secondary', 'btn-sm' => $small]) }} disabled title="{{ $words }}" data-testid="{{ $testid }}">{{ $label }}<span class="visually-hidden">, {{ $words }}</span></button>
+    <button type="button" {{ $attributes->class(['btn', 'btn-outline-secondary', 'btn-sm' => $small]) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"{!! $fitMarks !!}>{{ $label }}<span class="visually-hidden">, {{ $words }}</span></button>
 @endif

@@ -8,7 +8,7 @@
     false) the fields and Create are drawn disabled with the kit's sentence. The report, from those the
     person may run ($reports); one of their saved views ($views), or none; Daily, Weekly or Monthly; and
     a role ($roles) or a chat channel at a message transport in use ($transports) to send it to, the fields
-    of the one not chosen hidden by public/assets/formFits.js. Where the person may not read the roles or
+    of the one not chosen hidden (<x-fits>). Where the person may not read the roles or
     the transports, that field is drawn disabled with the kit's sentence; a list the API refused is said
     so in place of its field. Making a schedule asks the person to confirm it is them.
     $idempotencyKey is the key the form sends, so a second press makes no second schedule.
@@ -70,8 +70,9 @@
                                  hint="One of your views of the report chosen. Its filters and group are copied now, so changing the view later changes nothing sent." />
                     @endif
                     <x-choices name="frequency" id="schedule-frequency" label="Frequency" :value="$was('frequency', 'monthly')" :choices="['daily' => 'Daily', 'weekly' => 'Weekly', 'monthly' => 'Monthly']" class="mb-3" :form="$form" field="frequency" :faults="$faults" />
-                    <x-choices name="sendTo" id="schedule-sendTo" label="Send to" :value="$was('sendTo', CreateReportSchedule::TO_ROLE)" :choices="[CreateReportSchedule::TO_ROLE => 'A role', CreateReportSchedule::TO_PLACE => 'A chat channel']" class="mb-3" />
-                    <div data-mh-shown-when="sendTo:{{ CreateReportSchedule::TO_ROLE }}" data-testid="scheduleRole">
+                    @php($sendTo = $was('sendTo', CreateReportSchedule::TO_ROLE))
+                    <x-choices name="sendTo" id="schedule-sendTo" label="Send to" :value="$sendTo" :choices="[CreateReportSchedule::TO_ROLE => 'A role', CreateReportSchedule::TO_PLACE => 'A chat channel']" class="mb-3" />
+                    <x-fits :when="'sendTo:'.CreateReportSchedule::TO_ROLE" :current="$sendTo" data-testid="scheduleRole">
                         @if ($roles instanceof ShownRefusal)
                             <div class="mb-3">
                                 <div class="form-label">Role</div>
@@ -82,8 +83,8 @@
                                      :options="['' => 'Choose a role'] + collect($roles ?? [])->mapWithKeys(static fn ($role): array => [$role->id => $role->name])->all()"
                                      hint="Each person who holds the role when it is sent is sent the report." />
                         @endif
-                    </div>
-                    <div data-mh-shown-when="sendTo:{{ CreateReportSchedule::TO_PLACE }}" data-testid="schedulePlace">
+                    </x-fits>
+                    <x-fits :when="'sendTo:'.CreateReportSchedule::TO_PLACE" :current="$sendTo" data-testid="schedulePlace">
                         @if ($transports === null)
                             <x-field :form="$form" :faults="$faults" field="pluginId" label="Chat service" type="select" :options="[]" no-permission testid="schedulePluginId" />
                             <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" disabled testid="scheduleChannel" />
@@ -98,7 +99,7 @@
                             <x-field :form="$form" :faults="$faults" field="place" label="Channel" width="medium" testid="scheduleChannel" value="" maxlength="200" autocomplete="off" :error="$placeFault"
                                      hint="Only the report's name and its day are posted. The number of rows is posted only for a report that holds no personal data." />
                         @endif
-                    </div>
+                    </x-fits>
                 </x-record-section>
             </fieldset>
         </form>

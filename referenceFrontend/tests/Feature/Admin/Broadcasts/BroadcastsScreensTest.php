@@ -596,7 +596,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
 
         $window = (string) $this->get(self::PAGE.'/send')->assertOk()->getContent();
         // Enter in a field presses the form's first submit button, which is Schedule.
-        $this->assertMatchesRegularExpression('#data-testid="schedule">Schedule</button>\s*<button type="submit" class="btn btn-primary" data-mh-shown-when="when:now">Send now</button>#', $window);
+        $this->assertMatchesRegularExpression('#data-testid="schedule" data-mh-shown-when="when:later" hidden>Schedule</button>\s*<button type="submit" class="btn btn-primary" data-mh-shown-when="when:now">Send now</button>#', $window);
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'now', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE.'/send'));
         $this->assertSame([], $this->api->callsTo('POST', self::API.'/send'), 'A mismatch is refused before any call.');
         $this->from(self::PAGE.'/send')->put(self::PAGE.'/send', ['etag' => self::TAG, 'when' => 'later', 'sendAt' => '2030-01-20T18:00', 'press' => 'later'])->assertRedirect(url(self::PAGE));

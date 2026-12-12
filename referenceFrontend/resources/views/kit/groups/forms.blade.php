@@ -2,7 +2,7 @@
     The kit's group Forms (App\Enums\KitGroup::Forms), in the reference's own layout
     (<x-layouts.reference>): buttons, every type of field with its widths and the picture field, a row of
     fields, choices, pills, a time before a start, the combobox (on a page of its own, linked here), a
-    repeater, choosing a file, the modal's form and its head, a refusal ($refusal, of the type the API
+    repeater, a part that fits a choice, choosing a file, the modal's form and its head, a refusal ($refusal, of the type the API
     gives) with a field's error and a record changed since it was read, the fields kept for a review, and
     "are you sure". Each component is an <x-kit.part>.
 
@@ -86,6 +86,18 @@
     <x-kit.part tag="repeater" :usage="['name' => 'the rows\' field', 'thing' => 'what + Add adds', 'rows' => 'the rows by place', 'blank' => 'an empty row\'s values', 'row' => 'the view of one row', 'with' => 'what that view takes', 'most, mostWords' => 'a limit', 'ordered' => 'Move up and Move down', 'columns' => 'drawn as a table', 'disabled' => 'why + Add is off', 'x-repeater.row' => 'one row with Remove']" :pages="['Events', 'Store', 'Teaching', 'Broadcasts', 'Money']" more>
         <form method="get" action="{{ $here }}" data-mh-page>
             <x-repeater name="sampleChildren" thing="child" :rows="[0 => []]" :blank="[]" row="public.events.childRow" :with="['faults' => $noFaults]" testid="sampleRepeaterRow" />
+        </form>
+    </x-kit.part>
+
+    <x-kit.part tag="fits" :usage="['when' => 'name:value other, hidden otherwise', 'filled' => 'a field, hidden while empty', 'enabledWhen' => 'name:value, disabled otherwise', 'current' => 'the choice as the form is drawn', 'as' => 'the element drawn', 'disabled' => 'disabled whatever the choice', 'x-fits.words' => 'why it is disabled']" :pages="['Events', 'Certifications', 'Store', 'Documents', 'Hardware']" more>
+        <form method="get" action="{{ $here }}" data-mh-page>
+            <x-choices name="sampleFitsPlace" label="Location" :choices="['area' => 'An area', 'online' => 'Online']" value="area" testid="sampleFitsPlace" />
+            <x-fits when="sampleFitsPlace:area" current="area" data-testid="sampleFitsArea">
+                <x-field form="sampleFits" :faults="$noFaults" field="sampleFitsRoom" label="Room" width="medium" />
+            </x-fits>
+            <x-fits when="sampleFitsPlace:online" current="area" data-testid="sampleFitsOnline">
+                <x-field form="sampleFits" :faults="$noFaults" field="sampleFitsLink" label="Link" type="url" width="long" />
+            </x-fits>
         </form>
     </x-kit.part>
 

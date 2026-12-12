@@ -259,6 +259,10 @@
     }
     // What the sections Who can attend and Registration and prices share with Details (App\Support\Admin\Events\EventDetailsDrawn).
     $now = EventDetailsDrawn::now(request(), $faults, $form, $typedKept, $values);
+    $courseNow = EventDetailsDrawn::courseNow($now('courseId'), $factsArguments['courseLeftLabel'], $offeredCourseIds);
+    // The choice of which events of a run the form, and the box that cancels, are drawn with.
+    $rangeNow = $runRanges === null ? null : EventDetailsDrawn::rangeChosen(request(), $runRanges, $faults, $form, ! $canceled);
+    $cancelRangeNow = $runRanges === null ? null : EventDetailsDrawn::rangeChosen(request(), $runRanges, $faults, ShowEvent::CANCEL_FORM);
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
 @endphp
 <x-layouts.admin :title="$title">
@@ -276,7 +280,7 @@
     @else
     <x-record-head :title="$event->title" :steps="$steps" :sections="$sections" part="eventHead" :form="ShowEvent::FORM_ID" :save-why-off="$saveWhyOff"
                    :discard="$here" :redraw="\App\Http\Controllers\Admin\Events\ShowEvent::SAVED" :changed="$faults->form === $form" :tone="EventWords::stateTone($event->state)" renews
-                   :saves="$saves" :save-shown-when="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+                   :saves="$saves" :save-shown-when="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null" :save-current="$rangeNow">
         <x-slot:line>
             <x-status :tone="EventWords::stateTone($event->state)" data-testid="state">{{ EventWords::state($event->state) }}</x-status>
             @if ($event->private)
@@ -304,7 +308,7 @@
                 <x-dropdown.divider />
                 <x-permitted-action item operation="cancelEvent" label="Cancel the event" testid="cancelBox">
                     <x-confirm-action item id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel event" :action="route('admin.events.cancel', ['eventId' => $event->id, ...$fromList])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::SAVED"
-                                      :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+                                      :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null" :confirmCurrent="$cancelRangeNow">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                         </x-slot:fields>
@@ -312,7 +316,7 @@
                             <x-slot:actions>
                                 @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
                                     @if ($rangeCount !== null && $rangeCount->events > 0)
-                                        <x-button variant="danger" :testid="'cancelRange-'.($range)" data-mh-shown-when="range:{{ $range }}">@if ($rangeCount->events === 1) Cancel 1 event @else Cancel {{ $rangeCount->events }} events @endif</x-button>
+                                        <x-button variant="danger" :testid="'cancelRange-'.($range)" :shown-when="'range:'.$range" :current="$cancelRangeNow">@if ($rangeCount->events === 1) Cancel 1 event @else Cancel {{ $rangeCount->events }} events @endif</x-button>
                                     @endif
                                 @endforeach
                             </x-slot:actions>
@@ -324,7 +328,7 @@
                             @include('admin.events.rangeChoice', ['form' => ShowEvent::CANCEL_FORM, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to cancel'])
                             @foreach ([EventRange::ThisEvent->value => $runRanges->thisEvent, EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
                                 @if ($rangeCount !== null && $rangeCount->events > 0 && $rangeCount->people > 0)
-                                    <p data-mh-shown-when="range:{{ $range }}" data-testid="cancelPeople-{{ $range }}">{{ $rangeCount->people === 1 ? '1 registered person' : $rangeCount->people.' registered people' }} will be told and refunded.</p>
+                                    <x-fits as="p" :when="'range:'.$range" :current="$cancelRangeNow" :data-testid="'cancelPeople-'.$range">{{ $rangeCount->people === 1 ? '1 registered person' : $rangeCount->people.' registered people' }} will be told and refunded.</x-fits>
                                 @endif
                             @endforeach
                         @else
@@ -455,7 +459,7 @@
                             @if (! $pictureApart)
                                 <x-card title="Picture" id="eventPictureTitle" testid="eventPictureCard" :level="3">
                                     @if (! $isClass)
-                                        <fieldset @disabled($ownWhyOff !== null || $canceled) class="mb-3" data-testid="eventPictureFields"@if ($pictureWhen !== null) data-mh-shown-when="{{ $pictureWhen }}"@endif>
+                                        <x-fits as="fieldset" :disabled="$ownWhyOff !== null || $canceled" class="mb-3" data-testid="eventPictureFields" :when="$pictureWhen" :current="$courseNow">
                                             <legend class="visually-hidden">Picture</legend>
                                             @unless ($new)
                                                 {{-- The picture drawn, which the Save never reads, so a picture changed since is a field drawn otherwise and no new tag is taken over it. --}}
@@ -474,9 +478,9 @@
                                                     <x-field field="removePicture" :name="EventPictureInput::REMOVE_FIELD" id="eventFacts-removePicture" :label="EventWords::REMOVE_PICTURE" type="checkbox" value="1" :checked="old(EventPictureInput::REMOVE_FIELD) === '1'" testid="removePicture" />
                                                 </div>
                                             @endif
-                                        </fieldset>
+                                        </x-fits>
                                     @endif
-                                    @include('admin.events.classPicture', ['classCourses' => $classCourses])
+                                    @include('admin.events.classPicture', ['classCourses' => $classCourses, 'courseNow' => $courseNow])
                                 </x-card>
                             @endif
                             @unless ($new)
@@ -506,18 +510,18 @@
                         <x-card title="Who can come" id="eventWhoTitle" testid="whoCard" :level="3">
                             <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventWhoFields">
                                 @if ($isClass && $courseFacts !== null)
-                                    <div data-testid="classCourseWho"@if ($choice['classPricesWhen'] !== null) data-mh-shown-when="{{ $choice['classPricesWhen'] }}"@endif>
+                                    <x-fits data-testid="classCourseWho" :when="$choice['classPricesWhen']" :current="$courseNow">
                                         @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => $courseFacts, 'courseFactsId' => $courseFactsId, 'group' => null, 'fromLabel' => $fromLabel])
-                                    </div>
+                                    </x-fits>
                                 @elseif ($isClass)
                                     <p class="form-hint mb-0" data-testid="classCourseWho">Who can attend a class, and whether agreements are required, are its course's.</p>
                                 @else
-                                    <div data-testid="generalWho"@if ($choice['ownPricesWhen'] !== null) data-mh-shown-when="{{ $choice['ownPricesWhen'] }}"@endif>
+                                    <x-fits data-testid="generalWho" :when="$choice['ownPricesWhen']" :current="$courseNow">
                                         @include('admin.events.whoCanAttend', ['form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'courseFacts' => null, 'courseFactsId' => null, 'group' => $new ? null : $event->whoCanCome, 'fromLabel' => $fromLabel])
-                                    </div>
+                                    </x-fits>
                                 @endif
                                 @if ($choice['courseLineWhen'] !== null)
-                                    <p class="form-hint mb-0" data-mh-shown-when="{{ $choice['courseLineWhen'] }}">Who can attend a class, and whether agreements are required, are its course's.</p>
+                                    <x-fits as="p" class="form-hint mb-0" :when="$choice['courseLineWhen']" :current="$courseNow">Who can attend a class, and whether agreements are required, are its course's.</x-fits>
                                 @endif
                             </fieldset>
                         </x-card>
@@ -542,7 +546,7 @@
                         <x-card title="Registration" id="eventRegistrationTitle" testid="registrationCard" :level="3">
                             <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventPriceFields">
                                 @include('admin.events.registrationAndPrices', ['parts' => ['registration', 'prices', 'terms', 'guests'], 'form' => $form, 'faults' => $faults, 'now' => $now, 'fault' => $fault, 'values' => $values, 'fromLabel' => $fromLabel, 'terms' => $termsDrawn,
-                                    'classCourse' => $classCourse, 'classPricesWhen' => $choice['classPricesWhen'], 'ownPrices' => $ownPrices, 'ownPricesWhen' => $choice['ownPricesWhen'], 'levels' => $levels, 'classEvent' => ! $new && $isClass ? $event : null, 'currency' => $currency ?? '',
+                                    'classCourse' => $classCourse, 'classPricesWhen' => $choice['classPricesWhen'], 'ownPrices' => $ownPrices, 'ownPricesWhen' => $choice['ownPricesWhen'], 'courseNow' => $courseNow, 'levels' => $levels, 'classEvent' => ! $new && $isClass ? $event : null, 'currency' => $currency ?? '',
                                     'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses])
                             </fieldset>
                         </x-card>
@@ -564,14 +568,14 @@
 
                     @if (! $new && $accessChoices !== null)
                         <x-record-section id="eventAccessSection" title="Access" card testid="sectionAccess">
-                            @include('admin.events.access', ['event' => $event, 'form' => $form, 'accessChoices' => $accessChoices, 'accessWhyOff' => $ownWhyOff, 'closed' => $canceled])
+                            @include('admin.events.access', ['event' => $event, 'form' => $form, 'accessChoices' => $accessChoices, 'accessWhyOff' => $ownWhyOff, 'closed' => $canceled, 'registrationNow' => $now('registration')])
                         </x-record-section>
                     @endif
 
                     @if ($payShown)
                         <x-record-section id="eventPaySection" title="Instructor pay" card testid="sectionPay">
                             @if ($pay !== null)
-                                @include('admin.events.instructorPay', ['form' => $form, 'pay' => $pay, 'runRanges' => $runRanges, 'otherRange' => $otherRange])
+                                @include('admin.events.instructorPay', ['form' => $form, 'pay' => $pay, 'runRanges' => $runRanges, 'rangeNow' => $rangeNow, 'otherRange' => $otherRange])
                             @else
                                 @include('admin.instructorPay.card', ['pay' => $payCard, 'bare' => true])
                             @endif
@@ -600,7 +604,7 @@
                         <x-slot:side>
                             <x-card title="Where it is posted" id="eventPostingTitle" testid="postingCard" :level="3">
                                 <fieldset @disabled($ownWhyOff !== null || $canceled) data-testid="eventOwnFieldsAfter">
-                                    @include('admin.events.linksAndPosting', ['parts' => ['posting'], 'form' => $form, 'faults' => $faults, 'links' => null, 'linksWhyOff' => null, 'courses' => $courses, 'typedKept' => $typedKept, 'runRanges' => $runRanges, 'listingChoices' => $listingChoices,
+                                    @include('admin.events.linksAndPosting', ['parts' => ['posting'], 'form' => $form, 'faults' => $faults, 'links' => null, 'linksWhyOff' => null, 'courses' => $courses, 'typedKept' => $typedKept, 'runRanges' => $runRanges, 'rangeNow' => $rangeNow, 'courseNow' => $courseNow, 'listingChoices' => $listingChoices,
                                         'drawn' => ! $new, 'leftGeneral' => $new && $from !== null && $from->course === null])
                                 </fieldset>
                                 @unless ($new)

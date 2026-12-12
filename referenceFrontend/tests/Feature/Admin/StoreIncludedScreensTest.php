@@ -137,8 +137,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
 
         $this->api->respond('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
-        $this->assertMatchesRegularExpression('#data-testid="includedField"\s+data-mh-enabled-when="numbered:1"\s*>\s*<legend class="form-label">Included with</legend>\s*'
-            .'<div class="form-hint mb-2" data-mh-disabled-words hidden data-testid="includedNumberedOnly">Only for an item with numbered units\.</div>#', (string) $this->get('/admin/store/new')->getContent(),
+        $this->assertMatchesRegularExpression('#data-testid="includedField"\s+data-mh-enabled-when="numbered:1" disabled\s*>\s*<legend class="form-label">Included with</legend>\s*'
+            .'<div class="form-hint mb-2" data-testid="includedNumberedOnly" data-mh-disabled-words>Only for an item with numbered units\.</div>#', (string) $this->get('/admin/store/new')->getContent(),
             'On a new item the rows are disabled, with the words that say why, while it has no numbered units.');
         $this->api->respond('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
         $new = ['name' => 'Storage bin', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '0',

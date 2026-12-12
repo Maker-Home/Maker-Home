@@ -110,13 +110,13 @@
                             @endif
                             <x-field :form="$form" :faults="$faults" :field="DocumentInput::TITLE" :name="DocumentInput::TITLE" label="Title" width="long" :value="$input->title" required autocomplete="off" />
                             @if ($certification === null)
-                                <div data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::LINK }}" data-testid="linkAddressField">
+                                <x-fits :when="DocumentInput::BODY_TYPE.':'.DocumentInput::LINK" :current="$chosenType" data-testid="linkAddressField">
                                     @include('admin.documents.linkField', ['form' => $form, 'input' => $input, 'required' => false])
-                                </div>
+                                </x-fits>
                             @endif
-                            <div @if ($certification === null) data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::TEXT }}" @endif data-testid="documentText">
+                            <x-fits :when="$certification === null ? DocumentInput::BODY_TYPE.':'.DocumentInput::TEXT : null" :current="$chosenType" data-testid="documentText">
                                 @include('admin.documents.textFields', ['form' => $form])
-                            </div>
+                            </x-fits>
                         </x-card>
                         <x-slot:side>
                             <x-card title="Who can read it" id="documentAudienceTitle" testid="documentAudience" :level="3">

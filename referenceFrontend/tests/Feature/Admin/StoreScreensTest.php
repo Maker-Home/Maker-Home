@@ -263,13 +263,13 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices 0" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
         $this->assertSame(1, substr_count($content, 'value="add prices" formnovalidate data-mh-repeater-add>+ Add price</button>'), 'Under the rows, + Add price adds one.');
         $this->assertStringNotContainsString('name="prices[0][remove]"', $content, 'Remove is no box.');
-        $this->assertMatchesRegularExpression('/<fieldset class="mb-3"\s+data-mh-enabled-when="donation:0"\s+data-testid="numberedField"\s*>\s*<fieldset class="mh-choices" aria-describedby="item-numberedDonation">/', $content,
+        $this->assertMatchesRegularExpression('/<fieldset class="mb-3"\s+data-testid="numberedField"\s+data-mh-enabled-when="donation:0"\s*>\s*<fieldset class="mh-choices" aria-describedby="item-numberedDonation">/', $content,
             'A donation has no numbered units: the choice is disabled, not hidden.');
-        $this->assertStringContainsString('id="item-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">A donation has no numbered units.<', $content);
-        $this->assertMatchesRegularExpression('/<fieldset\s+data-mh-enabled-when="donation:0"\s+data-testid="taxClassField">/', $content, 'A donation has no tax class of its own.');
-        $this->assertMatchesRegularExpression('/data-mh-disabled-words\s+hidden\s+data-testid="taxClassDonation">Set for every donation on the Tax rates page\.</', $content);
-        $this->assertSame(1, preg_match_all('/<fieldset class="mb-3"\s+data-mh-enabled-when="donation:1"\s+data-testid="anyAmount">/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
-        $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s+hidden\s*>Only for a donation\.</', $content);
+        $this->assertStringContainsString('id="item-numberedDonation" data-testid="numberedDonation" data-mh-disabled-words hidden>A donation has no numbered units.<', $content);
+        $this->assertMatchesRegularExpression('/<fieldset\s+data-testid="taxClassField"\s+data-mh-enabled-when="donation:0">/', $content, 'A donation has no tax class of its own.');
+        $this->assertMatchesRegularExpression('/data-testid="taxClassDonation"\s+data-mh-disabled-words\s+hidden>Set for every donation on the Tax rates page\.</', $content);
+        $this->assertSame(1, preg_match_all('/<fieldset class="mb-3"\s+data-testid="anyAmount"\s+data-mh-enabled-when="donation:1" disabled>/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term, drawn disabled while the item is none.');
+        $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s*>\s*Only for a donation\.</', $content);
         $this->assertStringContainsString('aria-describedby="item-offered-hint"', $content);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
     }
@@ -449,7 +449,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<fieldset class="mb-3"\s+data-testid="numberedField" disabled\s*>\s*<fieldset class="mh-choices" aria-describedby="item-setWhenMade-numbered">.*?name="numbered" value="1" checked.*?'
             .'data-testid="numberedSetWhenMade">Can&\#039;t be changed once the item is made\.<#s', $content, 'Whether it has numbered units is drawn disabled, as it was made.');
         $this->assertSame(2, preg_match_all('#<option value="once"\s+disabled>One time</option>#', self::withoutTemplates($content)), 'One time is drawn disabled at each row of an item with numbered units.');
-        $this->assertSame(2, preg_match_all('#<fieldset class="mb-3"\s+disabled data-testid="anyAmount">#', self::withoutTemplates($content)), 'Any amount is drawn disabled for an item that is no donation.');
+        $this->assertSame(2, preg_match_all('#<fieldset class="mb-3"\s+data-testid="anyAmount" disabled>#', self::withoutTemplates($content)), 'Any amount is drawn disabled for an item that is no donation.');
         $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s*>Only for a donation\.</', $content, 'Its words are shown.');
         $this->assertStringNotContainsString('data-mh-enabled-when', $content, 'An item edited is drawn as it is, whatever the script does.');
         $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'id="item-prices-1-amount"', 'value="50.00"', 'data-mh-repeater-template', 'id="item-prices-__place__-amount"'], false);
@@ -495,7 +495,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSee('name="prices[0][anyAmount]" value="1" checked', false)->assertDontSee('name="prices[1][anyAmount]" value="1" checked', false);
         $form->assertDontSee('Only for a donation.')->assertDontSee('data-mh-enabled-when', false)->assertSee('name="donation" value="1" checked', false);
         $content = (string) $form->getContent();
-        $this->assertMatchesRegularExpression('#<fieldset\s+disabled data-testid="taxClassField">.*?Tax class.*?Who advised this tax class.*?<div class="form-hint mb-3" data-mh-disabled-words\s+data-testid="taxClassDonation">Set for every donation on the Tax rates page\.</div>\s*</fieldset>#s',
+        $this->assertMatchesRegularExpression('#<fieldset\s+data-testid="taxClassField" disabled>.*?Tax class.*?Who advised this tax class.*?<div class="form-hint mb-3" data-testid="taxClassDonation" data-mh-disabled-words>Set for every donation on the Tax rates page\.</div>\s*</fieldset>#s',
             $content, 'A donation\'s tax class is drawn disabled, with the words that say why.');
         $this->api->respond('PATCH', '/api/v1/items/'.A::id('fund'), 200, self::donation());
         $this->patch('/admin/store/'.A::id('fund'), ['name' => 'Tool fund', 'prices' => [['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '5.00']],

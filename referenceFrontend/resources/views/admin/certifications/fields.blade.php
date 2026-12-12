@@ -5,10 +5,10 @@
     course that renews by it, how many days before its end renewal opens and how many after its end it can
     still be renewed, read only Granted by and Refreshed by, the courses that grant and refresh it, each a
     link to the course's page, which is where they are set, and whether people are removed from the
-    course's channel when it expires or is revoked. The form asks only what fits (public/assets/formFits.js,
-    which the page loads): the ways, the days and Refreshed by only while Valid for holds a figure
-    (data-mh-shown-when-filled), the days only while a way is ticked, and a way's hint and Refreshed by only
-    while that way is ticked (data-mh-shown-when); a field hidden keeps what it holds and is sent as drawn.
+    course's channel when it expires or is revoked. The form asks only what fits (<x-fits>): the ways, the
+    days and Refreshed by only while Valid for holds a figure, the days only while a way is ticked, and a
+    way's hint and Refreshed by only while that way is ticked; a field hidden keeps what it holds and is
+    sent as drawn.
     Where $areas is null the choice is drawn disabled with what the certification holds now and, as its
     hint, the refusal of the list in $areasRefused, or else the kit's sentence, and is not sent.
     $certification is null for a new one. $typed says the form is drawn again with what was typed. Each
@@ -25,6 +25,7 @@
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
     $removesFromChannel = $typed ? old('removesFromCourseChannel') === '1' : ($certification?->removesFromCourseChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
+    $validityTyped = $typed ? (string) old('validityDays', '') : $drawnValidity;
     $areasOff = $areas === null ? ($areasRefused?->message ?? \App\Support\Kit\NoPermission::WORDS) : null;
     // The days of renewal are asked while any way of renewal is ticked.
     $everyMethod = implode(' ', array_map(static fn (RenewalMethod $method): string => $method->value, RenewalMethod::cases()));
@@ -51,7 +52,7 @@
         @endif
     </x-field>
     <x-field :form="$form" :faults="$faults" field="validityDays" label="Valid for, in days" width="short" :value="$drawnValidity" hint="Leave empty for one that does not expire. A new figure counts from today for everyone who holds it." autocomplete="off" />
-    <div data-mh-shown-when-filled="validityDays" data-testid="certificationRenewal">
+    <x-fits filled="validityDays" :current="$validityTyped" data-testid="certificationRenewal">
         <fieldset class="mb-3" data-testid="renewalMethodsField">
             <legend class="form-label">Renews by</legend>
             @foreach (RenewalMethod::cases() as $method)
@@ -59,18 +60,18 @@
                     <input class="form-check-input" type="checkbox" name="renewalMethods[]" value="{{ $method->value }}" @checked(in_array($method->value, $methodsChosen, true))>
                     <span class="form-check-label">{{ CertificationWords::renewalMethod($method) }}</span>
                     @isset($methodHints[$method->value])
-                        <span data-mh-shown-when="renewalMethods[]:{{ $method->value }}" data-testid="renewalMethodHint"><span class="form-hint d-block">{{ $methodHints[$method->value] }}</span></span>
+                        <x-fits as="span" :when="'renewalMethods[]:'.$method->value" :current="$methodsChosen" data-testid="renewalMethodHint"><span class="form-hint d-block">{{ $methodHints[$method->value] }}</span></x-fits>
                     @endisset
                 </label>
             @endforeach
             <div class="form-hint">With none ticked, it is earned again from the start each time.</div>
             <x-field-error field="renewalMethods" id="certificationMethodsError" />
         </fieldset>
-        <div data-mh-shown-when="renewalMethods[]:{{ $everyMethod }}" data-testid="certificationRenewalDays">
+        <x-fits :when="'renewalMethods[]:'.$everyMethod" :current="$methodsChosen" data-testid="certificationRenewalDays">
             <x-field :form="$form" :faults="$faults" field="renewalOpensDays" label="Renewal opens, days before it expires" width="short" :value="$certification === null ? null : (string) $certification->renewalOpensDays" hint="Leave empty for the usual figure." autocomplete="off" />
             <x-field :form="$form" :faults="$faults" field="renewableDaysAfterExpiry" label="Can be renewed, days after it expires" width="short" :value="$certification === null ? null : (string) $certification->renewableDaysAfterExpiry" hint="After that it is earned again from the start. Leave empty for the usual figure." autocomplete="off" />
-        </div>
-    </div>
+        </x-fits>
+    </x-fits>
     <div class="mb-3" data-testid="certificationGrantedBy">
         <div class="form-label">Granted by</div>
         <p class="form-control-plaintext py-0 mb-0">
@@ -82,8 +83,8 @@
         </p>
         <div class="form-hint">Set on the course's page.</div>
     </div>
-    <div data-mh-shown-when-filled="validityDays">
-        <div class="mb-3" data-mh-shown-when="renewalMethods[]:{{ RenewalMethod::RefresherCourse->value }}" data-testid="certificationRefreshedBy">
+    <x-fits filled="validityDays" :current="$validityTyped">
+        <x-fits class="mb-3" :when="'renewalMethods[]:'.RenewalMethod::RefresherCourse->value" :current="$methodsChosen" data-testid="certificationRefreshedBy">
             <div class="form-label">Refreshed by</div>
             <p class="form-control-plaintext py-0 mb-0">
                 @if ($certification?->refresherCourse !== null)
@@ -93,8 +94,8 @@
                 @endif
             </p>
             <div class="form-hint">Set on the course's page.</div>
-        </div>
-    </div>
+        </x-fits>
+    </x-fits>
     <input type="hidden" name="removesFromCourseChannel" value="0">
     <x-field :form="$form" :faults="$faults" field="removesFromCourseChannel" id="certificationCourseChannel" label="Remove people from the course's channel when this certification expires or is revoked" type="checkbox" value="1" :checked="$removesFromChannel" hint="Turning this on removes from the course's channel, at the next sync, everyone whose certification has expired or been revoked. Each is told." testid="certificationRemovesFromCourseChannel" />
 </div>

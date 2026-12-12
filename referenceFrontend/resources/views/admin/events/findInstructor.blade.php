@@ -13,7 +13,8 @@
     each search is a page of its own, Search draws the rows under the box with their pages, Cancel leads
     back to the event, and every part works. For an event of a run ($ranges, as the read answered it), the
     form first asks which events take the person (admin/events/rangeChoice.blade.php, EVT-15); each
-    person's button alone carries the count, "Add" or "Add to 4 events", following the choice. The button
+    person's button alone carries the count, "Add" or "Add to 4 events", following the choice (<x-fits>):
+    rows drawn by a search are drawn for This event, and the script reads them against the choice made. The button
     sends the person, and the choice, which always has one chosen, sends the range: This event is offered
     and chosen on an event that is over too, since a change of instructors acts on it.
 --}}
@@ -26,6 +27,7 @@
 @php
     $kept = ChangeCourse::listOf(request());
     $rangeCounts = $ranges === null ? [] : array_filter([EventRange::ThisAndFollowing->value => $ranges->thisAndFollowing, EventRange::AllEvents->value => $ranges->allEvents], static fn ($count): bool => $count !== null && $count->events > 0);
+    $rangeNow = $ranges === null ? null : \App\Support\Admin\Events\EventDetailsDrawn::rangeChosen(request(), $ranges, $faults ?? new \App\Support\Admin\FormFaults(), EventInstructorCard::FORM.'Find', true);
 @endphp
 <x-layouts.admin :title="FindEventInstructor::TITLE" width="reading">
     <x-slot:scripts>
@@ -53,9 +55,9 @@
                     @endif
                     @foreach ($found->items ?? [] as $person)
                         <x-combobox.row :id="$person->id" :name="$person->displayName" :detail="$person->email" person :photo-url="$person->photoUrl" :href="false" testid="foundPerson">
-                            <x-button small form="instructorAdd" :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" testid="addThisInstructor" :data-mh-shown-when="$ranges === null ? null : 'range:'.EventRange::ThisEvent->value">Add</x-button>
+                            <x-button small form="instructorAdd" :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" testid="addThisInstructor" :shown-when="$ranges === null ? null : 'range:'.EventRange::ThisEvent->value" :current="$rangeNow">Add</x-button>
                             @foreach ($rangeCounts as $range => $rangeCount)
-                                <x-button small form="instructorAdd" :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" :testid="'addThisInstructor-'.$range" data-mh-shown-when="range:{{ $range }}">Add to {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
+                                <x-button small form="instructorAdd" :name="AddEventInstructor::PERSON" :value="$person->id" :of="$person->displayName" :testid="'addThisInstructor-'.$range" :shown-when="'range:'.$range" :current="$rangeNow">Add to {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</x-button>
                             @endforeach
                         </x-combobox.row>
                     @endforeach

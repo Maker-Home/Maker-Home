@@ -6,13 +6,13 @@
     the line that none is set up. $form is the form's name, whose refusal brings back what was ticked.
 
     Where the form may make either type of event, a tick is drawn for each place for each type, the
-    general event's shown while no course is chosen and the class's while one is (data-mh-shown-when, which
-    assets/formFits.js reads; $courses are the courses offered, and $leftGeneral says the choice left as
-    in the event it starts from is a general event). With script off both are drawn, each under the type
-    it is for, and the server reads the one of the type sent. Beside each place stand its defaults as
+    general event's shown while no course is chosen and the class's while one is (<x-fits>, by $courseNow,
+    the course the form is drawn with; $courses are the courses offered, and $leftGeneral says the choice
+    left as in the event it starts from is a general event). Each is drawn under the type it is for, and
+    the server reads the one of the type sent. Beside each place stand its defaults as
     drawn, and, where $drawn, the tick as drawn, so the edit form sends only a change.
 
-    Where $rangeShownWhen is given, the edit form of a run's first event asks which events its change
+    Where $rangeShownWhen is given, with $rangeCurrent the choice the form is drawn with, the edit form of a run's first event asks which events its change
     takes (admin/events/rangeChoice.blade.php, EVT-15): the ticks are drawn as they are while This event is
     chosen, and drawn again disabled, with "Set on the first event of the run" as their title and as words
     a screen reader reads, while another choice is, since where a run is posted is set for that event alone.
@@ -25,6 +25,8 @@
 @use('App\Support\Api\ShownRefusal')
 @php
     $rangeShownWhen ??= null;
+    $rangeCurrent ??= null;
+    $courseNow ??= null;
     $refused = $faults->form === $form && ($typedKept ?? true);
     $field = ListingChoices::FIELD;
     $courseIds = $courses instanceof ShownRefusal ? [] : array_map(static fn ($course): string => (string) $course->id, $courses);
@@ -51,18 +53,18 @@
         <p class="form-hint mt-0" data-testid="noListingPlace">{{ ListingWords::NO_PLACE }}</p>
     @else
         @if ($rangeShownWhen !== null)
-            <div data-mh-shown-when="{{ $rangeShownWhen['off'] }}" title="{{ ListingWords::SET_ON_THE_FIRST }}" data-testid="listingTicksOff">
+            <x-fits :when="$rangeShownWhen['off']" :current="$rangeCurrent" :title="ListingWords::SET_ON_THE_FIRST" data-testid="listingTicksOff">
                 @foreach ($listingChoices->places as $place)
                     <label class="form-check">
                         <input class="form-check-input" type="checkbox" disabled @checked($place->posted[$types[0]] ?? false)>
                         <span class="form-check-label">{{ $place->name }}<span class="visually-hidden">, {{ ListingWords::SET_ON_THE_FIRST }}</span></span>
                     </label>
                 @endforeach
-            </div>
-            <div data-mh-shown-when="{{ $rangeShownWhen['on'] }}">
+            </x-fits>
         @endif
+        <x-fits :when="$rangeShownWhen['on'] ?? null" :current="$rangeCurrent">
         @foreach ($types as $type)
-            <div data-testid="listingTicks-{{ $type }}"@if ($several) data-mh-shown-when="{{ $when[$type] }}"@endif>
+            <x-fits :data-testid="'listingTicks-'.$type" :when="$several ? $when[$type] : null" :current="$courseNow">
                 @if ($several)
                     <p class="form-hint mt-0 mb-1">{{ $typeWords[$type] }}</p>
                 @endif
@@ -73,11 +75,9 @@
                         <span class="form-check-label">{{ $place->name }}</span>
                     </label>
                 @endforeach
-            </div>
+            </x-fits>
         @endforeach
-        @if ($rangeShownWhen !== null)
-            </div>
-        @endif
+        </x-fits>
         @foreach ($listingChoices->places as $place)
             @if ($place->defaults !== null)
                 <input type="hidden" name="{{ $field }}[{{ $place->id }}][default][{{ ListingChoices::CLASS_TYPE }}]" value="{{ $place->defaults->class ? '1' : '0' }}">

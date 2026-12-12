@@ -15,10 +15,9 @@
     beside it otherwise, and says which certification it is about. Save is Grant anyway, which sends the
     form again with the certification it was offered for; where $overrideRefused says the server refused
     Grant anyway to this caller, it is drawn disabled with a few words. Grant anyway and the warning are
-    shown only while that certification is chosen (data-mh-shown-when, public/assets/formFits.js), and
-    Grant it, drawn hidden beside them, while another is, so a changed choice reads and sends as a plain
-    grant; $others lists the others for it, and none chosen, as an empty value at the end. With script off
-    Grant anyway stands for any choice, and a plain grant goes for another.
+    shown only while that certification is chosen (<x-fits>), and Grant it, beside them, while another
+    is, so a changed choice reads and sends as a plain grant; $others lists the others for it, and none
+    chosen, as an empty value at the end.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\GrantCertification')
 @use('App\Http\Controllers\Admin\Certifications\ShowGrantCertification')
@@ -44,18 +43,18 @@
                   :back="$fromCertification ? route('admin.certifications.show', ['certificationId' => $chosen]) : route('admin.people.show', ['personId' => $personId, ...\App\Support\Admin\Lists\OpenedFrom::keptOrSent(request())]).'#'.\App\Support\Admin\PersonSections::ACCESS"
                   :action="route('admin.people.certifications.store', ['personId' => $personId, ...($fromCertification ? [] : \App\Support\Admin\Lists\OpenedFrom::keptOrSent(request()))])"
                   :refusal="$refusalReplaced ? null : $faults->refusalFor($form)" :save-disabled="$overrideRefused ? ShowGrantCertification::NO_OVERRIDE : null"
-                  :save-shown-when="$anyway ? 'certificationId:'.$anywayFor : null">
+                  :save-shown-when="$anyway ? 'certificationId:'.$anywayFor : null" :save-current="$picked">
         <x-slot:line>For {{ $named }}. Grant it after a one-to-one check. A holder who is due for renewal is renewed.</x-slot:line>
         @if ($anyway)
             <x-slot:actions>
-                <x-button variant="primary" testid="grantPlain" hidden data-mh-shown-when="certificationId:{{ $others }}">Grant it</x-button>
+                <x-button variant="primary" testid="grantPlain" :shown-when="'certificationId:'.$others" :current="$picked">Grant it</x-button>
             </x-slot:actions>
         @endif
         @if ($certificationsRefusal !== null)
             <x-refusal :refusal="$certificationsRefusal" />
         @endif
         @if ($anyway)
-            <div @class(['mh-modal__refusal' => $refusalReplaced]) @if ($refusalReplaced) data-mh-modal-refusal tabindex="-1" @endif data-mh-shown-when="certificationId:{{ $anywayFor }}">
+            <x-fits :class="$refusalReplaced ? 'mh-modal__refusal' : null" :data-mh-modal-refusal="$refusalReplaced" :tabindex="$refusalReplaced ? '-1' : null" :when="'certificationId:'.$anywayFor" :current="$picked">
                 <x-alert tone="warning" role="alert" data-testid="unmetRequirements">
                     @if ($missing !== null)
                         <h2 class="alert-title h4">{{ ucfirst($named) }} doesn't have everything {{ $anywayName }} requires.</h2>
@@ -70,7 +69,7 @@
                     @endif
                     <p class="mb-0" data-testid="anywayFor">This warning is about {{ $anywayName }} alone. Another certification is granted only where {{ $named }} has what it requires.</p>
                 </x-alert>
-            </div>
+            </x-fits>
             @if ($offered)
                 <input type="hidden" name="{{ GrantCertification::OVERRIDE }}" value="{{ $anywayFor }}">
             @endif

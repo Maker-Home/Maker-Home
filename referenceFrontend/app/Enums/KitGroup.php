@@ -187,6 +187,7 @@ enum KitGroup: string
                 'time-before' => ['Time before', 'An amount of hours or days before a start.'],
                 'combobox' => ['Combobox', 'A search that offers rows to pick as a person types.'],
                 'repeater' => ['Repeater', 'A list of like rows a person adds to and removes from.'],
+                'fits' => ['Fits', 'A part of a form that stands only while a choice of it fits.'],
                 'choose-file' => ['Choose file', 'An Add that sends a file as soon as it is chosen.'],
                 'modal-page' => ['Modal form', 'A form\'s own page, shown in the modal.'],
                 'modal-header' => ['Modal head', 'The head of a box in the modal.'],

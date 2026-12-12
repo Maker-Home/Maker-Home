@@ -1187,8 +1187,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+hidden\s*>A number for each level</option>#', $none, 'With one level, a number on each level is not offered until a second is added.');
         $this->assertMatchesRegularExpression('#<option value="each" data-mh-rows-at-least="pricingLevels:2"\s+selected\s*>#', $each);
         $this->assertSame(1, substr_count($whole, 'name="seats"'), 'Seats is drawn once, under the choice.');
-        $this->assertMatchesRegularExpression('#<div data-mh-shown-when="seatLimit:whole" data-testid="wholeSeats">\s*<div[^>]*>\s*<label[^>]*>Seats</label>\s*<input[^>]*name="seats" value="6"#', $whole);
+        $this->assertMatchesRegularExpression('#<div data-testid="wholeSeats" data-mh-shown-when="seatLimit:whole">\s*<div[^>]*>\s*<label[^>]*>Seats</label>\s*<input[^>]*name="seats" value="6"#', $whole);
         $this->assertStringContainsString('<th scope="col" class="mh-repeater-table__col--count" data-mh-shown-when="seatLimit:each">Seats</th>', $each, 'The levels\' Seats column shows only for a number on each level.');
+        $this->assertStringContainsString('<th scope="col" class="mh-repeater-table__col--count" data-mh-shown-when="seatLimit:each" hidden>Seats</th>', $whole, 'It is drawn hidden for one number.');
         $this->assertMatchesRegularExpression('#<td\s+data-mh-shown-when="seatLimit:each"\s*>.*?name="pricingLevels\[1\]\[limit\]"[^>]*value="2"#s', $each);
     }
 

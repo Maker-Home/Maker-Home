@@ -10,8 +10,8 @@
       (public/events/attendees.blade.php), the saved card as the chosen
       row and "Another card" under it, or "Another card" alone where none is saved (typed at the checkout
       page, which comes back here), under it, while "Another card" is chosen, the ways to pay offered for the
-      seats' checkout where there is more than one ($side->payChoice, <x-feature::billing.pay-with>, data-mh-shown-when,
-      assets/formFits.js), one wide button whose words carry the amount the server quotes for the card, its
+      seats' checkout where there is more than one ($side->payChoice, <x-feature::billing.pay-with>,
+      <x-fits>), one wide button whose words carry the amount the server quotes for the card, its
       amountDue for everyone ticked when the page was drawn, with "Credit" and "You pay" above the form where some of their credit comes off, the form carrying that amount
       whom it is for back so the press is held to it, and the closing line from the
       terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
@@ -128,7 +128,7 @@
                     <x-choices name="method" id="eventMethod" label="Pay with" stacked
                                :choices="$side->method === null ? [MemberSide::ANOTHER => 'Another card'] : [MemberSide::SAVED => $side->method, MemberSide::ANOTHER => 'Another card']"
                                :value="$chosenMethod" data-testid="eventMethod" />
-                    <x-feature::billing.pay-with :choice="$side->payChoice" />
+                    <x-feature::billing.pay-with :choice="$side->payChoice" :current="$chosenMethod" />
                 @endif
                 @if ($side->toSign !== [])
                     @include('public.events.toSign', ['reminder' => false])

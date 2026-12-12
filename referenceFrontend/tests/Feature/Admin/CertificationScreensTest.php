@@ -151,7 +151,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $granted = (string) preg_replace('/.*data-testid="certificationGrantedBy"(.*?)data-testid="certificationRefreshedBy".*/s', '$1', $html);
         $this->assertStringContainsString('<a href="http://localhost/admin/courses/'.A::id('basics').'">Laser basics</a>', $granted);
         $this->assertStringContainsString('Set on the course\'s page.', $granted);
-        $this->assertMatchesRegularExpression('#data-testid="certificationRefreshedBy">\s*<div class="form-label">Refreshed by</div>\s*<p[^>]*>\s*None\s*</p>#', $html, 'No course refreshes it.');
+        $this->assertMatchesRegularExpression('#data-testid="certificationRefreshedBy"[^>]*>\s*<div class="form-label">Refreshed by</div>\s*<p[^>]*>\s*None\s*</p>#', $html, 'No course refreshes it.');
         $this->assertStringNotContainsString('name="courseId"', $html);
         $this->assertStringNotContainsString('name="refresherCourseId"', $html);
         $this->assertStringContainsString('No course refreshes it yet. Set that on the course&#039;s page.', $html);
@@ -438,7 +438,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false);
         $form->assertSee('data-mh-shown-when="certificationId:'.A::id('laser').'">', false);
         $form->assertSee('<button type="submit" class="btn btn-primary" data-mh-shown-when="certificationId:'.A::id('laser').'">Grant anyway</button>', false);
-        $form->assertSee('<button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:'.A::id('lathe').'" data-testid="grantPlain">Grant it</button>', false);
+        $form->assertSee('<button type="submit" class="btn btn-primary" data-testid="grantPlain" data-mh-shown-when="certificationId:'.A::id('lathe').' " hidden>Grant it</button>', false);
         $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="idempotencyKey" value="'.str_repeat('d', 32).'"', false);
     }
 
@@ -563,7 +563,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         $form->assertSeeInOrder(['data-testid="refusal"', 'You can&#039;t grant past missing requirements. An admin who grants certifications through their role can.',
             'Ada Member doesn&#039;t have everything Laser engraver requires.', 'Shop rules signed', 'Cancel'], false);
-        $form->assertSee('<button type="button" class="btn btn-outline-secondary" data-mh-shown-when="certificationId:'.A::id('laser').'" disabled title="'.e(ShowGrantCertification::NO_OVERRIDE).'" data-testid="modalSave">Grant anyway<span class="visually-hidden">, '.e(ShowGrantCertification::NO_OVERRIDE).'</span></button>', false);
+        $form->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.e(ShowGrantCertification::NO_OVERRIDE).'" data-testid="modalSave" data-mh-shown-when="certificationId:'.A::id('laser').'">Grant anyway<span class="visually-hidden">, '.e(ShowGrantCertification::NO_OVERRIDE).'</span></button>', false);
         $form->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('<button type="submit" class="btn btn-primary" data-mh', false)
             ->assertDontSee('Grant anyway grants it without them');
     }

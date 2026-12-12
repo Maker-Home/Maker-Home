@@ -5,8 +5,8 @@
     each shown while its choice is chosen and sending it as its pair; then one section, the form, which asks
     which classes take the change and a note. The form is sent to the page itself ($page), which says which
     choice the last press sent ($sent, or null). Its scripts are public/assets/recordHead.js, which holds
-    every Save back until a field changes, and public/assets/formFits.js, which shows each Save, standing
-    outside the form, by the form its form attribute names.
+    every Save back until a field changes, and public/assets/formFits.js, which keeps each Save, drawn for
+    This class as the choice stands (`saveCurrent`), in step with the form its form attribute names.
 --}}
 @use('App\Http\Controllers\Kit\ShowRecordSavesParts')
 <x-layouts.admin title="Record parts: several Saves">
@@ -15,7 +15,7 @@
         <script src="/assets/recordHead.js?v={{ (int) filemtime(public_path('assets/recordHead.js')) }}" defer></script>
     </x-slot:scripts>
     <x-record-head title="Sample class" :steps="$steps" form="sampleSeriesForm" :discard="$page" part="sampleSeriesHead"
-                   :saveShownWhen="ShowRecordSavesParts::RANGE.':thisOne'"
+                   :saveShownWhen="ShowRecordSavesParts::RANGE.':thisOne'" saveCurrent="thisOne"
                    :saves="[
                        ['name' => ShowRecordSavesParts::RANGE, 'value' => 'following', 'words' => 'Save 3 classes', 'shownWhen' => ShowRecordSavesParts::RANGE.':following', 'testid' => 'sampleSaveFollowing'],
                        ['name' => ShowRecordSavesParts::RANGE, 'value' => 'all', 'words' => 'Save 8 classes', 'shownWhen' => ShowRecordSavesParts::RANGE.':all', 'testid' => 'sampleSaveAll'],

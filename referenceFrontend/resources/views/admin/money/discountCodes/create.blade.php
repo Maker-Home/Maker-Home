@@ -9,7 +9,7 @@
     and Create are drawn disabled with the kit's sentence. $currency is the organization's, which an amount
     is typed in, $today the first day offered, and $affiliationTypes the affiliation types not retired. The code,
     what it is, the type of line it applies to, an amount or a percentage off (the fields of the one not
-    chosen hide with script on), whom it applies to (admin.money.discountCodes.eligibleAffiliations), and its limits
+    chosen hidden, <x-fits>), whom it applies to (admin.money.discountCodes.eligibleAffiliations), and its limits
     (admin.money.discountCodes.limits). Create leads to the new code's page.
 --}}
 @use('App\ApiClient\CreateDiscountCodeRequestLineType')
@@ -21,6 +21,8 @@
     $refused = $faults->form === $form;
     $off = $refused ? (string) old('off', 'amount') : 'amount';
     $chosenType = $refused ? (string) old('lineType', '') : '';
+    $offChosen = $off === 'share' ? 'share' : 'amount';
+    $byItself = $refused && old('appliesByItself') === '1';
 @endphp
 <x-layouts.admin title="New discount code">
     <x-slot:scripts>
@@ -49,16 +51,16 @@
                             <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ MoneyWords::lineType($type->value) }}</option>
                         @endforeach
                     </x-field>
-                    <x-choices class="mb-3" name="off" label="Discount" required stacked :hide-label="false" :value="in_array($off, ['share'], true) ? $off : 'amount'"
+                    <x-choices class="mb-3" name="off" label="Discount" required stacked :hide-label="false" :value="$offChosen"
                                :choices="['amount' => 'An amount, once across the lines it applies to', 'share' => 'A percentage off each line it applies to']" />
-                    <div data-mh-shown-when="off:amount">
+                    <x-fits when="off:amount" :current="$offChosen">
                         <x-field :form="$form" :faults="$faults" field="amountOff" :label="'Amount, in '.$currency" width="short" value="" autocomplete="off" />
-                    </div>
-                    <div data-mh-shown-when="off:share">
+                    </x-fits>
+                    <x-fits when="off:share" :current="$offChosen">
                         <x-field :form="$form" :faults="$faults" field="shareOff" label="Percentage" width="short" value="" hint="Such as 25 for a quarter off." api-field="shareOffMillionths" autocomplete="off" />
-                    </div>
-                    @include('admin.money.discountCodes.eligibleAffiliations', ['affiliationTypeId' => $refused ? (string) old('affiliationTypeId', '') : '', 'byItself' => $refused && old('appliesByItself') === '1'])
-                    @include('admin.money.discountCodes.limits', ['usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => $today, 'endsOn' => ''])
+                    </x-fits>
+                    @include('admin.money.discountCodes.eligibleAffiliations', ['affiliationTypeId' => $refused ? (string) old('affiliationTypeId', '') : '', 'byItself' => $byItself])
+                    @include('admin.money.discountCodes.limits', ['usesAllowed' => '', 'usesPerPerson' => '', 'startsOn' => $today, 'endsOn' => '', 'byItself' => $byItself])
                 </x-record-section>
             </fieldset>
         </form>
