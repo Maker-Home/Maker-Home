@@ -6,8 +6,10 @@
 // the one chosen: no price or seat typed for a class, whose course states them. A check box of that name
 // is read as a radio button is too: ticked, it is chosen with its value; unticked, it is chosen with no
 // value, so an element shown for its value is hidden: no day to sign again by while nobody is asked to
-// sign again. Where several check boxes share the name, as a list of doors does, the one whose value is
-// listed is read: a door's line is shown only while that door is ticked. It is only an enhancement: with script off every field shows, and the frontend's
+// sign again. Where several check boxes share the name, as a list of doors does, those whose values are
+// listed are read, and the element is shown while any of them is ticked: a door's line is shown only while
+// that door is ticked, and a certification's days of renewal only while one of its ways of renewal is
+// ticked. It is only an enhancement: with script off every field shows, and the frontend's
 // server sends nothing that does not fit. An element that stands in no form, as a record head's Save, is
 // read in the form its form attribute names. It works on a form drawn in the page and on one a modal shows,
 // stores nothing and talks to no address.
@@ -47,6 +49,10 @@
 // offered only where there are several levels. An option marked data-mh-rows-at-least="name:2" is hidden
 // while the list of rows of that name in its form (<x-repeater>, data-mh-repeater) holds fewer, unless it
 // is the one chosen. With script off it stands as drawn.
+// One more shows a field only while another holds something, as a certification's renewal is asked only
+// where it expires. An element marked data-mh-shown-when-filled="name" is hidden while every field of that
+// name in its form is empty, spaces aside, and shown once one holds something, as the person types. It is
+// read as one marked data-mh-shown-when is, and may stand around ones so marked. With script off it shows.
 'use strict';
 
 (() => {
@@ -168,14 +174,60 @@
         const name = rule.slice(0, split);
         const values = rule.slice(split + 1).split(' ');
         const fields = Array.from(form.elements);
-        const chosen = fields.find((field) => field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name && values.includes(field.value))
-            || fields.find((field) =>
-                (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
-                || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
-                || (field instanceof HTMLSelectElement && field.name === name));
+        const listed = fields.filter((field) => field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name && values.includes(field.value));
+        if (listed.length > 0) {
+            return listed.some((box) => box instanceof HTMLInputElement && box.checked) || values.includes('');
+        }
+        const chosen = fields.find((field) =>
+            (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
+            || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
+            || (field instanceof HTMLSelectElement && field.name === name));
         const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
 
         return chosen === undefined || values.includes(value);
+    };
+
+    /**
+     * Show or hide an element, and the fields it holds that are required with it.
+     *
+     * @param {Element} element The marked element.
+     * @param {boolean} fit Whether it is shown.
+     */
+    const show = (element, fit) => {
+        if (!(element instanceof HTMLElement)) {
+            return;
+        }
+        element.hidden = !fit;
+        // A field that is hidden asks nothing: a required field nobody can see would stop the browser
+        // sending the form, with nothing said. It is required again once it is shown.
+        for (const field of element.querySelectorAll('[required], [data-mh-required-when-shown]')) {
+            if (!fit && field.required) {
+                field.setAttribute('data-mh-required-when-shown', '');
+                field.required = false;
+            } else if (fit && field.hasAttribute('data-mh-required-when-shown')) {
+                field.removeAttribute('data-mh-required-when-shown');
+                field.required = true;
+            }
+        }
+    };
+
+    /**
+     * Show each element marked data-mh-shown-when-filled under a root while a field it names in its form
+     * holds something, spaces aside, and hide it while every one is empty.
+     *
+     * @param {ParentNode} root Where to look.
+     */
+    const filled = (root) => {
+        for (const element of root.querySelectorAll('[data-mh-shown-when-filled]')) {
+            const form = formOf(element);
+            const name = element.getAttribute('data-mh-shown-when-filled') || '';
+            if (!form || name === '') {
+                continue;
+            }
+            show(element, Array.from(form.elements).some((field) =>
+                (field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement || (field instanceof HTMLInputElement && field.type !== 'checkbox' && field.type !== 'radio'))
+                && field.name === name && field.value.trim() !== ''));
+        }
     };
 
     /**
@@ -187,20 +239,10 @@
         for (const element of root.querySelectorAll('[data-mh-shown-when]')) {
             const fit = fitsChoice(element, element.getAttribute('data-mh-shown-when') || '');
             if (fit !== null) {
-                element.hidden = !fit;
-                // A field that is hidden asks nothing: a required field nobody can see would stop the
-                // browser sending the form, with nothing said. It is required again once it is shown.
-                for (const field of element.querySelectorAll('[required], [data-mh-required-when-shown]')) {
-                    if (!fit && field.required) {
-                        field.setAttribute('data-mh-required-when-shown', '');
-                        field.required = false;
-                    } else if (fit && field.hasAttribute('data-mh-required-when-shown')) {
-                        field.removeAttribute('data-mh-required-when-shown');
-                        field.required = true;
-                    }
-                }
+                show(element, fit);
             }
         }
+        filled(root);
         for (const element of root.querySelectorAll('[data-mh-enabled-when]')) {
             const fit = fitsChoice(element, element.getAttribute('data-mh-enabled-when') || '');
             if (fit === null || !('disabled' in element)) {
@@ -378,6 +420,7 @@
             event.target.dataset.mhTyped = '1';
         }
         days(document);
+        filled(document);
         follow(document, null);
         changes(document);
     });

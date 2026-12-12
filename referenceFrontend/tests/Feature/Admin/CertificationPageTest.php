@@ -17,7 +17,8 @@ use Tests\Support\InPlace;
 /**
  * A certification's page, which is its form, and a new certification's (docs/design.md CERT-1, CERT-2, CERT-6,
  * PRM-3, PRM-7, ADM-1, D317), with the client faked: the page under the record head, its sections, More with
- * Delete and no Edit, stepping through the list it was opened from; who may change which group, a group
+ * Delete and no Edit, stepping through the list it was opened from; the form asking of renewal only while
+ * it expires, and of each way of renewal only while it is ticked (formFits.js's marks); who may change which group, a group
  * closed drawn disabled and not read at the save, and a press posted without its permission refused before
  * anything is sent; Save of its own fields in one change with the tag it was drawn with; Save where what it
  * carries changed leading to the review, which carries the whole form and saves nothing, whose Save sends what
@@ -67,6 +68,40 @@ final class CertificationPageTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-record-review', $form, 'App permissions granted is saved through the review.');
         $this->assertStringNotContainsString('<fieldset disabled', $form, 'Every group is open to a system admin.');
         $this->assertStringNotContainsString('data-testid="certificationHolders"', $form, 'The holders stand after the form.');
+    }
+
+    public function test_the_form_asks_of_renewal_only_while_it_expires_and_of_each_way_only_while_it_is_ticked(): void
+    {
+        $this->signInHolding(self::KEEPER);
+        $this->script(self::certification());
+        $document = new \DOMDocument;
+        @$document->loadHTML((string) $this->get('/admin/certifications/'.self::id())->assertOk()->getContent());
+        $path = new \DOMXPath($document);
+        $nodes = static fn (string $query, ?\DOMNode $within = null): array => iterator_to_array($path->query($query, $within) ?: [], false);
+        $mark = static function (string $query, string $attribute) use ($nodes): ?string {
+            $found = $nodes($query)[0] ?? null;
+
+            return $found instanceof \DOMElement && $found->hasAttribute($attribute) ? $found->getAttribute($attribute) : null;
+        };
+
+        $filled = '//*[@data-mh-shown-when-filled="validityDays"]';
+        $this->assertCount(1, $nodes($filled.'//*[@data-testid="renewalMethodsField"]'), 'The ways of renewal stand only while it expires.');
+        $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRenewalDays"]'));
+        $this->assertCount(1, $nodes($filled.'//*[@data-testid="certificationRefreshedBy"]'));
+        $this->assertCount(0, $nodes($filled.'//*[@data-testid="certificationGrantedBy"] | '.$filled.'//*[@name="validityDays"] | '.$filled.'//*[@name="removesFromCourseChannel"]'), 'Granted by, Valid for and the channel stand always.');
+        $this->assertSame('renewalMethods[]:refresherCourse course grant', $mark('//*[@data-testid="certificationRenewalDays"]', 'data-mh-shown-when'), 'The days of renewal stand while any way is ticked.');
+        $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewalOpensDays"]'));
+        $this->assertCount(1, $nodes('//*[@data-testid="certificationRenewalDays"]//*[@name="renewableDaysAfterExpiry"]'));
+        $this->assertSame('renewalMethods[]:refresherCourse', $mark('//*[@data-testid="certificationRefreshedBy"]', 'data-mh-shown-when'));
+        $this->assertNull($mark('//*[@data-testid="certificationGrantedBy"]', 'data-mh-shown-when'));
+        $hints = [];
+        foreach ($nodes('//*[@data-testid="renewalMethodHint"]') as $hint) {
+            $this->assertInstanceOf(\DOMElement::class, $hint);
+            $box = $nodes('preceding-sibling::input', $hint)[0] ?? null;
+            $this->assertInstanceOf(\DOMElement::class, $box);
+            $hints[$box->getAttribute('value')] = $hint->getAttribute('data-mh-shown-when');
+        }
+        $this->assertSame(['refresherCourse' => 'renewalMethods[]:refresherCourse', 'course' => 'renewalMethods[]:course'], $hints, 'Each way\'s hint stands while that way is ticked.');
     }
 
     public function test_a_viewer_has_every_group_disabled_and_a_steward_what_it_carries(): void

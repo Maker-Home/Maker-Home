@@ -201,8 +201,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         $form->assertSeeInOrder(['New certification', 'Name', 'Description', 'Area', 'The whole organization', 'Main building', 'Wood shop', 'The area it belongs to. That area&#039;s steward can grant and revoke it.',
-            'Valid for, in days', 'Renewal opens, days before it expires', 'Can be renewed, days after it expires', 'Renews by', 'Refresher course', 'No course is linked yet.', 'The course again', 'No course is linked yet.', 'New grant by hand',
-            'Granted by', 'None', 'Refreshed by', 'None', 'Remove people from the course&#039;s channel when this certification expires or is revoked',
+            'Valid for, in days', 'Renews by', 'Refresher course', 'No course is linked yet.', 'The course again', 'No course is linked yet.', 'New grant by hand',
+            'Renewal opens, days before it expires', 'Can be renewed, days after it expires', 'Granted by', 'None', 'Refreshed by', 'None', 'Remove people from the course&#039;s channel when this certification expires or is revoked',
             'Turning this on removes from the course&#039;s channel, at the next sync, everyone whose certification has expired or been revoked. Each is told.'], false);
         $form->assertSee('>Create</button>', false);
         $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="courseId"', false)->assertDontSee('name="refresherCourseId"', false);
