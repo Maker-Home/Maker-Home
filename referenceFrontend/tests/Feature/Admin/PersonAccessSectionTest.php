@@ -11,6 +11,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\PersonPageAnswers;
 use Tests\Support\InPlace;
 
@@ -60,7 +61,7 @@ final class PersonAccessSectionTest extends AdminTestCase
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $summary = InPlace::part($html, 'personSummary');
 
-        $this->assertMatchesRegularExpression('#<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="glanceContact".*data-testid="summary".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*id="identityChecks"#s', $html, 'The contact card and the Summary lead the column, the other cards after them.');
+        $this->assertMatchesRegularExpression('#<aside class="mh-record-aside" aria-label="At a glance" data-testid="recordAside">\s*<div class="mh-record-aside__lead" data-testid="recordAsideLead">.*data-testid="glanceContact".*data-testid="summary".*<div class="mh-record-aside__rest" data-testid="recordAsideRest">.*id="personGuardians"#s', $html, 'The contact card and the Summary lead the column, the other cards after them.');
         $this->assertStringContainsString('data-testid="glanceEmailNotConfirmed">Email not confirmed', $html);
         $this->assertStringContainsString('data-testid="glancePhone"', $html);
         $this->assertStringContainsString('/adminMessages/new" data-mh-modal data-mh-target="messagesList" data-testid="glanceMessage"', $html, 'The contact card\'s head holds Message, opening the same form as the Messages card.');
@@ -72,6 +73,34 @@ final class PersonAccessSectionTest extends AdminTestCase
         $this->assertStringContainsString('data-testid="summaryBadge"><a href="#access">1 phone</a></dd>', $summary);
         $this->assertMatchesRegularExpression('#data-testid="owed"><a href="\#billing">\$[0-9.]+</a></dd>#', $summary);
         $this->assertStringContainsString('data-testid="toAccount"', $summary, 'The button to their account stands at its foot.');
+    }
+
+    public function test_the_summary_sums_up_the_id_check_the_affiliations_and_the_roles_each_a_link_to_its_tab(): void
+    {
+        $this->holding(...PermissionKey::cases());
+        $affiliation = static fn (bool $holds): array => [
+            'id' => $holds ? 'AffilHoldsHoldsHolds01' : 'AffilEndedEndedEnded01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER,
+            'affiliationType' => ['id' => 'TypeStudentStudentSt01', 'etag' => self::PERSON_TAG, 'name' => 'Student'],
+            'expiresOn' => '2099-06-14', 'holds' => $holds, 'recordedAt' => self::at('-3 days'), 'endedAt' => $holds ? null : self::at('-1 day'),
+            'recordedBy' => null, 'recordedByIntegrationKey' => null, 'endedBy' => null, 'endedByIntegrationKey' => null, 'endReason' => $holds ? null : 'Left the school',
+        ];
+        $check = ['id' => 'CheckCheckCheckCheck01', 'etag' => self::PERSON_TAG, 'personId' => self::OTHER, 'documentType' => 'passport', 'checkedBy' => null, 'checkedAt' => '2026-03-14T15:00:00Z'];
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'roles' => [A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership')],
+            'included' => ['identityChecks' => self::page([$check]), 'affiliations' => self::page([$affiliation(true), $affiliation(false)])],
+            'includable' => ['identityChecks', 'affiliations'], 'includeWaiting' => [],
+        ]));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
+        $this->answerOtherSections(self::OTHER);
+
+        $summary = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSummary');
+
+        $this->assertSame(['ID check', 'Affiliations', 'Roles'], array_slice(self::terms($summary), -3), 'The three lines follow Badge, in this order.');
+        $this->assertMatchesRegularExpression('#data-testid="summaryIdentityCheck">\s*<a href="\#overview"><time[^>]*>14 Mar 2026</time></a>\s*</dd>#', $summary);
+        $this->assertStringContainsString('data-testid="summaryAffiliations"><a href="#overview">1 current</a></dd>', $summary, 'An affiliation ended is not counted.');
+        $this->assertStringContainsString('data-testid="summaryRoles"><a href="#account">1 role</a></dd>', $summary);
+        $this->assertStringContainsString('personSummary', ShowPerson::IDENTITY, 'A save of Check ID redraws the Summary.');
+        $this->assertStringContainsString('personSummary', ShowPerson::AFFILIATIONS, 'An affiliation recorded or ended redraws the Summary.');
     }
 
     /**

@@ -15,7 +15,7 @@
     that page; otherwise Back alone to People with nothing set); the display
     name; and beside it, which a narrow screen keeps behind the mark in the tone of the person's standing, red
     while they are suspended: "Legal name:" and the legal name where the read gave it and the two differ
-    (MEM-13), whose ID check stands on the ID check card and not in the head; the standing; "Suspended" while they are; the
+    (MEM-13), whose ID check stands on the ID check card of the Overview tab and not in the head; the standing; "Suspended" while they are; the
     plan with the day it is paid through; and while they are suspended, when and why, and who suspended them,
     a link to their page, where the read names them (MEM-10). More holds Merge, which opens Merge records, the
     search for the record to merge into this one, in a modal, whose Review leads on to the page that compares
@@ -23,7 +23,7 @@
     person's personal access tokens keep working and, for a caller who may revoke them ($signInsRevocable),
     that they are revoked on the Sign-ins and tokens card; Set temporary password (SEC-69), drawn disabled
     with why on the caller's own page and where they have no sign-in address (a system admin's record is the
-    server's to refuse, since the page reads no one's roles but in the Roles card), whose form is marked shown once and answers with the page
+    server's to refuse, since the page reads no one's roles but in the Roles card of the Account tab), whose form is marked shown once and answers with the page
     that shows the password once (admin.people.temporaryPassword), never in place; Resend confirmation email, which sends the link
     that confirms their email address again with the idempotency key $emailLinkKey (SEC-14), drawn disabled
     with why where they have no email address or it is confirmed; a divider; then Suspend or Reinstate where
@@ -42,8 +42,8 @@
     for, and none of its reads was made; it still draws, empty, each part a press of the page names, so every
     press redraws in place.
     - Overview, open by default: the Getting started card while a membership, the agreements, a sign-in or the
-      orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements and
-      the recurring items, one under another.
+      orientation is still to do (admin.people.gettingStartedCard), then the memberships, the agreements, the ID
+      check card, the Affiliations card and the recurring items, one under another.
     - Billing: the account refused is drawn in the section in the server's words; otherwise its cards
       (admin.money.billing.payer), with the saved card under it (admin.money.billing.payerSummary), and, for a
       person who may read the postings to the books, the card Books (admin.money.accounting.payeesCard).
@@ -55,14 +55,14 @@
       the kit's sentence, and no section is drawn.
     - Messages: the Messages card, with the Channels card in the side column.
     - Details: the form (admin.people.detailsSection), with the Photo and Private photo cards beside it.
-    - Account: the Sign-in, Sign-ins and tokens, and Import cards.
+    - Account: the Sign-in, Sign-ins and tokens, Roles and Import cards.
     - Activity: the Activity card, with Confirm it's you where the server holds lines back until the caller
       confirms it is them, and the History card in the side column.
 
     The At a glance column: first, standing above the tabs on a phone, the contact card
     (admin.people.glanceContact), the person's photo, email and phone, and the Summary
     (admin.people.summaryCard), each line that sums up a tab a link to it, with the button to their account;
-    then the ID check, Affiliations, Roles, Household and Guardians cards. It holds no list.
+    then the Household and Guardians cards.
 
     Each card is a partial of its own, which reads only what the page's reads gave, and each is a part of the
     page, drawn always, empty where it shows nothing. Every list pages as it did on its own: each pager keeps
@@ -206,6 +206,8 @@
             @include('admin.people.gettingStartedCard')
             @include('admin.people.membershipsCard')
             @include('admin.people.agreementsCard', ['agreements' => $agreements, 'personId' => $person->id, 'personName' => $person->displayName, 'shown' => $agreementsShown, 'zone' => $zone])
+            @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
+            @include('admin.affiliations.card', ['affiliations' => $affiliations, 'own' => $ownRecord, 'zone' => $zone])
             @include('admin.store.personCard', ['holdings' => $recurringItems, 'personId' => $person->id])
         </x-record-section>
 
@@ -278,6 +280,7 @@
         <x-record-section :id="PersonSections::ACCOUNT" title="Account" testid="sectionAccount">
             @include('admin.people.signInCard')
             @include('admin.people.signInsCard')
+            @include('admin.people.rolesCard')
             @include('admin.people.importCard')
         </x-record-section>
 
@@ -298,9 +301,6 @@
                 @include('admin.people.glanceContact')
                 @include('admin.people.summaryCard')
             </x-slot:lead>
-            @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'own' => $ownRecord, 'zone' => $zone])
-            @include('admin.affiliations.card', ['affiliations' => $affiliations, 'own' => $ownRecord, 'zone' => $zone])
-            @include('admin.people.rolesCard')
             @include('admin.people.householdCard')
             @include('admin.people.guardiansCard')
         </x-record-aside>

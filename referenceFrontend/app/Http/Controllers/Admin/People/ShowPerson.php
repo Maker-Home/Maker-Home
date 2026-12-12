@@ -184,11 +184,11 @@ final readonly class ShowPerson
     /** Resend confirmation email, in More: the head, which draws it again with a new key, and its refusal under it. */
     public const string EMAIL = 'personHead personActs';
 
-    /** Check ID: the ID check card, the legal name in the head, and the form, whose legal name a check locks. */
-    public const string IDENTITY = 'identityChecks personHead personActs personDetails';
+    /** Check ID: the ID check card, the legal name in the head, the Summary's ID check line, and the form, whose legal name a check locks. */
+    public const string IDENTITY = 'identityChecks personHead personActs personSummary personDetails';
 
-    /** What recording or ending an affiliation for a lower price redraws: the Affiliations card (MEM-23). */
-    public const string AFFILIATIONS = 'affiliations';
+    /** What recording or ending an affiliation for a lower price redraws: the Affiliations card and the Summary's Affiliations line (MEM-23). */
+    public const string AFFILIATIONS = 'affiliations personSummary';
 
     /** Attach the scan: the Agreements card, and the Summary and the Getting started card, which count the agreements not signed. Record a paper signature is a page of its own, which leads back to the person's page. */
     public const string AGREEMENTS = 'personAgreements personSummary personGettingStarted';

@@ -9,13 +9,16 @@
     them; Access cards, how many are current, Certifications, how many are current or due for renewal, and
     Badge, how many phones it works on, each a link to the Access tab, where the read gave each; and Violations,
     the points of those that count and the threshold they reach, or None counting, a link to the Violations tab,
-    where the read gave the tally to a caller who reads violations. A line
+    where the read gave the tally to a caller who reads violations; ID check, "Not checked" or the day of the
+    newest check, and Affiliations, how many hold now, each a link to the Overview tab, where the read gave
+    them; and Roles, how many the person holds now, a link to the Account tab, where the read gave them. A line
     whose read the caller may not make is left out. At its foot, where the caller may open Billing, the
     button to their account. It is the part personSummary, which the presses that change what it sums up
     redraw: Suspend and Reinstate (ShowPerson::STANDING), a billing press (PayerBillingReader::BILLED), a
     paper signature's scan (ShowPerson::AGREEMENTS), an access card (PersonAccessReader::CARDS), a badge
     (PersonAccessReader::BADGE), a certification granted or revoked, and a violation withdrawn or reviewed
-    (PersonViolationsReader::PARTS).
+    (PersonViolationsReader::PARTS), a save of Check ID (ShowPerson::IDENTITY) and an affiliation recorded or
+    ended (ShowPerson::AFFILIATIONS).
 --}}
 @use('App\ApiClient\CertificationState')
 @use('App\Support\Admin\IncludeStatus')
@@ -31,6 +34,8 @@
     $cardItems = $listed($accessCards ?? null);
     $certificationItems = $listed($certifications ?? null);
     $phoneItems = $listed($phones ?? null);
+    $checkItems = $listed($identityChecks ?? null);
+    $affiliationItems = $listed($affiliations ?? null);
     $money = $sections->opens(PersonSections::BILLING);
     $billing = '#'.PersonSections::BILLING;
     $access = '#'.PersonSections::ACCESS;
@@ -90,6 +95,22 @@
         @endif
         @if ($phoneItems !== null)
             <dt>Badge</dt><dd data-testid="summaryBadge"><a href="{{ $access }}">{{ $count(count(array_filter($phoneItems, static fn (object $phone): bool => $phone->revokedAt === null)), 'phone', 'phones') }}</a></dd>
+        @endif
+        @if ($checkItems !== null)
+            <dt>ID check</dt>
+            <dd data-testid="summaryIdentityCheck">
+                @if ($checkItems === [])
+                    <a href="#{{ PersonSections::OVERVIEW }}">Not checked</a>
+                @else
+                    <a href="#{{ PersonSections::OVERVIEW }}"><x-moment :at="$checkItems[0]->checkedAt" day /></a>
+                @endif
+            </dd>
+        @endif
+        @if ($affiliationItems !== null)
+            <dt>Affiliations</dt><dd data-testid="summaryAffiliations"><a href="#{{ PersonSections::OVERVIEW }}">{{ $count(count(array_filter($affiliationItems, static fn (object $affiliation): bool => $affiliation->holds)), 'current', 'current') }}</a></dd>
+        @endif
+        @if ($person->roles !== null)
+            <dt>Roles</dt><dd data-testid="summaryRoles"><a href="#{{ PersonSections::ACCOUNT }}">{{ $count(count($person->roles), 'role', 'roles') }}</a></dd>
         @endif
     </dl>
     @if ($money)

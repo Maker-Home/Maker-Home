@@ -1,5 +1,5 @@
 {{--
-    The card Roles on a person's page (ADM-2, PRM-8, CERT-2): one line for each source of the
+    The card Roles on the Account tab of a person's page (ADM-2, PRM-8, CERT-2): one line for each source of the
     person's powers, as $powers gives them (App\Services\Admin\PersonPowers): each role they hold now,
     which the person's record carries ($person->roles, null where the caller may not see them, which draws
     no card), with when it was given and when it ends, and each certification they hold that counts now

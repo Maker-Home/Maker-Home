@@ -1,13 +1,13 @@
 {{--
-    The ID check card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, MEM-13, MEM-18), in
-    its side column: $checks is the include `identityChecks` of the person's read, newest first; null where
+    The ID check card of a person's page (App\Http\Controllers\Admin\People\ShowPerson, MEM-13, MEM-18), on
+    its Overview tab, under the Agreements card: $checks is the include `identityChecks` of the person's read, newest first; null where
     the caller may not be given it, which draws no card; an IncludeStatus where it waits or could not be
     read. With no check on record it says "Not checked."; with one, the newest check's document type, its
     day and who checked where the answer names them, and each earlier check on a line of its own under it.
     Where the legal name is locked, it says so. Check ID opens its form in a modal, drawn disabled without
     recordIdentityCheck, and on the caller's own record ($own) with the words that nobody checks their own ID. $zone
     is the organization's time zone, which the days are in. The card is the part identityChecks, drawn
-    empty and hidden where there is no card, and a save of Check ID redraws it with the head
+    empty and hidden where there is no card, and a save of Check ID redraws it with the head and the Summary
     (ShowPerson::IDENTITY).
 --}}
 @use('App\Support\Admin\IncludeStatus')
