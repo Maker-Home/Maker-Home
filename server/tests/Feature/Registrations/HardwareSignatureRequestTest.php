@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HardwareType;
@@ -406,7 +406,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $this->assertSame([[AgreementSigningPlace::CheckInTablet, false], [AgreementSigningPlace::CheckInTablet, true]], $parts->map(static fn (AgreementSignature $part): array => [$part->place, $part->signed_by_guardian_not_on_record])->all());
 
         $tail = bin2hex(random_bytes(4));
-        $unknown = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
+        $unknown = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
         $forUnknown = $this->scan($tablet, $this->badgeOf($unknown))->assertStatus(201)->assertJsonPath('stillToSign', ['person']);
         $this->signAs($forUnknown, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
     }

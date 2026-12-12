@@ -7,7 +7,7 @@ namespace Tests\Support\Billing;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\SettingsReader;
 use App\Models\People\Person;
 use App\Services\Billing\BillingSchedule;
@@ -20,7 +20,7 @@ use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Seams\FakePriceQuotes;
-use Tests\Support\Seams\FakeRecoveryCases;
+use Tests\Support\Seams\FakeRecoveryCaseRepository;
 use Tests\Support\StaticSettings;
 
 /**
@@ -70,7 +70,7 @@ final class ConcurrentBillingRun
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:billing')));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $app->instance(PriceQuotes::class, new FakePriceQuotes);
-        $app->instance(RecoveryCases::class, new FakeRecoveryCases);
+        $app->instance(RecoveryCaseRepository::class, new FakeRecoveryCaseRepository);
         $payer = (new Person)->newQuery()->where('public_id', $payerId)->first() ?? throw new \RuntimeException('No such payer.');
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\PathRecordResolver;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 
 /**
@@ -16,9 +16,9 @@ use App\Models\People\Person;
 final readonly class PersonPathResolver implements PathRecordResolver
 {
     /**
-     * @param  PersonRecords  $people  The people.
+     * @param  PersonRepository  $people  The people.
      */
-    public function __construct(private PersonRecords $people) {}
+    public function __construct(private PersonRepository $people) {}
 
     /**
      * The person an id names.

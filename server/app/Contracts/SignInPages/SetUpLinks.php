@@ -33,5 +33,5 @@ interface SetUpLinks
      *
      * @param  Person  $person  The person.
      */
-    public function outstanding(Person $person): bool;
+    public function hasOutstandingLink(Person $person): bool;
 }

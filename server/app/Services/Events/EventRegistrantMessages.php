@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -47,7 +47,7 @@ final readonly class EventRegistrantMessages
      * @param  RecordAuthorization  $reach  Whether the caller writes as an instructor of the event.
      * @param  EventBook  $events  The event's meetings, which say when its time for messages ends.
      * @param  RegistrationMessages  $threads  Which threads are open, and writes the message into each.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  PublicIdGenerator  $ids  The send's own id, the origin of a notice with no thread.
      * @param  Dispatcher  $jobs  Pushes the job that sends the notices.
      * @param  LoggerInterface  $log  The log.
@@ -58,7 +58,7 @@ final readonly class EventRegistrantMessages
         private RecordAuthorization $reach,
         private EventBook $events,
         private RegistrationMessages $threads,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private PublicIdGenerator $ids,
         private Dispatcher $jobs,
         private LoggerInterface $log,
@@ -111,7 +111,7 @@ final readonly class EventRegistrantMessages
         }
         $windows = $this->threads->windowsOf($registrations, [$event->id => $event], $this->events->meetingsOf([$event]));
         $people = Person::query()->whereKey(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))->get()->keyBy('id')->all();
-        $guardians = $this->guardianships->guardiansOfEach(array_values($people));
+        $guardians = $this->guardianships->getGuardiansByPerson(array_values($people));
         $as = ! $by->isKey() && in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsEventMessage, Permission::EventsEventMineMessage], $event), true)
             ? RegistrationMessageWrittenAs::Instructor : RegistrationMessageWrittenAs::Admin;
         $sendId = $this->ids->next()->value;

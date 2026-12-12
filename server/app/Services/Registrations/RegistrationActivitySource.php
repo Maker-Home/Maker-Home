@@ -86,7 +86,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
     #[\Override]
     public function count(Person $person): int
     {
-        $total = CursorPager::cappedCount(self::checkIns($person)) + count($this->noShows->of([$person])[$person->id] ?? []);
+        $total = CursorPager::cappedCount(self::checkIns($person)) + count($this->noShows->getByPerson([$person])[$person->id] ?? []);
         foreach (self::REGISTRATION_MOMENTS as $column) {
             $total += CursorPager::cappedCount(self::moments($person, $column));
         }
@@ -153,7 +153,7 @@ final readonly class RegistrationActivitySource implements ActivitySource
             $found[] = [RegistrationActivity::Attended, ($row->checked_in_at ?? throw new \LogicException('A check-in line has its moment.'))->toDateTimeImmutable(), $row->publicId(), (int) $row->getAttribute('event_key'), (string) $row->getAttribute('meeting_public_id')];
         }
         // A no-show is what the ladder works out from the submitted attendance, and never a mark alone.
-        foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
+        foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             $recordId = $noShow->registration->publicId();
             if ($bound->admits($noShow->classEndedAt, $recordId->value)) {
                 $found[] = [RegistrationActivity::Missed, $noShow->classEndedAt, $recordId, $noShow->registration->event_id, null];

@@ -19,5 +19,5 @@ interface PersonReferrals
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, PersonReferralFacts> By the people's row keys, every one given.
      */
-    public function factsOf(array $personKeys): array;
+    public function getSummariesByPerson(array $personKeys): array;
 }

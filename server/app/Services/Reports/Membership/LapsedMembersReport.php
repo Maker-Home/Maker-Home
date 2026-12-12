@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\HookName;
@@ -43,13 +43,13 @@ use App\Support\Reports\ReportRowValues;
 final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
 {
     /**
-     * @param  MembershipStandings  $standings  The facts of each membership, and where each holder stands.
+     * @param  MembershipStatuses  $standings  The facts of each membership, and where each holder stands.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  PeopleListReport  $people  The list of people, whose permission and past day's class it keeps.
      * @param  MembershipListReport  $memberships  The list of memberships, whose row class it keeps.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipPlans $plans,
         private PeopleListReport $people,
         private MembershipListReport $memberships,
@@ -219,7 +219,7 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
             ->whereIn('person_id', Person::query()->select('id')->whereNull('merged_into_person_id'))
             ->orderBy('id')->get()->all());
         $lapses = [];
-        foreach ($this->standings->factsOf($memberships) as $membershipKey => $facts) {
+        foreach ($this->standings->getFactsByMembership($memberships) as $membershipKey => $facts) {
             foreach (self::lapsesIn($facts, $query->from, $query->to) as $day) {
                 $lapses[] = ['membership' => $membershipKey, 'day' => $day, 'lastPaid' => $facts->lastPaidBy($day)];
             }
@@ -238,7 +238,7 @@ final readonly class LapsedMembersReport implements PeopleRows, ReportDefinition
         $lapsed = array_values($lapsed);
         /** @var array<int, Person> $holders */
         $holders = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->person_id, $lapsed))))->get()->keyBy('id')->all();
-        $back = $this->standings->peopleStandingsAt(array_values($holders), $query->at);
+        $back = $this->standings->getPersonStatusesAt(array_values($holders), $query->at);
         $plans = $this->plans->plansNow($lapsed);
         usort($lapses, static function (array $one, array $other) use ($byKey, $holders): int {
             $first = $holders[$byKey[$one['membership']]->person_id];

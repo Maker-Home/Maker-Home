@@ -37,7 +37,7 @@ final class FakeGraceExtensions implements GraceExtensions
      * @return array<int, string>
      */
     #[\Override]
-    public function graceEndsOn(array $memberships, \DateTimeImmutable $at): array
+    public function getGraceEndDates(array $memberships, \DateTimeImmutable $at): array
     {
         $endsOn = [];
         foreach ($memberships as $membership) {
@@ -59,7 +59,7 @@ final class FakeGraceExtensions implements GraceExtensions
      * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>>
      */
     #[\Override]
-    public function historiesOf(array $memberships): array
+    public function getHistoriesByMembership(array $memberships): array
     {
         $histories = [];
         foreach ($memberships as $membership) {
@@ -78,7 +78,7 @@ final class FakeGraceExtensions implements GraceExtensions
      * @param  list<int>  $membershipKeys  The memberships' row keys.
      */
     #[\Override]
-    public function historyBeside(array $membershipKeys): ?Builder
+    public function getHistoryQuery(array $membershipKeys): ?Builder
     {
         return null;
     }
@@ -90,7 +90,7 @@ final class FakeGraceExtensions implements GraceExtensions
      * @return array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}
      */
     #[\Override]
-    public function historyFrom(object $row): array
+    public function readHistoryRow(object $row): array
     {
         $madeAt = new \DateTimeImmutable((string) ($row->made_at ?? 'now'));
         $until = $row->until ?? null;

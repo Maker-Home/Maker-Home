@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointType;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
@@ -56,7 +56,7 @@ use Psr\Clock\ClockInterface;
  * permission, and that is decided here, when the change is asked and again when it is confirmed, so a
  * role given in between, or a merge that moved the check onto a role holder, is caught (MEM-21).
  */
-final readonly class SignInAddressService implements SignInAddresses
+final readonly class SignInAddressService implements SignInAddressRepository
 {
     /** How long a change waits for another change of the same address. */
     private const float LOCK_WAIT_SECONDS = 10.0;
@@ -71,9 +71,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  SettingsReader  $settings  How long an ID check holds.
      * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
      * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
-     * @param  \Closure(): ContactDetailsCharge  $charge  Gives, at its first use in a call, whether the import
-     *                                                    source is in charge of a person, whose answer reads
-     *                                                    their sign-in in turn.
+     * @param  \Closure(): ContactDetailsOwnership  $charge  Gives, at its first use in a call, whether the import
+     *                                                       source is in charge of a person, whose answer reads
+     *                                                       their sign-in in turn.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -94,7 +94,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function of(Person $person): ?ContactPoint
+    public function findForPerson(Person $person): ?ContactPoint
     {
         return ContactPoint::query()->where('person_id', $person->id)->where('for_sign_in', true)->first();
     }
@@ -106,7 +106,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
-    public function ofEach(array $people): array
+    public function getByPerson(array $people): array
     {
         if ($people === []) {
             return [];
@@ -126,7 +126,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ?Person  $except  The person asking for it.
      */
     #[\Override]
-    public function isTaken(string $address, ?Person $except = null): bool
+    public function isSignInAddressTaken(string $address, ?Person $except = null): bool
     {
         return $this->signingInWith($address, $except)->exists();
     }
@@ -138,7 +138,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  ?Person  $except  A person not to answer.
      */
     #[\Override]
-    public function holderOf(string $address, ?Person $except = null): ?Person
+    public function findHolder(string $address, ?Person $except = null): ?Person
     {
         $key = $this->signingInWith($address, $except)->orderBy('id')->value('person_id');
 
@@ -172,9 +172,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function changeOwn(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressOutcome
+    public function changeOwnAddress(Person $person, string $address, ?PublicId $signInSessionId = null): SignInAddressResult
     {
-        return $this->connections->connection()->transaction(fn (): SignInAddressOutcome => $this->change($person, $address, null, $signInSessionId));
+        return $this->connections->connection()->transaction(fn (): SignInAddressResult => $this->change($person, $address, null, $signInSessionId));
     }
 
     /**
@@ -187,10 +187,10 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws \LogicException When the person has a sign-in address already.
      */
     #[\Override]
-    public function giveFirst(Person $person, string $address): SignInAddressOutcome
+    public function setFirstAddress(Person $person, string $address): SignInAddressResult
     {
-        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressOutcome {
-            if ($this->of($person) !== null) {
+        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressResult {
+            if ($this->findForPerson($person) !== null) {
                 throw new \LogicException('Only a person with no sign-in address is given a first one.');
             }
 
@@ -207,10 +207,10 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function giveUnconfirmed(Person $person, string $address): SignInAddressOutcome
+    public function setUnconfirmedAddress(Person $person, string $address): SignInAddressResult
     {
-        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressOutcome {
-            if ($this->of($person)?->confirmed_at !== null) {
+        return $this->connections->connection()->transaction(function () use ($person, $address): SignInAddressResult {
+            if ($this->findForPerson($person)?->confirmed_at !== null) {
                 throw new \LogicException('Only a person whose sign-in address nobody confirmed is given one so.');
             }
 
@@ -253,9 +253,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function undoOwn(Person $person, SignInAddressChange $change): SignInAddressOutcome|Refusal
+    public function undoOwnChange(Person $person, SignInAddressChange $change): SignInAddressResult|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($person, $change): SignInAddressOutcome|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $change): SignInAddressResult|Refusal {
             $this->standing->hold($person);
             $latest = SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->lockForUpdate()->first();
             $previous = $change->previous_address;
@@ -275,7 +275,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  bool  $bySystemAdmin  Whether the admin holds the global admin permission.
      */
     #[\Override]
-    public function refusalForAnother(Person $person, bool $bySystemAdmin): ?Refusal
+    public function checkChangeForAnother(Person $person, bool $bySystemAdmin): ?Refusal
     {
         if ($bySystemAdmin || ! $this->holdings->of($person->id)->holdsAnySource()) {
             return null;
@@ -302,7 +302,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When either was merged into another person.
      */
     #[\Override]
-    public function recordIdSeen(Person $person, string $idTypeSeen, ActedBy $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
+    public function recordIdCheck(Person $person, string $idTypeSeen, ActedBy $seenBy, string $newAddress, bool $bySystemAdmin): SignInAddressCheck|Refusal
     {
         if ($this->responsible->is($seenBy, $person->id)) {
             return new Refusal(
@@ -339,13 +339,13 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function changeForAnother(Person $person, string $address, SignInAddressCheck $check): SignInAddressOutcome|Refusal
+    public function changeAddressForAnother(Person $person, string $address, SignInAddressCheck $check): SignInAddressResult|Refusal
     {
         if ($check->person_id !== $person->id) {
             throw new \LogicException('A sign-in address is changed for a person only after their own ID was seen.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($person, $address, $check): SignInAddressOutcome|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $address, $check): SignInAddressResult|Refusal {
             $this->standing->hold($person);
             $stored = SignInAddressCheck::query()->whereKey($check->id)->lockForUpdate()->first();
             if ($stored === null || $stored->used_at !== null || SignInAddressChange::query()->where('sign_in_address_check_id', $check->id)->exists()) {
@@ -358,7 +358,7 @@ final readonly class SignInAddressService implements SignInAddresses
             if ($stored->new_address === null || mb_strtolower($stored->new_address) !== mb_strtolower($address)) {
                 return $this->checkRefused('The ID check was made for another address.');
             }
-            $roleHolder = $this->refusalForAnother($person, $stored->by_system_admin === true);
+            $roleHolder = $this->checkChangeForAnother($person, $stored->by_system_admin === true);
             if ($roleHolder !== null) {
                 return $roleHolder;
             }
@@ -380,7 +380,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws \LogicException When no transaction is open.
      */
     #[\Override]
-    public function releaseForMerge(ContactPoint $released, ContactPoint $chosen, Person $kept): SignInAddressChange
+    public function releaseAddressForMerge(ContactPoint $released, ContactPoint $chosen, Person $kept): SignInAddressChange
     {
         if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('A sign-in address is released only inside the merge\'s transaction.');
@@ -406,19 +406,19 @@ final readonly class SignInAddressService implements SignInAddresses
      * @throws RecordGone When the person was merged into another.
      * @throws \RuntimeException When another change holds the address for longer than the wait.
      */
-    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null, bool $confirms = true): SignInAddressOutcome
+    private function change(Person $person, string $address, ?SignInAddressCheck $check, ?PublicId $signInSessionId = null, ?SignInAddressChange $undoes = null, bool $confirms = true): SignInAddressResult
     {
         $this->standing->hold($person);
         if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.mb_strtolower($address), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this sign-in address did not finish in time.');
         }
-        $old = $this->of($person);
+        $old = $this->findForPerson($person);
         if ($old !== null && mb_strtolower($old->value) === mb_strtolower($address)) {
-            return SignInAddressOutcome::Unchanged;
+            return SignInAddressResult::Unchanged;
         }
-        $taken = $this->isTaken($address, $person);
+        $taken = $this->isSignInAddressTaken($address, $person);
         if ($taken && $confirms) {
-            return SignInAddressOutcome::Taken;
+            return SignInAddressResult::Taken;
         }
         $message = $this->messagePoint($person);
         if ($message !== null && $message->id === $old?->id) {
@@ -475,7 +475,7 @@ final readonly class SignInAddressService implements SignInAddresses
         $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null, $undoes);
         $this->hooks->signInAddressChanged($person, $point, $change, $check, $emailChanged);
 
-        return SignInAddressOutcome::Changed;
+        return SignInAddressResult::Changed;
     }
 
     /**
@@ -484,9 +484,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function movesMessages(Person $person): bool
+    public function isMessageEmailFollowing(Person $person): bool
     {
-        return $this->messagesFollow($person, $this->of($person), $this->messagePoint($person));
+        return $this->messagesFollow($person, $this->findForPerson($person), $this->messagePoint($person));
     }
 
     /**
@@ -503,7 +503,7 @@ final readonly class SignInAddressService implements SignInAddresses
             return true;
         }
 
-        return $signIn !== null && $message->id === $signIn->id && ! ($this->charge)()->isInChargeElsewhere($person);
+        return $signIn !== null && $message->id === $signIn->id && ! ($this->charge)()->isManagedExternally($person);
     }
 
     /**
@@ -528,7 +528,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  string  $address  The address typed.
      * @param  bool  $hasMessageEmail  Whether they have an email point messages go to.
      */
-    private function keepForMessages(Person $person, ContactPoint $point, string $address, bool $hasMessageEmail): SignInAddressOutcome
+    private function keepForMessages(Person $person, ContactPoint $point, string $address, bool $hasMessageEmail): SignInAddressResult
     {
         $point->value = $address;
         if (! $point->exists) {
@@ -543,7 +543,7 @@ final readonly class SignInAddressService implements SignInAddresses
             $this->hooks->updated($person, ['contactPoints']);
         }
 
-        return SignInAddressOutcome::Taken;
+        return SignInAddressResult::Taken;
     }
 
     /**
@@ -577,7 +577,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function latestChangeEndingSessions(Person $person): ?SignInAddressChange
+    public function findLatestChangeEndingSessions(Person $person): ?SignInAddressChange
     {
         return SignInAddressChange::query()->where('person_id', $person->id)->where('ends_other_sessions', true)
             ->orderByDesc('created_at')->orderByDesc('id')->first();
@@ -589,7 +589,7 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function latestChange(Person $person): ?SignInAddressChange
+    public function findLatestChange(Person $person): ?SignInAddressChange
     {
         return SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->first();
     }

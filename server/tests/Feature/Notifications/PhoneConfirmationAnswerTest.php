@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Messages\AnswerPhoneConfirmationRequest;
@@ -18,7 +18,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\PhoneConfirmations;
 use App\Services\RateLimits\TrustedCallerAddress;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\PublicIdGenerator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -220,7 +220,7 @@ final class PhoneConfirmationAnswerTest extends FirstPartyTestCase
     private function signedInWithPhone(string $number): array
     {
         $signedIn = $this->callers->signedIn();
-        $this->app->make(PersonRecords::class)->changeDetails($signedIn['person'], new DetailsChange(changesPhone: true, phone: $number));
+        $this->app->make(PersonRepository::class)->updateDetails($signedIn['person'], new UpdateDetailsRequest(changesPhone: true, phone: $number));
 
         return [
             'person' => $signedIn['person'],

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
@@ -91,7 +91,7 @@ final readonly class Reauthenticating
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a link's reauthentication is given in. Its default connection is asked at each call.
-     * @param  Reauthentications  $reauthentications  Finds and gives the reauthentication.
+     * @param  ReauthenticationRepository  $reauthentications  Finds and gives the reauthentication.
      * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
      * @param  PasswordChecks  $passwords  Checks a password, counting and slowing guesses.
      * @param  Passwords  $storedPasswords  Whether the person has a password.
@@ -102,13 +102,13 @@ final readonly class Reauthenticating
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignIns  $signIns  The session the browser is signed in to.
      * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
-     * @param  SignInSessions  $sessions  Records the development sign-in again.
+     * @param  SignInSessionRepository  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong second-factor answers still runs.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private Reauthentications $reauthentications,
+        private ReauthenticationRepository $reauthentications,
         private SignInAccounts $accounts,
         private PasswordChecks $passwords,
         private Passwords $storedPasswords,
@@ -119,7 +119,7 @@ final readonly class Reauthenticating
         private SignInLinks $links,
         private SignIns $signIns,
         private DevelopmentSignIns $development,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private ClockInterface $clock,
         private WrongAnswers $wrongAnswers,
     ) {}
@@ -161,7 +161,7 @@ final readonly class Reauthenticating
      */
     public function waysFor(Reauthentication $reauthentication): array
     {
-        $person = $this->secondFactor->forReauthentication($reauthentication) === null ? $this->accounts->ofReauthentication($reauthentication) : null;
+        $person = $this->secondFactor->getReauthenticationStep($reauthentication) === null ? $this->accounts->ofReauthentication($reauthentication) : null;
         if ($person === null) {
             return [];
         }
@@ -214,16 +214,16 @@ final readonly class Reauthenticating
         if ($checked !== PasswordCheck::Right) {
             return ReauthenticationOutcome::back($this->passwordRefused($request, $checked, 'password', $countedAs), SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
         }
-        $step = $this->secondFactor->forReauthentication($reauthentication);
+        $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
             return ReauthenticationOutcome::onTo(self::secondFactorNeeded(), $step);
         }
-        $given = $this->reauthentications->give($reauthentication, $browser, SignInFactor::Password);
+        $given = $this->reauthentications->grant($reauthentication, $browser, SignInFactor::Password);
         if ($given instanceof Refusal) {
             return ReauthenticationOutcome::onTo($given, SignInPagesAddresses::LINK_NOT_WORKING);
         }
         if ($this->isFirstParty($request) && $this->development->standsInForSecondFactor()) {
-            $this->sessions->prove($browser, SignInFactor::DevelopmentSignIn);
+            $this->sessions->verifyFactor($browser, SignInFactor::DevelopmentSignIn);
         }
         $outcome = $this->givenIn($request, $given);
         SecondPress::note($request->session(), self::STEP, $browser->public_id.'|'.$reauthenticationId, $outcome->next, $this->now());
@@ -298,7 +298,7 @@ final readonly class Reauthenticating
         if (! $this->linkProves($reauthentication)) {
             return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::REAUTHENTICATION.$reauthentication->public_id);
         }
-        $step = $this->secondFactor->forReauthentication($reauthentication);
+        $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
             return ReauthenticationOutcome::onTo(self::secondFactorNeeded(), $step);
         }
@@ -364,12 +364,12 @@ final readonly class Reauthenticating
         if (! $this->linkProves($reauthentication)) {
             return ReauthenticationOutcome::onTo(self::passwordInUseAsked(), SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        $step = $this->secondFactor->forReauthentication($reauthentication);
+        $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
             return ReauthenticationOutcome::onTo(self::secondFactorNeeded(), $step);
         }
         $session = $request->session();
-        $given = $this->connections->connection()->transaction(fn (): Reauthentication|Refusal|null => $this->links->claim($link, $session) ? $this->reauthentications->give($reauthentication, $browser, SignInFactor::EmailedLink) : null);
+        $given = $this->connections->connection()->transaction(fn (): Reauthentication|Refusal|null => $this->links->claim($link, $session) ? $this->reauthentications->grant($reauthentication, $browser, SignInFactor::EmailedLink) : null);
         OpenedLink::forget($session);
         if ($given instanceof Reauthentication) {
             return $this->givenIn($request, $given);
@@ -408,7 +408,7 @@ final readonly class Reauthenticating
     private function awaiting(Request $request, string $reauthenticationId): ReauthenticationOutcome|array
     {
         $browser = $this->signIns->current();
-        $reauthentication = $browser === null ? null : $this->reauthentications->awaiting($reauthenticationId, $browser);
+        $reauthentication = $browser === null ? null : $this->reauthentications->findPendingForBrowser($reauthenticationId, $browser);
         $person = $reauthentication === null || ! $this->givenHere($request, $reauthentication) ? null : $this->accounts->ofReauthentication($reauthentication);
         if ($browser === null || $reauthentication === null || $person === null) {
             return $this->notGiven($request, $reauthenticationId);
@@ -426,7 +426,7 @@ final readonly class Reauthenticating
      */
     private function notGiven(Request $request, string $reauthenticationId): ReauthenticationOutcome
     {
-        $reauthentication = $this->reauthentications->waiting($reauthenticationId);
+        $reauthentication = $this->reauthentications->findPending($reauthenticationId);
         if ($reauthentication === null || ! $this->givenHere($request, $reauthentication) || $reauthentication->sign_in_session_id === $this->signIns->current()?->id) {
             return ReauthenticationOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
         }

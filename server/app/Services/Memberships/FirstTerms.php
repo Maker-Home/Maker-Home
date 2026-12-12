@@ -212,7 +212,7 @@ final readonly class FirstTerms
         $live = array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->ends_on === null || $membership->ends_on >= $today));
         $plans = $this->plans->plansOn($live, $today);
         $givenBack = [];
-        foreach ($this->givenBack->of($live) as $membershipKey => $terms) {
+        foreach ($this->givenBack->getByMembership($live) as $membershipKey => $terms) {
             foreach ($terms as $term) {
                 if ($term['paidThrough'] === null) {
                     $givenBack[$membershipKey.'/'.$term['startsOn']] = true;

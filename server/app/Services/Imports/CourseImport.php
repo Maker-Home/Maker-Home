@@ -197,7 +197,7 @@ final readonly class CourseImport
         if ($checked->fails()) {
             return 'No course is made from it: '.$checked->errors()->first();
         }
-        $bands = array_map(static fn (AgeBand $band): array => ['band' => $band, 'line' => $band->from < PersonAgeService::ADULT_AGE && $band->until !== null ? AgeLine::NotAtAll : AgeLine::Alone], $this->ages->bands());
+        $bands = array_map(static fn (AgeBand $band): array => ['band' => $band, 'line' => $band->from < PersonAgeService::ADULT_AGE && $band->until !== null ? AgeLine::NotAtAll : AgeLine::Alone], $this->ages->listBands());
         $connection = $this->connections->connection();
         $level = $connection->transactionLevel();
         $connection->beginTransaction();

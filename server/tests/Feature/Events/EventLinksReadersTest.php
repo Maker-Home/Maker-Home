@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Events\Event;
@@ -42,7 +42,7 @@ final class EventLinksReadersTest extends InstructorClassActsTestCase
         $this->registered($event, $registrant);
         $guardian = $this->people->withSignIn(42);
         $minor = $this->people->person(15);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($guardian, $minor));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
         $this->registrations->registered($event, $minor, registrar: $guardian);
         $canceled = $this->member(null);
         $this->registrations->canceled($this->registered($event, $canceled), $canceled);

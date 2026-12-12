@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Imports\ImportLinkType;
@@ -15,7 +15,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
@@ -72,7 +72,7 @@ final class ImportSignaturesTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('b1', 'Dahlia Sample'));
         $this->importFrom($source);
         $person = $this->person($source, 'b1');
-        $own = DB::transaction(fn (): mixed => $this->app->make(Agreements::class)->record(new SignatureToRecord($this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id], $person, 'Dahlia Sample', AgreementSigningPlace::Portal)));
+        $own = DB::transaction(fn (): mixed => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id], $person, 'Dahlia Sample', AgreementSigningPlace::Portal)));
         $this->assertInstanceOf(AgreementSignature::class, $own);
         $this->held->hold($source->name(), self::personRecord('b1', 'Dahlia Sample', [ImportFields::signatureField(0) => $agreement->public_id]));
 

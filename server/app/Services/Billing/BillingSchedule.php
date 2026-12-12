@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Billing;
 
 use App\Contracts\Billing\BilledThing;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
@@ -79,7 +79,7 @@ final readonly class BillingSchedule
      * @param  Charger  $charger  Orders the charge.
      * @param  PaymentMethods  $methods  The payer's saved method.
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
-     * @param  Memberships  $memberships  The memberships invoiced.
+     * @param  MembershipRepository  $memberships  The memberships invoiced.
      * @param  RenewalCases  $cases  The cases of a payer with nothing to charge.
      * @param  BillingRunRows  $rows  What each run did.
      * @param  LoggerInterface  $log  The log.
@@ -95,7 +95,7 @@ final readonly class BillingSchedule
         private Charger $charger,
         private PaymentMethods $methods,
         private RenewalsByInvoice $byInvoice,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private RenewalCases $cases,
         private BillingRunRows $rows,
         private LoggerInterface $log,

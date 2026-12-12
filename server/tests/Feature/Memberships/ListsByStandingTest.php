@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -162,8 +162,8 @@ final class ListsByStandingTest extends MembershipsTestCase
      */
     private function roll(string $word, Plan $plan): void
     {
-        $memberships = $this->app->make(Memberships::class);
-        $pending = $memberships->open(new NewMembership($this->people->person(), $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $pending = $memberships->create(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $pending);
         $this->copies($this->fixture->inGoodStanding($plan), $word, 300);
         $this->copies($this->fixture->inGrace($plan), $word, 250);
@@ -180,7 +180,7 @@ final class ListsByStandingTest extends MembershipsTestCase
         for ($index = 0; $index < 5; $index++) {
             $suspended = $this->people->person(name: "{$word} suspended {$index}");
             $this->fixture->inGoodStanding($plan, $suspended);
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
         }
     }
 
@@ -195,8 +195,8 @@ final class ListsByStandingTest extends MembershipsTestCase
      */
     private function inGraceOnlyByAnExtension(string $word, Plan $plan): Membership
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($this->people->person(name: "{$word} extended"), $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($this->people->person(name: "{$word} extended"), $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
         $longest = (int) DB::scalar('select (greatest(coalesce((select max(grace_period_seconds) from plans), 0), coalesce((select max(grace_period_seconds) from plan_grace_periods), 0)) + 86399) / 86400');
@@ -222,8 +222,8 @@ final class ListsByStandingTest extends MembershipsTestCase
         $holder = $this->people->person(name: "{$word} corrected {$through}");
 
         return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $through): Membership {
-            $memberships = $this->app->make(Memberships::class);
-            $membership = $memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $memberships = $this->app->make(MembershipRepository::class);
+            $membership = $memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $period = $memberships->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(30), MembershipWriter::Import);
             $this->assertInstanceOf(MembershipPeriod::class, $period);
@@ -296,7 +296,7 @@ final class ListsByStandingTest extends MembershipsTestCase
     {
         $standings = [];
         foreach (array_chunk($people, 200) as $chunk) {
-            $standings += $this->app->make(MembershipStandings::class)->peopleNow($chunk);
+            $standings += $this->app->make(MembershipStatuses::class)->getStatusesNow($chunk);
         }
 
         return $standings;

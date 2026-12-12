@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MailingLists;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Integrations\PluginState;
 use App\Http\Requests\Links\ExchangeSinglePurposeLinkRequest;
 use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
@@ -194,8 +194,8 @@ abstract class MailingListsTestCase extends MembershipsTestCase
      */
     protected function knownAddress(Person $person): string
     {
-        $people = $this->app->make(PersonRecords::class);
-        $email = (string) $people->messageEmail($person)?->value;
+        $people = $this->app->make(PersonRepository::class);
+        $email = (string) $people->getMessageEmail($person)?->value;
         $this->assertTrue($people->confirmEmail($person, $email));
 
         return mb_strtolower($email);

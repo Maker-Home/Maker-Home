@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TeachingOffers;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\TeachingOffers\TeachingOffer;
@@ -47,7 +47,7 @@ final class TeachingOfferTagsTest extends TeachingOffersTestCase
     {
         $teacher = $this->people->withSignIn();
         $made = $this->callers->signedIn($teacher);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $writes = ['withdrawTeachingOffer' => [
             'record' => fn (): string => $this->offered($teacher),
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers),
@@ -71,7 +71,7 @@ final class TeachingOfferTagsTest extends TeachingOffersTestCase
         $course = $this->neededCourse();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $teacher));
         $made = $this->callers->signedIn($teacher);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return '/api/v1/teachingOffers/'.$this->offer($teacher, ['courseId' => $course->public_id, 'starts' => $this->starts()], $made['headers'])->assertStatus(201)->json('id');
     }

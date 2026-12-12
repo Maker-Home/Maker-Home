@@ -6,7 +6,7 @@ namespace Tests\Support\Closures;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Closures\ClosureEventAction;
@@ -76,7 +76,7 @@ final class ConcurrentClosureDeclaration
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $admin = $app->make(PersonRecords::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
+        $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
         $closures = $app->make(ClosureBook::class);
         $locks = $app->make(NamedLock::class);
         $now = CarbonImmutable::now()->utc();

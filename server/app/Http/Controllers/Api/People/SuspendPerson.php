@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Http\Requests\People\SuspendPersonRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
@@ -26,13 +26,13 @@ use App\Support\Refusal;
 final readonly class SuspendPerson
 {
     /**
-     * @param  Suspensions  $suspensions  Suspends.
+     * @param  SuspensionRepository  $suspensions  Suspends.
      * @param  ActedByCaller  $actors  Who suspends: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a suspension keeps the key yet.
      * @param  PersonViews  $views  Reads what the answer says.
      */
     public function __construct(
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private PersonViews $views,

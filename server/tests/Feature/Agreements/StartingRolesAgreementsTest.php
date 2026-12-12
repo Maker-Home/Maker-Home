@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Documents\Document;
 use App\Models\Permissions\Role;
@@ -54,7 +54,7 @@ final class StartingRolesAgreementsTest extends AgreementsTestCase
     {
         $made = $this->callers->signedIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $this->starting($name), null, ActedBy::system()));
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

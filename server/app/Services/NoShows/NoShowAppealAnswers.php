@@ -48,7 +48,7 @@ final readonly class NoShowAppealAnswers
         $people = Person::query()->whereKey($appeal->declined_by_person_id === null ? [$registration->person_id] : [$registration->person_id, $appeal->declined_by_person_id])->get()->keyBy('id')->all();
         $person = $people[$registration->person_id] ?? throw new \LogicException('An appeal names a registration of a person on file.');
         $counts = false;
-        foreach ($this->noShows->of([$person])[$person->id] as $noShow) {
+        foreach ($this->noShows->getByPerson([$person])[$person->id] as $noShow) {
             $counts = $counts || ($noShow->registration->id === $registration->id && $noShow->counts);
         }
         $block = null;

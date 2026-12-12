@@ -6,7 +6,7 @@ namespace Tests\Support\Imports;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -65,7 +65,7 @@ final class ConcurrentHandLink
         $app->make(Kernel::class)->bootstrap();
         $app->instance(PluginFolders::class, new PluginFolders([$pluginFolders], $app->make(LoggerInterface::class)));
         $source = $app->make(PluginRegistry::class)->find($pluginId);
-        $person = $app->make(PersonRecords::class)->find($personId);
+        $person = $app->make(PersonRepository::class)->find($personId);
         if ($source === null || $person === null) {
             throw new \RuntimeException('The source or the person is not there.');
         }

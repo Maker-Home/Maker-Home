@@ -38,7 +38,7 @@ final readonly class SetUpOutsideTransactions implements SecondFactorStates
      * @return array<int, true>
      */
     #[\Override]
-    public function setUpAmong(array $people): array
+    public function listSetUp(array $people): array
     {
         return $this->database->transactionLevel() === 0 ? array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true) : [];
     }

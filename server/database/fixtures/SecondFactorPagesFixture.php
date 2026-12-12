@@ -6,7 +6,7 @@ namespace Database\Fixtures;
 
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInSessionType;
@@ -35,7 +35,7 @@ final readonly class SecondFactorPagesFixture
      * @param  SystemAdmins  $systemAdmins  Makes a system admin.
      * @param  SignInLinks  $links  Makes a set-up link.
      * @param  SignInAccounts  $accounts  Finds the person an address names.
-     * @param  SignInSessions  $sessions  Which of the person's sessions are live.
+     * @param  SignInSessionRepository  $sessions  Which of the person's sessions are live.
      * @param  RolePowers  $rolePowers  Whether a role's powers are live, the one decider.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class SecondFactorPagesFixture
         private SystemAdmins $systemAdmins,
         private SignInLinks $links,
         private SignInAccounts $accounts,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private RolePowers $rolePowers,
     ) {}
 
@@ -134,6 +134,6 @@ final readonly class SecondFactorPagesFixture
     {
         $person = $this->accounts->byAddress($address);
 
-        return $person === null ? 0 : $this->sessions->lapseRolePowersOf($person);
+        return $person === null ? 0 : $this->sessions->expireRolePowers($person);
     }
 }

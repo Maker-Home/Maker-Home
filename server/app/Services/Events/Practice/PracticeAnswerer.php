@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events\Practice;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
@@ -80,7 +80,7 @@ final readonly class PracticeAnswerer
      * @param  PracticeState  $states  What each person pressed.
      * @param  PracticeAnswers  $answers  The records as the API answers them.
      * @param  PracticeWriter  $writer  The check-in a refusal of a second check-in carries.
-     * @param  PersonRecords  $people  The person who calls, whom the class names as its instructor.
+     * @param  PersonRepository  $people  The person who calls, whom the class names as its instructor.
      * @param  EventDays  $days  Now, and the organization's days.
      * @param  MadeLimit  $made  Counts each walk-in code and message made, as the real operations do.
      * @param  SettingsReader  $settings  The numbers of links sent by email.
@@ -90,7 +90,7 @@ final readonly class PracticeAnswerer
         private PracticeState $states,
         private PracticeAnswers $answers,
         private PracticeWriter $writer,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private EventDays $days,
         private MadeLimit $made,
         private SettingsReader $settings,

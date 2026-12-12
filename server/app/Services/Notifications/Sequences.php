@@ -352,8 +352,8 @@ final readonly class Sequences
         }
 
         $holding = [];
-        foreach ($receivers->targets($sequence, $subjectId) as $target) {
-            if ($reason->stillHolds($entry, $target)) {
+        foreach ($receivers->getTargets($sequence, $subjectId) as $target) {
+            if ($reason->isStillValid($entry, $target)) {
                 $holding[] = $target;
 
                 continue;

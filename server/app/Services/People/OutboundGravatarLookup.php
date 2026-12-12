@@ -34,7 +34,7 @@ final readonly class OutboundGravatarLookup implements GravatarLookup
      * @param  string  $addressHash  The SHA-256, in hex, of the trimmed, lower-cased address.
      */
     #[\Override]
-    public function picture(string $addressHash): string|Refusal|null
+    public function getPicture(string $addressHash): string|Refusal|null
     {
         $answer = $this->http->get(self::ADDRESS.$addressHash.self::QUERY);
         if ($answer instanceof Refusal) {

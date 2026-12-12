@@ -37,7 +37,7 @@ final readonly class OnFileAddresses implements AddressOnFile
      * @return list<Person>
      */
     #[\Override]
-    public function recordsOf(string $email, ?Person $except = null): array
+    public function listByEmail(string $email, ?Person $except = null): array
     {
         $signingIn = ContactPoint::query()->where('for_sign_in', true)->whereRaw('lower(value) = lower(?)', [$email]);
         if ($except !== null) {

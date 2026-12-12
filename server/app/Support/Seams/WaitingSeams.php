@@ -13,9 +13,9 @@ use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\Seams\SeamDefault;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
@@ -71,9 +71,9 @@ final readonly class WaitingSeams
 
     /**
      * @param  CheckoutGuard  $checkoutGuard  The checkout guard as bound.
-     * @param  SinglePurposeLinks  $links  Single-purpose links as bound.
+     * @param  SinglePurposeLinkRepository  $links  Single-purpose links as bound.
      * @param  PriceQuotes  $prices  The price quote as bound.
-     * @param  RecoveryCases  $recovery  The cases of failed payments as bound.
+     * @param  RecoveryCaseRepository  $recovery  The cases of failed payments as bound.
      * @param  GraceExtensions  $grace  Grace extensions as bound.
      * @param  TermPlans  $termPlans  The plan of a term as bound.
      * @param  DonationOffers  $donations  Donations added to a purchase as bound.
@@ -97,9 +97,9 @@ final readonly class WaitingSeams
      */
     public function __construct(
         private CheckoutGuard $checkoutGuard,
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private PriceQuotes $prices,
-        private RecoveryCases $recovery,
+        private RecoveryCaseRepository $recovery,
         private GraceExtensions $grace,
         private TermPlans $termPlans,
         private DonationOffers $donations,
@@ -142,9 +142,9 @@ final readonly class WaitingSeams
         $named = [];
         foreach ([
             CheckoutGuard::class => $this->checkoutGuard,
-            SinglePurposeLinks::class => $this->links,
+            SinglePurposeLinkRepository::class => $this->links,
             PriceQuotes::class => $this->prices,
-            RecoveryCases::class => $this->recovery,
+            RecoveryCaseRepository::class => $this->recovery,
             GraceExtensions::class => $this->grace,
             TermPlans::class => $this->termPlans,
             DonationOffers::class => $this->donations,

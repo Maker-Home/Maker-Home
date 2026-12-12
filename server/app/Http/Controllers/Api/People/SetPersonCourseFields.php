@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -39,7 +39,7 @@ final readonly class SetPersonCourseFields
     /**
      * @param  CourseFieldDecider  $decider  Which fields the caller may set of the person through the course.
      * @param  CourseFieldSets  $sets  Sets them.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge of the person's details.
+     * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge of the person's details.
      * @param  Authorizer  $permissions  The classes of the person's fields the caller sees.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  Courses  $courses  The course named.
@@ -47,7 +47,7 @@ final readonly class SetPersonCourseFields
     public function __construct(
         private CourseFieldDecider $decider,
         private CourseFieldSets $sets,
-        private ContactDetailsCharge $charge,
+        private ContactDetailsOwnership $charge,
         private Authorizer $permissions,
         private PersonViews $views,
         private Courses $courses,
@@ -99,7 +99,7 @@ final readonly class SetPersonCourseFields
                 permission: Permission::MembersCourseFieldEdit,
             );
         }
-        if ($request->setsDateOfBirth() && $this->charge->isInChargeElsewhere($personId)) {
+        if ($request->setsDateOfBirth() && $this->charge->isManagedExternally($personId)) {
             return ImportCharge::refusal();
         }
         $set = $this->sets->set(

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\SignIn\Reauthentication;
@@ -19,9 +19,9 @@ use App\Models\SignIn\SignInSession;
 final readonly class SignInAccounts
 {
     /**
-     * @param  Suspensions  $suspensions  Whether a person is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether a person is suspended.
      */
-    public function __construct(private Suspensions $suspensions) {}
+    public function __construct(private SuspensionRepository $suspensions) {}
 
     /**
      * The person who signs in with an address and may sign in now; null otherwise. The address is the

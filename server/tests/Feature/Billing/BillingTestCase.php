@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\PlanTerm;
@@ -43,7 +43,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Payments\PaymentsTestCase;
 use Tests\Support\FakeActorContext;
-use Tests\Support\Seams\FakeRecoveryCases;
+use Tests\Support\Seams\FakeRecoveryCaseRepository;
 use Tests\Support\Seams\SampleDueItemSource;
 
 /**
@@ -58,7 +58,7 @@ abstract class BillingTestCase extends PaymentsTestCase
     /** The hour of the day the tests bill at, after the setting's hour. */
     protected const int HOUR = 10;
 
-    protected FakeRecoveryCases $cases;
+    protected FakeRecoveryCaseRepository $cases;
 
     protected InstalledPlugin $plugin;
 
@@ -73,8 +73,8 @@ abstract class BillingTestCase extends PaymentsTestCase
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::Renewal, function (Charge $charge): void {
             $this->app->make(RenewalCases::class)->told($charge);
         });
-        $this->cases = new FakeRecoveryCases;
-        $this->swap(RecoveryCases::class, $this->cases);
+        $this->cases = new FakeRecoveryCaseRepository;
+        $this->swap(RecoveryCaseRepository::class, $this->cases);
         $this->plugin = $this->fakePlugin();
     }
 
@@ -187,7 +187,7 @@ abstract class BillingTestCase extends PaymentsTestCase
      */
     protected function paidMembership(Person $payer, Plan $plan, string $from, string $through): Membership
     {
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $plan));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->firstTerm($payer, $membership, $from, $through, $plan->price_amount);
 

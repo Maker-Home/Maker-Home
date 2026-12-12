@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
@@ -12,10 +12,10 @@ use App\Models\People\Person;
 use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
-use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -43,7 +43,7 @@ use Psr\Clock\ClockInterface;
  * loaded before another change committed.
  * Each change is announced once, naming the person's fields that changed as the API names them.
  */
-final readonly class PersonRecordService implements PersonRecords
+final readonly class PersonRecordService implements PersonRepository
 {
     /** @var list<string> The person's columns that hold the postal address, the API's `postalAddress`. */
     private const array POSTAL_COLUMNS = ['postal_line_1', 'postal_line_2', 'postal_line_3', 'postal_city', 'postal_region', 'postal_code', 'postal_country'];
@@ -134,7 +134,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return list<string>
      */
     #[\Override]
-    public function mergedInto(string $publicId): array
+    public function getMergedIds(string $publicId): array
     {
         $person = $this->find($publicId);
         if ($person === null) {
@@ -151,7 +151,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return array<string, string>
      */
     #[\Override]
-    public function keptFor(array $publicIds): array
+    public function resolveMergedIds(array $publicIds): array
     {
         $ids = array_values(array_filter($publicIds, static fn (string $id): bool => ! PublicId::fromText($id) instanceof Refusal));
         if ($ids === []) {
@@ -175,7 +175,7 @@ final readonly class PersonRecordService implements PersonRecords
      * Change the details sent.
      *
      * @param  Person  $person  The person.
-     * @param  DetailsChange  $change  What to change.
+     * @param  UpdateDetailsRequest  $change  What to change.
      * @return Person|Refusal A refusal with code `legalNameLocked` for a change of a locked legal name;
      *                        `dateOfBirthOnRecord` for an age saved beside a date of birth, asked of the
      *                        row as held; `unavailable` for an age saved while its migration is pending.
@@ -183,7 +183,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function changeDetails(Person $person, DetailsChange $change): Person|Refusal
+    public function updateDetails(Person $person, UpdateDetailsRequest $change): Person|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($person, $change): Person|Refusal {
             $this->standing->hold($person);
@@ -409,7 +409,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function giveDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool
+    public function setDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth): bool
     {
         return $this->connections->connection()->transaction(function () use ($person, $dateOfBirth): bool {
             $this->standing->hold($person);
@@ -435,7 +435,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function giveOwnDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth, \Closure $check): Person|Refusal
+    public function setOwnDateOfBirth(Person $person, \DateTimeImmutable $dateOfBirth, \Closure $check): Person|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($person, $dateOfBirth, $check): Person|Refusal {
             $this->standing->hold($person);
@@ -452,7 +452,7 @@ final readonly class PersonRecordService implements PersonRecords
             if ($refusal instanceof Refusal) {
                 return $refusal;
             }
-            $this->giveDateOfBirth($person, $dateOfBirth);
+            $this->setDateOfBirth($person, $dateOfBirth);
 
             return $person;
         });
@@ -465,9 +465,9 @@ final readonly class PersonRecordService implements PersonRecords
      * @return list<ContactPoint>
      */
     #[\Override]
-    public function contactPoints(Person $person): array
+    public function getContactPoints(Person $person): array
     {
-        return $this->contactPointsOfEach([$person])[$person->id] ?? [];
+        return $this->getContactPointsByPerson([$person])[$person->id] ?? [];
     }
 
     /**
@@ -477,7 +477,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return array<int, list<ContactPoint>> By the people's row keys; a person with none is not there.
      */
     #[\Override]
-    public function contactPointsOfEach(array $people): array
+    public function getContactPointsByPerson(array $people): array
     {
         if ($people === []) {
             return [];
@@ -496,9 +496,9 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function email(Person $person): ?ContactPoint
+    public function getEmail(Person $person): ?ContactPoint
     {
-        return $this->emailsOf([$person])[$person->id] ?? null;
+        return $this->getEmailsByPerson([$person])[$person->id] ?? null;
     }
 
     /**
@@ -507,7 +507,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function messageEmail(Person $person): ?ContactPoint
+    public function getMessageEmail(Person $person): ?ContactPoint
     {
         return $this->messagePoint($person, ContactPointType::Email);
     }
@@ -520,7 +520,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
-    public function emailsOf(array $people): array
+    public function getEmailsByPerson(array $people): array
     {
         if ($people === []) {
             return [];
@@ -558,7 +558,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function phone(Person $person): ?ContactPoint
+    public function getPhone(Person $person): ?ContactPoint
     {
         return $this->messagePoint($person, ContactPointType::Phone);
     }
@@ -570,7 +570,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
-    public function messageEmailsOf(array $people): array
+    public function getMessageEmailsByPerson(array $people): array
     {
         return $this->messagePointsOf($people, ContactPointType::Email);
     }
@@ -582,7 +582,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @return array<int, ContactPoint> By the people's row keys.
      */
     #[\Override]
-    public function phonesOf(array $people): array
+    public function getPhonesByPerson(array $people): array
     {
         return $this->messagePointsOf($people, ContactPointType::Phone);
     }

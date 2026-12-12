@@ -7,7 +7,7 @@ namespace Tests\Feature\IntegrationKeys;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -167,7 +167,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
         $this->app->make(SystemAdmins::class)->grant($admin);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($admin, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = $this->counts();
 
         foreach ([[], ['--frontend-key' => true]] as $option) {

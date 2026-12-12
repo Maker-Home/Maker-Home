@@ -72,7 +72,7 @@ final class CatalogueNotification extends Notification
      */
     public function shouldSend(Recipient $notifiable, string $channel): bool
     {
-        return $this->isTest || $this->reason === null || $this->reason->stillHolds($this->entry, $this->target);
+        return $this->isTest || $this->reason === null || $this->reason->isStillValid($this->entry, $this->target);
     }
 
     /**

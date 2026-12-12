@@ -12,7 +12,7 @@ use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SignedAgreementFixture;
@@ -81,7 +81,7 @@ abstract class AgreementReportsTestCase extends ReportsTestCase
     protected function signed(Document $agreement, Person $person, ?Person $guardian = null, ?\DateTimeImmutable $at = null): AgreementSignature
     {
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Signed '.$person->display_name, AgreementSigningPlace::Portal, $guardian, $at)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Signed '.$person->display_name, AgreementSigningPlace::Portal, $guardian, $at)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
         return $signed;

@@ -52,10 +52,10 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
-        $this->outbox->postPlaces[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news', false)];
+        $this->outbox->destinations[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news', false)];
 
         $made = $this->createBroadcast($as, ['name' => 'Named place '.$this->unknownId()->value, 'channels' => ['chatChannel'], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'C0NAMED']]])->assertStatus(201);
-        $this->outbox->postPlaces[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news-renamed', false)];
+        $this->outbox->destinations[$this->transport->name()] = [new MessageDestination('C0NAMED', 'shop-news-renamed', false)];
         $read = $this->callOperation('GET', '/api/v1/broadcasts/'.$made->json('id'), headers: $as)->assertStatus(200);
 
         $made->assertJsonPath('sharedPlaces.0.name', 'shop-news');

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Imports\ImportLinkType;
@@ -32,8 +32,8 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Query\Builder;
@@ -82,15 +82,15 @@ final class ImportEngineTest extends ImportsTestCase
         $amber = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
         $this->assertSame('Amber Sample', $amber->display_name);
         $this->assertSame($this->day(-12000), $amber->date_of_birth);
-        $this->assertSame("amber-{$tail}@example.org", $this->app->make(PersonRecords::class)->email($amber)?->value);
-        $this->assertSame('+1 555 0100 0001', $this->app->make(PersonRecords::class)->phone($amber)?->value);
+        $this->assertSame("amber-{$tail}@example.org", $this->app->make(PersonRepository::class)->getEmail($amber)?->value);
+        $this->assertSame('+1 555 0100 0001', $this->app->make(PersonRepository::class)->getPhone($amber)?->value);
         $birch = $this->linked($source->recordId, ImportLinkType::Person, 'c2', Person::class);
         $cedar = $this->linked($source->recordId, ImportLinkType::Person, 'c3', Person::class);
-        $households = $this->app->make(Households::class);
-        $household = $households->of($birch);
+        $households = $this->app->make(HouseholdRepository::class);
+        $household = $households->findForPerson($birch);
         $this->assertNotNull($household);
-        $this->assertSame($birch->id, $households->payer($household)->id);
-        $this->assertSame($household->id, $households->of($cedar)?->id);
+        $this->assertSame($birch->id, $households->getPayer($household)->id);
+        $this->assertSame($household->id, $households->findForPerson($cedar)?->id);
         $amberMembership = $this->linked($source->recordId, ImportLinkType::Membership, 'c1', Membership::class);
         $this->assertSame(MembershipBiller::ImportSource, $amberMembership->billed_by);
         $this->assertSame($single->id, $amberMembership->plan_id);
@@ -168,18 +168,18 @@ final class ImportEngineTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('s1', 'Sedge Sample', [ImportFields::EMAIL => $email]));
         $this->importFrom($source);
         $sedge = $this->linked($source->recordId, ImportLinkType::Person, 's1', Person::class);
-        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($sedge)?->value);
+        $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($sedge)?->value);
         $moved = 'sedge-moved-'.$this->tail().'@example.org';
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s1', 'Sedge Sample', [ImportFields::EMAIL => $moved]));
         $this->importFrom($source);
 
-        $records = $this->app->make(PersonRecords::class);
-        $this->assertSame($moved, $records->messageEmail($sedge)?->value);
-        $this->assertNotNull($records->messageEmail($sedge)->confirmed_at, 'The source vouches for the address it gives.');
-        $this->assertSame($moved, $records->email($sedge)?->value, 'Its messages go to the address the source gives (MEM-21, MIG-25).');
-        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($sedge)?->value, 'The import never moves a sign-in address.');
+        $records = $this->app->make(PersonRepository::class);
+        $this->assertSame($moved, $records->getMessageEmail($sedge)?->value);
+        $this->assertNotNull($records->getMessageEmail($sedge)->confirmed_at, 'The source vouches for the address it gives.');
+        $this->assertSame($moved, $records->getEmail($sedge)?->value, 'Its messages go to the address the source gives (MEM-21, MIG-25).');
+        $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($sedge)?->value, 'The import never moves a sign-in address.');
     }
 
     public function test_while_the_source_is_in_charge_an_admins_change_of_the_sign_in_address_leaves_the_messages_on_its_address(): void
@@ -189,18 +189,18 @@ final class ImportEngineTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('r1', 'Rush Sample', [ImportFields::EMAIL => $email]));
         $this->importFrom($source);
         $rush = $this->linked($source->recordId, ImportLinkType::Person, 'r1', Person::class);
-        $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($rush), 'The source is in charge of a person it brought who set no password here.');
-        $signIns = $this->app->make(SignInAddresses::class);
-        $this->assertFalse($signIns->movesMessages($rush));
+        $this->assertTrue($this->app->make(ContactDetailsOwnership::class)->isManagedExternally($rush), 'The source is in charge of a person it brought who set no password here.');
+        $signIns = $this->app->make(SignInAddressRepository::class);
+        $this->assertFalse($signIns->isMessageEmailFollowing($rush));
         $new = 'rush-new-'.$this->tail().'@example.org';
-        $admin = $this->app->make(PersonRecords::class)->create(new NewPerson('Sample Admin'));
-        $check = $signIns->recordIdSeen($rush, 'Passport', ActedBy::person($admin), $new, false);
+        $admin = $this->app->make(PersonRepository::class)->create(new NewPerson('Sample Admin'));
+        $check = $signIns->recordIdCheck($rush, 'Passport', ActedBy::person($admin), $new, false);
         $this->assertNotInstanceOf(Refusal::class, $check);
 
-        $signIns->changeForAnother($rush, $new, $check);
+        $signIns->changeAddressForAnother($rush, $new, $check);
 
-        $this->assertSame($new, $signIns->of($rush)?->value);
-        $this->assertSame($email, $this->app->make(PersonRecords::class)->email($rush)?->value, 'The messages stay on the address the source gives (MIG-25).');
+        $this->assertSame($new, $signIns->findForPerson($rush)?->value);
+        $this->assertSame($email, $this->app->make(PersonRepository::class)->getEmail($rush)?->value, 'The messages stay on the address the source gives (MIG-25).');
     }
 
     public function test_the_source_s_one_name_is_the_legal_name_and_a_display_name_the_person_chose_stays(): void
@@ -211,7 +211,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->importFrom($source);
         $lark = $this->linked($source->recordId, ImportLinkType::Person, 'n1', Person::class);
         $this->assertSame(['Lark Sample', 'Lark Sample'], [$lark->legal_name, $lark->display_name], 'Made, both names are the source\'s one name.');
-        $this->app->make(PersonRecords::class)->changeDetails($lark, new DetailsChange(displayName: 'Larkspur'));
+        $this->app->make(PersonRepository::class)->updateDetails($lark, new UpdateDetailsRequest(displayName: 'Larkspur'));
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('n1', 'Lark Renamed', [ImportFields::EMAIL => $email]));
@@ -228,7 +228,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $email]));
         $this->importFrom($source);
         $wren = $this->linked($source->recordId, ImportLinkType::Person, 'w1', Person::class);
-        $checker = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Checker'));
+        $checker = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Checker'));
         $this->app->make(IdentityChecks::class)->record($wren, IdentityDocumentType::Passport, ActedBy::person($checker));
 
         $this->held->clear($source->name());
@@ -319,7 +319,7 @@ final class ImportEngineTest extends ImportsTestCase
     {
         $source = $this->source();
         $email = 'shared-'.$this->tail().'@example.org';
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         foreach ([1, 2] as $n) {
             $records->create(new NewPerson(legalName: "Shared Sample {$n}", email: $email));
         }
@@ -340,7 +340,7 @@ final class ImportEngineTest extends ImportsTestCase
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['level-1' => $plan]);
         $holder = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($holder)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($holder)?->value;
         $ours = $this->memberships->inGoodStanding($plan, $holder);
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $ours->id)->count();
         $this->held->hold(
@@ -361,7 +361,7 @@ final class ImportEngineTest extends ImportsTestCase
     {
         $source = $this->source();
         $person = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->held->hold($source->name(), self::personRecord('s1', 'Another Name', [ImportFields::EMAIL => $email]));
 
         $run = $this->importFrom($source);
@@ -375,21 +375,21 @@ final class ImportEngineTest extends ImportsTestCase
     {
         $source = $this->source();
         $signsIn = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($signsIn)?->value;
         $neverImported = $this->people->person();
         $this->held->hold($source->name(), self::personRecord('c1', 'Linden Charge Sample'), self::personRecord('c2', 'Another Name', [ImportFields::EMAIL => $email]));
 
         $this->importFrom($source);
 
-        $charge = $this->app->make(ContactDetailsCharge::class);
-        $this->assertTrue($charge->isInChargeElsewhere($this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class)));
-        $this->assertFalse($charge->isInChargeElsewhere($signsIn), 'A person who signs in here is in charge of their own details.');
-        $this->assertFalse($charge->isInChargeElsewhere($neverImported));
+        $charge = $this->app->make(ContactDetailsOwnership::class);
+        $this->assertTrue($charge->isManagedExternally($this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class)));
+        $this->assertFalse($charge->isManagedExternally($signsIn), 'A person who signs in here is in charge of their own details.');
+        $this->assertFalse($charge->isManagedExternally($neverImported));
         $linked = $this->linked($source->recordId, ImportLinkType::Person, 'c1', Person::class);
         $administration = $this->app->make(PluginAdministration::class);
         $changed = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $administration->changeState($source, PluginState::Off)));
         $this->assertInstanceOf(InstalledPlugin::class, $changed);
-        $this->assertFalse($charge->isInChargeElsewhere($linked), 'A source that is off is in charge of nobody.');
+        $this->assertFalse($charge->isManagedExternally($linked), 'A source that is off is in charge of nobody.');
     }
 
     public function test_two_runs_of_one_source_at_once_are_refused_and_a_run_is_worked_once(): void

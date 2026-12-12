@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\People\SuspendPersonRequest;
 use App\Models\People\Person;
@@ -48,7 +48,7 @@ final class KeySuspensionTest extends KeyActsTestCase
         $suspension = $this->stored(Suspension::class)->where('person_id', $person->id)->sole();
         $this->assertSame([null, $made->key->id], [$suspension->suspended_by_person_id, $suspension->suspended_by_integration_key_id]);
         $this->assertActorIsTheKey($suspension->public_id, $made);
-        $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($person));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->isSuspended($person));
         KeyColumnChecks::assertHeld($this, $this->app, 'suspensions', $suspension->id, 'suspended', $person->id);
     }
 
@@ -66,7 +66,7 @@ final class KeySuspensionTest extends KeyActsTestCase
         $this->assertSame([$admin->id, null], [$suspension->suspended_by_person_id, $suspension->suspended_by_integration_key_id], 'A person\'s suspension names the person.');
         $this->assertSame([null, $made->key->id], [$suspension->lifted_by_person_id, $suspension->lifted_by_integration_key_id]);
         $this->assertActorIsTheKey($suspension->public_id, $made);
-        $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person));
+        $this->assertFalse($this->app->make(SuspensionRepository::class)->isSuspended($person));
         KeyColumnChecks::assertHeld($this, $this->app, 'suspensions', $suspension->id, 'lifted', $admin->id);
     }
 

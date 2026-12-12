@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
@@ -130,7 +130,7 @@ final readonly class RecurringItems
      * @param  RecurringItemReader  $reader  The holdings as they stand.
      * @param  ItemUnits  $units  The free units.
      * @param  ItemWaitlists  $waitlists  The units the waitlist asks, the offer a holder holds, and a unit offered on.
-     * @param  MembershipStandings  $standings  The holder's standing.
+     * @param  MembershipStatuses  $standings  The holder's standing.
      * @param  BillingDays  $billingDays  The billing day of the holder's account.
      * @param  PriceQuotes  $quotes  The price of a take.
      * @param  Ledger  $ledger  Raises a take's invoice, and voids its line when it is undone.
@@ -150,7 +150,7 @@ final readonly class RecurringItems
         private RecurringItemReader $reader,
         private ItemUnits $units,
         private ItemWaitlists $waitlists,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private BillingDays $billingDays,
         private PriceQuotes $quotes,
         private Ledger $ledger,
@@ -710,7 +710,7 @@ final readonly class RecurringItems
             throw new TakeRefused($refusal);
         }
         if (($by->isPerson($view->holder) || $by->isPerson($view->payer)) && $item->taken_by !== ItemTakenBy::Anyone
-            && $this->standings->personNow($view->holder)->standing !== Standing::Good) {
+            && $this->standings->getStatusNow($view->holder)->standing !== Standing::Good) {
             throw new TakeRefused(new Refusal(RefusalCode::NotInGoodStanding, 'You can\'t renew this until your membership is in good standing.', 'The holder\'s standing is not good (SVC-1).'));
         }
         // Priced by the read's own path, under the locks: what it would charge now is held to what was shown.
@@ -1011,7 +1011,7 @@ final readonly class RecurringItems
         if ($term->price_amount !== null && $amount !== null) {
             return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
-        if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->standings->personNow($holder)->standing !== Standing::Good) {
+        if (! $assigned && $item->taken_by !== ItemTakenBy::Anyone && $this->standings->getStatusNow($holder)->standing !== Standing::Good) {
             return new Refusal(RefusalCode::NotInGoodStanding, 'This item is taken by a member in good standing.', 'The holder\'s standing is not good (SVC-1).');
         }
 
@@ -1044,7 +1044,7 @@ final readonly class RecurringItems
      */
     private function payerOf(Person $holder): Person
     {
-        $membership = $this->standings->personNow($holder)->membership;
+        $membership = $this->standings->getStatusNow($holder)->membership;
         if ($membership === null) {
             return $holder;
         }
@@ -1067,7 +1067,7 @@ final readonly class RecurringItems
         if ($item->donation) {
             return new BillingDay($this->days->today());
         }
-        $membership = $this->standings->personNow($holder)->membership;
+        $membership = $this->standings->getStatusNow($holder)->membership;
 
         return ($membership === null ? null : $this->billingDays->forMembership($membership)) ?? new BillingDay($this->days->today());
     }

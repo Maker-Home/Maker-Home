@@ -33,7 +33,7 @@ use App\Enums\Memberships\Standing;
  * of the same day reads the facts {@see asOf()} that moment, which leave it out.
  *
  * One more input is given beside the suspension: whether a standing condition holds the person at
- * pending (the plan's decision 44, {@see StandingConditions}). Held, a day that would stand good or in
+ * pending (the plan's decision 44, {@see StatusConditions}). Held, a day that would stand good or in
  * grace is pending; every other answer stands as it is, so a suspension, an end and a lapse are never
  * hidden by it. A membership's own standing, which billing reads, is asked with nobody held.
  */

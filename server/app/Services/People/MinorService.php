@@ -47,7 +47,7 @@ final readonly class MinorService implements Minors
      * @return array<int, AgeOnRecord>
      */
     #[\Override]
-    public function agesOnRecord(array $people): array
+    public function getAgesOnRecordByPerson(array $people): array
     {
         $unsaid = [];
         foreach ($people as $person) {
@@ -81,9 +81,9 @@ final readonly class MinorService implements Minors
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function ageOnRecord(Person $person): AgeOnRecord
+    public function getAgeOnRecord(Person $person): AgeOnRecord
     {
-        return $this->agesOnRecord([$person])[$person->id];
+        return $this->getAgesOnRecordByPerson([$person])[$person->id];
     }
 
     /**
@@ -95,7 +95,7 @@ final readonly class MinorService implements Minors
     #[\Override]
     public function isUnder18On(AgeOnRecord $age, \DateTimeImmutable $at): bool
     {
-        $years = $this->ages->ageOn($age->person, $at);
+        $years = $this->ages->getAgeOnDate($age->person, $at);
         if ($years !== null) {
             return $years < self::ADULT_AGE;
         }
@@ -112,7 +112,7 @@ final readonly class MinorService implements Minors
      * @return Builder<Person>
      */
     #[\Override]
-    public function whereMaybeUnder18(Builder $people): Builder
+    public function scopeMaybeUnder18(Builder $people): Builder
     {
         $eighteenYearsAgo = CarbonImmutable::instance($this->ages->today())->subYearsNoOverflow(self::ADULT_AGE)->format('Y-m-d');
         $stated = $this->statedAge->isThere();
@@ -146,6 +146,6 @@ final readonly class MinorService implements Minors
     #[\Override]
     public function isUnder18(Person $person): bool
     {
-        return $this->isUnder18On($this->ageOnRecord($person), $this->clock->now());
+        return $this->isUnder18On($this->getAgeOnRecord($person), $this->clock->now());
     }
 }

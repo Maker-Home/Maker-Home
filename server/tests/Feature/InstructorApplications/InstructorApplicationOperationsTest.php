@@ -176,7 +176,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationWithdrawn, $mine));
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationDeclined, $theirs));
         $this->assertSame('We need a year at the machine.', $this->applicationRecord($theirs)->end_reason);
-        $targets = $this->app->make(PersonOfInstructorApplication::class)->targets($this->notice('instructorApplication.declined'), $this->hook(HookName::InstructorApplicationDeclined, ['instructorApplicationId' => $theirs]));
+        $targets = $this->app->make(PersonOfInstructorApplication::class)->getTargets($this->notice('instructorApplication.declined'), $this->hook(HookName::InstructorApplicationDeclined, ['instructorApplicationId' => $theirs]));
         $this->assertCount(1, $targets);
         $this->assertSame($other->id, $targets[0]->recipient->person?->id);
         $this->assertSame('We need a year at the machine.', $targets[0]->parameters['reason']);
@@ -203,7 +203,7 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $course->instructor_certification_id)->where('person_id', $person->id)->count());
         $this->assertSame($admin->id, $this->applicationRecord($id)->ended_by_person_id);
         $this->assertCount(1, $this->hooksOf(HookName::InstructorApplicationAccepted, $id));
-        $targets = $this->app->make(PersonOfInstructorApplication::class)->targets($this->notice('instructorApplication.accepted'), $this->hook(HookName::InstructorApplicationAccepted, ['instructorApplicationId' => $id]));
+        $targets = $this->app->make(PersonOfInstructorApplication::class)->getTargets($this->notice('instructorApplication.accepted'), $this->hook(HookName::InstructorApplicationAccepted, ['instructorApplicationId' => $id]));
         $this->assertCount(1, $targets);
         $this->assertSame($person->id, $targets[0]->recipient->person?->id);
         $this->assertSame($course->name, $targets[0]->parameters['course']);

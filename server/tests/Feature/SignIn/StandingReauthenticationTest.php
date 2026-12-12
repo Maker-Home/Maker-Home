@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -80,9 +80,9 @@ final class StandingReauthenticationTest extends SignInTestCase
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $reauthentication = (new ReauthenticationRecord)->newQuery()->where('public_id', $asked->json('id'))->firstOrFail();
-        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->give($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
+        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->grant($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 
     /**

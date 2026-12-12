@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Search\SearchFitOutcome;
@@ -54,7 +54,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
     {
         $person = $this->people->person(name: 'Marlow Kept');
         $this->peopleSource->offer($person);
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $before = $this->waiting();
 
         try {
@@ -81,7 +81,7 @@ final class SearchKeptCurrentTest extends SearchTestCase
         $this->rebuilt();
         $this->engine->plant('testPeople', new SearchDocument('nobodyAtAll', ['name' => 'Sorrel Ghost']));
         $this->engine->breakDown();
-        $this->app->make(PersonRecords::class)->setLegalName($person, 'Sorrel New');
+        $this->app->make(PersonRepository::class)->setLegalName($person, 'Sorrel New');
         $this->drain();
         $this->engine->mend();
         $this->assertSame('Sorrel Old', $this->held($person->public_id)?->fields['name'], 'The job could not write while the engine was down.');

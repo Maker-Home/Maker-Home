@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Violations;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -45,13 +45,13 @@ final readonly class ViolationNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  Violations  $violations  The violation, and whether it still stands.
-     * @param  Guardianships  $guardianships  The guardians of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of a person under 18.
      * @param  SettingsReader  $settings  The organization's name and time zone.
      */
     public function __construct(
         private Notifier $notifier,
         private Violations $violations,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private SettingsReader $settings,
     ) {}
 
@@ -202,7 +202,7 @@ final readonly class ViolationNotices
     {
         $origin = $key.'.'.$violation->public_id;
         $this->notifier->send($key, new NotificationTarget(Recipient::person($person), $parameters, $secrets), $origin);
-        foreach ($this->guardianships->guardiansOf($person) as $guardian) {
+        foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($guardian), $parameters, $secrets), $origin);
         }
     }

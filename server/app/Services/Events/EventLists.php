@@ -8,7 +8,7 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\ComingEventCounts;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -58,7 +58,7 @@ final readonly class EventLists implements ComingEventCounts
      * @param  EventCategoryBook  $categories  A category asked for by its id.
      * @param  CourseBook  $courses  A course asked for by its id.
      * @param  AreaBook  $areas  An area asked for by its id.
-     * @param  PersonRecords  $people  A person who teaches, asked for by their id.
+     * @param  PersonRepository  $people  A person who teaches, asked for by their id.
      * @param  TeacherNeeds  $needs  The classes that need a teacher.
      */
     public function __construct(
@@ -69,7 +69,7 @@ final readonly class EventLists implements ComingEventCounts
         private EventCategoryBook $categories,
         private CourseBook $courses,
         private AreaBook $areas,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private TeacherNeeds $needs,
     ) {}
 

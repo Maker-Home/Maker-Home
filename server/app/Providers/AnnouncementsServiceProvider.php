@@ -16,8 +16,8 @@ use App\Services\Announcements\AnnouncementBook;
 use App\Services\Announcements\AnnouncementList;
 use App\Services\Announcements\AnnouncementPathResolver;
 use App\Services\Announcements\AnnouncementReferenceHolder;
-use App\Services\Announcements\PersistentPlaceKeeping;
 use App\Services\Announcements\PersistentPlaceStates;
+use App\Services\Announcements\PersistentPlaceSync;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
@@ -49,7 +49,7 @@ final class AnnouncementsServiceProvider extends ServiceProvider
         $this->app->singleton(AnnouncementList::class);
         $this->app->singleton(AnnouncementPathResolver::class);
         $this->app->singleton(AnnouncementReferenceHolder::class);
-        $this->app->singleton(PersistentPlaceKeeping::class);
+        $this->app->singleton(PersistentPlaceSync::class);
         $this->app->singleton(PersistentPlaceStates::class);
     }
 

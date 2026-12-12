@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Joining;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Pricing\PriceQuotes;
@@ -57,7 +57,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->app->forgetInstance(Ledger::class);
         // The agreements part keeps its book and its signatures as one each, which hold the settings and the
         // announcer bound when they were first made.
-        foreach ([DocumentBook::class, AgreementSignatures::class, Agreements::class] as $kept) {
+        foreach ([DocumentBook::class, AgreementSignatures::class, AgreementRepository::class] as $kept) {
             $this->app->forgetInstance($kept);
         }
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): PaidLineHandler => $this->app->make(MembershipTermPaid::class));

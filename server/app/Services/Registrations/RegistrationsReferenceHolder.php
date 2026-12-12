@@ -28,7 +28,7 @@ final readonly class RegistrationsReferenceHolder implements PersonReferenceHold
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         $kept = Registration::query()->where('person_id', $merge->to->id)->whereNull('canceled_at')->pluck('event_id')->all();
         $both = $kept === [] ? false : Registration::query()->where('person_id', $merge->from->id)->whereNull('canceled_at')->whereIn('event_id', $kept)->exists();

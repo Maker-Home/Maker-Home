@@ -108,7 +108,7 @@ final readonly class NoShowsTaskList implements TaskListReader
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))))->get()->keyBy('id')->all();
         $counts = [];
-        foreach ($this->noShows->of(array_values($people)) as $ladder) {
+        foreach ($this->noShows->getByPerson(array_values($people)) as $ladder) {
             foreach ($ladder as $noShow) {
                 $counts[$noShow->registration->id] = $noShow->counts;
             }

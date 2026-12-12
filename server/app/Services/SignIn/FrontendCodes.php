@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Models\SignIn\Client;
@@ -37,7 +37,7 @@ use League\OAuth2\Server\Exception\OAuthServerException;
  * library would accept a plain one, and every client here uses S256 (R56). The code is asked for the
  * scopes the authorization address accepts, and no other. Nothing is written for a
  * refusal. The answer says too whether the person is to be led to set up a second factor first, by the
- * same question the sign-in pages ask after a sign-in ({@see SecondFactorStep::forSetUp()}), which leads
+ * same question the sign-in pages ask after a sign-in ({@see SecondFactorStep::getSetUpStep()}), which leads
  * no one on a development machine (OPS-37).
  *
  * The browser's sign-in session is the one the sign-in guard holds for the browser session of the
@@ -54,13 +54,13 @@ final readonly class FrontendCodes
     /**
      * @param  AuthorizationServer  $server  The library's authorization server.
      * @param  SignIns  $signIns  The browser's sign-in, as the sign-in guard holds it.
-     * @param  SignInSessions  $sessions  Judges a session live now.
+     * @param  SignInSessionRepository  $sessions  Judges a session live now.
      * @param  SecondFactorStep  $secondFactor  Whether a set-up of a second factor is due.
      */
     public function __construct(
         private AuthorizationServer $server,
         private SignIns $signIns,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SecondFactorStep $secondFactor,
     ) {}
 
@@ -145,7 +145,7 @@ final readonly class FrontendCodes
      */
     private function setUpDue(SignInSession $session): bool
     {
-        return $this->secondFactor->forSetUp($session->signedInPerson()) !== null;
+        return $this->secondFactor->getSetUpStep($session->signedInPerson()) !== null;
     }
 
     /**

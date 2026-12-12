@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\LedgerInvoiceState;
@@ -139,7 +139,7 @@ final class CancelMembershipTest extends BillingTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $assigned = $this->fixture->assigned($admin);
         $imported = $this->actors->actingAs(self::importActor(), function (): Membership {
-            $opened = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
+            $opened = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $opened);
 
             return $opened;

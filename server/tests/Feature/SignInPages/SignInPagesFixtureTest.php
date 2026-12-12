@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressUndos;
@@ -63,7 +63,7 @@ final class SignInPagesFixtureTest extends SignInPagesTestCase
     {
         $made = $this->app->make(SignInPagesFixture::class)->withOwnAddressChanged(self::PASSWORD);
 
-        $this->assertSame($made['address'], $this->app->make(SignInAddresses::class)->of($made['person'])?->value);
+        $this->assertSame($made['address'], $this->app->make(SignInAddressRepository::class)->findForPerson($made['person'])?->value);
         $this->assertNotSame($made['earlierAddress'], $made['address']);
         $this->assertSame('undoPending', $this->app->make(SignInAddressUndos::class)->ownChangeRefusal($made['person'])?->code->value);
     }

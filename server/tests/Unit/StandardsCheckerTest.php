@@ -978,7 +978,7 @@ final class StandardsCheckerTest extends TestCase
             PHP;
 
         $this->assertSame(['ofEach', 'held'], array_map(static fn (Finding $finding): string => $finding->function, array_values(array_filter($this->findings('server/app/Contracts/Sample/Sample.php', $sample), static fn (Finding $finding): bool => $finding->rule === 'contractMethodName'))));
-        $this->assertSame([], $this->rules('server/app/Contracts/People/Sample.php', $sample), 'A folder still to be renamed is not read.');
+        $this->assertSame([], $this->rules('server/app/Contracts/Access/Sample.php', $sample), 'A folder still to be renamed is not read.');
         $this->assertSame([], $this->rules('server/app/Services/Sample.php', str_replace('interface Sample', 'interface Elsewhere', $sample)), 'Only the contracts are read.');
     }
 

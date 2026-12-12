@@ -6,13 +6,13 @@ namespace App\Http\Controllers\Api\SignIn;
 
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonPhotoFiles;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StandingPermissions;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\SignIn\ReadCurrentTokenRequest;
 use App\Http\Resources\Reference;
@@ -29,7 +29,7 @@ use App\Support\SignIn\CurrentAccessToken;
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
  * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
- * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::givenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
+ * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStatuses}), and the address of their picture, by the same answer the person's own read gives ({@see PersonPhotoFiles::getGivenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
  * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
@@ -47,27 +47,27 @@ use App\Support\SignIn\CurrentAccessToken;
 final readonly class ReadCurrentToken
 {
     /**
-     * @param  SignInSessions  $sessions  Until when the roles count in the session.
+     * @param  SignInSessionRepository  $sessions  Until when the roles count in the session.
      * @param  RolePowers  $powers  Whether they count for the caller now.
      * @param  StandingPermissions  $held  The permission keys the caller holds apart from any record.
-     * @param  SignInAddresses  $signIns  The address the person signs in with.
+     * @param  SignInAddressRepository  $signIns  The address the person signs in with.
      * @param  Teaching  $teaching  Whether the person teaches now.
      * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class of a course.
-     * @param  Households  $households  Whether the person is on a family account.
-     * @param  MembershipStandings  $standings  Whether the person is a member now.
+     * @param  HouseholdRepository  $households  Whether the person is on a family account.
+     * @param  MembershipStatuses  $standings  Whether the person is a member now.
      * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      * @param  IncludeReader  $includes  Gives the includes named.
      * @param  PictureAddresses  $addresses  The address of the person's picture.
      */
     public function __construct(
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private RolePowers $powers,
         private StandingPermissions $held,
-        private SignInAddresses $signIns,
+        private SignInAddressRepository $signIns,
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,
-        private Households $households,
-        private MembershipStandings $standings,
+        private HouseholdRepository $households,
+        private MembershipStatuses $standings,
         private PersonPhotoFiles $photos,
         private IncludeReader $includes,
         private PictureAddresses $addresses,
@@ -95,14 +95,14 @@ final readonly class ReadCurrentToken
         }
         // A personal token's powers are live while its person has a second factor set up, with no time they lapse at.
         $live = $this->powers->isLive(Caller::of($request));
-        $powersUntil = $browser && $live ? $this->sessions->rolePowersUntil($session) : null;
+        $powersUntil = $browser && $live ? $this->sessions->getRolePowersUntil($session) : null;
         $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
         $person = $session->signedInPerson();
-        $photo = $this->photos->givenPhotos([$person->id])[$person->id] ?? null;
+        $photo = $this->photos->getGivenPhotos([$person->id])[$person->id] ?? null;
 
         $current = new CurrentToken(
             Reference::of($person),
-            $this->signIns->of($person)?->value,
+            $this->signIns->findForPerson($person)?->value,
             $this->held->listGrantedWithoutRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,
             $personal ? $session->publicId() : null,
@@ -115,8 +115,8 @@ final readonly class ReadCurrentToken
             $powersUntil,
             $this->teaching->teaches($person),
             $this->courseInstructors->teachesAny($person->id),
-            $this->households->placeOf($person) !== null,
-            $this->standings->personNow($person)->standing?->isMember() ?? false,
+            $this->households->findMember($person) !== null,
+            $this->standings->getStatusNow($person)->standing?->isMember() ?? false,
             $photo === null ? null : $this->addresses->ofPerson($person->publicId(), $photo->keptAt),
         );
 

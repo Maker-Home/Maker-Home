@@ -85,7 +85,7 @@ final readonly class BroadcastAudience
         }
         $byNumber = [];
         foreach ($this->lists->peopleOf($lists) as $person) {
-            $number = $this->texts->numberFor($person);
+            $number = $this->texts->findNumber($person);
             if ($number !== null) {
                 $byNumber[$number] ??= new BroadcastRecipient(BroadcastChannel::Text, $number, $person->id, null);
             }

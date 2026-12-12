@@ -7,7 +7,7 @@ namespace Tests\Feature\SignInPages;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\OperatorFacts;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
@@ -151,7 +151,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
     public function test_signing_everyone_out_ends_every_session_and_personal_token_and_leaves_keys(): void
     {
         $for = $this->people->person();
-        $browser = $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $browser = $this->app->make(SignInSessionRepository::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
         $phones = [];

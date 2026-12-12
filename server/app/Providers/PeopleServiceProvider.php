@@ -8,21 +8,21 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\ChatAccounts;
-use App\Contracts\People\ChildrenAwaitingSignIn;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\ChildrenPendingSignIn;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\PersonRelationships;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PlanChildren;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\SearchGroup;
@@ -53,7 +53,7 @@ use App\Services\People\LegalNameChangeReasonColumn;
 use App\Services\People\LegalNameLocks;
 use App\Services\People\MinorService;
 use App\Services\People\NoChatAccounts;
-use App\Services\People\NoContactDetailsCharge;
+use App\Services\People\NoContactDetailsOwnership;
 use App\Services\People\OnFileAddresses;
 use App\Services\People\OutboundGravatarLookup;
 use App\Services\People\PeopleAnnouncements;
@@ -129,20 +129,20 @@ final class PeopleServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(PersonRecords::class, PersonRecordService::class);
-        $this->app->singleton(SignInAddresses::class, SignInAddressService::class);
+        $this->app->singleton(PersonRepository::class, PersonRecordService::class);
+        $this->app->singleton(SignInAddressRepository::class, SignInAddressService::class);
         // Whether the import is in charge reads the sign-in pages, which read the sign-in address, so the
         // service asks for it at its use and not when it is made.
         $this->app->when(SignInAddressService::class)->needs(\Closure::class)
-            ->give(static fn (Application $app): \Closure => static fn (): ContactDetailsCharge => $app->make(ContactDetailsCharge::class));
+            ->give(static fn (Application $app): \Closure => static fn (): ContactDetailsOwnership => $app->make(ContactDetailsOwnership::class));
         $this->app->singleton(AddressOnFile::class, OnFileAddresses::class);
         $this->app->singleton(PossibleDuplicates::class, PossibleDuplicateFinder::class);
         $this->app->singleton(PersonMerger::class, PersonMergeService::class);
-        $this->app->singleton(Suspensions::class, SuspensionService::class);
-        $this->app->singleton(Guardianships::class, GuardianshipService::class);
-        $this->app->singleton(Households::class, HouseholdService::class);
+        $this->app->singleton(SuspensionRepository::class, SuspensionService::class);
+        $this->app->singleton(GuardianshipRepository::class, GuardianshipService::class);
+        $this->app->singleton(HouseholdRepository::class, HouseholdService::class);
         $this->app->singleton(PlanChildren::class, PlanChildService::class);
-        $this->app->singleton(ChildrenAwaitingSignIn::class, static fn (Application $app): ChildrenAwaitingSignIn => $app->make(PlanChildren::class));
+        $this->app->singleton(ChildrenPendingSignIn::class, static fn (Application $app): ChildrenPendingSignIn => $app->make(PlanChildren::class));
         $this->app->singleton(PersonAges::class, PersonAgeService::class);
         $this->app->singleton(Minors::class, MinorService::class);
         $this->app->singleton(StatedAgeColumn::class);
@@ -152,7 +152,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(PersonNotes::class);
         // Stand-ins for what other parts keep, each replaced by that part's own binding.
         $this->app->singletonIf(ChatAccounts::class, NoChatAccounts::class);
-        $this->app->singletonIf(ContactDetailsCharge::class, NoContactDetailsCharge::class);
+        $this->app->singletonIf(ContactDetailsOwnership::class, NoContactDetailsOwnership::class);
         $this->app->singletonIf(SignInAddressConfirmations::class, UnavailableSignInAddressConfirmations::class);
         $this->app->singleton(AffiliationNotices::class);
         $this->app->singleton(AffiliationPathResolver::class);
@@ -171,7 +171,7 @@ final class PeopleServiceProvider extends ServiceProvider
         $this->app->singleton(LegalNameLocks::class);
         $this->app->singleton(MinorService::class);
         $this->app->singleton(NoChatAccounts::class);
-        $this->app->singleton(NoContactDetailsCharge::class);
+        $this->app->singleton(NoContactDetailsOwnership::class);
         $this->app->singleton(OnFileAddresses::class);
         $this->app->singleton(OutboundGravatarLookup::class);
         $this->app->singleton(PeopleAnnouncements::class);

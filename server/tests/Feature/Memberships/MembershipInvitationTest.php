@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Jobs\Memberships\SendPlanPeopleNotice;
 use App\Models\Memberships\Membership;
@@ -86,11 +86,11 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $invitation = $this->invitation($id);
         $person = $this->stored(Person::class)->whereKey($invitation->person_id)->sole();
         $this->assertSame(['Robin Example', 'Robin Example', $born], [$person->legal_name, $person->display_name, $person->date_of_birth], 'The person made has the legal name given, and a display name that is a copy of it.');
-        $address = $this->app->make(SignInAddresses::class)->of($person);
+        $address = $this->app->make(SignInAddressRepository::class)->findForPerson($person);
         $this->assertSame($email, $address?->value);
         $this->assertNotNull($address->confirmed_at, 'The invitation\'s link proved the address.');
         $this->assertContains($person->public_id, $this->setUpLinksQueued());
-        $place = $this->app->make(Households::class)->placeOf($person);
+        $place = $this->app->make(HouseholdRepository::class)->findMember($person);
         $this->assertSame([$this->membershipNow($membership)->household_id, 18, $membership->person_id], [$place?->household_id, $place?->added_as_age_band, $place?->added_by_person_id]);
         $this->assertContains([PlanPeopleNotices::ACCEPTED, $id], $this->noticesQueued());
         $this->assertContains($person->public_id, array_column($this->announced(HookName::MembershipStarted, $membership->public_id), 'personId'));
@@ -108,7 +108,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
             $onFile->date_of_birth = null;
             $onFile->save();
         });
-        $email = (string) $this->app->make(SignInAddresses::class)->of($onFile)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($onFile)?->value;
         $id = $this->invite($membership, $as, $email);
         $born = $this->people->bornYearsAgo(40)->format('Y-m-d');
         $people = $this->stored(Person::class)->count();
@@ -118,7 +118,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertSame($onFile->id, $this->invitation($id)->person_id);
         $this->assertSame($people, $this->stored(Person::class)->count(), 'Nobody new is made.');
         $this->assertSame($born, $this->stored(Person::class)->whereKey($onFile->id)->value('date_of_birth'));
-        $this->assertSame($this->membershipNow($membership)->household_id, $this->app->make(Households::class)->placeOf($onFile)?->household_id);
+        $this->assertSame($this->membershipNow($membership)->household_id, $this->app->make(HouseholdRepository::class)->findMember($onFile)?->household_id);
         $this->assertNotContains($onFile->public_id, $this->setUpLinksQueued(), 'A person who signs in already is sent no set-up link.');
         $this->assertContains([HookName::PersonUpdated, $onFile->public_id], array_map(static fn (array $hook): array => [$hook[0], $hook[1]['personId'] ?? null], $this->hooks->announced));
     }
@@ -128,14 +128,14 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         [$membership, , $as] = $this->familyOfOne();
         $onFile = $this->people->person();
         $email = $this->address();
-        $this->app->make(SignInAddresses::class)->giveFirst($onFile, $email);
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'Nobody has confirmed the address yet.');
+        $this->app->make(SignInAddressRepository::class)->setFirstAddress($onFile, $email);
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($onFile)?->confirmed_at, 'Nobody has confirmed the address yet.');
         $id = $this->invite($membership, $as, $email);
 
         $this->accept($id, ['dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($id))->assertStatus(200)->assertJsonPath('state', 'accepted');
 
         $this->assertSame($onFile->id, $this->invitation($id)->person_id);
-        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($onFile)?->confirmed_at, 'The invitation\'s link proved the address, as it does for a new person.');
+        $this->assertNotNull($this->app->make(SignInAddressRepository::class)->findForPerson($onFile)?->confirmed_at, 'The invitation\'s link proved the address, as it does for a new person.');
     }
 
     public function test_declining_frees_the_place_tells_the_payer_and_the_link_then_stops(): void
@@ -164,11 +164,11 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertNull($this->invitation($id)->accepted_at);
 
         $onFile = $this->people->withSignIn(50);
-        $email = (string) $this->app->make(SignInAddresses::class)->of($onFile)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($onFile)?->value;
         $other = $this->invite($membership, $as, $email);
         $this->accept($other, ['dateOfBirth' => $this->people->bornYearsAgo(30)->format('Y-m-d')], $this->linkToken($other))
             ->assertStatus(409)->assertJsonPath('error.code', 'dateOfBirthConflict');
-        $this->assertNull($this->app->make(Households::class)->placeOf($onFile));
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findMember($onFile));
         $this->accept($other, ['dateOfBirth' => (string) $onFile->date_of_birth], $this->linkToken($other))->assertStatus(200);
     }
 
@@ -177,19 +177,19 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         [$membership, , $as] = $this->familyOfOne();
         $family = $this->fixture->family();
         $onPlan = $family['adult'];
-        $this->app->make(SignInAddresses::class)->giveFirst($onPlan, $onPlanAddress = $this->address());
+        $this->app->make(SignInAddressRepository::class)->setFirstAddress($onPlan, $onPlanAddress = $this->address());
         $id = $this->invite($membership, $as, $onPlanAddress);
         $this->accept($id, ['dateOfBirth' => (string) $onPlan->date_of_birth], $this->linkToken($id))->assertStatus(409)->assertJsonPath('error.code', 'householdConflict');
 
         $own = $this->fixture->assigned($this->people->person());
         $holder = $this->stored(Person::class)->whereKey($own->person_id)->sole();
-        $this->app->make(SignInAddresses::class)->giveFirst($holder, $ownAddress = $this->address());
+        $this->app->make(SignInAddressRepository::class)->setFirstAddress($holder, $ownAddress = $this->address());
         $paying = $this->invite($membership, $as, $ownAddress);
         $this->accept($paying, ['dateOfBirth' => (string) $holder->date_of_birth, 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $this->linkToken($paying))
             ->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
             ->assertJsonPath('error.message', 'You can\'t take this place while you hold a membership an admin gave you. Ask an admin to end it, then accept.');
         $this->assertNull($this->invitation($paying)->accepted_at);
-        $this->assertNull($this->app->make(Households::class)->placeOf($holder));
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findMember($holder));
     }
 
     /**

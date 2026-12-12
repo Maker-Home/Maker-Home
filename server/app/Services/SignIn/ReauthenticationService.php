@@ -7,8 +7,8 @@ namespace App\Services\SignIn;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Reauthentication as ReauthenticationAsked;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
@@ -66,13 +66,13 @@ use Psr\Clock\ClockInterface;
  * While the install does not ask a reauthentication ({@see ReauthenticationSwitch}), one that counts is there for
  * every caller and every operation, and the call has nothing to claim: nothing is read or written for it.
  */
-final readonly class ReauthenticationService implements Reauthentications, ReauthenticationVerifier
+final readonly class ReauthenticationService implements ReauthenticationRepository, ReauthenticationVerifier
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a reauthentication counts and waits.
-     * @param  SignInSessions  $sessions  Whether the reauthentication's session is live.
+     * @param  SignInSessionRepository  $sessions  Whether the reauthentication's session is live.
      * @param  WorkingStore  $working  The claims that a reauthentication was used.
      * @param  PendingReauthenticationUses  $pending  The reauthentications the current call will use.
      * @param  Router  $router  The operations, to find the one a reauthentication is asked for.
@@ -86,7 +86,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private WorkingStore $working,
         private PendingReauthenticationUses $pending,
         private Router $router,
@@ -124,7 +124,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
                 return false;
             }
         }
-        $session = $this->sessions->live($caller->signInSessionId->value);
+        $session = $this->sessions->findLive($caller->signInSessionId->value);
         if ($session === null) {
             return false;
         }
@@ -257,7 +257,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  SignInSession  $browser  The session the browser is signed in to at the sign-in pages.
      */
     #[\Override]
-    public function awaiting(string $publicId, SignInSession $browser): ?Reauthentication
+    public function findPendingForBrowser(string $publicId, SignInSession $browser): ?Reauthentication
     {
         if (! PublicId::fromText($publicId) instanceof PublicId) {
             return null;
@@ -273,7 +273,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  string  $publicId  The reauthentication's id.
      */
     #[\Override]
-    public function waiting(string $publicId): ?Reauthentication
+    public function findPending(string $publicId): ?Reauthentication
     {
         if (! PublicId::fromText($publicId) instanceof PublicId) {
             return null;
@@ -296,7 +296,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  SignInFactor  $factor  What they proved with.
      */
     #[\Override]
-    public function give(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $factor): Reauthentication|Refusal
+    public function grant(Reauthentication $reauthentication, SignInSession $browser, SignInFactor $factor): Reauthentication|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($reauthentication, $browser, $factor): Reauthentication|Refusal {
             $stored = Reauthentication::query()->whereKey($reauthentication->id)->lockForUpdate()->first();
@@ -325,7 +325,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
      * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     #[\Override]
-    public function reauthenticationAddress(Reauthentication $reauthentication): string
+    public function getReauthenticationUrl(Reauthentication $reauthentication): string
     {
         return $this->pages->reauthentication($reauthentication->public_id);
     }

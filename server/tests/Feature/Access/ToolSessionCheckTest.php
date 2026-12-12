@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ToolSessionEndReason;
 use App\Enums\Access\ToolSessionMode;
@@ -104,7 +104,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $reader = $this->readerAt($this->tool());
         $person = $this->states->inGoodStanding();
         $id = (string) $this->scan($person, $reader)->json('sessionId');
-        $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->manager['person']));
+        $this->app->make(SuspensionRepository::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->manager['person']));
         $this->travel(30)->seconds();
 
         $answer = $this->scan($person, $reader);
@@ -261,8 +261,8 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
     {
         $fixture = $this->app->make(MembershipFixture::class);
         $person = $this->people->person();
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($person, $fixture->plan(graceDays: 0)));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($person, $fixture->plan(graceDays: 0)));
         $this->assertNotInstanceOf(Refusal::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $fixture->day(-10), $fixture->day(0), MembershipWriter::Payment));
         $this->signedAgreements->current($person);

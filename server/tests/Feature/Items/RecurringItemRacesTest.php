@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Items\IncludedUnitType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Items\ItemUnit;
@@ -107,9 +107,9 @@ final class RecurringItemRacesTest extends RecurringItemsTestCase
         $this->items->unit($item);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Items::class)->change($item, new ItemChange(includedUnits: [new IncludedUnitInput(IncludedUnitType::Plan, $plan->public_id, 1)])));
         $household = $this->people->household();
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($household['payer'], $plan, household: $household['household']));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($household['payer'], $plan, household: $household['household']));
         $this->assertInstanceOf(Membership::class, $membership);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
         $this->savedFake($household['payer'], $this->plugin);
         $term = $this->yearly($item);
         $gate = 'test.gate:itemTakeIncluded-'.bin2hex(random_bytes(4));

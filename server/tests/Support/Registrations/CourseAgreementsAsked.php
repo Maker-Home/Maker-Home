@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Support\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Documents\AttachedDocuments;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
@@ -57,7 +57,7 @@ trait CourseAgreementsAsked
     protected function signDocument(Document $document, Person $person, ?Person $guardian = null): void
     {
         $version = $this->app->make(TestAgreements::class)->currentVersions([$document])[$document->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
         Assert::assertNotInstanceOf(Refusal::class, $signed);
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Billing\AccountBillingDay;
 use App\Models\Memberships\Membership;
@@ -44,7 +44,7 @@ final class BillingDaysRacesTest extends MembershipsTestCase
     {
         $kept = $this->people->person();
         $merged = $this->people->person();
-        $membership = $this->memberships()->open(new NewMembership($merged, $this->fixture->plan()));
+        $membership = $this->memberships()->create(new NewMembership($merged, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships()->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
         $gate = 'test.gate:billingDayMerge-'.bin2hex(random_bytes(4));
@@ -63,9 +63,9 @@ final class BillingDaysRacesTest extends MembershipsTestCase
     /**
      * The memberships part.
      */
-    private function memberships(): Memberships
+    private function memberships(): MembershipRepository
     {
-        return $this->app->make(Memberships::class);
+        return $this->app->make(MembershipRepository::class);
     }
 
     /**

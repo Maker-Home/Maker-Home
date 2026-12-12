@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
@@ -44,7 +44,7 @@ final class SearchSourcesCensusTest extends MembershipsTestCase
     public function test_no_document_carries_a_field_of_a_person_outside_the_name_and_the_contact_details_nor_a_link_or_a_reason(): void
     {
         $person = $this->people->personWithEveryDetail();
-        $suspension = $this->app->make(Suspensions::class)->suspend($person, 'Census reason '.bin2hex(random_bytes(4)).'.', ActedBy::person($this->people->person(50)));
+        $suspension = $this->app->make(SuspensionRepository::class)->suspend($person, 'Census reason '.bin2hex(random_bytes(4)).'.', ActedBy::person($this->people->person(50)));
         $this->assertNotInstanceOf(Refusal::class, $suspension);
         $ground = $this->app->make(SetUpForEvents::class);
         $fixture = $this->app->make(EventFixture::class);

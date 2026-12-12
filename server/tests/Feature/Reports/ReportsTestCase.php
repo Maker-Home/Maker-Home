@@ -6,8 +6,8 @@ namespace Tests\Feature\Reports;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Reports\ReportPeriodType;
@@ -131,7 +131,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      */
     protected function emailOf(Person $person): string
     {
-        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        return (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 
     /**
@@ -242,7 +242,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
     protected function signedInAgain(Person $person): array
     {
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

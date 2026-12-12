@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Pricing;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Services\SignIn\SinglePurposeLinkService;
@@ -26,15 +26,15 @@ final class QuotePriceWithLinkTokenTest extends PricingTestCase
         [$member, $as] = $this->signedIn();
         $code = $this->pricing->shareCode(forPerson: $member);
         $body = ['type' => 'membershipTerm', 'thingId' => $plan->public_id, 'code' => $code->code];
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         // The recovery part registers its own cases at boot; the test's stand-in, a case that is its person, takes their place.
         $this->swap(LinkSubjects::class, new LinkSubjects);
         $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
+        $this->app->forgetInstance(SinglePurposeLinkRepository::class);
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::RecoveryCase, static fn (string $id): ?LinkSubject => ($person = $people->find($id)) === null ? null : new LinkSubject($person, $person));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $member->public_id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::PayOverdue, $member->public_id);
         $this->assertIsString($secret);
         $link = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
 

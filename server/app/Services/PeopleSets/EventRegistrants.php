@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\PeopleSets\PeopleSetOfRecords;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Events\Event;
@@ -27,13 +27,13 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
 {
     /**
      * @param  RegistrationReader  $registrations  Who is registered, now or at a moment.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  EventRules  $rules  An event's title.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private RegistrationReader $registrations,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private EventRules $rules,
         private ClockInterface $clock,
     ) {}
@@ -65,7 +65,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
         if ($this->registrations->registeredAt($event->id, $at, [$person->id]) !== []) {
             return true;
         }
-        $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person));
+        $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->getChildren($person));
 
         return $this->registrations->registeredAt($event->id, $at, $children) !== [];
     }
@@ -81,7 +81,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
      * @return list<string>
      */
     #[\Override]
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array
     {
         $open = [];
         foreach ($recordIds === [] ? [] : Event::query()->whereIn('public_id', $recordIds)->get(['id', 'public_id', 'canceled_at']) as $event) {
@@ -95,7 +95,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
         $held = $this->registrations->eventsRegisteredForAt([$person->id], array_keys($open), $at);
         $left = array_values(array_diff(array_keys($open), $held));
         if ($left !== []) {
-            $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person));
+            $children = array_map(static fn (Person $child): int => $child->id, $this->guardianships->getChildren($person));
             $held = [...$held, ...$this->registrations->eventsRegisteredForAt($children, $left, $at)];
         }
 
@@ -108,7 +108,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
      * @param  ?string  $recordId  The event's public id.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         $event = $this->event($recordId);
 
@@ -123,7 +123,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         $event = $this->event($recordId);
         if ($event === null || $event->canceled_at !== null) {
@@ -137,7 +137,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
         foreach (Person::query()->whereKey($keys)->whereNull('merged_into_person_id')->orderBy('id')->get() as $person) {
             $people[$person->id] = $person;
         }
-        foreach ($this->guardianships->guardiansOfEach(array_values($people)) as $guardians) {
+        foreach ($this->guardianships->getGuardiansByPerson(array_values($people)) as $guardians) {
             foreach ($guardians as $guardian) {
                 $people[$guardian->id] ??= $guardian;
             }
@@ -153,7 +153,7 @@ final readonly class EventRegistrants implements PeopleSetOfRecords
      * @return array<string, string> The title, by the public id.
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         if ($recordIds === []) {
             return [];

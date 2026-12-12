@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\SignInPages\HeldGuesses;
+use App\Contracts\SignInPages\GuessHolds;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Services\RateLimits\SecurityEvents;
@@ -13,7 +13,7 @@ use App\Services\RateLimits\SecurityEvents;
  * A password guess held unchecked, written as a security event of the sign-in class counted by target
  * (docs/design.md SEC-28, SEC-63).
  */
-final readonly class HeldGuessEvents implements HeldGuesses
+final readonly class HeldGuessEvents implements GuessHolds
 {
     /**
      * @param  SecurityEvents  $events  The security events.
@@ -27,7 +27,7 @@ final readonly class HeldGuessEvents implements HeldGuesses
      * @param  \DateTimeInterface  $endsAt  When the wait that held it ends.
      */
     #[\Override]
-    public function held(string $subject, \DateTimeInterface $endsAt): void
+    public function hold(string $subject, \DateTimeInterface $endsAt): void
     {
         $this->events->countOverLimit(RateLimitClass::SignIn, CountedBy::Target, $subject, $endsAt);
     }

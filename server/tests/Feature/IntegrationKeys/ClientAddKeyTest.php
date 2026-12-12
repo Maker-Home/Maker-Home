@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\OperatorFacts;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -198,7 +198,7 @@ final class ClientAddKeyTest extends IntegrationKeysTestCase
         $this->app->make(ClientService::class)->remove($removed);
         $unmarked = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $suspended = $this->systemAdmin();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = DB::table('integration_keys')->count();
 
         foreach ([

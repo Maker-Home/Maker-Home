@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Memberships\Membership;
@@ -47,7 +47,7 @@ final class BillingDaysPendingTest extends TestCase
         $to->id = 12;
         $merge = new PersonMerge($from, $to, null);
 
-        $this->assertNull($billingDays->refusalToMerge($merge));
+        $this->assertNull($billingDays->checkMerge($merge));
         $billingDays->moveReferences($merge);
     }
 
@@ -80,8 +80,8 @@ final class BillingDaysPendingTest extends TestCase
         return new BillingDays(
             $connections,
             $this->createStub(NamedLock::class),
-            $this->createStub(Memberships::class),
-            $this->createStub(MembershipStandings::class),
+            $this->createStub(MembershipRepository::class),
+            $this->createStub(MembershipStatuses::class),
             new StandingPeople($connections),
             new MembershipDays(new CarbonClock, new StaticSettings([SystemSettings::ORGANIZATION_TIME_ZONE => 'Etc/UTC'])),
         );

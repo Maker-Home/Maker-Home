@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Courses\CourseDocument;
@@ -22,7 +22,7 @@ use Psr\Clock\ClockInterface;
  * today of such a registrant under 18, as the set of an event's registrants reaches them. A registration canceled,
  * or one whose purchase is not completed, holds nobody, and so does a class canceled; a class not canceled
  * counts, a draft as well as one published, for its registrants and its instructors alike. A page of documents
- * is asked at once ({@see documentsFor()}), in a fixed number of statements. The document's courses are read
+ * is asked at once ({@see listDocumentsContaining()}), in a fixed number of statements. The document's courses are read
  * when asked, so a course that stops carrying it stops giving it, and a document that goes
  * with no course holds nobody. It names no record, and is read with its document alone: with none, it holds
  * nobody. Nothing is stored.
@@ -32,13 +32,13 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
     /**
      * @param  RegistrationReader  $registrations  Who is registered for a class of some courses at a moment.
      * @param  EventInstructors  $instructors  Who is named to teach a class of some courses.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private RegistrationReader $registrations,
         private EventInstructors $instructors,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private ClockInterface $clock,
     ) {}
 
@@ -70,7 +70,7 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @param  ?string  $recordId  The record sent; null where none was.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         return $recordId === null;
     }
@@ -82,7 +82,7 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         return [];
     }
@@ -94,14 +94,14 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @return array<string, string>
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return [];
     }
 
     /**
      * Whether the person was registered for a class of one of the document's courses at the moment, is named to
-     * teach one, or is a guardian of today of a person under 18 who was registered: {@see documentsFor()} asked
+     * teach one, or is a guardian of today of a person under 18 who was registered: {@see listDocumentsContaining()} asked
      * of the one document, so the read of one and the read of a page never differ.
      *
      * @param  Person  $person  The person.
@@ -111,7 +111,7 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
     #[\Override]
     public function containsForDocument(Person $person, Document $document, \DateTimeImmutable $at): bool
     {
-        return $this->documentsFor($person, [$document], $at) !== [];
+        return $this->listDocumentsContaining($person, [$document], $at) !== [];
     }
 
     /**
@@ -125,13 +125,13 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @return list<int>
      */
     #[\Override]
-    public function documentsFor(Person $person, array $documents, \DateTimeImmutable $at): array
+    public function listDocumentsContaining(Person $person, array $documents, \DateTimeImmutable $at): array
     {
-        $courses = $this->recordsOf($documents);
+        $courses = $this->getRecordsByDocument($documents);
         if ($courses === []) {
             return [];
         }
-        $reached = array_flip($this->recordsReached($person, $at));
+        $reached = array_flip($this->listRecordsContainingPerson($person, $at));
         $read = [];
         foreach ($courses as $documentKey => $ofDocument) {
             foreach ($ofDocument as $courseId) {
@@ -153,7 +153,7 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @return array<int, list<string>> The courses' public ids, by the document's row key.
      */
     #[\Override]
-    public function recordsOf(array $documents): array
+    public function getRecordsByDocument(array $documents): array
     {
         if ($documents === []) {
             return [];
@@ -179,9 +179,9 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
      * @return list<string> The courses' public ids, each once.
      */
     #[\Override]
-    public function recordsReached(Person $person, \DateTimeImmutable $at): array
+    public function listRecordsContainingPerson(Person $person, \DateTimeImmutable $at): array
     {
-        $registrants = [$person->id, ...array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person))];
+        $registrants = [$person->id, ...array_map(static fn (Person $child): int => $child->id, $this->guardianships->getChildren($person))];
 
         return array_values(array_unique([...$this->registrations->coursesRegisteredForAt($registrants, $at), ...$this->instructors->coursesNamedOnAt($person->id, $at)]));
     }
@@ -189,13 +189,13 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
     /**
      * Everyone registered for a class of one of the document's courses now, then those named to teach one, then
      * the guardians of the registrants under 18, each once, in a fixed number of statements, by the same rules
-     * {@see recordsReached()} reads a person by.
+     * {@see listRecordsContainingPerson()} reads a person by.
      *
      * @param  Document  $document  The document.
      * @return list<Person>
      */
     #[\Override]
-    public function peopleForDocument(Document $document): array
+    public function listPeopleForDocument(Document $document): array
     {
         $courses = array_values(array_map(intval(...), CourseDocument::query()->where('document_id', $document->id)->pluck('course_id')->all()));
         if ($courses === []) {
@@ -212,7 +212,7 @@ final readonly class CourseRegistrants implements PeopleSetOfDocument
             $people[$person->id] = $person;
         }
         $registrants = array_values(array_filter($people, static fn (Person $person): bool => in_array($person->id, $registered, true)));
-        foreach ($this->guardianships->guardiansOfEach($registrants) as $guardians) {
+        foreach ($this->guardianships->getGuardiansByPerson($registrants) as $guardians) {
             foreach ($guardians as $guardian) {
                 $people[$guardian->id] ??= $guardian;
             }

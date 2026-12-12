@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Services\Audit\AuditPath;
-use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
 use App\Support\People\ProfileFieldValueToSet;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -30,13 +30,13 @@ final readonly class CourseFieldSets
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the sets run in. Its default connection is asked at each call.
-     * @param  PersonRecords  $people  Corrects the date of birth and changes the emergency contact.
+     * @param  PersonRepository  $people  Corrects the date of birth and changes the emergency contact.
      * @param  ProfileFields  $fields  Sets the values of the organization's fields.
      * @param  AuditPath  $audit  Writes a set with no difference.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ProfileFields $fields,
         private AuditPath $audit,
     ) {}
@@ -52,7 +52,7 @@ final readonly class CourseFieldSets
      * @param  list<ProfileFieldValueToSet>  $values  The values of the organization's fields, each a field the caller may set.
      * @param  list<VisibilityClass>  $seen  The classes of the person's fields the caller sees.
      * @param  list<string>  $listed  The keys of the organization's fields the caller may set beyond those classes.
-     * @return Person|Refusal The person as stored after; what {@see PersonRecords::changeDetails()} or {@see ProfileFields::set()} refuses, each value named by its place in `profileFields`, for which the operation's transaction keeps nothing.
+     * @return Person|Refusal The person as stored after; what {@see PersonRepository::updateDetails()} or {@see ProfileFields::set()} refuses, each value named by its place in `profileFields`, for which the operation's transaction keeps nothing.
      */
     public function set(Person $person, bool $setsDateOfBirth, ?\DateTimeImmutable $dateOfBirth, bool $setsEmergencyContact, ?EmergencyContact $emergencyContact, array $values, array $seen, array $listed): Person|Refusal
     {
@@ -68,7 +68,7 @@ final readonly class CourseFieldSets
             }
             if ($setsEmergencyContact) {
                 $before = $this->emergencyColumns($person);
-                $changed = $this->people->changeDetails($person, new DetailsChange(changesEmergencyContact: true, emergencyContact: $emergencyContact));
+                $changed = $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmergencyContact: true, emergencyContact: $emergencyContact));
                 if ($changed instanceof Refusal) {
                     return $changed;
                 }

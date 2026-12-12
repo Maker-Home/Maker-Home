@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\InvoiceLineType;
@@ -71,8 +71,8 @@ final readonly class RecoveryReader
 
     /**
      * @param  LedgerReader  $ledger  What each line still owes, and the currency.
-     * @param  Memberships  $memberships  The membership a case is for.
-     * @param  MembershipStandings  $standings  Whether that membership has ended.
+     * @param  MembershipRepository  $memberships  The membership a case is for.
+     * @param  MembershipStatuses  $standings  Whether that membership has ended.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      * @param  SettingsReader  $settings  The retry days and the day for a personal contact.
      * @param  CursorPager  $pager  Pages a person's cases.
@@ -80,8 +80,8 @@ final readonly class RecoveryReader
      */
     public function __construct(
         private LedgerReader $ledger,
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private SettingsReader $settings,
         private CursorPager $pager,
@@ -518,7 +518,7 @@ final readonly class RecoveryReader
             return [];
         }
         $memberships = Membership::query()->whereIn('public_id', array_values(array_unique(array_map(static fn (RecoveryCase $case): string => $case->for_record, $ofMemberships))))->get()->keyBy('public_id')->all();
-        $standings = $memberships === [] ? [] : $this->standings->ownStandingsAt(array_values($memberships), $at);
+        $standings = $memberships === [] ? [] : $this->standings->getOwnStatusesAt(array_values($memberships), $at);
         $ended = [];
         foreach ($ofMemberships as $case) {
             $membership = $memberships[$case->for_record] ?? null;
@@ -614,7 +614,7 @@ final readonly class RecoveryReader
         $membership = $this->memberships->find($case->for_record);
         $holder = $membership === null ? null : Person::query()->whereKey($membership->person_id)->first();
 
-        return $holder !== null && $this->standings->personNow($holder)->standing?->isMember() !== true;
+        return $holder !== null && $this->standings->getStatusNow($holder)->standing?->isMember() !== true;
     }
 
     /**

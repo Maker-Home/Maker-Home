@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -87,7 +87,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $none = $this->people->person(name: "{$tag} None");
         $suspended = $this->people->person(name: "{$tag} Suspended");
         $this->fixture->inGoodStanding(holder: $suspended);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($admin)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($admin)));
         $wider = 'Wide'.bin2hex(random_bytes(4));
         for ($n = 0; $n < 6; $n++) {
             $this->fixture->inGoodStanding(holder: $this->people->person(name: "{$wider} Member {$n}"));
@@ -150,7 +150,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
 
-        $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(Memberships::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->app->make(MembershipRepository::class)->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
 
         $this->callOperation('GET', '/api/v1/people?search='.urlencode($member->display_name), headers: $as)->assertStatus(200)
             ->assertJsonPath('items.0.paidThrough', $this->fixture->day(5))->assertJsonPath('items.0.standing', 'good');
@@ -192,9 +192,9 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertSame($missing->getContent(), $this->callOperation('GET', $path, headers: $asStranger)->assertStatus(403)->getContent());
 
         // A second membership of the household is a paid one, since a person a membership covers is assigned no other.
-        $assigned = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan(4), household: $household, endsOn: $this->fixture->day(40)));
+        $assigned = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->fixture->plan(4), household: $household, endsOn: $this->fixture->day(40)));
         $this->assertInstanceOf(Membership::class, $assigned);
-        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($assigned, $this->fixture->day(0), $this->fixture->day(40), MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($assigned, $this->fixture->day(0), $this->fixture->day(40), MembershipWriter::Payment));
         $this->travel(30)->days();
         [, $later] = $this->signedIn(person: $payer);
         $newer = $this->stored(Plan::class)->whereKey($assigned->plan_id)->firstOrFail();

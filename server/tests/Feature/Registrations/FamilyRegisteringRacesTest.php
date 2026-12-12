@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Models\Registrations\Registration;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Pricing\ReleasesProcessesTogether;
@@ -26,7 +26,7 @@ final class FamilyRegisteringRacesTest extends EventPurchasesTestCase
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->people->household();
         $other = $this->people->person(44);
-        $this->assertTrue($this->app->make(Households::class)->add($household, $other));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $other));
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
         $gate = 'test.gate:familyRegistering-'.bin2hex(random_bytes(4));
 

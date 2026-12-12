@@ -7,8 +7,8 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Events\Event;
@@ -116,7 +116,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
         });
         [, $asTeacher] = $this->signedIn(person: $teacher);
         $this->send($registration, $asTeacher, 'See you on the day.')->assertStatus(201);
-        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:registrations'), fn (): mixed => $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::ManageRegistration, $registration->public_id));
+        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:registrations'), fn (): mixed => $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::ManageRegistration, $registration->public_id));
         $this->assertIsString($secret);
         $link = ['Authorization' => 'Bearer '.$this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
 
@@ -287,7 +287,7 @@ final class RegistrationMessagesTest extends AttendanceTestCase
      */
     private function emailOf(Person $person): ?string
     {
-        return $this->app->make(PersonRecords::class)->email($person)?->value;
+        return $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 
     /**

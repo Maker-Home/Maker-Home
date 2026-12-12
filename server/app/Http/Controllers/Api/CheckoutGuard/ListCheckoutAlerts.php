@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\CheckoutGuard;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\CheckoutGuard\CheckoutGuardReach;
 use App\Enums\CheckoutGuard\CheckoutGuardSource;
 use App\Http\Requests\PagedListRequest;
@@ -33,13 +33,13 @@ final readonly class ListCheckoutAlerts
     /**
      * @param  CheckoutAttemptCounts  $counts  The counts.
      * @param  CheckoutConditions  $conditions  The numbers and the window.
-     * @param  PersonRecords  $people  The payers named.
+     * @param  PersonRepository  $people  The payers named.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private CheckoutAttemptCounts $counts,
         private CheckoutConditions $conditions,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClockInterface $clock,
     ) {}
 
@@ -94,7 +94,7 @@ final readonly class ListCheckoutAlerts
      */
     private function payer(string $personId): ?Reference
     {
-        $person = $this->people->find($this->people->keptFor([$personId])[$personId] ?? $personId);
+        $person = $this->people->find($this->people->resolveMergedIds([$personId])[$personId] ?? $personId);
 
         return $person === null ? null : Reference::of($person);
     }

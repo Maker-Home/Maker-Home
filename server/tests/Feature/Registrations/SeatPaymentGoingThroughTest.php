@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Models\Events\Event;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -107,7 +107,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 2);
         $member = $this->member();
         $child = $this->people->person(10);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($member, $child));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($member, $child));
         [, $as] = $this->signedIn(person: $member);
         $first = $this->buy($event, [], $as)->assertStatus(201);
         $this->registrations->registered($event, $this->member());
@@ -157,7 +157,7 @@ final class SeatPaymentGoingThroughTest extends EventPurchasesTestCase
     private function secondGuardian(Person $child): Person
     {
         $guardian = $this->people->withSignIn(40);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($guardian, $child));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($guardian, $child));
 
         return $guardian;
     }

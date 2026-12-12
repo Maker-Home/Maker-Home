@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendSecondFactorStep;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
@@ -26,7 +26,7 @@ final class NobodyTest extends FrontendSecondFactorStepTestCase
             $this->begin($handle)->assertStatus(200);
             $other = $this->people->withSignIn();
             match ($meanwhile) {
-                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($made['person'], 'Sample suspension.', ActedBy::person($this->people->person(50)))),
+                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($made['person'], 'Sample suspension.', ActedBy::person($this->people->person(50)))),
                 'merged' => DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($other, $made['person'], $other)),
                 'reset' => $this->assertTrue($this->factors->reset($made['person'], ActedBy::person($other))),
             };

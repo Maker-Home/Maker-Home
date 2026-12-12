@@ -282,7 +282,7 @@ final readonly class DocumentBook
     private function published(Document $document, ?string $signAgainBy, ?Caller $caller, string $given, Closure $write): DocumentVersion|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $signAgainBy, $caller, $given, $write): DocumentVersion|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate]);
+            $locked = $this->locks->lockForUpdate($document, $caller, [Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -369,7 +369,7 @@ final readonly class DocumentBook
         }
 
         return $this->connections->connection()->transaction(function () use ($document, $change, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit]);
+            $locked = $this->locks->lockForUpdate($document, $caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -419,7 +419,7 @@ final readonly class DocumentBook
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $by, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, [Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete]);
+            $locked = $this->locks->lockForUpdate($document, $caller, [Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete]);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -462,7 +462,7 @@ final readonly class DocumentBook
     public function deleteVersion(Document $document, DocumentVersion $version, ?Caller $caller): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $version, $caller): true|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, self::DELETE_VERSION);
+            $locked = $this->locks->lockForUpdate($document, $caller, self::DELETE_VERSION);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -515,7 +515,7 @@ final readonly class DocumentBook
         }
 
         return $this->connections->connection()->transaction(function () use ($document, $holdsMemberships, $signatureLifetimeDays, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentSigningEdit);
+            $locked = $this->locks->lockForUpdate($document, $caller, Permission::MessagesDocumentSigningEdit);
             if ($locked instanceof Refusal) {
                 return $locked;
             }
@@ -563,7 +563,7 @@ final readonly class DocumentBook
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($document, $caller): Document|Refusal {
-            $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentSigningDelete);
+            $locked = $this->locks->lockForUpdate($document, $caller, Permission::MessagesDocumentSigningDelete);
             if ($locked instanceof Refusal) {
                 return $locked;
             }

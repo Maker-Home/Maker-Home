@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\PaymentReports\RefundOrder;
@@ -24,7 +24,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
     public function test_an_admin_who_may_refund_and_see_the_payer_is_shown_the_amount_and_the_person(): void
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $order = $this->order();
 
@@ -38,7 +38,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
         foreach ([[Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView], []] as $held) {
             $made = $this->callers->signedIn();
             if ($held !== []) {
-                $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+                $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
                 $this->give($made['person'], $held);
             }
             $words = $this->app->make(ReauthenticationWords::class);
@@ -52,7 +52,7 @@ final class RefundReauthenticationWordsTest extends PaymentReportsTestCase
     {
         $order = $this->order();
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], [Permission::MoneyRefundOrderCreate, Permission::MoneyPaymentEdit, Permission::MoneyRefundCreate, Permission::MoneyRefundOrderConfirm, Permission::MoneyRefundOrderSettle, Permission::MoneyAccountView]);
 
         $this->assertSame(['A refund of $7.50 to Refund Payer'], $this->app->make(ReauthenticationWords::class)->records($this->reauthenticationFor($made, $order->public_id)), 'The payer is named, as every answer of the order names them.');

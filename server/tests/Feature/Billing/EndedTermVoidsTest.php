@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Contracts\Ledger\ChargesUnderWay;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
@@ -91,7 +91,7 @@ final class EndedTermVoidsTest extends CheckoutsTestCase
     public function test_a_term_that_starts_after_its_membership_s_last_day_has_ended_for_good(): void
     {
         $admin = $this->people->person();
-        $membership = $this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $this->ledgerRows->day(10), ActedBy::person($admin));
+        $membership = $this->app->make(MembershipRepository::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $this->ledgerRows->day(10), ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $membership);
         $holder = $this->holderOf($membership);
         $terms = $this->app->make(EndedTerms::class);

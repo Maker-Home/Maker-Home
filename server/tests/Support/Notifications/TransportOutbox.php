@@ -48,19 +48,19 @@ final class TransportOutbox
     public ?\Closure $onLookup = null;
 
     /** @var array<string, list<MessageDestination>> The places a post may go to, by the name of the transport that lists them; none for a transport not named. */
-    public array $postPlaces = [];
+    public array $destinations = [];
 
     /** How many times a transport was asked the places a post may go to. */
-    public int $postPlacesAsked = 0;
+    public int $destinationsAsked = 0;
 
     /** @var list<int> How many transactions were open on the database each time a transport was asked the places a post may go to, in order. */
-    public array $postPlacesLevels = [];
+    public array $destinationsLevels = [];
 
     /** @var mixed What every transport answers when it is asked the places a post may go to, in place of the places named for it, whatever its contract allows; null for those. */
-    public mixed $postPlacesAnswer = null;
+    public mixed $destinationsAnswer = null;
 
     /** Whether every transport throws when it is asked the places a post may go to, as an outside system's client can. */
-    public bool $postPlacesThrow = false;
+    public bool $destinationsThrow = false;
 
     /** @var array<string, string> The text each persistent place holds, by the place's id; each is listed with the most characters below. */
     public array $persistent = [];

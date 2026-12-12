@@ -526,10 +526,10 @@ final readonly class RegistrationAnswers
         $notCurrent = array_keys($toSign);
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $confirmedPeople = array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)));
-        $privateKeptAt = $this->photos->privatePhotosKeptAt($confirmedPeople);
+        $privateKeptAt = $this->photos->getPrivatePhotosUpdatedAt($confirmedPeople);
         $privatePhotos = $caller === null ? [] : $this->rosterReach->privatePhotosGiven($caller, $event, array_values(array_intersect_key($people, $privateKeptAt)));
         // When the picture the roster gives was kept: the private photo where it is given, else the one the person gave.
-        $withPhoto = array_intersect_key($privateKeptAt, $privatePhotos) + array_map(static fn (GivenPhoto $photo): \DateTimeImmutable => $photo->keptAt, $this->photos->givenPhotos($confirmedPeople));
+        $withPhoto = array_intersect_key($privateKeptAt, $privatePhotos) + array_map(static fn (GivenPhoto $photo): \DateTimeImmutable => $photo->keptAt, $this->photos->getGivenPhotos($confirmedPeople));
 
         $attended = $this->attendance->of($registrations);
         $earned = $this->completions->earnedOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));

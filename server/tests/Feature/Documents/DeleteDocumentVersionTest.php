@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Documents;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseType;
 use App\Models\Documents\DocumentVersion;
@@ -79,7 +79,7 @@ final class DeleteDocumentVersionTest extends SignedDocumentsTestCase
         $agreement = $this->documents->agreement();
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, 'USD');
         $types = new PurchaseTypes;
-        $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => new TestPurchaseType($this->app->make(PersonRecords::class), $this->app->make(NamedLock::class)));
+        $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => new TestPurchaseType($this->app->make(PersonRepository::class), $this->app->make(NamedLock::class)));
         $this->swap(PurchaseTypes::class, $types);
         $started = $this->app->make(PurchaseFixture::class)->made();
         $details = $this->app->make(PurchaseDetailsStore::class);

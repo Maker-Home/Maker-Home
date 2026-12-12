@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Billing;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Billing\BillingSchedule;
 use App\Support\Refusal;
@@ -30,10 +30,10 @@ final class ChargeAccount extends QueuedJob
      * Bill the account.
      *
      * @param  BillingSchedule  $schedule  Bills it.
-     * @param  PersonRecords  $people  The payer.
+     * @param  PersonRepository  $people  The payer.
      * @param  LoggerInterface  $log  The log.
      */
-    public function handle(BillingSchedule $schedule, PersonRecords $people, LoggerInterface $log): void
+    public function handle(BillingSchedule $schedule, PersonRepository $people, LoggerInterface $log): void
     {
         $payer = $people->find($this->payerPersonId);
         if ($payer === null) {

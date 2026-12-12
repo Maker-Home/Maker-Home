@@ -7,8 +7,8 @@ namespace Tests\Feature\Billing;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
@@ -126,7 +126,7 @@ final class RenewalsExpectedStatementsTest extends BillingTestCase
         $this->app->make(RenewalsByInvoice::class)->change($byInvoice, true);
         ['household' => $household, 'payer' => $householdPayer] = $this->people->household();
         $this->savedFake($householdPayer, $this->plugin);
-        $family = $this->app->make(Memberships::class)->open(new NewMembership($householdPayer, $this->familyPlan(), household: $household));
+        $family = $this->app->make(MembershipRepository::class)->create(new NewMembership($householdPayer, $this->familyPlan(), household: $household));
         $this->assertInstanceOf(Membership::class, $family);
         $this->firstTerm($householdPayer, $family, MembershipTermDays::monthBefore($due), MembershipTermDays::after($today, 2), 6000);
         $holder = $this->payer();
@@ -172,13 +172,13 @@ final class RenewalsExpectedStatementsTest extends BillingTestCase
     private function heldByLegacySubscription(Person $payer, string $today): array
     {
         $email = 'held-'.$this->ids->next()->value.'@example.org';
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($payer, $email)));
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         $this->assertGreaterThan($today, $paidThrough);
 
         return [$membership, MembershipTermDays::after($paidThrough, 1)];
@@ -192,7 +192,7 @@ final class RenewalsExpectedStatementsTest extends BillingTestCase
      */
     private function giveFreeMonths(Membership $membership, int $months): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(FreeMonthService::class)->give($membership, $months, 'Thank you for running the open house.', ActedBy::person($this->people->person()), null));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(FreeMonthService::class)->grant($membership, $months, 'Thank you for running the open house.', ActedBy::person($this->people->person()), null));
     }
 
     /**

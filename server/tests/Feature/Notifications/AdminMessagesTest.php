@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Notifications\SuppressionList;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
@@ -95,7 +95,7 @@ final class AdminMessagesTest extends KeyActsTestCase
         $carried = (string) json_encode($outbox->carried);
         $this->assertStringContainsString($words.' wrote to you', $carried, 'The notice names the general sender.');
         $this->assertStringNotContainsString($admin->display_name, $carried, 'It does not name the admin.');
-        $this->assertStringNotContainsString((string) $this->app->make(PersonRecords::class)->email($admin)?->value, $carried, 'It carries no address of the sender.');
+        $this->assertStringNotContainsString((string) $this->app->make(PersonRepository::class)->getEmail($admin)?->value, $carried, 'It carries no address of the sender.');
         $listed = (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/messages?source=admin', headers: $as)->assertStatus(200)->json('items');
         $this->assertSame($sent->pluck('public_id')->sortDesc()->values()->all(), array_column($listed, 'id'), 'Its deliveries are the person\'s messages from an admin.');
         $this->assertSame([[null, $words, 'admin']], array_values(array_unique(array_map(static fn (array $item): array => [$item['from'], $item['sender'], $item['source']], $listed), SORT_REGULAR)), 'Each names the general sender, and nobody.');
@@ -134,9 +134,9 @@ final class AdminMessagesTest extends KeyActsTestCase
     public function test_a_person_no_channel_reaches_is_refused_and_nothing_is_kept(): void
     {
         $person = $this->people->withSignIn();
-        $address = (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        $address = (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertNotSame('', $address, 'The person has an address, listed below.');
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(DoNotSend::class)->add($address, NotWorkingReason::Bounced, null)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(SuppressionList::class)->add($address, NotWorkingReason::Bounced, null)));
         [, $as] = $this->signedIn(self::ADMIN);
 
         $this->send($person, $as)->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');

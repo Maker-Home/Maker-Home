@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
 use App\Models\People\Person;
@@ -145,7 +145,7 @@ final class PersonalTokenIsItsPersonTest extends SignInTestCase
 
         return [
             'password' => DB::table('passwords')->where('person_id', $person->id)->value('hash'),
-            'address' => $this->app->make(SignInAddresses::class)->of($person)?->value,
+            'address' => $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value,
             'authenticators' => DB::table('authenticators')->where('person_id', $person->id)->count(),
             'passkeys' => DB::table('passkeys')->where('person_id', $person->id)->count(),
             'recoveryCodes' => DB::table('recovery_codes')->where('person_id', $person->id)->count(),

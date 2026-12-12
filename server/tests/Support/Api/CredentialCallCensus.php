@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\People\SignInAddressService;
 use App\Services\SecondFactor\SecondFactorService;
@@ -23,7 +23,7 @@ use App\Services\SignInPages\Passwords;
  * no such change, fails until it is reviewed and given its row.
  *
  * A call is found where a file names one of these methods on a parameter or a property typed with its class
- * (`$this->signInAddresses->changeOwn(`, `$keys->make(`), on the class resolved from the container in the same
+ * (`$this->signInAddresses->changeOwnAddress(`, `$keys->make(`), on the class resolved from the container in the same
  * expression, or on `$this` inside the class itself. Each row names the method, the file under server/, how
  * many times the file calls it, the operation (an operation id, a sign-in page by its method and path, or a
  * command by its name) and the reason.
@@ -40,8 +40,8 @@ final class CredentialCallCensus
      * @var array<class-string, list<string>>
      */
     public const array METHODS = [
-        SignInAddresses::class => ['changeOwn', 'giveFirst', 'giveUnconfirmed', 'undoOwn', 'changeForAnother', 'releaseForMerge'],
-        SignInAddressService::class => ['changeOwn', 'giveFirst', 'giveUnconfirmed', 'undoOwn', 'changeForAnother', 'releaseForMerge'],
+        SignInAddressRepository::class => ['changeOwnAddress', 'setFirstAddress', 'setUnconfirmedAddress', 'undoOwnChange', 'changeAddressForAnother', 'releaseAddressForMerge'],
+        SignInAddressService::class => ['changeOwnAddress', 'setFirstAddress', 'setUnconfirmedAddress', 'undoOwnChange', 'changeAddressForAnother', 'releaseAddressForMerge'],
         Passwords::class => ['set'],
         SecondFactorService::class => ['setUpAuthenticator', 'registerPasskey', 'newRecoveryCodes', 'ownRecoveryCodes'],
         PersonalTokenService::class => ['make'],
@@ -65,18 +65,18 @@ final class CredentialCallCensus
         ['SecondFactorService::newRecoveryCodes', 'app/Services/SignInPages/SignInAddressUndos.php', 1, 'POST signIn/undoAddress', 'A sign-in page, reached by the link sent to the address that was replaced, never by a token or a key.'],
         ['SecondFactorService::registerPasskey', 'app/Services/SecondFactorPages/PasskeySetUpFlows.php', 1, 'registerPasskey; POST signIn/security/secondFactor/passkey/register', 'The operation declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key.'],
         ['SecondFactorService::setUpAuthenticator', 'app/Services/SecondFactorPages/AuthenticatorSetUpFlows.php', 1, 'confirmAuthenticatorSetUp; POST signIn/security/secondFactor/authenticator/confirm', 'The operation declares ChangesCredentials, and the sign-in pages are reached by a browser\'s own session alone, never by a token or a key.'],
-        ['SignInAddresses::giveFirst', 'app/Services/Imports/PeopleImport.php', 1, 'startImportRun; refreshPersonFromImport; the import\'s jobs', 'It gives a first address only to a person who has none and never moves one, and an address another person signs in with stays for messages alone; nobody\'s sign-in that is there changes.'],
-        ['SignInAddresses::giveFirst', 'app/Services/Items/ItemPurchaseType.php', 1, 'completePurchase', 'It gives a first address only to the new person a visitor\'s recurring donation puts on record, who has none; an address another person signs in with stays for messages alone.'],
-        ['SignInAddresses::giveFirst', 'app/Services/Joining/MembershipPurchaseType.php', 1, 'completePurchase', 'It gives a first address only to the new person a visitor\'s purchase puts on record, who has none; an address another person signs in with stays for messages alone.'],
-        ['SignInAddresses::giveFirst', 'app/Services/Memberships/MembershipInvitations.php', 1, 'acceptMembershipInvitation', 'It gives a first address only to the new person the invitation makes, and the link sent to that address proved it.'],
-        ['SignInAddresses::giveFirst', 'app/Services/Memberships/PlanPeople.php', 1, 'addMembershipPerson', 'It gives a first address only to the new child a payer adds, who has none.'],
-        ['SignInAddresses::giveUnconfirmed', 'app/Services/Memberships/PlanPeople.php', 1, 'sendMembershipPersonSetUpLink', 'It gives an address only to a person on the plan who has never signed in and has no confirmed address; the caller\'s own address is refused, and one another record signs in with is not given.'],
-        ['SignInAddresses::releaseForMerge', 'app/Services/People/PersonMergeService.php', 1, 'mergePeopleWithSignIn', 'An admin keeps one of two other people\'s sign-ins after a recent reauthentication; a merge of the caller\'s own record is refused, and mergePeople refuses two records that both sign in.'],
-        ['SignInAddresses::changeOwn', 'app/Services/Registrations/RegistrationAddressConfirmations.php', 1, 'confirmRegistrationAddress', 'Only the token of the link sent to a buyer\'s address reaches it, and it gives that address to a buyer on file nowhere else; a signed-in buyer\'s purchase keeps no address to give.'],
-        ['SignInAddresses::changeOwn', 'app/Services/SignInPages/AdminAdditions.php', 1, 'mh admin add', 'A command run on the server by whoever runs it; it is no operation of the API, and no token or key reaches it.'],
-        ['SignInAddresses::changeOwn', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address the person asked for, which proves they hold it; never by a token or a key.'],
-        ['SignInAddresses::changeForAnother', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address an admin gave the person, which proves the address is held; never by a token or a key.'],
-        ['SignInAddresses::undoOwn', 'app/Services/SignInPages/SignInAddressUndos.php', 1, 'POST signIn/undoAddress', 'A sign-in page, reached by the link sent to the address that was replaced, never by a token or a key.'],
+        ['SignInAddressRepository::setFirstAddress', 'app/Services/Imports/PeopleImport.php', 1, 'startImportRun; refreshPersonFromImport; the import\'s jobs', 'It gives a first address only to a person who has none and never moves one, and an address another person signs in with stays for messages alone; nobody\'s sign-in that is there changes.'],
+        ['SignInAddressRepository::setFirstAddress', 'app/Services/Items/ItemPurchaseType.php', 1, 'completePurchase', 'It gives a first address only to the new person a visitor\'s recurring donation puts on record, who has none; an address another person signs in with stays for messages alone.'],
+        ['SignInAddressRepository::setFirstAddress', 'app/Services/Joining/MembershipPurchaseType.php', 1, 'completePurchase', 'It gives a first address only to the new person a visitor\'s purchase puts on record, who has none; an address another person signs in with stays for messages alone.'],
+        ['SignInAddressRepository::setFirstAddress', 'app/Services/Memberships/MembershipInvitations.php', 1, 'acceptMembershipInvitation', 'It gives a first address only to the new person the invitation makes, and the link sent to that address proved it.'],
+        ['SignInAddressRepository::setFirstAddress', 'app/Services/Memberships/PlanPeople.php', 1, 'addMembershipPerson', 'It gives a first address only to the new child a payer adds, who has none.'],
+        ['SignInAddressRepository::setUnconfirmedAddress', 'app/Services/Memberships/PlanPeople.php', 1, 'sendMembershipPersonSetUpLink', 'It gives an address only to a person on the plan who has never signed in and has no confirmed address; the caller\'s own address is refused, and one another record signs in with is not given.'],
+        ['SignInAddressRepository::releaseAddressForMerge', 'app/Services/People/PersonMergeService.php', 1, 'mergePeopleWithSignIn', 'An admin keeps one of two other people\'s sign-ins after a recent reauthentication; a merge of the caller\'s own record is refused, and mergePeople refuses two records that both sign in.'],
+        ['SignInAddressRepository::changeOwnAddress', 'app/Services/Registrations/RegistrationAddressConfirmations.php', 1, 'confirmRegistrationAddress', 'Only the token of the link sent to a buyer\'s address reaches it, and it gives that address to a buyer on file nowhere else; a signed-in buyer\'s purchase keeps no address to give.'],
+        ['SignInAddressRepository::changeOwnAddress', 'app/Services/SignInPages/AdminAdditions.php', 1, 'mh admin add', 'A command run on the server by whoever runs it; it is no operation of the API, and no token or key reaches it.'],
+        ['SignInAddressRepository::changeOwnAddress', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address the person asked for, which proves they hold it; never by a token or a key.'],
+        ['SignInAddressRepository::changeAddressForAnother', 'app/Services/SignInPages/SignInAddressRequests.php', 1, 'POST signIn/confirmAddress', 'A sign-in page, reached by the link sent to the new address an admin gave the person, which proves the address is held; never by a token or a key.'],
+        ['SignInAddressRepository::undoOwnChange', 'app/Services/SignInPages/SignInAddressUndos.php', 1, 'POST signIn/undoAddress', 'A sign-in page, reached by the link sent to the address that was replaced, never by a token or a key.'],
     ];
 
     /**
@@ -208,7 +208,7 @@ final class CredentialCallCensus
      */
     private static function label(string $target): string
     {
-        return class_basename($target === SignInAddressService::class ? SignInAddresses::class : $target);
+        return class_basename($target === SignInAddressService::class ? SignInAddressRepository::class : $target);
     }
 
     /**

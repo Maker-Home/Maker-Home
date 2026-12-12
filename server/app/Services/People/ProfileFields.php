@@ -193,7 +193,7 @@ final readonly class ProfileFields
                 $value->delete();
                 $removed++;
             }
-            $this->uses->retired($stored);
+            $this->uses->handleFieldRetired($stored);
 
             return $removed;
         });

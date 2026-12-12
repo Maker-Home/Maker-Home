@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSignInLink;
@@ -40,11 +40,11 @@ final class ImportSignInAddressTest extends ImportsTestCase
         $this->importFrom($source);
 
         $person = $this->personOf($source->recordId, 'a1');
-        $point = $this->app->make(SignInAddresses::class)->of($person);
+        $point = $this->app->make(SignInAddressRepository::class)->findForPerson($person);
         $this->assertSame($address, $point?->value, 'The address the source gives is the one they sign in with.');
         $this->assertNotNull($point->confirmed_at, 'An address the import brought counts as confirmed.');
         $this->assertTrue($point->for_messages);
-        $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person), 'With no password set, the source is still in charge of their details.');
+        $this->assertTrue($this->app->make(ContactDetailsOwnership::class)->isManagedExternally($person), 'With no password set, the source is still in charge of their details.');
 
         $this->app->call([new SendSignInLink(strtoupper($address), LinkType::Reset), 'handle']);
 
@@ -73,7 +73,7 @@ final class ImportSignInAddressTest extends ImportsTestCase
 
         $this->assertSame(1, $third->refusedCount, 'Once they have set a password, their details are their own.');
         $this->assertSame('Sample Renamed', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name);
-        $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person));
+        $this->assertFalse($this->app->make(ContactDetailsOwnership::class)->isManagedExternally($person));
     }
 
     public function test_an_address_another_person_signs_in_with_stays_for_messages_alone_and_is_listed(): void
@@ -88,32 +88,32 @@ final class ImportSignInAddressTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $first = $this->personOf($source->recordId, 'a3');
-        $this->assertSame($address, $this->app->make(SignInAddresses::class)->of($first)?->value);
+        $this->assertSame($address, $this->app->make(SignInAddressRepository::class)->findForPerson($first)?->value);
         $listed = array_values(array_filter($this->differencesOf($run), static fn (array $difference): bool => str_contains($difference[2], 'sign-in address of someone else here')));
         $this->assertCount(1, $listed, 'The record whose address another signs in with is listed, once.');
         $this->assertSame('a4', $listed[0][1]);
         $sharer = $this->personOf($source->recordId, 'a4');
         $this->assertSame($sharer->id, $listed[0][3]);
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($sharer), 'Nothing of a sign-in is given.');
-        $this->assertSame(strtoupper($address), $this->app->make(PersonRecords::class)->email($sharer)?->value, 'The address stays theirs for messages.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($sharer), 'Nothing of a sign-in is given.');
+        $this->assertSame(strtoupper($address), $this->app->make(PersonRepository::class)->getEmail($sharer)?->value, 'The address stays theirs for messages.');
     }
 
     public function test_a_whole_run_gives_a_sign_in_address_to_a_person_an_earlier_run_brought_without_one(): void
     {
         $source = $this->source();
         $address = 'earlier-'.$this->tail().'@example.org';
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $before = DB::transaction(static fn (): Person => $records->create(new NewPerson('Sample Before', email: $address, emailConfirmed: true)));
         DB::transaction(static function () use ($source, $before): void {
             (new ImportLink(['plugin_id' => $source->recordId, 'type' => ImportLinkType::Person, 'source_reference' => 'a5', 'person_id' => $before->id]))->save();
         });
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($before));
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($before));
         $this->held->hold($source->name(), self::personRecord('a5', 'Sample Before', [ImportFields::EMAIL => $address]));
 
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->changedCount);
-        $this->assertSame($address, $this->app->make(SignInAddresses::class)->of($before)?->value, 'The person brought before signs in with their address now.');
+        $this->assertSame($address, $this->app->make(SignInAddressRepository::class)->findForPerson($before)?->value, 'The person brought before signs in with their address now.');
     }
 
     /**

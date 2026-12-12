@@ -66,6 +66,6 @@ final readonly class ReadEventInstructorPhoto
             return StandardRefusals::notFound();
         }
 
-        return $this->photos->givenDownload($personId);
+        return $this->photos->downloadGivenPhoto($personId);
     }
 }

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Jobs\IntegrationKeys\SendKeySummaries;
 use App\Models\Notifications\Message;
 use App\Models\People\ContactPoint;
@@ -271,7 +271,7 @@ final class KeySummariesTest extends IntegrationKeysTestCase
         $admin = $this->admin();
         $this->app->make(SystemAdmins::class)->grant($admin['person']);
         $address = (string) (new ContactPoint)->newQuery()->where('person_id', $admin['person']->id)->where('for_messages', true)->where('type', 'email')->value('value');
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($admin['person'], $address));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($admin['person'], $address));
 
         return ['personId' => $admin['personId'], 'headers' => $admin['headers'], 'person' => $admin['person']];
     }

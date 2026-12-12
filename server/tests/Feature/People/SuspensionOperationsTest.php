@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Suspensions;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SuspensionRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -30,12 +30,12 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
     {
         $admin = $this->staff(self::everyPermissionOf([Area::Members]));
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $session = $this->asSomeone(fn (): SignInSession => $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, 'Sample browser', '192.0.2.10'));
+        $session = $this->asSomeone(fn (): SignInSession => $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, 'Sample browser', '192.0.2.10'));
 
         $response = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/suspend', ['reason' => 'Left the door propped open.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $this->signedIn($admin)))->assertStatus(200);
 
         $response->assertJsonPath('suspended', true)->assertJsonPath('suspension.reason', 'Left the door propped open.')->assertJsonPath('suspension.suspendedBy', ['id' => $admin->public_id, 'name' => $admin->display_name])->assertJsonMissingPath('suspension.suspendedByPersonId');
-        $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($person));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->isSuspended($person));
         $hooks = $this->announced(HookName::MembershipSuspended);
         $this->assertSame($person->public_id, end($hooks)['personId'] ?? null);
         $this->assertContains(EndSessionsOnSuspension::class, $this->app->make(HookListeners::class)->of(HookName::MembershipSuspended));
@@ -70,7 +70,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $lifted = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/reinstate', headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(200)->assertJsonPath('id', $person->public_id);
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/reinstate', headers: [...$as, 'If-Match' => (string) $lifted->json('etag')])->assertStatus(200);
 
-        $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person));
+        $this->assertFalse($this->app->make(SuspensionRepository::class)->isSuspended($person));
         $this->assertSame($admin->id, $this->stored(Suspension::class)->where('person_id', $person->id)->value('lifted_by_person_id'));
         $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->assertJsonPath('suspended', false)->assertJsonPath('suspension', null);
     }
@@ -88,7 +88,7 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('POST', $path, ['reason' => 'No.'], $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/reinstate', headers: $this->withTagOf('/api/v1/people/'.$person->public_id, $admin))->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
 
-        $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person));
+        $this->assertFalse($this->app->make(SuspensionRepository::class)->isSuspended($person));
     }
 
     public function test_a_member_answers_the_same_for_another_person_s_record_and_one_that_does_not_exist(): void
@@ -101,6 +101,6 @@ final class SuspensionOperationsTest extends PeopleOperationsTestCase
             $missing = $this->callOperation('POST', '/api/v1/people/'.$this->unknownId().'/'.$verb, $body, $as)->assertStatus(403);
             $this->assertSame($missing->json(), $other->json());
         }
-        $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($adult));
+        $this->assertFalse($this->app->make(SuspensionRepository::class)->isSuspended($adult));
     }
 }

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
@@ -104,7 +104,7 @@ final readonly class RegistrationChecks
      * @param  RegistrationReader  $registrations  Who is registered already.
      * @param  PeopleSets  $sets  Who is a member in good standing or in grace.
      * @param  PersonAges  $ages  A person's age on a day, and the bands.
-     * @param  Guardianships  $guardians  A person's guardians on record.
+     * @param  GuardianshipRepository  $guardians  A person's guardians on record.
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
@@ -116,8 +116,8 @@ final readonly class RegistrationChecks
      * @param  EventAgreements  $asked  What an event asks to be signed.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  AskedAgreements  $askedOfPeople  Which of what an event asks is asked of each person.
-     * @param  Suspensions  $suspensions  Who of the people asked of is suspended now, and until when.
-     * @param  MembershipStandings  $standings  Where each of the people asked of stands now, read for them all at once.
+     * @param  SuspensionRepository  $suspensions  Who of the people asked of is suspended now, and until when.
+     * @param  MembershipStatuses  $standings  Where each of the people asked of stands now, read for them all at once.
      * @param  Minors  $minors  Whether a person with no date of birth is under 18 by an age saved in its place.
      */
     public function __construct(
@@ -127,7 +127,7 @@ final readonly class RegistrationChecks
         private RegistrationReader $registrations,
         private PeopleSets $sets,
         private PersonAges $ages,
-        private Guardianships $guardians,
+        private GuardianshipRepository $guardians,
         private MembershipDays $days,
         private WaitlistReader $waitlist,
         private CourseCertifications $certifications,
@@ -139,8 +139,8 @@ final readonly class RegistrationChecks
         private EventAgreements $asked,
         private AgreementSignatures $signatures,
         private AskedAgreements $askedOfPeople,
-        private Suspensions $suspensions,
-        private MembershipStandings $standings,
+        private SuspensionRepository $suspensions,
+        private MembershipStatuses $standings,
         private Minors $minors,
     ) {}
 
@@ -710,10 +710,10 @@ final readonly class RegistrationChecks
             return;
         }
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
-        $holding = $this->blocks->holdingOf($keys, $this->days->now());
+        $holding = $this->blocks->getActiveAt($keys, $this->days->now());
         $held = $this->registrations->liveEventKeysOfEach($keys, $reads->eventKeys());
-        $guardians = $this->guardians->guardiansOfEach($people);
-        $reads->ages += $this->minors->agesOnRecord(array_values(array_filter($people, static fn (Person $person): bool => $person->date_of_birth === null)));
+        $guardians = $this->guardians->getGuardiansByPerson($people);
+        $reads->ages += $this->minors->getAgesOnRecordByPerson(array_values(array_filter($people, static fn (Person $person): bool => $person->date_of_birth === null)));
         $this->readSuspended($people, $reads);
         foreach ($keys as $key) {
             $reads->blocks[$key] = $holding[$key] ?? null;
@@ -722,7 +722,7 @@ final readonly class RegistrationChecks
         }
         if (array_filter($reads->events, fn (Event $event): bool => $this->rulesIn($reads, $event)->whoCanCome->audience === EventAudience::Members) !== []) {
             // The set of members holds whoever stands as a member, so each one's standing is read at once.
-            $standings = $this->standings->peopleStandingsAt($people, $this->days->now());
+            $standings = $this->standings->getPersonStatusesAt($people, $this->days->now());
             foreach ($keys as $key) {
                 $reads->members[$key] = $standings[$key]->isEventMember();
             }
@@ -763,7 +763,7 @@ final readonly class RegistrationChecks
         $reads ??= new RegistrationCheckReads([]);
         $unread = array_values(array_filter(array_map(static fn (Person $person): int => $person->id, $people), static fn (int $key): bool => ! array_key_exists($key, $reads->blocks)));
         if ($unread !== []) {
-            $holding = $this->blocks->holdingOf($unread, $this->days->now());
+            $holding = $this->blocks->getActiveAt($unread, $this->days->now());
             foreach ($unread as $key) {
                 $reads->blocks[$key] = $holding[$key] ?? null;
             }
@@ -834,9 +834,9 @@ final readonly class RegistrationChecks
         if ($unread === []) {
             return;
         }
-        $suspended = array_fill_keys($this->suspensions->suspendedAt(array_map(static fn (Person $person): int => $person->id, $unread), $this->days->now()), true);
+        $suspended = array_fill_keys($this->suspensions->listSuspendedAt(array_map(static fn (Person $person): int => $person->id, $unread), $this->days->now()), true);
         foreach ($unread as $person) {
-            $reads->suspended[$person->id] = isset($suspended[$person->id]) ? $this->suspensions->current($person)?->ends_at?->toDateTimeImmutable() : false;
+            $reads->suspended[$person->id] = isset($suspended[$person->id]) ? $this->suspensions->findCurrent($person)?->ends_at?->toDateTimeImmutable() : false;
         }
     }
 
@@ -866,9 +866,9 @@ final readonly class RegistrationChecks
      */
     private function addressBlocked(string $email): bool
     {
-        $records = $this->onFile->recordsOf($email);
+        $records = $this->onFile->listByEmail($email);
 
-        return $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now()) !== [];
+        return $this->blocks->getActiveAt(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now()) !== [];
     }
 
     /**
@@ -956,7 +956,7 @@ final readonly class RegistrationChecks
         if ($line === AgeLine::WithGuardian) {
             $together = array_map(static fn (Person $other): int => $other->id, $people);
             if (! array_key_exists($person->id, $reads->guardians)) {
-                $reads->guardians[$person->id] = $this->guardians->guardiansOf($person);
+                $reads->guardians[$person->id] = $this->guardians->getGuardians($person);
             }
             foreach ($reads->guardians[$person->id] as $guardian) {
                 $guardianComes = $guardianComes || ($guardian->id !== $person->id && in_array($guardian->id, $together, true));
@@ -1262,12 +1262,12 @@ final readonly class RegistrationChecks
     {
         $start = $meetings[0]->starts_at->toDateTimeImmutable();
         if ($person->date_of_birth !== null) {
-            return $this->ages->bandOn($person, $start)?->from;
+            return $this->ages->getBandAt($person, $start)?->from;
         }
-        if ($person->exists && $this->minors->isUnder18On($reads === null ? $this->minors->ageOnRecord($person) : ($reads->ages[$person->id] ??= $this->minors->ageOnRecord($person)), $start)) {
+        if ($person->exists && $this->minors->isUnder18On($reads === null ? $this->minors->getAgeOnRecord($person) : ($reads->ages[$person->id] ??= $this->minors->getAgeOnRecord($person)), $start)) {
             return null;
         }
-        $bands = $this->ages->bands();
+        $bands = $this->ages->listBands();
 
         return $bands[count($bands) - 1]->from;
     }
@@ -1279,7 +1279,7 @@ final readonly class RegistrationChecks
      */
     private function everyBandAlone(AgeLines $lines): bool
     {
-        foreach ($this->ages->bands() as $band) {
+        foreach ($this->ages->listBands() as $band) {
             if ($lines->lineFor($band->from) !== AgeLine::Alone) {
                 return false;
             }

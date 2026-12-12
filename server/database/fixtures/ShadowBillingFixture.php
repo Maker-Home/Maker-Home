@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -45,7 +45,7 @@ use App\Support\Refusal;
 final readonly class ShadowBillingFixture
 {
     /**
-     * @param  Memberships  $memberships  Opens memberships and records their spans.
+     * @param  MembershipRepository  $memberships  Opens memberships and records their spans.
      * @param  Ledger  $ledger  Writes what the source raised and what was paid of it.
      * @param  LedgerReader  $reader  The organization's currency and an invoice's lines.
      * @param  ActorContext  $actors  Acts as the import for its own writes.
@@ -53,7 +53,7 @@ final readonly class ShadowBillingFixture
      * @param  PublicIdGenerator  $ids  Each brought record's reference at the source.
      */
     public function __construct(
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private Ledger $ledger,
         private LedgerReader $reader,
         private ActorContext $actors,
@@ -73,7 +73,7 @@ final readonly class ShadowBillingFixture
      */
     public function sourceMembership(Person $holder, Plan $plan, string $startsOn, string $paidThrough): Membership
     {
-        $membership = $this->asImport(fn (): Membership|Refusal => $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource)));
+        $membership = $this->asImport(fn (): Membership|Refusal => $this->memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource)));
         if ($membership instanceof Refusal) {
             throw new \LogicException("The sample membership was refused: {$membership->devMessage}");
         }

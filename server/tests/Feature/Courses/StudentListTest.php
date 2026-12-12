@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
@@ -160,8 +160,8 @@ final class StudentListTest extends StudentsTestCase
      */
     private function paid(Person $person, int $from, int $through): Person
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($person, $this->fixture->plan()));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($person, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
 

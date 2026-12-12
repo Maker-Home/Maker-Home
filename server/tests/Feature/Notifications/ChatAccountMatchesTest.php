@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\Notifications\ChatAccounts;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Notifications\TiedBy;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Jobs\Notifications\MatchChatAccounts;
 use App\Listeners\Notifications\MatchChatAccountsOnSignInAddress;
 use App\Models\Notifications\ChatAccount;
@@ -25,8 +25,8 @@ use App\Support\ActedBy;
 use App\Support\Hooks\HookListeners;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
-use App\Support\Notifications\ChatAccountTie;
-use App\Support\People\DetailsChange;
+use App\Support\Notifications\ChatAccountLink;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Console\Scheduling\Event;
@@ -81,9 +81,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $imported = $this->knownPerson();
         $this->accountFor($imported);
         $importAccount = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($imported, $chat, $importAccount, TiedBy::Import));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($imported, $chat, $importAccount, TiedBy::Import));
         $matched = $this->knownPerson();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($matched, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($matched, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match));
         $newAccount = $this->accountFor($matched);
 
         $this->signInAddressChanged($byHand);
@@ -184,11 +184,11 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         foreach ([TiedBy::Hand, TiedBy::Import] as $kept) {
             $person = $this->knownPerson();
             $own = 'U'.strtoupper(bin2hex(random_bytes(5)));
-            $this->assertNotInstanceOf(Refusal::class, $accounts->tie($person, $chat, $own, $kept));
+            $this->assertNotInstanceOf(Refusal::class, $accounts->link($person, $chat, $own, $kept));
 
-            $answer = $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match);
+            $answer = $accounts->link($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Match);
 
-            $this->assertInstanceOf(ChatAccountTie::class, $answer);
+            $this->assertInstanceOf(ChatAccountLink::class, $answer);
             $this->assertSame([$own, $kept], [$answer->chatAccount->account, $answer->chatAccount->tied_by]);
             $this->assertSame([[$chat->recordId, $own, $kept]], $this->tiesOf($person));
         }
@@ -202,7 +202,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->accountFor($byHand);
         $imported = $this->knownPerson();
         $importAccount = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($imported, $chat, $importAccount, TiedBy::Import));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($imported, $chat, $importAccount, TiedBy::Import));
         $this->accountFor($imported);
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 5);
 
@@ -218,7 +218,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     {
         $this->finder();
         $person = $this->people->person();
-        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $this->emailOf($person)));
+        $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($person, $this->emailOf($person)));
         $this->accountFor($person);
 
         $this->signInAddressChanged($person);
@@ -235,8 +235,8 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $alone = $this->people->person();
         $shared = $this->people->person();
         $sharing = $this->people->person();
-        $this->app->make(PersonRecords::class)->changeDetails($sharing, $this->emailChange($this->emailOf($shared)));
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$alone->id, $shared->id, $sharing->id]));
+        $this->app->make(PersonRepository::class)->updateDetails($sharing, $this->emailChange($this->emailOf($shared)));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$alone->id, $shared->id, $sharing->id]));
         $aloneAccount = $this->accountFor($alone);
         $this->accountFor($shared);
         $this->settings->set(ChatAccountMatches::PER_RUN_SETTING, 10);
@@ -257,12 +257,12 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $chat = $this->finder();
         $child = $this->people->person();
         $parent = $this->people->person();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$child->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$child->id]));
         $account = $this->accountFor($child);
         $this->signInAddressChanged($child);
         $this->assertSame([[$chat->recordId, $account, TiedBy::Match]], $this->tiesOf($child));
 
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($parent, $this->emailOf($child)));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($parent, $this->emailOf($child)));
         $this->outbox->lookups = [];
         $this->signInAddressChanged($child);
         $this->assertSame([], $this->tiesOf($child), 'Asked again, the one who does not sign in with it loses the match the address found.');
@@ -302,15 +302,15 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
     {
         $chat = $this->finder();
         $person = $this->knownPerson();
-        $addresses = $this->app->make(SignInAddresses::class);
+        $addresses = $this->app->make(SignInAddressRepository::class);
         $moved = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
-        $this->assertSame(SignInAddressOutcome::Changed, $addresses->changeOwn($person, $moved));
+        $this->assertSame(SignInAddressResult::Changed, $addresses->changeOwnAddress($person, $moved));
         $this->outbox->accounts[mb_strtolower($moved)] = 'U'.strtoupper(bin2hex(random_bytes(5)));
         $this->signInAddressChanged($person);
         $this->assertCount(1, $this->tiesOf($person));
         $change = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
 
-        $this->assertInstanceOf(SignInAddressOutcome::class, $addresses->undoOwn($person, $change));
+        $this->assertInstanceOf(SignInAddressResult::class, $addresses->undoOwnChange($person, $change));
         $undo = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
         $this->signInAddressChanged($person, $undo);
 
@@ -324,7 +324,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $first = $this->accountFor($person);
         $this->signInAddressChanged($person);
         $moved = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $moved));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $moved));
         $second = 'U'.strtoupper(bin2hex(random_bytes(5)));
         $this->outbox->accounts[mb_strtolower($moved)] = $second;
         $newcomer = $this->knownPerson();
@@ -349,11 +349,11 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->accountFor($person);
         $this->signInAddressChanged($person);
         $this->assertCount(1, $this->tiesOf($person));
-        $addresses = $this->app->make(SignInAddresses::class);
+        $addresses = $this->app->make(SignInAddressRepository::class);
         $right = 'right-'.bin2hex(random_bytes(4)).'@example.org';
-        $check = $addresses->recordIdSeen($person, 'Passport', ActedBy::person($this->people->person()), $right, false);
+        $check = $addresses->recordIdCheck($person, 'Passport', ActedBy::person($this->people->person()), $right, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
-        $this->assertSame(SignInAddressOutcome::Changed, $addresses->changeForAnother($person, $right, $check));
+        $this->assertSame(SignInAddressResult::Changed, $addresses->changeAddressForAnother($person, $right, $check));
         $change = (new SignInAddressChange)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
         $this->outbox->findingUnavailable = true;
 
@@ -372,7 +372,7 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
         $this->accountFor($person);
         $this->signInAddressChanged($person);
         $this->assertCount(1, $this->tiesOf($person));
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, 'none-'.bin2hex(random_bytes(4)).'@example.org'));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, 'none-'.bin2hex(random_bytes(4)).'@example.org'));
 
         $this->signInAddressChanged($person);
 
@@ -488,9 +488,9 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
      *
      * @param  string  $email  The address.
      */
-    private function emailChange(string $email): DetailsChange
+    private function emailChange(string $email): UpdateDetailsRequest
     {
-        return new DetailsChange(changesEmail: true, email: $email);
+        return new UpdateDetailsRequest(changesEmail: true, email: $email);
     }
 
     /**
@@ -592,6 +592,6 @@ final class ChatAccountMatchesTest extends NotificationsTestCase
      */
     private function tiesOf(Person $person): array
     {
-        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->of($person));
+        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->getAccounts($person));
     }
 }

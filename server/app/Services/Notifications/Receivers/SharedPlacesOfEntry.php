@@ -37,7 +37,7 @@ final readonly class SharedPlacesOfEntry implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $values = $this->values->general($hook);
         foreach ($hook->facts as $name => $fact) {

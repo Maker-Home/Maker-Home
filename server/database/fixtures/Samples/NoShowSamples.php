@@ -183,7 +183,7 @@ final readonly class NoShowSamples implements SampleChapter
             ->whereIn('id', (new Registration)->newQuery()->whereIn('person_id', $keys)->where('reason', $reason)->whereNull('canceled_at')->select('event_id'))
             ->orderBy('id')->get()->all();
         $missed = [];
-        foreach ($this->ladder->of($people) as $personKey => $ladder) {
+        foreach ($this->ladder->getByPerson($people) as $personKey => $ladder) {
             $missed[$personKey] = count(array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->counts));
         }
         $wanted = [];
@@ -263,7 +263,7 @@ final readonly class NoShowSamples implements SampleChapter
             $made++;
         }
         $excused = $context->people[self::PEOPLE['excused']] ?? null;
-        $ladder = $excused === null ? [] : $this->ladder->of([$excused])[$excused->id];
+        $ladder = $excused === null ? [] : $this->ladder->getByPerson([$excused])[$excused->id];
         $counted = array_values(array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->counts));
         $already = array_filter($ladder, static fn (NoShow $noShow): bool => $noShow->registration->no_show_excused_at !== null);
         if ($already === [] && $counted !== []) {
@@ -315,7 +315,7 @@ final readonly class NoShowSamples implements SampleChapter
     private function acknowledged(SampleContext $context): int
     {
         $person = $context->people[self::PEOPLE['acknowledged']] ?? null;
-        $warning = $person === null ? null : $this->ladder->warningOf($person);
+        $warning = $person === null ? null : $this->ladder->findWarning($person);
         if ($person === null || $warning === null) {
             return 0;
         }

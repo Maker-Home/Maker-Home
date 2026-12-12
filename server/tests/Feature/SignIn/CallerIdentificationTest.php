@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\People\Suspensions;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SuspensionRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -77,7 +77,7 @@ final class CallerIdentificationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
 
-        $this->app->make(SignInSessions::class)->end($signedIn['session'], SignInSessionEnd::EndedByPerson);
+        $this->app->make(SignInSessionRepository::class)->end($signedIn['session'], SignInSessionEnd::EndedByPerson);
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
     }
@@ -88,7 +88,7 @@ final class CallerIdentificationTest extends SignInTestCase
         $personal = $this->callers->withPersonalToken($signedIn['person']);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
 
-        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
@@ -116,7 +116,7 @@ final class CallerIdentificationTest extends SignInTestCase
 
         $this->travel(3000)->seconds();
 
-        $this->assertNotNull($this->app->make(SignInSessions::class)->live($signedIn['session']->public_id), 'Each use starts the idle limit again (SEC-21).');
+        $this->assertNotNull($this->app->make(SignInSessionRepository::class)->findLive($signedIn['session']->public_id), 'Each use starts the idle limit again (SEC-21).');
     }
 
     public function test_a_cookie_the_librarys_guard_accepts_identifies_nobody_alone_or_beside_an_empty_bearer(): void
@@ -168,7 +168,7 @@ final class CallerIdentificationTest extends SignInTestCase
 
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(200);
 
-        $this->assertSame(now()->utc()->format('Y-m-d H:i'), $this->app->make(SignInSessions::class)->lastUsedAt($signedIn['session'])->format('Y-m-d H:i'));
+        $this->assertSame(now()->utc()->format('Y-m-d H:i'), $this->app->make(SignInSessionRepository::class)->getLastUsedAt($signedIn['session'])->format('Y-m-d H:i'));
         $this->assertSame(1, $this->entries('signInSession', $signedIn['session']->public_id, 'created'));
         $this->assertSame(0, $this->entries('signInSession', $signedIn['session']->public_id, 'updated'), 'A use writes no audit entry.');
     }

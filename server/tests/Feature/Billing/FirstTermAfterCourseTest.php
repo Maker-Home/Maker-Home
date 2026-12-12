@@ -7,8 +7,8 @@ namespace Tests\Feature\Billing;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
@@ -105,7 +105,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         // Every part announces to the one recorder the memberships' base binds, and the memberships are read
         // afresh, so they use this test's announcer and settings.
         $this->swap(HookAnnouncer::class, $this->hooks);
-        foreach ([MembershipService::class, Memberships::class, FirstTermInvoices::class, FirstTerms::class, FirstTermStarts::class, CertificationHoldings::class] as $kept) {
+        foreach ([MembershipService::class, MembershipRepository::class, FirstTermInvoices::class, FirstTerms::class, FirstTermStarts::class, CertificationHoldings::class] as $kept) {
             $this->app->forgetInstance($kept);
         }
     }
@@ -119,7 +119,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
         $this->assertSame([$from, null, PeriodSource::Payment], [$span->starts_on, $span->paid_through, $span->recorded_by]);
-        $standing = $this->app->make(MembershipStandings::class)->personNow($payer);
+        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($payer);
         $this->assertSame([Standing::Pending, true, true, null], [$standing->standing, $standing->firstTermWaits, $standing->isEventMember(), $standing->paidThrough], 'Pending until the term starts, a member for events meanwhile.');
         $this->assertNull($this->app->make(BillingDays::class)->forMembership($membership), 'No billing day is begun.');
         [, $own] = $this->signedIn(person: $payer);
@@ -149,14 +149,14 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $correction = $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->sole();
         $this->assertSame([$paidThrough, PeriodSource::CourseCompleted], [$correction->paid_through, $correction->recorded_by]);
         $this->assertSame([$grantedOn], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'One billing day, from the start.');
-        $this->assertSame($paidThrough, $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough());
+        $this->assertSame($paidThrough, $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough());
         $started = $this->announced(HookName::MembershipFirstTermStarted, $membership->public_id);
         $this->assertCount(1, $started, 'Announced once.');
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id), 'The membership starts with its term, once.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'Good from the start.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing, 'Good from the start.');
         $this->assertSame(['startsOn' => $grantedOn, 'paidThrough' => $paidThrough, 'startedBy' => 'courseCompleted'], array_intersect_key($started[0], array_flip(['startsOn', 'paidThrough', 'startedBy'])));
 
-        $targets = $this->app->make(FirstTermNotices::class)->targets(FirstTermNotices::entries()[0], $this->hookOf(HookName::MembershipFirstTermStarted, $started[0]));
+        $targets = $this->app->make(FirstTermNotices::class)->getTargets(FirstTermNotices::entries()[0], $this->hookOf(HookName::MembershipFirstTermStarted, $started[0]));
         $this->assertNotSame([], $targets);
         $this->assertSame($payer->id, $targets[0]->recipient->person?->id, 'The payer is told.');
         $this->assertSame(['term' => 'month', 'startsOn' => $grantedOn, 'paidThrough' => $paidThrough, 'nextDueOn' => MembershipFacts::addDays($paidThrough, 1)], array_intersect_key($targets[0]->parameters, array_flip(['term', 'startsOn', 'paidThrough', 'nextDueOn'])));
@@ -255,7 +255,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $this->grant($first, $certification);
         $this->assertNull($tasks->find($first->publicId()), 'Completing the course takes them off.');
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->end($late, null, 'Moved away.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->end($late, null, 'Moved away.', ActedBy::person($this->people->person())));
         $this->assertNull($tasks->find($second->publicId()), 'The membership\'s end takes them off.');
     }
 
@@ -301,7 +301,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
 
         $this->assertTrue($this->startOnly($membership, $thirtyFirst));
 
-        $this->assertSame(CarbonImmutable::parse($thirtyFirst)->addYearNoOverflow()->subDay()->format('Y-m-d'), $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough());
+        $this->assertSame(CarbonImmutable::parse($thirtyFirst)->addYearNoOverflow()->subDay()->format('Y-m-d'), $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough());
         $this->assertSame($thirtyFirst, $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom);
     }
 
@@ -310,7 +310,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $from = $this->billingToday();
         [$course] = $this->orientation();
         $holder = $this->payer();
-        $membership = $this->app->make(Memberships::class)->assignToPay($holder, $this->planAfter($course), ActedBy::person($this->people->person()));
+        $membership = $this->app->make(MembershipRepository::class)->assignToPay($holder, $this->planAfter($course), ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->stored(Invoice::class)->where('origin_key', FirstTermInvoices::ORIGIN_KEY_PREFIX.$membership->public_id)->sole();
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
@@ -352,7 +352,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->assertSame([], $this->announced(HookName::MembershipFirstTermStarted, $membership->public_id));
         $this->assertSame([], $this->announced(HookName::MembershipStarted, $membership->public_id));
         $this->assertCount(1, $this->announced(HookName::MembershipCanceled, $membership->public_id), 'The second press tells nobody again.');
-        $this->assertSame(Standing::Ended, $this->app->make(MembershipStandings::class)->membershipAt($this->stored(Membership::class)->whereKey($membership->id)->sole(), CarbonImmutable::now()->toDateTimeImmutable()));
+        $this->assertSame(Standing::Ended, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($this->stored(Membership::class)->whereKey($membership->id)->sole(), CarbonImmutable::now()->toDateTimeImmutable()));
         $this->onDay(MembershipFacts::addDays($from, 80));
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership), 'The job starts nothing for it.');
@@ -413,7 +413,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $payer = $this->payer();
         $plan = $this->planAfter($course);
         $this->assertInstanceOf(Credit::class, DB::transaction(fn (): mixed => $this->ledger()->giveCredit($payer, new Money(2500, self::CURRENCY), 'A sample credit.')));
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $plan));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($from, null))),
@@ -446,10 +446,10 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->runJob();
 
         $this->assertSame([$today], $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->pluck('counted_from')->all(), 'Never earlier than the day the job found it due, so no term starts in the past.');
-        $facts = $this->app->make(MembershipStandings::class)->factsOf([$this->stored(Membership::class)->whereKey($membership->id)->sole()])[$membership->id];
+        $facts = $this->app->make(MembershipStatuses::class)->getFactsByMembership([$this->stored(Membership::class)->whereKey($membership->id)->sole()])[$membership->id];
         $this->assertSame([Standing::Pending, Standing::Pending, Standing::Good], [$facts->standingOn(MembershipFacts::addDays($from, 1), false), $facts->standingOn(MembershipFacts::addDays($today, -1), false), $facts->standingOn($today, false)], 'The days it waited read pending afterwards too.');
         $this->assertSame($today, $facts->startedOn());
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing);
     }
 
     public function test_with_no_limit_set_a_first_term_waits_for_the_course_alone(): void
@@ -469,7 +469,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $this->runJob();
         $this->assertSame(0, $this->corrections($membership), 'No limit runs out.');
         $this->assertNull($this->app->make(MembersWithoutAccessYet::class)->find($payer->publicId()), 'No task.');
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($payer)->standing);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing);
 
         $this->listen($this->grant($payer, $certification));
         $this->assertSame([PeriodSource::CourseCompleted], $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->pluck('recorded_by')->all());
@@ -517,7 +517,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $from = $this->billingToday();
         [$course] = $this->orientation();
         $payer = $this->payer();
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->planAfter($course)));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->planAfter($course)));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($from, null))),
@@ -560,7 +560,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         $waited = $this->waitingFirstTerm($this->payer(), $plan, $from);
         $this->assertTrue($this->startOnly($waited, $from));
         $holder = $this->payer();
-        $assigned = $this->app->make(Memberships::class)->assignToPay($holder, $plan, ActedBy::person($this->people->person()));
+        $assigned = $this->app->make(MembershipRepository::class)->assignToPay($holder, $plan, ActedBy::person($this->people->person()));
         $this->assertInstanceOf(Membership::class, $assigned);
         $this->grant($holder, $certification);
         $invoice = $this->stored(Invoice::class)->where('origin_key', FirstTermInvoices::ORIGIN_KEY_PREFIX.$assigned->public_id)->sole();
@@ -586,7 +586,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
         [$course, $certification] = $this->orientation();
         $payer = $this->payer();
         $membership = $this->waitingFirstTerm($payer, $this->planAfter($course), $from);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->end($membership, null, 'Moved away.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->end($membership, null, 'Moved away.', ActedBy::person($this->people->person())));
 
         $this->onDay(MembershipFacts::addDays($from, 70));
         $this->runJob();
@@ -608,7 +608,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
      */
     private function assertGivenBackAndNeverStarted(Membership $membership, Person $payer, string $from): void
     {
-        $this->assertNotSame(Standing::Good, $this->app->make(MembershipStandings::class)->membershipAt($membership, CarbonImmutable::now()->toDateTimeImmutable()), 'Its cover is taken off.');
+        $this->assertNotSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, CarbonImmutable::now()->toDateTimeImmutable()), 'Its cover is taken off.');
         $this->assertSame([], $this->app->make(FirstTerms::class)->waitingOf([$membership]));
         $this->assertNotContains($membership->id, array_map(static fn (array $pair): int => $pair[0]->id, $this->app->make(FirstTerms::class)->allWaiting()));
         $after = MembershipFacts::addDays($from, 75);
@@ -667,7 +667,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
      */
     private function waitingFirstTerm(Person $payer, Plan $plan, string $from, ?Household $household = null): Membership
     {
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $plan, household: $household));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $plan, household: $household));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money($plan->price_amount, self::CURRENCY), new LineTerm($from, null))),
@@ -716,7 +716,7 @@ final class FirstTermAfterCourseTest extends BillingTestCase
      */
     private function chargedWaitingFirstTerm(Person $payer, Plan $plan, string $from): array
     {
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $plan));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money($plan->price_amount, self::CURRENCY), new LineTerm($from, null))),

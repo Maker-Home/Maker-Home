@@ -6,7 +6,7 @@ namespace Tests\Feature\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\NoShows\RegistrationBlocks;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\NoShows\RegistrationBlock;
 use App\Models\People\Person;
@@ -59,7 +59,7 @@ final class BlockedRegisteringTest extends BlockedRegisteringTestCase
         $event = $this->openClass(seats: 5, nonmember: 0, member: 0);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $other = $this->people->person(14);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $other));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $other));
         $childBlock = $this->block($child);
         [, $as] = $this->signedIn(person: $guardian);
 

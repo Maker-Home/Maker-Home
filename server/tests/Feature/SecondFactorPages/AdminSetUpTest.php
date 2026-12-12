@@ -130,7 +130,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $signedIn = $this->browse('POST', '/signIn/newPassword', ['password' => self::PASSWORD, 'passwordAgain' => self::PASSWORD]);
 
         $this->assertSame('/signIn/security', $this->pathOf($signedIn));
-        $this->assertNull($this->step()->forSetUp($person));
+        $this->assertNull($this->step()->getSetUpStep($person));
     }
 
     public function test_removing_the_last_factor_of_a_role_holder_leaves_their_powers_off(): void
@@ -149,7 +149,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
         $this->follow($removed)->assertSee('your role\'s permissions are off until you set one up');
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->callOperation('GET', '/api/v1/people/'.$made['person']->public_id, headers: $headers)->assertStatus(200);
-        $this->assertSame('/signIn/security/secondFactor', $this->step()->forSetUp($made['person']));
+        $this->assertSame('/signIn/security/secondFactor', $this->step()->getSetUpStep($made['person']));
     }
 
     /**

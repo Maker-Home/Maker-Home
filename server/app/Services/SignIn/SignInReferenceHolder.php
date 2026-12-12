@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
 use App\Models\SignIn\SignInSession;
@@ -22,9 +22,9 @@ use App\Support\Refusal;
 final readonly class SignInReferenceHolder implements PersonReferenceHolder
 {
     /**
-     * @param  SignInSessions  $sessions  Ends the sessions of the sign-in not kept.
+     * @param  SignInSessionRepository  $sessions  Ends the sessions of the sign-in not kept.
      */
-    public function __construct(private SignInSessions $sessions) {}
+    public function __construct(private SignInSessionRepository $sessions) {}
 
     /**
      * Nothing here stands in the way of a merge.
@@ -32,7 +32,7 @@ final readonly class SignInReferenceHolder implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }

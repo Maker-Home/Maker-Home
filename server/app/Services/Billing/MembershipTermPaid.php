@@ -6,8 +6,8 @@ namespace App\Services\Billing;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\MembershipPeriod;
@@ -40,8 +40,8 @@ use Psr\Log\LoggerInterface;
 final readonly class MembershipTermPaid implements PaidLineHandler
 {
     /**
-     * @param  Memberships  $memberships  Finds the membership and records its span.
-     * @param  MembershipStandings  $standings  Whether it was paid for before.
+     * @param  MembershipRepository  $memberships  Finds the membership and records its span.
+     * @param  MembershipStatuses  $standings  Whether it was paid for before.
      * @param  BillingDays  $billingDays  Begins the account's day.
      * @param  HookAnnouncer  $hooks  Announces the renewal.
      * @param  LoggerInterface  $log  The log.
@@ -49,8 +49,8 @@ final readonly class MembershipTermPaid implements PaidLineHandler
      * @param  MembershipPlans  $plans  The plan the term is billed at.
      */
     public function __construct(
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private BillingDays $billingDays,
         private HookAnnouncer $hooks,
         private LoggerInterface $log,
@@ -88,7 +88,7 @@ final readonly class MembershipTermPaid implements PaidLineHandler
             $holder = Person::query()->whereKey($membership->person_id)->firstOrFail();
             $startsNow = $plan->first_term_course_id === null || $this->firstTerms->completes($plan, $holder);
         }
-        $renewal = $this->standings->factsOf([$membership])[$membership->id]->spans !== [];
+        $renewal = $this->standings->getFactsByMembership([$membership])[$membership->id]->spans !== [];
         $day = null;
         if ($paidThrough !== null || $startsNow) {
             // Begun before anything locks the membership, as the billing day asks; a start begins the same day.

@@ -6,7 +6,7 @@ namespace Tests\Support\NoShows;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\Registrations\Registration;
@@ -65,7 +65,7 @@ final class ConcurrentNoShowAppealAct
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $admin = $app->make(PersonRecords::class)->find($adminId) ?? throw new \RuntimeException('The admin is not there.');
+        $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('The admin is not there.');
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('The registration is not there.');
         $appeals = $app->make(NoShowAppeals::class);
         $excuses = $app->make(NoShowExcuses::class);

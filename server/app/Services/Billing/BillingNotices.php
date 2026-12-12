@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
@@ -57,7 +57,7 @@ final readonly class BillingNotices
 
     /**
      * @param  Notifier  $notifier  Sends them.
-     * @param  Memberships  $memberships  The membership that renews.
+     * @param  MembershipRepository  $memberships  The membership that renews.
      * @param  MembershipDueItems  $due  When it renews, at what plan, and who pays.
      * @param  PaymentMethods  $methods  The saved card.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
@@ -65,7 +65,7 @@ final readonly class BillingNotices
      */
     public function __construct(
         private Notifier $notifier,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private MembershipDueItems $due,
         private PaymentMethods $methods,
         private SettingsReader $settings,

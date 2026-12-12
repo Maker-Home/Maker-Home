@@ -6,7 +6,7 @@ namespace Database\Fixtures\Samples;
 
 use App\Contracts\Capabilities\DeliveryReport;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\DeliveryReportType;
@@ -93,7 +93,7 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
      * @param  Items  $items  Finds the lockers.
      * @param  RecurringItems  $holdings  Gives or brings each locker.
      * @param  ItemUnits  $units  The locker a holding brought holds.
-     * @param  Guardianships  $guardianships  Takes a guardian off a young member's record.
+     * @param  GuardianshipRepository  $guardianships  Takes a guardian off a young member's record.
      * @param  DeliveryReports  $deliveries  Takes the reports of the bounces.
      * @param  DoNotSendList  $doNotSend  Whether an address is listed already.
      * @param  SecurityEvents  $events  Counts the wrong passwords.
@@ -107,7 +107,7 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
         private Items $items,
         private RecurringItems $holdings,
         private ItemUnits $units,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private DeliveryReports $deliveries,
         private DoNotSendList $doNotSend,
         private SecurityEvents $events,
@@ -200,12 +200,12 @@ final readonly class TaskSamples implements SampleChapterOfManyPayers
             }
             if (in_array($sample->number, self::UNGUARDED, true) && $sample->guardian !== null && isset($context->people[$sample->guardian])) {
                 $guardian = $context->people[$sample->guardian];
-                $tied = array_filter($this->guardianships->guardiansOf($person), static fn (Person $one): bool => $one->id === $guardian->id) !== [];
+                $tied = array_filter($this->guardianships->getGuardians($person), static fn (Person $one): bool => $one->id === $guardian->id) !== [];
                 if ($tied && $this->guardianships->remove($guardian, $person)) {
                     $made++;
                 }
             }
-            if (in_array($sample->number, self::BOUNCED, true) && $this->doNotSend->reasonFor($sample->email()) === null) {
+            if (in_array($sample->number, self::BOUNCED, true) && $this->doNotSend->getReason($sample->email()) === null) {
                 $this->deliveries->record(new DeliveryReport('sample-bounce-'.$person->public_id, DeliveryReportType::Bounced, $sample->email(), true, $context->now));
                 $made++;
             }

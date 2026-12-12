@@ -6,7 +6,7 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Access\CredentialResolver;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
@@ -149,7 +149,7 @@ final class CredentialScanTest extends BadgesTestCase
         $registry = new CredentialResolvers;
         $registry->add(AccessCredentialType::Badge, static fn (): CredentialResolver => $fake);
 
-        return new CredentialScan($registry, $this->app->make(PersonRecords::class), $this->ids);
+        return new CredentialScan($registry, $this->app->make(PersonRepository::class), $this->ids);
     }
 
     /**

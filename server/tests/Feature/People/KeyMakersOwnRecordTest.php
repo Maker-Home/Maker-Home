@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Http\Requests\People\ChangePersonDateOfBirthRequest;
@@ -68,7 +68,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
     {
         $made = $this->key(self::CORRECTS);
         $maker = $this->makerOf($made);
-        $other = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
+        $other = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
 
         $this->statedAge($maker, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
             ->assertJsonPath('error.message', 'You cannot save your own age. Another admin does.');

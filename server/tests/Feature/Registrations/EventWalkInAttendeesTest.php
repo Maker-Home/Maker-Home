@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Models\Ledger\Invoice;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
@@ -123,7 +123,7 @@ final class EventWalkInAttendeesTest extends EventWalkInsTestCase
         $children = [];
         foreach (range(1, $count) as $place) {
             $child = $this->people->person(8 + $place);
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($guardian, $child));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($guardian, $child));
             $children[] = $child;
         }
 

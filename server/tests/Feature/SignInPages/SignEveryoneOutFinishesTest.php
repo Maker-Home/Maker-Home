@@ -6,7 +6,7 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\NamedLock;
 use App\Contracts\OperatorFacts;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
@@ -346,7 +346,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
         $link = $this->app->make(SignInLinks::class)->issue($this->people->withSignIn(), LinkType::SignIn)->link;
         $signedIn = $this->callers->signedIn();
         $phone = $this->enroll();
-        $this->swap(SignInSessions::class, $this->tokensThrow($this->app->make(SignInSessions::class)));
+        $this->swap(SignInSessionRepository::class, $this->tokensThrow($this->app->make(SignInSessionRepository::class)));
 
         [$exitCode, $output] = $this->signEveryoneOut();
 
@@ -382,16 +382,16 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     /**
      * The real sessions, but revoking every token throws.
      *
-     * @param  SignInSessions  $real  The real sessions.
+     * @param  SignInSessionRepository  $real  The real sessions.
      */
-    private function tokensThrow(SignInSessions $real): SignInSessions
+    private function tokensThrow(SignInSessionRepository $real): SignInSessionRepository
     {
-        return new readonly class($real) implements SignInSessions
+        return new readonly class($real) implements SignInSessionRepository
         {
             /**
-             * @param  SignInSessions  $real  The real sessions.
+             * @param  SignInSessionRepository  $real  The real sessions.
              */
-            public function __construct(private SignInSessions $real) {}
+            public function __construct(private SignInSessionRepository $real) {}
 
             /**
              * The real answer.
@@ -414,9 +414,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  SignInFactor  $factor  The factor.
              */
             #[\Override]
-            public function prove(SignInSession $session, SignInFactor $factor): SignInSession
+            public function verifyFactor(SignInSession $session, SignInFactor $factor): SignInSession
             {
-                return $this->real->prove($session, $factor);
+                return $this->real->verifyFactor($session, $factor);
             }
 
             /**
@@ -425,9 +425,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  string  $publicId  The id.
              */
             #[\Override]
-            public function live(string $publicId): ?SignInSession
+            public function findLive(string $publicId): ?SignInSession
             {
-                return $this->real->live($publicId);
+                return $this->real->findLive($publicId);
             }
 
             /**
@@ -459,9 +459,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @return list<int>
              */
             #[\Override]
-            public function everSignedIn(array $personKeys): array
+            public function listEverSignedIn(array $personKeys): array
             {
-                return $this->real->everSignedIn($personKeys);
+                return $this->real->listEverSignedIn($personKeys);
             }
 
             /**
@@ -492,9 +492,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  SignInSession  $session  The session.
              */
             #[\Override]
-            public function lastUsedAt(SignInSession $session): CarbonImmutable
+            public function getLastUsedAt(SignInSession $session): CarbonImmutable
             {
-                return $this->real->lastUsedAt($session);
+                return $this->real->getLastUsedAt($session);
             }
 
             /**
@@ -503,9 +503,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  SignInSession  $session  The session.
              */
             #[\Override]
-            public function rolePowersUntil(SignInSession $session): ?CarbonImmutable
+            public function getRolePowersUntil(SignInSession $session): ?CarbonImmutable
             {
-                return $this->real->rolePowersUntil($session);
+                return $this->real->getRolePowersUntil($session);
             }
 
             /**
@@ -514,9 +514,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  Person  $person  The person.
              */
             #[\Override]
-            public function lapseRolePowersOf(Person $person): int
+            public function expireRolePowers(Person $person): int
             {
-                return $this->real->lapseRolePowersOf($person);
+                return $this->real->expireRolePowers($person);
             }
 
             /**
@@ -540,9 +540,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  ?\DateTimeInterface  $madeBy  The latest moment.
              */
             #[\Override]
-            public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
+            public function endPersonBrowserSessions(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
             {
-                return $this->real->endBrowserSessionsOf($person, $reason, $except, $madeBy);
+                return $this->real->endPersonBrowserSessions($person, $reason, $except, $madeBy);
             }
 
             /**
@@ -553,16 +553,16 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  ?\DateTimeInterface  $madeBy  The latest moment.
              */
             #[\Override]
-            public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
+            public function endPersonSessions(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
             {
-                return $this->real->endEverySessionOf($person, $reason, $madeBy);
+                return $this->real->endPersonSessions($person, $reason, $madeBy);
             }
 
             /**
              * Throws, as a part that fails does.
              */
             #[\Override]
-            public function revokeEveryToken(): int
+            public function revokeAllTokens(): int
             {
                 throw new \RuntimeException('The tokens could not be revoked.');
             }
@@ -573,9 +573,9 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
              * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run.
              */
             #[\Override]
-            public function endEveryone(array $skip = []): BulkEndResult
+            public function endAllSessions(array $skip = []): BulkEndResult
             {
-                return $this->real->endEveryone($skip);
+                return $this->real->endAllSessions($skip);
             }
         };
     }
@@ -605,7 +605,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
     {
         $this->log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $this->log);
-        foreach ([BulkEnd::class, SignInSessions::class, SignInSessionService::class, SignInLinks::class, BadgeEnrollments::class] as $made) {
+        foreach ([BulkEnd::class, SignInSessionRepository::class, SignInSessionService::class, SignInLinks::class, BadgeEnrollments::class] as $made) {
             $this->app->forgetInstance($made);
         }
     }
@@ -662,7 +662,7 @@ final class SignEveryoneOutFinishesTest extends SignInPagesTestCase
      */
     private function startBrowserSession(): SignInSession
     {
-        return $this->app->make(SignInSessions::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        return $this->app->make(SignInSessionRepository::class)->start($this->people->withSignIn(), SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
     }
 
     /**

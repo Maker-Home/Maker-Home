@@ -6,7 +6,7 @@ namespace Tests\Feature\Tasks;
 
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
@@ -91,7 +91,7 @@ abstract class TasksTestCase extends ApiTestCase
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([RoleGrantService::class, SystemAdmins::class, RoleService::class, GuardianshipService::class, Guardianships::class] as $holdsAnnouncer) {
+        foreach ([RoleGrantService::class, SystemAdmins::class, RoleService::class, GuardianshipService::class, GuardianshipRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $reauthentications = new ScriptedReauthentications;
@@ -256,7 +256,7 @@ abstract class TasksTestCase extends ApiTestCase
     protected function addGuardian(Person $minor): Person
     {
         $guardian = $this->people->person(40);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
 
         return $guardian;
     }

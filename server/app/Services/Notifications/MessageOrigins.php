@@ -87,7 +87,7 @@ final class MessageOrigins
         }
         $writers = [];
         foreach ($asked as $name => $origins) {
-            $found = $this->reader($name)->writersOf(array_values(array_unique($origins)));
+            $found = $this->reader($name)->getWriters(array_values(array_unique($origins)));
             foreach ($origins as $messageKey => $origin) {
                 if (isset($found[$origin])) {
                     $writers[$messageKey] = $found[$origin];

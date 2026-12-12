@@ -23,7 +23,7 @@ use App\Services\Broadcasts\BroadcastBook;
 use App\Services\Broadcasts\BroadcastSendOrders;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\MailingLists\MailingListBook;
-use App\Services\Notifications\PostPlaces;
+use App\Services\Notifications\PostDestinations;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementChange;
 use App\Support\Announcements\AnnouncementRefused;
@@ -63,7 +63,7 @@ use Psr\Clock\ClockInterface;
  * the broadcasts part refuses rolls the announcement back with the broadcast, so a refusal leaves nothing. A repeat
  * of the call is the idempotency key's, which answers the first result. Each persistent place it is kept in
  * is ticked in the same transaction, with the name its transport listed for it; the ticks are fixed once
- * posted, and the job that keeps the places ({@see PersistentPlaceKeeping}) puts it up there at its start
+ * posted, and the job that keeps the places ({@see PersistentPlaceSync}) puts it up there at its start
  * and takes it down at its end, so a change and a retire only change what that job works out.
  *
  * Changing it changes its title, body, website choice and end on the homes; what was sent stays sent. While
@@ -98,7 +98,7 @@ final readonly class AnnouncementBook
      * @param  MailingListBook  $lists  Makes that list.
      * @param  BroadcastBook  $broadcasts  Makes the broadcast.
      * @param  BroadcastSendOrders  $orders  Judges and orders its send.
-     * @param  PostPlaces  $places  The places each transport ticked lists now.
+     * @param  PostDestinations  $places  The places each transport ticked lists now.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -109,7 +109,7 @@ final readonly class AnnouncementBook
         private MailingListBook $lists,
         private BroadcastBook $broadcasts,
         private BroadcastSendOrders $orders,
-        private PostPlaces $places,
+        private PostDestinations $places,
     ) {}
 
     /**
@@ -491,12 +491,12 @@ final readonly class AnnouncementBook
      *
      * @param  PublicId  $pluginId  The transport.
      * @param  array<string, list<MessageDestination>|Refusal>  $listings  What each transport listed, by its public id.
-     * @return list<MessageDestination>|Refusal As {@see PostPlaces::of()}.
+     * @return list<MessageDestination>|Refusal As {@see PostDestinations::list()}.
      */
     private function listing(PublicId $pluginId, array &$listings): array|Refusal
     {
         if (! array_key_exists($pluginId->value, $listings)) {
-            $listings[$pluginId->value] = $this->places->of($pluginId);
+            $listings[$pluginId->value] = $this->places->list($pluginId);
         }
 
         return $listings[$pluginId->value];

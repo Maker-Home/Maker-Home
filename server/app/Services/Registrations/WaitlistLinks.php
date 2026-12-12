@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
@@ -26,12 +26,12 @@ final readonly class WaitlistLinks
     public const string PATH = '/waitlist/open';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the link.
+     * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  WaitlistReader  $reader  The places.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private WaitlistReader $reader,
         private SettingsReader $settings,
     ) {}

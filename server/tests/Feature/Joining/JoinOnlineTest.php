@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Joining;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Imports\ImportLinkType;
@@ -81,12 +81,12 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertCount(1, $people, 'One person is made.');
         $person = $people[0];
         $this->assertSame(['Sample Joiner', 'Sample Joiner'], [$person->legal_name, $person->display_name], 'Left out, the display name is a copy of the legal name.');
-        $signIn = $this->app->make(SignInAddresses::class)->of($person);
+        $signIn = $this->app->make(SignInAddressRepository::class)->findForPerson($person);
         $this->assertNotNull($signIn);
         $this->assertSame($body['email'], $signIn->value);
         $this->assertTrue($signIn->for_messages, 'The address typed is where their messages go and how they sign in.');
         $this->assertNull($signIn->confirmed_at, 'Nobody has shown yet that they receive at it.');
-        $this->assertSame('+1 555 0100', $this->app->make(PersonRecords::class)->phone($person)?->value);
+        $this->assertSame('+1 555 0100', $this->app->make(PersonRepository::class)->getPhone($person)?->value);
         $signature = $this->stored(AgreementSignature::class)->where('person_id', $person->id)->sole();
         $this->assertSame(AgreementSigningPlace::Joining, $signature->place);
         $this->assertSame($signedAt->format('Y-m-d H:i'), $signature->signed_at->format('Y-m-d H:i'), 'The signature keeps the moment it was given.');
@@ -99,7 +99,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertSame($person->id, $invoice->payer_person_id);
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($invoice)->owed());
         $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $person->id)->count());
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing, 'Paid and signed, the member is in good standing.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing, 'Paid and signed, the member is in good standing.');
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'The day it was paid is the billing day.');
         $this->assertNotNull($this->app->make(PaymentMethods::class)->savedFor($person), 'The card entered is saved.');
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertJsonPath('made.1.type', 'membership')
@@ -188,7 +188,7 @@ final class JoinOnlineTest extends JoiningTestCase
     {
         $plan = $this->fixture->plan();
         $member = $this->people->withSignIn();
-        $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($member)?->value;
         $purchasesBefore = $this->stored(Purchase::class)->count();
 
         $this->join($plan, $this->visitor(['email' => strtoupper($address)]))->assertStatus(409)->assertJsonPath('error.code', 'accountExists')
@@ -201,7 +201,7 @@ final class JoinOnlineTest extends JoiningTestCase
     public function test_an_address_on_file_is_written_once_and_counted_once_as_a_failure_of_the_class(): void
     {
         $plan = $this->fixture->plan();
-        $onFile = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $onFile = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($this->people->withSignIn())?->value;
         $address = $this->countGuessesOf(RateLimitClass::PublicWriting, [JoiningSettings::PURCHASES_PER_MINUTE => 100]);
 
         $this->assertEachGuessCountedOnce(
@@ -218,7 +218,7 @@ final class JoinOnlineTest extends JoiningTestCase
     public function test_a_record_the_move_brought_with_no_sign_in_address_yet_is_on_file_and_an_address_nobody_proved_is_not(): void
     {
         $plan = $this->fixture->plan();
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $broughtAddress = 'brought-'.bin2hex(random_bytes(5)).'@example.org';
         $brought = DB::transaction(fn (): Person => $records->create(new NewPerson('Sample Brought', email: $broughtAddress, emailConfirmed: true)));
         $this->bring($brought);
@@ -232,7 +232,7 @@ final class JoinOnlineTest extends JoiningTestCase
     public function test_the_fourth_join_in_a_minute_from_one_caller_is_over_the_limit_whatever_the_answers_were(): void
     {
         $plan = $this->fixture->plan();
-        $onFile = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $onFile = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($this->people->withSignIn())?->value;
 
         $this->join($plan, $this->visitor(['email' => $onFile]))->assertStatus(409);
         $this->join($plan, $this->visitor())->assertStatus(201);
@@ -279,7 +279,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $person = $this->peopleAt($body['email'])[0];
         $this->assertSame(PurchaseState::Completed, $this->app->make(Purchases::class)->stateOf($this->purchase($purchaseId)), 'Placing does not fail on the signature dropped.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count(), 'The kept signature, refused for its audience, is not recorded.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing, 'A document for a set holds no membership.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing, 'A document for a set holds no membership.');
 
         $this->join($this->fixture->plan(), $this->visitor())->assertStatus(201)->assertJsonPath('purchase.agreements', []);
     }

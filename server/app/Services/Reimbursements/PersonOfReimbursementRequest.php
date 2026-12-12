@@ -64,7 +64,7 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
      * @throws \LogicException When the hook names no request.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $requestId = $hook->ids['reimbursementRequestId'] ?? throw new \LogicException("The hook {$hook->name->value} names no reimbursement request, so the notification {$entry->key} has nobody to tell.");
         $request = $this->reader->find((string) $requestId);

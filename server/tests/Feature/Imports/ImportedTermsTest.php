@@ -6,8 +6,8 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PaymentAbility;
@@ -143,9 +143,9 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->held->hold($source->name(), ...$this->member('d1', $end2, $invoices, ['i1']));
         $moved = $this->importFrom($source);
 
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $newest = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->where('starts_on', $first1)->sole();
-        $this->assertSame($first1, $memberships->paidThrough($newest), 'A term the source no longer gives is corrected, never below its own first day, and never edited.');
+        $this->assertSame($first1, $memberships->getPaidThrough($newest), 'A term the source no longer gives is corrected, never below its own first day, and never edited.');
         $this->assertSame($end1, $newest->paid_through);
         $this->assertContains(['memberships', 'd1:level', 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $membership->person_id], $this->differencesOf($moved));
     }
@@ -432,8 +432,8 @@ final class ImportedTermsTest extends ImportsTestCase
      */
     private function termsOf(Membership $membership, PeriodSource $mark): array
     {
-        $memberships = $this->app->make(Memberships::class);
-        $terms = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->get()->all());
+        $memberships = $this->app->make(MembershipRepository::class);
+        $terms = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->getPaidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->get()->all());
         usort($terms, static fn (array $one, array $other): int => $one <=> $other);
 
         return $terms;
@@ -458,6 +458,6 @@ final class ImportedTermsTest extends ImportsTestCase
      */
     private function standingOn(Membership $membership, string $day): Standing
     {
-        return $this->app->make(MembershipStandings::class)->membershipAt($membership, $this->noonOf($day));
+        return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, $this->noonOf($day));
     }
 }

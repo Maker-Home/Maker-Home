@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -145,7 +145,7 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         ['guardian' => $first, 'minor' => $child] = $this->people->guardianAndMinor(13);
         $second = $this->people->person(39);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($second, $child));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($second, $child));
         $registrant = $this->people->person();
         $registration = $this->registrations->registered($event, $child, [], $registrant)->registrations[0];
 

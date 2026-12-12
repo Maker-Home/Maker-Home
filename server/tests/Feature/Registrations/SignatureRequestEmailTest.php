@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -113,7 +113,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
 
     public function test_with_no_address_to_send_to_it_is_refused_naming_the_field(): void
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $adult = $records->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(30)->toDateTimeImmutable()));
         $minor = $records->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
         foreach ([$adult, $minor] as $who) {
@@ -268,8 +268,8 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     public function test_each_guardian_on_record_is_sent_at_most_the_persons_number_for_one_check_in(): void
     {
         $guardian = $this->people->person(42);
-        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
+        $minor = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(12)->toDateTimeImmutable()));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
         $at = $this->arrivedWaiting($minor);
         $checkInKey = $this->checkInNow($at['checkInId'])->id;
         for ($press = 0; $press < 3; $press++) {

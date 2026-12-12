@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
@@ -205,10 +205,10 @@ final class PlanOperationsTest extends MembershipsTestCase
         [$admin] = $this->signedIn();
         ['payer' => $payer] = $this->people->household();
         $plan = $this->fixture->plan(4);
-        $assigned = $this->app->make(Memberships::class)->assign($payer, $plan, 'Sponsored.', null, ActedBy::person($admin));
+        $assigned = $this->app->make(MembershipRepository::class)->assign($payer, $plan, 'Sponsored.', null, ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $assigned);
-        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(Memberships::class)->end($assigned, null, 'Ended.', ActedBy::person($admin))));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): mixed => $this->app->make(MembershipRepository::class)->end($assigned, null, 'Ended.', ActedBy::person($admin))));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
         [, $as] = $this->signedIn([Permission::MembersPlanCreate, Permission::MembersPlanEdit]);
 
         $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['peopleCovered' => 2], $as)->assertStatus(200)->assertJsonPath('peopleCovered', 2);

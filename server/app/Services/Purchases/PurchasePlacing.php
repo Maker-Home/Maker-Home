@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Purchases;
 
-use App\Contracts\Agreements\Agreements;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Agreements\AgreementRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Purchases\PurchaseState;
@@ -22,7 +22,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountRedemptions;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Ledger\NewInvoice;
 use App\Support\People\NewPerson;
 use App\Support\Purchases\CreditChanged;
@@ -89,9 +89,9 @@ final readonly class PurchasePlacing
      * @param  PurchaseTypes  $types  Each type's part.
      * @param  Ledger  $ledger  Raises the invoice.
      * @param  LedgerReader  $reader  The invoice's lines and what each owes.
-     * @param  Agreements  $agreements  Records the signatures.
+     * @param  AgreementRepository  $agreements  Records the signatures.
      * @param  AgreementDocuments  $book  The versions signed.
-     * @param  PersonRecords  $people  Puts a buyer on record in the last resort.
+     * @param  PersonRepository  $people  Puts a buyer on record in the last resort.
      * @param  PurchasePrices  $prices  Claims the code kept with a purchase completed with nothing to pay.
      * @param  DiscountRedemptions  $redemptions  Gives a purchase's claim of a code its payer.
      * @param  MembershipDays  $days  The time now and today.
@@ -105,9 +105,9 @@ final readonly class PurchasePlacing
         private PurchaseTypes $types,
         private Ledger $ledger,
         private LedgerReader $reader,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private AgreementDocuments $book,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PurchasePrices $prices,
         private DiscountRedemptions $redemptions,
         private MembershipDays $days,
@@ -485,7 +485,7 @@ final readonly class PurchasePlacing
             $recorded = null;
             if ($person !== null && $version !== null) {
                 $guardian = $signature->attendee === 0 ? null : $placed->payer;
-                $recorded = $this->agreements->record(new SignatureToRecord($version, $person, $signature->nameAsSigned, $placed->signingPlace, $guardian, $signature->signedAt));
+                $recorded = $this->agreements->recordSignature(new RecordSignatureRequest($version, $person, $signature->nameAsSigned, $placed->signingPlace, $guardian, $signature->signedAt));
                 if (! $recorded instanceof Refusal) {
                     continue;
                 }

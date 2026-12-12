@@ -6,10 +6,10 @@ namespace Tests\Support\People;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -110,7 +110,7 @@ final class ConcurrentPersonWrite
             'suspend' => [
                 static fn (): ?object => $app->make(PersonReadAnswer::class)->lockAndGet($path, self::caller($values[1], $values[2])),
                 static function () use ($app, $person, $other): string {
-                    $suspended = $app->make(Suspensions::class)->suspend($person, 'Sent beside another write.', ActedBy::person($other));
+                    $suspended = $app->make(SuspensionRepository::class)->suspend($person, 'Sent beside another write.', ActedBy::person($other));
 
                     return $suspended instanceof Refusal ? $suspended->code->value : 'suspended';
                 },
@@ -141,7 +141,7 @@ final class ConcurrentPersonWrite
             'guardian' => [
                 null,
                 static function () use ($app, $person, $other): string {
-                    $added = $app->make(Guardianships::class)->add($other, $person);
+                    $added = $app->make(GuardianshipRepository::class)->add($other, $person);
 
                     return $added instanceof Refusal ? $added->code->value : 'added';
                 },
@@ -153,7 +153,7 @@ final class ConcurrentPersonWrite
                     if ($day === false) {
                         throw new \RuntimeException('The day the test gave is not one.');
                     }
-                    $given = $app->make(PersonRecords::class)->giveOwnDateOfBirth($person, $day, static fn (): ?Refusal => null);
+                    $given = $app->make(PersonRepository::class)->setOwnDateOfBirth($person, $day, static fn (): ?Refusal => null);
 
                     return $given instanceof Refusal ? $given->code->value : 'given';
                 },

@@ -17,7 +17,7 @@ use App\Models\MailingLists\MailingList;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\Notifications\MessageTransports;
-use App\Services\Notifications\PostPlaces;
+use App\Services\Notifications\PostDestinations;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -56,7 +56,7 @@ final readonly class BroadcastBook implements MessageOriginReader
      * @param  MailingListBook  $lists  The lists a broadcast names.
      * @param  MessageTransports  $transports  The transports a shared place is at.
      * @param  KeyColumns  $keyColumns  Writes who made a broadcast and who ordered its send, the integration key's columns once they are there.
-     * @param  PostPlaces  $postPlaces  The places each transport lists now, whose names a broadcast's places keep.
+     * @param  PostDestinations  $destinations  The places each transport lists now, whose names a broadcast's places keep.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -65,7 +65,7 @@ final readonly class BroadcastBook implements MessageOriginReader
         private MailingListBook $lists,
         private MessageTransports $transports,
         private KeyColumns $keyColumns,
-        private PostPlaces $postPlaces,
+        private PostDestinations $destinations,
     ) {}
 
     /**
@@ -354,7 +354,7 @@ final readonly class BroadcastBook implements MessageOriginReader
      * @return array<int, MessageWriter> By the broadcast's row key.
      */
     #[\Override]
-    public function writersOf(array $origins): array
+    public function getWriters(array $origins): array
     {
         $keys = array_values(array_unique(array_map(intval(...), $origins)));
         if ($keys === []) {
@@ -563,7 +563,7 @@ final readonly class BroadcastBook implements MessageOriginReader
             }
             $key = $place->pluginId->value;
             if (! array_key_exists($key, $names)) {
-                $listed = $this->postPlaces->of($place->pluginId);
+                $listed = $this->destinations->list($place->pluginId);
                 $names[$key] = [];
                 foreach ($listed instanceof Refusal ? [] : $listed as $one) {
                     $names[$key][$one->id] = $one->name;

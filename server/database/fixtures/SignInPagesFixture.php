@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\RandomSource;
-use App\Contracts\SignIn\Reauthentications;
-use App\Enums\People\SignInAddressOutcome;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\SignIn\Reauthentication;
@@ -38,22 +38,22 @@ final readonly class SignInPagesFixture
 {
     /**
      * @param  PersonFixture  $people  Makes the people.
-     * @param  SignInAddresses  $signInAddresses  Their sign-in addresses.
+     * @param  SignInAddressRepository  $signInAddresses  Their sign-in addresses.
      * @param  Passwords  $passwords  Sets a password.
      * @param  SignInLinks  $links  Makes a link.
      * @param  SignInAccounts  $accounts  Finds the person an address names.
      * @param  SystemAdmins  $systemAdmins  Gives the system admin role.
-     * @param  Reauthentications  $reauthentications  The reauthentication a reauthentication's link is for.
+     * @param  ReauthenticationRepository  $reauthentications  The reauthentication a reauthentication's link is for.
      * @param  RandomSource  $random  The tail of a changed address.
      */
     public function __construct(
         private PersonFixture $people,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private Passwords $passwords,
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private SystemAdmins $systemAdmins,
-        private Reauthentications $reauthentications,
+        private ReauthenticationRepository $reauthentications,
         private RandomSource $random,
     ) {}
 
@@ -112,7 +112,7 @@ final readonly class SignInPagesFixture
     {
         $made = $this->withPassword($password);
         $address = 'changed-'.bin2hex($this->random->bytes(4)).'@example.org';
-        if ($this->signInAddresses->changeOwn($made['person'], $address) !== SignInAddressOutcome::Changed) {
+        if ($this->signInAddresses->changeOwnAddress($made['person'], $address) !== SignInAddressResult::Changed) {
             throw new \LogicException('The sample person\'s own change of address was not made.');
         }
 
@@ -158,7 +158,7 @@ final readonly class SignInPagesFixture
         $reauthenticationId = $person === null ? null : (new Reauthentication)->newQuery()
             ->whereIn('sign_in_session_id', (new SignInSession)->newQuery()->where('person_id', $person->id)->select('id'))
             ->whereNull('given_at')->orderByDesc('id')->value('public_id');
-        $reauthentication = is_string($reauthenticationId) ? $this->reauthentications->waiting($reauthenticationId) : null;
+        $reauthentication = is_string($reauthenticationId) ? $this->reauthentications->findPending($reauthenticationId) : null;
         if ($person === null || $reauthentication === null) {
             throw new \InvalidArgumentException('A reauthentication\'s link is made for a person who signs in, for a reauthentication their browser asked that still waits.');
         }
@@ -177,7 +177,7 @@ final readonly class SignInPagesFixture
      */
     private function addressOf(Person $person): string
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($address === null) {
             throw new \LogicException('The sample person has a sign-in address.');
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
@@ -162,9 +162,9 @@ final class PersonalTokenOperationsTest extends SignInTestCase
             'state' => 'state-of-the-sample-client',
         ], $caller['headers']);
         $asked->assertStatus(201);
-        $reauthentications = $this->app->make(Reauthentications::class);
-        $reauthentication = $reauthentications->awaiting((string) $asked->json('id'), $caller['session']);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
+        $reauthentication = $reauthentications->findPendingForBrowser((string) $asked->json('id'), $caller['session']);
         $this->assertNotNull($reauthentication);
-        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->give($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
+        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->grant($reauthentication, $caller['session'], SignInFactor::AuthenticatorCode));
     }
 }

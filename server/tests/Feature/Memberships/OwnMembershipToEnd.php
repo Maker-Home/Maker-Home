@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -81,7 +81,7 @@ trait OwnMembershipToEnd
         ));
         $this->assertInstanceOf(Plan::class, $plan);
         $last = $length === PlanTerm::Monthly ? MembershipTermDays::lastOf(new BillingDay($start), $start) : MembershipTermDays::lastOfYear(new BillingDay($start), $start);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($person, $plan));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($person, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $code = $codeOff > 0 ? [new PriceAdjustment(new Money(-$codeOff, self::CURRENCY), 'A sample code.', 'sampleRule')] : [];
         $givesBack = $lineOff > 0 ? [new PricedLine(new DueItem(InvoiceLineType::PlanChangeCredit, $membership->public_id, 'Unused days', new Money(-$lineOff, self::CURRENCY)))] : [];
@@ -139,11 +139,11 @@ trait OwnMembershipToEnd
      */
     protected function invited(Person $person): array
     {
-        $signIns = $this->app->make(SignInAddresses::class);
-        $email = $signIns->of($person)?->value;
+        $signIns = $this->app->make(SignInAddressRepository::class);
+        $email = $signIns->findForPerson($person)?->value;
         if ($email === null) {
             $email = 'invited-'.strtolower($this->ids->next()->value).'@example.org';
-            $signIns->giveFirst($person, $email);
+            $signIns->setFirstAddress($person, $email);
         }
         $family = $this->fixture->inGoodStanding($this->fixture->plan(4), $this->people->withSignIn());
         $payer = $this->stored(Person::class)->whereKey($family->person_id)->sole();
@@ -162,7 +162,7 @@ trait OwnMembershipToEnd
      */
     protected function linkOf(string $id): array
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::MembershipInvitation, $id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::MembershipInvitation, $id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Audit;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
@@ -42,14 +42,14 @@ final readonly class ListAuditEntries
 {
     /**
      * @param  AuditReader  $reader  The trail.
-     * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
+     * @param  PersonRepository  $people  The person a merged record's id leads to, and the records merged into a person.
      * @param  Authorizer  $permissions  Which of a person's fields the caller may see.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  PersonalTokenService  $tokens  The names of the personal tokens entries were made with.
      */
     public function __construct(
         private AuditReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private DayRanges $ranges,
         private PersonalTokenService $tokens,
@@ -72,9 +72,9 @@ final readonly class ListAuditEntries
         [$recordType, $recordId] = $request->record();
         $filter = $request->filter(
             $this->ranges,
-            $about === null ? [] : $this->people->mergedInto($about),
-            $actor === null ? [] : $this->people->mergedInto($actor),
-            $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->mergedInto($recordId) : [],
+            $about === null ? [] : $this->people->getMergedIds($about),
+            $actor === null ? [] : $this->people->getMergedIds($actor),
+            $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->getMergedIds($recordId) : [],
         );
         $caller = Caller::of($request);
         $read = $this->reader->read($filter, new PermittedAuditReading($caller, $this->permissions, $this->people), $page);
@@ -86,7 +86,7 @@ final readonly class ListAuditEntries
         foreach ($read->entries as $entry) {
             array_push($named, ...array_filter([$entry->actor->personId, $entry->actor->forPersonId], static fn (?string $id): bool => $id !== null));
         }
-        $keptFor = $this->people->keptFor(array_values(array_unique($named)));
+        $keptFor = $this->people->resolveMergedIds(array_values(array_unique($named)));
         $tokenNames = $this->tokens->names(AuditEntry::personalTokenIds($read->entries));
 
         $items = array_map(static fn (AuditEntryView $entry): AuditEntry => AuditEntry::of($entry, $keptFor, $tokenNames), $read->entries);

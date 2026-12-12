@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\SubscriptionReport;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\LegacyShadowRowType;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
@@ -66,7 +66,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
     protected function setUp(): void
     {
         parent::setUp();
-        $this->swap(RecoveryCases::class, $this->app->make(RecoveryCaseService::class));
+        $this->swap(RecoveryCaseRepository::class, $this->app->make(RecoveryCaseService::class));
         foreach ([LegacySubscriptionsNotPaid::class, LegacySubscriptionReportTaker::class] as $service) {
             $this->app->forgetInstance($service);
         }
@@ -275,7 +275,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
     public function test_while_the_import_source_bills_each_report_writes_a_shadow_row_and_nothing_to_the_ledger(): void
     {
         ['person' => $person, 'membership' => $membership, 'email' => $email, 'today' => $today] = $this->member();
-        $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::ImportSource);
         $before = $this->ledgerCounts($person);
 
         $this->send($this->paymentReport('I-SUB-SHADOW', 'PAY-SHADOW', 2500, $email, $this->now()->modify('-1 hour')));
@@ -300,7 +300,7 @@ final class LegacySubscriptionOtherReportsTest extends LegacySubscriptionsTestCa
     {
         ['membership' => $membership, 'email' => $email, 'today' => $today] = $this->member();
         $this->send($this->paymentReport('I-SUB-SHADOW-LATE', 'PAY-SHADOW-LATE', 2500, $email));
-        $this->app->make(Memberships::class)->changeBiller($this->freshMembership($membership), MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($this->freshMembership($membership), MembershipBiller::ImportSource);
 
         $this->onDay(MembershipTermDays::after(self::monthAfter($today), LegacySubscriptionSettings::DEFAULT_LATE_DAYS + 1));
         $this->runLateJob();

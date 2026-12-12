@@ -8,7 +8,7 @@ use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\PeopleSets\PeopleSetGrowth;
 use App\Contracts\PeopleSets\PeopleSetOfDocument;
 use App\Contracts\PeopleSets\PeopleSetOfRecords;
-use App\Contracts\PeopleSets\PeopleSetOfStanding;
+use App\Contracts\PeopleSets\PeopleSetOfStatus;
 use App\Contracts\PeopleSets\PeopleSetWhileRenewable;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Documents\Document;
@@ -111,7 +111,7 @@ final class PeopleSets
     {
         $set = $this->set($choice->key);
 
-        return $set instanceof PeopleSetOfDocument ? $set->peopleForDocument($document) : $this->peopleWhileRenewable($choice);
+        return $set instanceof PeopleSetOfDocument ? $set->listPeopleForDocument($document) : $this->peopleWhileRenewable($choice);
     }
 
     /**
@@ -119,7 +119,7 @@ final class PeopleSets
      * that share it, worked out for the whole page at once (CNT-2): a set and the record it names, and, for a set
      * read with its document ({@see PeopleSetKey::readsWithDocument()}), whether the person is in it for that
      * document, which its part answers for every such document of the page in a fixed number of statements
-     * ({@see PeopleSetOfDocument::documentsFor()}). So the permission function is asked once for each key, and
+     * ({@see PeopleSetOfDocument::listDocumentsContaining()}). So the permission function is asked once for each key, and
      * the cost of a page does not grow with its documents.
      *
      * @param  ?Person  $person  The person asking; null for a caller with none, who is in no such set.
@@ -139,7 +139,7 @@ final class PeopleSets
         }
         foreach ($ofDocument as $key => $alike) {
             $set = $this->set(PeopleSetKey::from($key));
-            $read = $person !== null && $set instanceof PeopleSetOfDocument ? array_flip($set->documentsFor($person, $alike, $at)) : [];
+            $read = $person !== null && $set instanceof PeopleSetOfDocument ? array_flip($set->listDocumentsContaining($person, $alike, $at)) : [];
             foreach ($alike as $document) {
                 $keys[$document->id] .= isset($read[$document->id]) ? '/in' : '/out';
             }
@@ -151,9 +151,9 @@ final class PeopleSets
     /**
      * Which of some documents for a set hold a person in their audience at a moment, each read as
      * {@see containsForDocument()} reads one, at a cost that does not grow with the records the sets name: a set
-     * read with its document asks its part once for every such document ({@see PeopleSetOfDocument::documentsFor()}),
+     * read with its document asks its part once for every such document ({@see PeopleSetOfDocument::listDocumentsContaining()}),
      * a set chosen with records that its part reads for many at once ({@see PeopleSetOfRecords}) is asked once for
-     * all its records, the sets decided by standing ({@see PeopleSetOfStanding}) share one reading of the person's
+     * all its records, the sets decided by standing ({@see PeopleSetOfStatus}) share one reading of the person's
      * standing, and any other is asked once for each set and record.
      *
      * @param  Person  $person  The person.
@@ -168,7 +168,7 @@ final class PeopleSets
         $ofStanding = [];
         foreach ($documents as [$document, $choice]) {
             $set = $this->set($choice->key);
-            if ($set instanceof PeopleSetOfStanding) {
+            if ($set instanceof PeopleSetOfStatus) {
                 $ofStanding[$choice->key->value][$choice->recordId ?? ''] = $choice->recordId;
             } elseif ($set instanceof PeopleSetOfDocument) {
                 $ofDocument[$choice->key->value][] = $document;
@@ -179,30 +179,30 @@ final class PeopleSets
         $held = [];
         foreach ($ofDocument as $key => $alike) {
             $set = $this->set(PeopleSetKey::from($key));
-            foreach ($set instanceof PeopleSetOfDocument ? $set->documentsFor($person, $alike, $at) : [] as $documentKey) {
+            foreach ($set instanceof PeopleSetOfDocument ? $set->listDocumentsContaining($person, $alike, $at) : [] as $documentKey) {
                 $held['document/'.$documentKey] = true;
             }
         }
         $standing = null;
         foreach ($ofStanding as $key => $ids) {
             $set = $this->set(PeopleSetKey::from($key));
-            if ($set instanceof PeopleSetOfStanding) {
-                $standing ??= $set->standingAt($person, $at);
-                foreach ($set->heldByStanding($standing, array_values($ids)) as $recordId) {
+            if ($set instanceof PeopleSetOfStatus) {
+                $standing ??= $set->getStatusAt($person, $at);
+                foreach ($set->listRecordsForStatus($standing, array_values($ids)) as $recordId) {
                     $held[$key.'/'.($recordId ?? '')] = true;
                 }
             }
         }
         foreach ($records as $key => $ids) {
             $set = $this->set(PeopleSetKey::from($key));
-            foreach ($set instanceof PeopleSetOfRecords ? $set->recordsHolding($person, array_values($ids), $at) : [] as $recordId) {
+            foreach ($set instanceof PeopleSetOfRecords ? $set->listRecordsContaining($person, array_values($ids), $at) : [] as $recordId) {
                 $held[$key.'/'.$recordId] = true;
             }
         }
         $holding = [];
         foreach ($documents as [$document, $choice]) {
             $set = $this->set($choice->key);
-            if ($set instanceof PeopleSetOfStanding) {
+            if ($set instanceof PeopleSetOfStatus) {
                 $in = isset($held[self::askKey($choice)]);
             } elseif ($set instanceof PeopleSetOfDocument) {
                 $in = isset($held['document/'.$document->id]);
@@ -232,7 +232,7 @@ final class PeopleSets
 
     /**
      * The records each of some documents for a set read with its document follows, by their public ids, as its
-     * part reads them ({@see PeopleSetOfDocument::recordsOf()}): what search holds a document to. None for any
+     * part reads them ({@see PeopleSetOfDocument::getRecordsByDocument()}): what search holds a document to. None for any
      * other set.
      *
      * @param  PeopleSetChoice  $choice  The set.
@@ -243,12 +243,12 @@ final class PeopleSets
     {
         $set = $this->set($choice->key);
 
-        return $set instanceof PeopleSetOfDocument ? $set->recordsOf($documents) : [];
+        return $set instanceof PeopleSetOfDocument ? $set->getRecordsByDocument($documents) : [];
     }
 
     /**
      * The records a person reaches at a moment in a set read with its document, by their public ids, as its part
-     * reads them ({@see PeopleSetOfDocument::recordsReached()}): what search asks for them. None for any other set.
+     * reads them ({@see PeopleSetOfDocument::listRecordsContainingPerson()}): what search asks for them. None for any other set.
      *
      * @param  PeopleSetChoice  $choice  The set.
      * @param  Person  $person  The person.
@@ -259,7 +259,7 @@ final class PeopleSets
     {
         $set = $this->set($choice->key);
 
-        return $set instanceof PeopleSetOfDocument ? $set->recordsReached($person, $at) : [];
+        return $set instanceof PeopleSetOfDocument ? $set->listRecordsContainingPerson($person, $at) : [];
     }
 
     /**
@@ -270,7 +270,7 @@ final class PeopleSets
      */
     public function choosable(PeopleSetChoice $choice): bool
     {
-        return $this->set($choice->key)?->choosable($choice->recordId) ?? false;
+        return $this->set($choice->key)?->isChoosable($choice->recordId) ?? false;
     }
 
     /**
@@ -281,7 +281,7 @@ final class PeopleSets
      */
     public function people(PeopleSetChoice $choice): array
     {
-        return $this->set($choice->key)?->people($choice->recordId) ?? [];
+        return $this->set($choice->key)?->listPeople($choice->recordId) ?? [];
     }
 
     /**
@@ -295,7 +295,7 @@ final class PeopleSets
     {
         $set = $this->set($choice->key);
 
-        return $set instanceof PeopleSetWhileRenewable ? $set->peopleWhileRenewable($choice->recordId) : $this->people($choice);
+        return $set instanceof PeopleSetWhileRenewable ? $set->listPeopleWhileRenewable($choice->recordId) : $this->people($choice);
     }
 
     /**
@@ -310,7 +310,7 @@ final class PeopleSets
     }
 
     /**
-     * The people who left a set now, where its part names them ({@see PeopleSetGrowth::left()}): only
+     * The people who left a set now, where its part names them ({@see PeopleSetGrowth::listPeopleLeft()}): only
      * they leave whatever follows it. Null for a set whose part names none, which every person not in it
      * has left.
      *
@@ -321,7 +321,7 @@ final class PeopleSets
     {
         $set = $this->set($choice->key);
 
-        return $set instanceof PeopleSetGrowth ? $set->left($choice->recordId) : null;
+        return $set instanceof PeopleSetGrowth ? $set->listPeopleLeft($choice->recordId) : null;
     }
 
     /**
@@ -383,7 +383,7 @@ final class PeopleSets
         $names = [];
         foreach ($ids as $key => $wanted) {
             $set = $this->set(PeopleSetKey::from($key));
-            foreach ($set?->recordNames(array_map(strval(...), array_keys($wanted))) ?? [] as $recordId => $name) {
+            foreach ($set?->getRecordNames(array_map(strval(...), array_keys($wanted))) ?? [] as $recordId => $name) {
                 $names[$key.':'.$recordId] = $name;
             }
         }

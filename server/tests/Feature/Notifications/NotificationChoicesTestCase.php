@@ -6,7 +6,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\Notifications\NotificationReason;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -24,7 +24,7 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -80,7 +80,7 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
     protected function phone(Person $person, ?string $number = null, bool $confirmed = true): string
     {
         $number ??= sprintf('+1 555 %03d %04d', random_int(100, 999), random_int(0, 9999));
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: $number));
         if ($confirmed) {
             $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
                 $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();

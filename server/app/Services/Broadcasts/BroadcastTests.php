@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Broadcasts;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\WordingVersion;
@@ -29,7 +29,7 @@ final readonly class BroadcastTests
 {
     /**
      * @param  Destinations  $destinations  Where the admin is reached on each channel.
-     * @param  DoNotSend  $doNotSend  The addresses nothing goes to.
+     * @param  SuppressionList  $doNotSend  The addresses nothing goes to.
      * @param  MessageTransports  $transports  Whether a transport carries the channel.
      * @param  MessageRecords  $records  Records the test.
      * @param  BroadcastHandOver  $handOver  Hands it over.
@@ -37,7 +37,7 @@ final readonly class BroadcastTests
      */
     public function __construct(
         private Destinations $destinations,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private MessageTransports $transports,
         private MessageRecords $records,
         private BroadcastHandOver $handOver,
@@ -64,7 +64,7 @@ final readonly class BroadcastTests
         $candidates = $version->hasSubject() ? [Channel::Email] : [Channel::Text, Channel::ChatDirectMessage];
         foreach ($candidates as $channel) {
             $destination = $this->destinations->for($channel, $recipient);
-            if ($destination === null || ($channel === Channel::Email && $this->doNotSend->listedAmong([(string) $destination->address]) !== [])) {
+            if ($destination === null || ($channel === Channel::Email && $this->doNotSend->listSuppressed([(string) $destination->address]) !== [])) {
                 continue;
             }
             if ($this->transports->for($channel, $destination) === null) {

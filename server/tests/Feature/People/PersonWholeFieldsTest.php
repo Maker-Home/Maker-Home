@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Notifications\NotificationTextConsentPlace;
@@ -17,9 +17,9 @@ use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Services\Notifications\TextConsentBook;
 use App\Services\People\ProfileFields;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewProfileField;
 use App\Support\People\ProfileFieldValueToSet;
+use App\Support\People\UpdateDetailsRequest;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -89,7 +89,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         ['membership' => $family, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->family();
         $outside = $this->people->person(44);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($outside, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($outside, $minor));
         foreach ([$payer, $adult, $minor] as $person) {
             $this->values($person, ['profile' => 'Profile of '.$person->public_id]);
             $this->ledgerRows->invoice($person, [700]);
@@ -201,7 +201,7 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         $person = $this->people->person();
         $number = '+1 555 201 '.sprintf('%04d', random_int(0, 9999));
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: $number));
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
             $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
             $point->confirmed_at = CarbonImmutable::now()->utc();

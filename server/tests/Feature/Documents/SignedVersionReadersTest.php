@@ -17,7 +17,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Documents\DocumentBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -167,7 +167,7 @@ final class SignedVersionReadersTest extends SignedDocumentsTestCase
         }
         [$file] = $this->documents->file($agreement, 'map.png');
         $book = $this->app->make(DocumentBook::class);
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($book->current($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($book->current($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
         if (! $inSet && $audience !== null) {
             $this->narrow($agreement, $audience);

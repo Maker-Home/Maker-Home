@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\ContactPoint;
@@ -45,7 +45,7 @@ final readonly class PersonMergeService implements PersonMerger
     /**
      * @param  ConnectionResolverInterface  $connections  The merge's transaction. Its default connection is asked at each call.
      * @param  PersonReferenceHolders  $holders  Every part's references to people.
-     * @param  SignInAddresses  $signIns  Each person's sign-in address.
+     * @param  SignInAddressRepository  $signIns  Each person's sign-in address.
      * @param  PeopleAnnouncements  $hooks  Announces the merge.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
@@ -56,7 +56,7 @@ final readonly class PersonMergeService implements PersonMerger
     public function __construct(
         private ConnectionResolverInterface $connections,
         private PersonReferenceHolders $holders,
-        private SignInAddresses $signIns,
+        private SignInAddressRepository $signIns,
         private PeopleAnnouncements $hooks,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
@@ -112,8 +112,8 @@ final readonly class PersonMergeService implements PersonMerger
             }
             $kept->refresh();
             $merged->refresh();
-            $keptSignIn = $this->signIns->of($kept);
-            $mergedSignIn = $this->signIns->of($merged);
+            $keptSignIn = $this->signIns->findForPerson($kept);
+            $mergedSignIn = $this->signIns->findForPerson($merged);
             if ($keptSignIn !== null || $mergedSignIn !== null) {
                 if ($keepSignInOf === null) {
                     return new Refusal(RefusalCode::SignInOnRecord, 'One of the two records has a sign-in, so choose whose is kept.', 'A merge where either record has a sign-in keeps exactly one, which is named.');
@@ -131,7 +131,7 @@ final readonly class PersonMergeService implements PersonMerger
             }
             $merge = new PersonMerge($merged, $kept, $keepSignInOf, $by, $actedBy);
             foreach ($this->holders->all() as $holder) {
-                $refusal = $holder->refusalToMerge($merge);
+                $refusal = $holder->checkMerge($merge);
                 if ($refusal !== null) {
                     return $refusal;
                 }
@@ -140,7 +140,7 @@ final readonly class PersonMergeService implements PersonMerger
             $released = null;
             if ($keptSignIn !== null && $mergedSignIn !== null) {
                 [$lost, $chosen] = $keepSignInOf->id === $kept->id ? [$mergedSignIn, $keptSignIn] : [$keptSignIn, $mergedSignIn];
-                $released = $this->signIns->releaseForMerge($lost, $chosen, $kept);
+                $released = $this->signIns->releaseAddressForMerge($lost, $chosen, $kept);
             }
             $keptBefore = $kept->getAttributes();
             $pointsMove = ContactPoint::query()->where('person_id', $merged->id)->exists();

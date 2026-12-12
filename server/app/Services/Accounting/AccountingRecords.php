@@ -729,7 +729,7 @@ final readonly class AccountingRecords
     {
         $person = Person::query()->find($personKey);
 
-        return $person === null ? null : new AccountingParty($person->public_id, $person->legal_name, $this->people->email($person)?->value);
+        return $person === null ? null : new AccountingParty($person->public_id, $person->legal_name, $this->people->getEmail($person)?->value);
     }
 
     /**

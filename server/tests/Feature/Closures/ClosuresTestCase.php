@@ -310,7 +310,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function listing(InstalledPlugin $transport, string ...$places): void
     {
-        $this->outbox->postPlaces[$transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->destinations[$transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
     }
 
     /**

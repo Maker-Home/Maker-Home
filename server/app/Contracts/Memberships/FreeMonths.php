@@ -32,7 +32,7 @@ interface FreeMonths
      *
      * @throws \LogicException For a count of months or a reason outside its bounds.
      */
-    public function give(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal;
+    public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal;
 
     /**
      * The free months each of some memberships has left, worked out now.
@@ -40,5 +40,5 @@ interface FreeMonths
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, int> By the membership's row key.
      */
-    public function leftOf(array $memberships): array;
+    public function getMonthsLeftByMembership(array $memberships): array;
 }

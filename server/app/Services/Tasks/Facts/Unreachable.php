@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks\Facts;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Notifications\Channel;
 use App\Enums\Tasks\TaskRecordType;
@@ -20,7 +20,7 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The tasks of the unreachable task list (docs/design.md QUE-3, NTF-6, MSG-6): each person whose email
- * address their messages are sent to ({@see PersonRecords::email()}) is on the do-not-send list and who has no other channel that works, as the
+ * address their messages are sent to ({@see PersonRepository::getEmail()}) is on the do-not-send list and who has no other channel that works, as the
  * notifications part's one decider of channels ({@see ChannelChoice}) answers it. A person leaves the
  * task list when their address comes off the list, when they are given another address, and when they are
  * tied to a chat account that works. The fact holds since the address went on the list. Every read costs
@@ -30,9 +30,9 @@ final readonly class Unreachable implements TaskListReader
 {
     /**
      * @param  ChannelChoice  $channels  Says whether a channel works for a person.
-     * @param  PersonRecords  $records  Where a person's messages are sent by email.
+     * @param  PersonRepository  $records  Where a person's messages are sent by email.
      */
-    public function __construct(private ChannelChoice $channels, private PersonRecords $records) {}
+    public function __construct(private ChannelChoice $channels, private PersonRepository $records) {}
 
     /**
      * Every person who cannot be reached.
@@ -97,7 +97,7 @@ final readonly class Unreachable implements TaskListReader
         /** @var list<Person> $candidates */
         $candidates = array_values(Person::query()->whereKey(array_keys($listedPoints))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
         // A listed address counts only where the person's messages are sent to it (MEM-21).
-        $sentTo = $this->records->emailsOf($candidates);
+        $sentTo = $this->records->getEmailsByPerson($candidates);
         $listedAt = [];
         $people = [];
         foreach ($candidates as $person) {

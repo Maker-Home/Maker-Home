@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Checkouts;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Recovery\RecoveryCause;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -149,8 +149,8 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
         $ledger = $this->app->make(LedgerReader::class);
         $lines = $ledger->linesOf($invoice);
         $cause = $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
-        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
-        $caseId = DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
+        $opening = new OpenRecoveryCaseRequest($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $caseId = DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCaseRepository::class)->open($opening));
         $this->assertIsString($caseId);
         $case = $this->app->make(RecoveryReader::class)->find($caseId);
         $this->assertInstanceOf(RecoveryCase::class, $case);
@@ -166,7 +166,7 @@ abstract class CheckoutsTestCase extends PaymentsTestCase
      */
     protected function linkToken(RecoveryCase $case): array
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

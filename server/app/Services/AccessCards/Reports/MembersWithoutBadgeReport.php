@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\AccessCards\Reports;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Access\AccessAction;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The members who have never used the badge, for a day (docs/design.md ACC-22, ACC-13, MEM-6, REP-4):
- * each person in good standing or in grace at the day's end, as {@see MembershipStandings} answers it,
+ * each person in good standing or in grace at the day's end, as {@see MembershipStatuses} answers it,
  * with no allowed entry by badge up to then, and the day of their last allowed entry by access card, or
  * none. It shows the organization who would be shut out if the card were retired.
  *
@@ -49,11 +49,11 @@ final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeRepor
     private const array MEMBER_STANDINGS = [Standing::Good, Standing::Grace];
 
     /**
-     * @param  MembershipStandings  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
      * @param  MembershipDays  $days  The day of an entry.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
     ) {}
 
@@ -223,7 +223,7 @@ final readonly class MembersWithoutBadgeReport implements PeopleRows, WholeRepor
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->peopleAt($batch, $query->at);
+            $standings = $this->standings->getStatusesAt($batch, $query->at);
             foreach ($batch as $person) {
                 if (! in_array($standings[$person->id] ?? null, self::MEMBER_STANDINGS, true)) {
                     continue;

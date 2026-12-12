@@ -192,21 +192,21 @@ final class CertificationExpiryTest extends CertificationsTestCase
 
         $this->runOn($start, 30);
         $hook = $this->announcedFor(HookName::CertificationExpiring, (string) $holding->json('id'))[0];
-        $targets = $receivers->targets($expiring, $this->hook(HookName::CertificationExpiring, $hook));
+        $targets = $receivers->getTargets($expiring, $this->hook(HookName::CertificationExpiring, $hook));
         $this->assertCount(1, $targets);
         $this->assertSame($name, $targets[0]->parameters['certification']);
         $this->assertSame(CarbonImmutable::createFromFormat('!Y-m-d', (string) $holding->json('validUntil'))?->format('l, F j, Y'), $targets[0]->parameters['expiresOn']);
         $this->assertStringStartsWith('To renew it, take the refresher course ', $targets[0]->parameters['refresher']);
         $this->assertStringEndsWith(': '.$frontend.'/events/'.$class->public_id, $targets[0]->parameters['refresher']);
         $noClassHook = $this->announcedFor(HookName::CertificationExpiring, (string) $noClass->json('id'))[0];
-        $this->assertStringEndsWith('No class of that course is scheduled yet.', $receivers->targets($expiring, $this->hook(HookName::CertificationExpiring, $noClassHook))[0]->parameters['refresher']);
+        $this->assertStringEndsWith('No class of that course is scheduled yet.', $receivers->getTargets($expiring, $this->hook(HookName::CertificationExpiring, $noClassHook))[0]->parameters['refresher']);
         $noCourseHook = $this->announcedFor(HookName::CertificationExpiring, (string) $noCourse->json('id'))[0];
-        $this->assertSame('Ask an admin how to renew it.', $receivers->targets($expiring, $this->hook(HookName::CertificationExpiring, $noCourseHook))[0]->parameters['refresher']);
-        $this->assertSame([], $receivers->targets($expired, $this->hook(HookName::CertificationExpired, $hook)), 'A holding that has not expired is not told it has.');
+        $this->assertSame('Ask an admin how to renew it.', $receivers->getTargets($expiring, $this->hook(HookName::CertificationExpiring, $noCourseHook))[0]->parameters['refresher']);
+        $this->assertSame([], $receivers->getTargets($expired, $this->hook(HookName::CertificationExpired, $hook)), 'A holding that has not expired is not told it has.');
 
         $this->runOn($start, 60);
         $expiredHook = $this->announcedFor(HookName::CertificationExpired, (string) $holding->json('id'))[0];
-        $told = $receivers->targets($expired, $this->hook(HookName::CertificationExpired, $expiredHook));
+        $told = $receivers->getTargets($expired, $this->hook(HookName::CertificationExpired, $expiredHook));
         $this->assertCount(1, $told);
         $this->assertSame(CarbonImmutable::createFromFormat('!Y-m-d', (string) $holding->json('renewableUntil'))?->format('l, F j, Y'), $told[0]->parameters['renewBy']);
         $this->assertStringEndsWith('No class of that course is scheduled yet.', $told[0]->parameters['refresher'], 'The class has started, so none is coming.');
@@ -229,7 +229,7 @@ final class CertificationExpiryTest extends CertificationsTestCase
 
         foreach ([$renewed, $revoked] as $holding) {
             $hook = $this->announcedFor(HookName::CertificationExpiring, (string) $holding->json('id'))[0];
-            $this->assertSame([], $receivers->targets($expiring, $this->hook(HookName::CertificationExpiring, $hook)));
+            $this->assertSame([], $receivers->getTargets($expiring, $this->hook(HookName::CertificationExpiring, $hook)));
         }
     }
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands\Client;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\SignIn\Client;
@@ -66,12 +66,12 @@ final class AddKeyCommand extends Command
      * @param  ClientService  $clients  Finds the client.
      * @param  IntegrationKeyService  $keys  Makes the key and revokes the others.
      * @param  ConnectionInterface  $database  The one transaction of the key and the revoking.
-     * @param  PersonRecords  $people  Finds the person named.
+     * @param  PersonRepository  $people  Finds the person named.
      * @param  KeyGrantRules  $rules  Whether that person may have the key made, and for this client.
      * @param  ActorContext  $actors  Who is acting, set for the write.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
      */
-    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRecords $people, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
+    public function handle(ClientService $clients, IntegrationKeyService $keys, ConnectionInterface $database, PersonRepository $people, KeyGrantRules $rules, ActorContext $actors, CommandLineActors $commandLine): int
     {
         $marked = $this->option('no-sign-in') !== true;
         if (! $marked && $this->option('own-sign-in-pages') === true) {

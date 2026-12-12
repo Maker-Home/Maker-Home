@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  * (API-17); where more than one is so named, the earliest registered. Its home is the origin of the first
  * of its return addresses that has one ({@see FrontendOrigin}), with the path `/`. The frontend whose
  * key a call came through is read here too: the origin the call stated, checked against that key's
- * client ({@see statedOriginThrough()}), or its home ({@see originThrough()}). Read each time, never
+ * client ({@see findStatedOrigin()}), or its home ({@see originThrough()}). Read each time, never
  * stored.
  */
 final readonly class FrontendHome implements FrontendOrigins
@@ -92,7 +92,7 @@ final readonly class FrontendHome implements FrontendOrigins
      * @return ?string As `https://host[:port]`, in canonical form.
      */
     #[\Override]
-    public function statedOriginThrough(string $keyId, string $stated): ?string
+    public function findStatedOrigin(string $keyId, string $stated): ?string
     {
         $origin = FrontendOrigin::ofStated($stated);
         if ($origin === null) {

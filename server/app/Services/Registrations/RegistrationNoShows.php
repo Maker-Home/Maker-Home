@@ -83,7 +83,7 @@ final readonly class RegistrationNoShows
             return [];
         }
         $ladder = [];
-        foreach ($this->noShows->of(array_values($whose)) as $noShows) {
+        foreach ($this->noShows->getByPerson(array_values($whose)) as $noShows) {
             foreach ($noShows as $noShow) {
                 $ladder[$noShow->registration->id] = $noShow;
             }

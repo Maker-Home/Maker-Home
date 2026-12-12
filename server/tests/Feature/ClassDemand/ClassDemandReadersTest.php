@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassDemand;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Courses\Course;
@@ -78,7 +78,7 @@ final class ClassDemandReadersTest extends ClassDemandTestCase
             $this->demandCourse();
         }
         $noneAs = $this->callers->signedIn($this->people->withSignIn());
-        $this->app->make(SignInSessions::class)->prove($noneAs['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($noneAs['session'], SignInFactor::AuthenticatorCode);
         $read = fn (array $as): array => (array) $this->callOperation('GET', '/api/v1/courses?limit=11', headers: $as)->assertStatus(200)->json('items');
         $onPage = array_map(fn (mixed $item): Course => $this->stored(Course::class)->where('public_id', is_array($item) ? $item['id'] ?? null : null)->sole(), array_slice($read($noneAs['headers']), 0, 10));
         $this->assertCount(10, $onPage);

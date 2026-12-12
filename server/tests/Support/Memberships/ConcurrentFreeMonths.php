@@ -66,7 +66,7 @@ final class ConcurrentFreeMonths
         $locks->releaseSession($gate);
         $grants = $app->make(FreeMonthService::class);
         if ($membership !== null) {
-            $done = $grants->give($membership, 1, 'Thank you for helping.', ActedBy::person($admin), null);
+            $done = $grants->grant($membership, 1, 'Thank you for helping.', ActedBy::person($admin), null);
         } elseif ($grant !== null) {
             $done = $grants->takeBack($grant, ActedBy::person($admin));
         } else {

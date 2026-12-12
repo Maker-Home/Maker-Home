@@ -24,7 +24,7 @@ use App\Support\Reports\ReportRowValues;
  * of the day in each age band, as the bands are set when it is run, and those with no date of birth on
  * record. A member is who the one place the reports count members says ({@see MemberCounts}), in good
  * standing or in grace, so the rows add up to the members Joins and departures gives at the end of that
- * day. The band each is in on the day is asked of the ages' one place ({@see PersonAges::bandOn()}),
+ * day. The band each is in on the day is asked of the ages' one place ({@see PersonAges::getBandAt()}),
  * from the date of birth, and is worked out nowhere else. Every band is a row, even at none.
  *
  * A row names nobody and yet tells of everyone's memberships and ages, so it is given only to a caller who
@@ -212,13 +212,13 @@ final readonly class MembersByAgeBandReport implements RowPermissionReport, Whol
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $bands = $this->ages->bands();
+        $bands = $this->ages->listBands();
         $counts = array_fill(0, count($bands), 0);
         $unknown = 0;
         $this->counts->at([$query->at], function (array $members, array $people) use ($query, $bands, &$counts, &$unknown): void {
             foreach (array_keys($members[0]) as $personKey) {
                 $person = $people[$personKey] ?? throw new \LogicException('A member is one of the batch read.');
-                $index = self::indexOf($this->ages->bandOn($person, $query->at), $bands);
+                $index = self::indexOf($this->ages->getBandAt($person, $query->at), $bands);
                 if ($index === null) {
                     $unknown++;
                 } else {

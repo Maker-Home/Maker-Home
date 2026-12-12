@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\SignIn;
 
 use App\Contracts\Authorizer;
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\People\Person;
@@ -39,14 +39,14 @@ use App\Support\Refusal;
 final readonly class ChangeSignInAddressForPerson
 {
     /**
-     * @param  SignInAddresses  $signIns  Records the ID check.
+     * @param  SignInAddressRepository  $signIns  Records the ID check.
      * @param  SignInAddressConfirmations  $confirmations  Asks the new address to confirm.
      * @param  ActedByCaller  $actors  The admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether an ID check keeps the key yet.
      * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
-        private SignInAddresses $signIns,
+        private SignInAddressRepository $signIns,
         private SignInAddressConfirmations $confirmations,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
@@ -74,15 +74,15 @@ final readonly class ChangeSignInAddressForPerson
             return $pending;
         }
         $bySystemAdmin = $this->permissions->checkAllRecords(Caller::of($request), Permission::SystemGlobalAdmin) === true;
-        $refusal = $this->signIns->refusalForAnother($personId, $bySystemAdmin);
+        $refusal = $this->signIns->checkChangeForAnother($personId, $bySystemAdmin);
         if ($refusal !== null) {
             return $refusal;
         }
-        $check = $this->signIns->recordIdSeen($personId, $request->idTypeSeen(), $by, $request->newAddress(), $bySystemAdmin);
+        $check = $this->signIns->recordIdCheck($personId, $request->idTypeSeen(), $by, $request->newAddress(), $bySystemAdmin);
         if ($check instanceof Refusal) {
             return $check;
         }
-        $asked = $this->confirmations->ask($personId, $request->newAddress(), $check);
+        $asked = $this->confirmations->requestConfirmation($personId, $request->newAddress(), $check);
 
         return $asked instanceof Refusal ? $asked : null;
     }

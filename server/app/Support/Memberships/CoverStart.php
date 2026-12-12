@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Memberships;
 
-use App\Contracts\Memberships\StandingCondition;
+use App\Contracts\Memberships\StatusCondition;
 
 /**
  * A person and the day a membership began to cover them, as standing asks a
- * {@see StandingCondition} about them. The day is the first day of the membership's earliest span, or for a
+ * {@see StatusCondition} about them. The day is the first day of the membership's earliest span, or for a
  * membership that covers a household the first day of the person's place in it where that is later, in the
  * organization's days.
  */

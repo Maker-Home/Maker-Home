@@ -9,7 +9,7 @@ use App\Models\Notifications\ChatAccount;
 use App\Models\People\Person;
 use App\Support\Audit\RecordGone;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Notifications\ChatAccountTie;
+use App\Support\Notifications\ChatAccountLink;
 use App\Support\Refusal;
 
 /**
@@ -26,7 +26,7 @@ interface ChatAccounts
      * @param  Person  $person  The person.
      * @return list<ChatAccount>
      */
-    public function of(Person $person): array;
+    public function getAccounts(Person $person): array;
 
     /**
      * Tie the person to their account at a chat transport, in place of the one tied there before. A match
@@ -38,17 +38,17 @@ interface ChatAccounts
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  string  $account  The transport's own id for the account.
      * @param  TiedBy  $tiedBy  How it was found.
-     * @return ChatAccountTie|Refusal The person's tie there now, and whether it was taken from another
-     *                                person's match. A refusal with code `notFound` for a plugin that is not a chat
-     *                                transport the system can use; `chatAccountTaken` when another person
-     *                                holds the account there, which does not say who (R78);
-     *                                `chatTransportOff` for a transport that is off after it was
-     *                                on, which takes no new tie
-     *                                (INT-15, R212).
+     * @return ChatAccountLink|Refusal The person's tie there now, and whether it was taken from another
+     *                                 person's match. A refusal with code `notFound` for a plugin that is not a chat
+     *                                 transport the system can use; `chatAccountTaken` when another person
+     *                                 holds the account there, which does not say who (R78);
+     *                                 `chatTransportOff` for a transport that is off after it was
+     *                                 on, which takes no new tie
+     *                                 (INT-15, R212).
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
-    public function tie(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy): ChatAccountTie|Refusal;
+    public function link(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy): ChatAccountLink|Refusal;
 
     /**
      * Whether an admin untied the account from the person by hand at a transport, so that nothing but a
@@ -58,7 +58,7 @@ interface ChatAccounts
      * @param  int  $pluginRecordId  The transport's row key.
      * @param  string  $account  The account.
      */
-    public function wasUntiedByHand(Person $person, int $pluginRecordId, string $account): bool;
+    public function wasUnlinkedManually(Person $person, int $pluginRecordId, string $account): bool;
 
     /**
      * Untie the person's matches at every transport, as when the address they were found by changes; a
@@ -67,7 +67,7 @@ interface ChatAccounts
      * @param  Person  $person  The person.
      * @return int How many matches were untied.
      */
-    public function untieMatches(Person $person): int;
+    public function unlinkMatches(Person $person): int;
 
     /**
      * Untie the person's ties to an account that an import made, at every transport, as when the link of
@@ -78,7 +78,7 @@ interface ChatAccounts
      * @param  string  $account  The transport's own id for the account.
      * @return int How many ties were untied.
      */
-    public function untieImported(Person $person, string $account): int;
+    public function unlinkImported(Person $person, string $account): int;
 
     /**
      * Untie the person's account at a transport by hand: the match by email never ties that account to
@@ -88,5 +88,5 @@ interface ChatAccounts
      * @param  InstalledPlugin  $plugin  The transport.
      * @return bool Whether one was tied there.
      */
-    public function untie(Person $person, InstalledPlugin $plugin): bool;
+    public function unlink(Person $person, InstalledPlugin $plugin): bool;
 }

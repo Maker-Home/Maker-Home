@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Models\SignIn\Reauthentication;
@@ -49,14 +49,14 @@ final class ReauthenticationWords
      * @param  Router  $router  The operations.
      * @param  OperationDeclarations  $operations  Tells an operation by its id.
      * @param  DeclaredTypes  $docs  Reads a controller's summary.
-     * @param  SignInSessions  $sessions  The session that asked for a reauthentication.
+     * @param  SignInSessionRepository  $sessions  The session that asked for a reauthentication.
      * @param  SignInAccounts  $accounts  The person a reauthentication is for, while they may sign in.
      */
     public function __construct(
         private readonly Router $router,
         private readonly OperationDeclarations $operations,
         private readonly DeclaredTypes $docs,
-        private readonly SignInSessions $sessions,
+        private readonly SignInSessionRepository $sessions,
         private readonly SignInAccounts $accounts,
     ) {}
 

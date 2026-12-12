@@ -33,7 +33,7 @@ final readonly class SecretReceivers implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         return [new NotificationTarget(Recipient::person($this->person), ['name' => $this->person->display_name], ['link' => $this->secret])];
     }

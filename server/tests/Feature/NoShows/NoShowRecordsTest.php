@@ -37,13 +37,13 @@ final class NoShowRecordsTest extends NoShowsTestCase
         $second = $this->registered($this->aClass(10), $person);
         $start = CarbonImmutable::now()->addHour()->startOfSecond();
         $this->approved($person, $first, $start, $start->addDays(30));
-        $this->assertSame([], $this->app->make(RegistrationBlocks::class)->holdingOf([$person->id], $start->subSecond()));
-        $this->assertSame($first->id, $this->app->make(RegistrationBlocks::class)->holdingOf([$person->id], $start)[$person->id]->event_registration_id);
-        $this->assertSame([], $this->app->make(RegistrationBlocks::class)->holdingOf([$person->id], $start->addDays(30)), 'Its end counts as over.');
+        $this->assertSame([], $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->subSecond()));
+        $this->assertSame($first->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start)[$person->id]->event_registration_id);
+        $this->assertSame([], $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->addDays(30)), 'Its end counts as over.');
 
         $this->approved($person, $second, $start->addDays(1), $start->addDays(60));
 
-        $this->assertSame($second->id, $this->app->make(RegistrationBlocks::class)->holdingOf([$person->id], $start->addDays(2))[$person->id]->event_registration_id);
+        $this->assertSame($second->id, $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], $start->addDays(2))[$person->id]->event_registration_id);
     }
 
     public function test_each_setting_is_checked_as_it_is_written(): void
@@ -78,7 +78,7 @@ final class NoShowRecordsTest extends NoShowsTestCase
         $waiting = $this->stored(RegistrationBlock::class)->where('person_id', $merged->id)->sole();
         $holder = $this->app->make(NoShowReferenceHolder::class);
 
-        $this->assertNull($holder->refusalToMerge(new PersonMerge($merged, $kept, null)));
+        $this->assertNull($holder->checkMerge(new PersonMerge($merged, $kept, null)));
         DB::transaction(static function () use ($holder, $merged, $kept): void {
             $holder->moveReferences(new PersonMerge($merged, $kept, null));
         });
@@ -113,9 +113,9 @@ final class NoShowRecordsTest extends NoShowsTestCase
             $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/submitAttendance', headers: $admin)->assertStatus(200);
             $this->app->make(NoShowSettling::class)->settle($class->public_id, null);
 
-            $this->assertSame([$person->id => []], $this->app->make(NoShows::class)->of([$person]));
-            $this->assertNull($this->app->make(NoShows::class)->warningOf($person));
-            $this->assertSame([], $this->app->make(RegistrationBlocks::class)->holdingOf([$person->id], CarbonImmutable::now()));
+            $this->assertSame([$person->id => []], $this->app->make(NoShows::class)->getByPerson([$person]));
+            $this->assertNull($this->app->make(NoShows::class)->findWarning($person));
+            $this->assertSame([], $this->app->make(RegistrationBlocks::class)->getActiveAt([$person->id], CarbonImmutable::now()));
             $this->app->make(NoShowReferenceHolder::class)->moveReferences(new PersonMerge($person, $other, null));
         } finally {
             DB::rollBack();

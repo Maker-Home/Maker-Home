@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Support\People\AgeBand;
 use App\Support\People\PeopleSettings;
 use App\Support\Settings\SettingChecks;
@@ -27,12 +27,12 @@ final class PersonAgeTest extends PeopleTestCase
         $row = (array) DB::table('people')->where('id', $person->id)->first();
         $entries = DB::table('audit_entries')->count();
 
-        $this->assertSame(15, $ages->age($person));
-        $this->assertEquals(new AgeBand(0, 16), $ages->band($person));
+        $this->assertSame(15, $ages->getAge($person));
+        $this->assertEquals(new AgeBand(0, 16), $ages->getBand($person));
 
         $this->travelTo($born->addYears(16)->addSecond());
-        $this->assertSame(16, $ages->age($person));
-        $this->assertEquals(new AgeBand(16, 18), $ages->band($person));
+        $this->assertSame(16, $ages->getAge($person));
+        $this->assertEquals(new AgeBand(16, 18), $ages->getBand($person));
 
         $this->travelTo($born->addYears(18)->subSecond());
         $this->assertFalse($ages->isKnownAdult($person));
@@ -48,13 +48,13 @@ final class PersonAgeTest extends PeopleTestCase
         $start = $this->fifteenth();
         $this->travelTo($start);
         $person = $this->fixture->person(30);
-        $this->app->make(PersonRecords::class)->correctDateOfBirth($person, $start->startOfDay()->subYears(18)->addDay());
+        $this->app->make(PersonRepository::class)->correctDateOfBirth($person, $start->startOfDay()->subYears(18)->addDay());
         $ages = $this->app->make(PersonAges::class);
         $this->travelTo($start->setTime(20, 0));
 
-        $this->assertSame(17, $ages->age($person));
+        $this->assertSame(17, $ages->getAge($person));
         $this->settings->set(PeopleSettings::TIME_ZONE, 'Pacific/Kiritimati');
-        $this->assertSame(18, $ages->age($person));
+        $this->assertSame(18, $ages->getAge($person));
         $this->assertTrue($ages->isKnownAdult($person));
         $this->settings->set(PeopleSettings::TIME_ZONE, 'Etc/UTC');
         $this->assertFalse($ages->isKnownAdult($person));
@@ -68,7 +68,7 @@ final class PersonAgeTest extends PeopleTestCase
 
         $person = $this->fixture->person(18);
 
-        $this->assertSame(18, $ages->age($person));
+        $this->assertSame(18, $ages->getAge($person));
         $this->assertTrue($ages->isKnownAdult($person));
     }
 

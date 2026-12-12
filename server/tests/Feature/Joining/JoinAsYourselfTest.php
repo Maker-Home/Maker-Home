@@ -6,8 +6,8 @@ namespace Tests\Feature\Joining;
 
 use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
@@ -54,7 +54,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $this->assertSame($peopleBefore, $this->stored(Person::class)->count(), 'No second record is made.');
         $membership = $this->stored(Membership::class)->where('person_id', $person->id)->sole();
         $this->assertSame($plan->id, $membership->plan_id);
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing);
         $this->join($this->fixture->plan(), [], $headers)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember')
             ->assertJsonPath('error.message', 'You already have a membership, so there is nothing to join.');
     }
@@ -69,7 +69,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
         $lapsed = $this->fixture->lapsed();
         $lapsedBefore = $this->stored(Membership::class)->whereKey($lapsed->id)->sole()->getAttributes();
         $holder = $this->stored(Person::class)->whereKey($lapsed->person_id)->sole();
-        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         [, $lapsedHeaders] = $this->signedIn(person: $holder);
         [$lapsedPurchaseId, $lapsedSecret] = $this->joined($this->fixture->plan(), [], $lapsedHeaders);
         $this->callOperation('POST', '/api/v1/people/'.$holder->public_id.'/agreementSignatures', ['documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => $holder->display_name], $lapsedHeaders)->assertStatus(201);
@@ -77,16 +77,16 @@ final class JoinAsYourselfTest extends JoiningTestCase
 
         $again = $this->stored(Membership::class)->where('person_id', $holder->id)->whereKeyNot($lapsed->id)->sole();
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($again)?->countedFrom, 'Coming back after a lapse, today is the billing day.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         $this->assertSame($lapsedBefore, $this->stored(Membership::class)->whereKey($lapsed->id)->sole()->getAttributes(), 'The lapsed membership is left as it is.');
         $this->join($this->fixture->plan(), [], $lapsedHeaders)->assertStatus(409)->assertJsonPath('error.code', 'alreadyMember');
 
         $endedHolder = $this->people->withSignIn();
-        $memberships = $this->app->make(Memberships::class);
-        $ended = $memberships->open(new NewMembership($endedHolder, $this->fixture->plan(), endsOn: $this->fixture->day(-5)));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $ended = $memberships->create(new NewMembership($endedHolder, $this->fixture->plan(), endsOn: $this->fixture->day(-5)));
         $this->assertInstanceOf(Membership::class, $ended);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($ended, $this->fixture->day(-60), $this->fixture->day(-30), MembershipWriter::Payment));
-        $this->assertSame(Standing::Ended, $this->app->make(MembershipStandings::class)->personNow($endedHolder)->standing);
+        $this->assertSame(Standing::Ended, $this->app->make(MembershipStatuses::class)->getStatusNow($endedHolder)->standing);
         [, $endedHeaders] = $this->signedIn(person: $endedHolder);
         [$purchaseId, $secret] = $this->joined($this->fixture->plan(), [], $endedHeaders);
         $this->callOperation('POST', '/api/v1/people/'.$endedHolder->public_id.'/agreementSignatures', ['documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => $endedHolder->display_name], $endedHeaders)->assertStatus(201);
@@ -94,7 +94,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
 
         $new = $this->stored(Membership::class)->where('person_id', $endedHolder->id)->whereKeyNot($ended->id)->sole();
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($new)?->countedFrom, 'Coming back after an end, today is the billing day.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($endedHolder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($endedHolder)->standing);
     }
 
     public function test_on_a_screen_handed_over_the_person_joins_as_themselves_and_the_admins_record_is_untouched(): void

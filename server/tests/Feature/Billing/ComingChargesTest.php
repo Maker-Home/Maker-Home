@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
@@ -73,9 +73,9 @@ final class ComingChargesTest extends BillingTestCase
         $this->assertNotNull($entry);
         $target = new NotificationTarget(Recipient::person($payer), ['subjectId' => $membership->public_id, 'renewsOn' => MembershipTermDays::after($today, 10)]);
 
-        $this->assertTrue($reason->stillHolds($entry, $target));
-        $this->app->make(Memberships::class)->recordPeriod($membership, MembershipTermDays::after($today, 10), MembershipTermDays::after($today, 400), MembershipWriter::Payment);
-        $this->assertFalse($reason->stillHolds($entry, $target));
+        $this->assertTrue($reason->isStillValid($entry, $target));
+        $this->app->make(MembershipRepository::class)->recordPeriod($membership, MembershipTermDays::after($today, 10), MembershipTermDays::after($today, 400), MembershipWriter::Payment);
+        $this->assertFalse($reason->isStillValid($entry, $target));
     }
 
     #[Group('slow')]
@@ -104,11 +104,11 @@ final class ComingChargesTest extends BillingTestCase
         $entry = $this->app->make(NotificationCatalogue::class)->find(BillingNotices::CARD_EXPIRING);
         $this->assertNotNull($entry);
         $target = new NotificationTarget(Recipient::person($payer), ['subjectId' => $method->public_id, 'renewsOn' => $due]);
-        $this->assertTrue($reason->stillHolds($entry, $target));
+        $this->assertTrue($reason->isStillValid($entry, $target));
         DB::transaction(function () use ($method): void {
             $this->app->make(PaymentMethods::class)->end($method, PaymentsMethodEnd::Removed);
         });
-        $this->assertFalse($reason->stillHolds($entry, $target), 'A card no longer saved tells nothing.');
+        $this->assertFalse($reason->isStillValid($entry, $target), 'A card no longer saved tells nothing.');
     }
 
     public function test_a_saved_card_whose_last_month_has_ended_is_told_once_where_something_would_be_charged_to_it(): void

@@ -6,7 +6,7 @@ namespace Tests\Feature\FrontendSecurity;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -146,7 +146,7 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
-        $reauthentication = $this->app->make(Reauthentications::class)->request($token, $operationId, ['personId' => $person->public_id]);
+        $reauthentication = $this->app->make(ReauthenticationRepository::class)->request($token, $operationId, ['personId' => $person->public_id]);
         $this->assertInstanceOf(Reauthentication::class, $reauthentication);
 
         return $reauthentication;
@@ -161,9 +161,9 @@ abstract class FrontendSecurityTestCase extends FirstPartyTestCase
      */
     protected function proven(SignInSession $session, string $operationId, Person $person): Reauthentication
     {
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $reauthentication = $this->askReauthentication($session, $operationId, $person);
-        $this->assertInstanceOf(Reauthentication::class, $reauthentications->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
+        $this->assertInstanceOf(Reauthentication::class, $reauthentications->grant($reauthentication, $session, SignInFactor::AuthenticatorCode));
 
         return $reauthentication;
     }

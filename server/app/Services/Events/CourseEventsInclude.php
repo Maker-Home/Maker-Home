@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -38,14 +38,14 @@ final readonly class CourseEventsInclude implements RecordInclude
      * @param  EventLists  $lists  The calendar.
      * @param  EventAnswers  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Who the caller is to the calendar, and the stamp of a use where a draft or a private event is given.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  MembershipDays  $days  Today, in the organization's time zone.
      */
     public function __construct(
         private EventLists $lists,
         private EventAnswers $answers,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private MembershipDays $days,
     ) {}
 

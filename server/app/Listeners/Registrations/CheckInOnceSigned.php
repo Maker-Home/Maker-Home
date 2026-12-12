@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Registrations;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Services\Registrations\CheckIns;
 use App\Support\Hooks\HookAnnouncement;
@@ -22,11 +22,11 @@ final readonly class CheckInOnceSigned implements HookListener
     public const HookName HOOK = HookName::AgreementSigned;
 
     /**
-     * @param  PersonRecords  $people  Finds the person who signed.
+     * @param  PersonRepository  $people  Finds the person who signed.
      * @param  CheckIns  $checkIns  Checks in each row that waited.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CheckIns $checkIns,
     ) {}
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -38,7 +38,7 @@ use Psr\Log\LoggerInterface;
  * pays the lines, nothing is charged and no case opens.
  * One dropped for any other reason opens none and is not ordered again: past its life, billed elsewhere,
  * its term ended, or given way to the payer's own payment. Opening only records, through
- * {@see RecoveryCases}; where the cases cannot be opened now the refusal is logged and the outcome stands.
+ * {@see RecoveryCaseRepository}; where the cases cannot be opened now the refusal is logged and the outcome stands.
  */
 final readonly class RenewalCases
 {
@@ -49,13 +49,13 @@ final readonly class RenewalCases
     private const array ORDERED_AGAIN = [PaymentsDropReason::MethodEnded->value, PaymentsDropReason::OwesLess->value, PaymentsDropReason::PayerChanged->value];
 
     /**
-     * @param  RecoveryCases  $cases  Opens each case.
+     * @param  RecoveryCaseRepository  $cases  Opens each case.
      * @param  CreditFirstCharges  $charges  Orders a dropped charge again, the payer's credit spent first.
      * @param  LedgerReader  $ledger  What each line still owes.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private RecoveryCases $cases,
+        private RecoveryCaseRepository $cases,
         private CreditFirstCharges $charges,
         private LedgerReader $ledger,
         private LoggerInterface $log,
@@ -236,7 +236,7 @@ final readonly class RenewalCases
         }
         foreach ($things as $thingLines) {
             $first = $thingLines[0];
-            $opened = $this->cases->open(new RecoveryOpening(
+            $opened = $this->cases->open(new OpenRecoveryCaseRequest(
                 $first->type,
                 $first->for_record,
                 $payer->public_id,

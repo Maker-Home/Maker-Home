@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\BillingSwitch;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\BillingSwitch\BillerSwitchPaidBy;
 use App\Enums\BillingSwitch\BillerSwitchSort;
 use App\Enums\Catalogue\VisibilityClass;
@@ -72,7 +72,7 @@ final readonly class BillerSwitchList
      * @param  MembershipDueItems  $dueItems  Who pays for a membership.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  BillingDays  $billingDays  The billing day a switch of each would write.
-     * @param  MembershipStandings  $standings  Each membership's own standing now, which the billing run bills by.
+     * @param  MembershipStatuses  $standings  Each membership's own standing now, which the billing run bills by.
      */
     public function __construct(
         private BillerSwitchReadiness $readiness,
@@ -84,7 +84,7 @@ final readonly class BillerSwitchList
         private MembershipDueItems $dueItems,
         private MembershipPlans $plans,
         private BillingDays $billingDays,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
     ) {}
 
     /**
@@ -269,7 +269,7 @@ final readonly class BillerSwitchList
         }
         $memberships = array_map(static fn (SwitchFacts $one): Membership => $one->membership, $elsewhere);
         $billingDays = $this->billingDays->takeOverDays($memberships);
-        $standings = $this->standings->ownStandingsAt($memberships, $this->days->now());
+        $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
         $today = $this->days->today();
         $answers = [];
         foreach ($elsewhere as $one) {

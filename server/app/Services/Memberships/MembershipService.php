@@ -7,10 +7,10 @@ namespace App\Services\Memberships;
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Memberships\MembershipImportFreshness;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\ActorOrigin;
 use App\Enums\Catalogue\HookName;
@@ -83,7 +83,7 @@ use Illuminate\Database\Eloquent\Model;
  * keeps the row keys of those that stand so as a condition of its query, so its pages are full and it is
  * placed and counted as any other (API-5).
  */
-final readonly class MembershipService implements Memberships
+final readonly class MembershipService implements MembershipRepository
 {
     /** The day that sorts after every real one, for a membership with no such day or no end. */
     private const string LAST_DAY = '9999-12-31';
@@ -95,7 +95,7 @@ final readonly class MembershipService implements Memberships
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Who is acting, which tells the import apart.
      * @param  StandingPeople  $people  Checks the people a write names still stand, under a lock.
-     * @param  Households  $households  The household a person is in, and who is in one.
+     * @param  HouseholdRepository  $households  The household a person is in, and who is in one.
      * @param  StandingService  $standings  Derives standing.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  MembershipAnnouncements  $announcements  Announces a change once.
@@ -109,8 +109,8 @@ final readonly class MembershipService implements Memberships
      * @param  ScheduledPlanChanges  $scheduled  Removes a change of plan scheduled, when a membership is canceled or ended.
      * @param  PlanPeopleReader  $planPeople  The other people on each plan, and its invitations.
      * @param  FirstTermInvoices  $firstTerms  Invoices the first term of a membership assigned to be paid.
-     * @param  SignInSessions  $sessions  Whether a person given a membership has ever signed in.
-     * @param  SignInAddresses  $signIns  Whether they have an address to sign in with.
+     * @param  SignInSessionRepository  $sessions  Whether a person given a membership has ever signed in.
+     * @param  SignInAddressRepository  $signIns  Whether they have an address to sign in with.
      * @param  SetUpLinks  $setUpLinks  Sends one who has never signed in the link that sets up their sign-in.
      * @param  KeyColumns  $keyColumns  Writes who assigned or canceled a membership.
      * @param  IntegrationKeyService  $integrationKeys  The integration key that assigned one, as the answer gives it.
@@ -126,7 +126,7 @@ final readonly class MembershipService implements Memberships
         private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private StandingPeople $people,
-        private Households $households,
+        private HouseholdRepository $households,
         private StandingService $standings,
         private MembershipDays $days,
         private MembershipAnnouncements $announcements,
@@ -140,8 +140,8 @@ final readonly class MembershipService implements Memberships
         private ScheduledPlanChanges $scheduled,
         private PlanPeopleReader $planPeople,
         private FirstTermInvoices $firstTerms,
-        private SignInSessions $sessions,
-        private SignInAddresses $signIns,
+        private SignInSessionRepository $sessions,
+        private SignInAddressRepository $signIns,
         private SetUpLinks $setUpLinks,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $integrationKeys,
@@ -160,13 +160,13 @@ final readonly class MembershipService implements Memberships
      * @param  NewMembership  $facts  The facts.
      */
     #[\Override]
-    public function open(NewMembership $facts): Membership|Refusal
+    public function create(NewMembership $facts): Membership|Refusal
     {
         $fromImport = $this->actors->current()?->origin === ActorOrigin::Import;
         if ($fromImport !== ($facts->billedBy === MembershipBiller::ImportSource)) {
             return $this->inChargeElsewhere($fromImport);
         }
-        $payer = $facts->payer ?? ($facts->household === null ? $facts->holder : $this->households->payer($facts->household));
+        $payer = $facts->payer ?? ($facts->household === null ? $facts->holder : $this->households->getPayer($facts->household));
 
         return $this->connections->connection()->transaction(function () use ($facts, $payer): Membership|Refusal {
             $this->people->hold($facts->holder, $payer);
@@ -195,7 +195,7 @@ final readonly class MembershipService implements Memberships
         if ($endsOn !== null && ! $this->days->mayEndOn($endsOn)) {
             return StandardRefusals::malformed(['endsOn' => MembershipDays::ENDS_TOO_EARLY]);
         }
-        $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
+        $household = $plan->isFamilyPlan() ? $this->households->findForPerson($holder) : null;
 
         return $this->connections->connection()->transaction(function () use ($holder, $plan, $reason, $endsOn, $by, $household, $today): Membership|Refusal {
             $this->people->hold($holder, ...self::acting($by));
@@ -234,8 +234,8 @@ final readonly class MembershipService implements Memberships
     public function assignToPay(Person $holder, Plan $plan, ActedBy $by): Membership|Refusal
     {
         $today = $this->days->today();
-        $household = $plan->isFamilyPlan() ? $this->households->of($holder) : null;
-        $payer = $household === null ? $holder : $this->households->payer($household);
+        $household = $plan->isFamilyPlan() ? $this->households->findForPerson($holder) : null;
+        $payer = $household === null ? $holder : $this->households->getPayer($household);
         try {
             return $this->connections->connection()->transaction(function () use ($holder, $plan, $by, $household, $payer, $today): Membership {
                 // The payer's ledger lock, then the people, then the household: the ledger's one order, which
@@ -274,7 +274,7 @@ final readonly class MembershipService implements Memberships
      */
     private function assigningRefusal(Person $holder, Plan $plan, ?Household $household): ?Refusal
     {
-        if ($this->standings->coveredInForceAt($holder, $this->days->now())) {
+        if ($this->standings->isCoveredAt($holder, $this->days->now())) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
                 'A membership already covers this person, so another cannot be assigned. End it first.',
@@ -315,9 +315,9 @@ final readonly class MembershipService implements Memberships
         foreach ($people as $person) {
             $byKey[$person->id] = $person;
         }
-        $signedIn = $this->sessions->everSignedIn(array_keys($byKey));
+        $signedIn = $this->sessions->listEverSignedIn(array_keys($byKey));
         foreach ($byKey as $key => $person) {
-            if (! in_array($key, $signedIn, true) && $this->signIns->of($person) !== null) {
+            if (! in_array($key, $signedIn, true) && $this->signIns->findForPerson($person) !== null) {
                 $this->setUpLinks->send($person);
             }
         }
@@ -409,7 +409,7 @@ final readonly class MembershipService implements Memberships
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
                 'personId' => $holder->public_id,
-                'endsOn' => $this->standings->factsOf([$stored])[$stored->id]->lastDay(),
+                'endsOn' => $this->standings->getFactsByMembership([$stored])[$stored->id]->lastDay(),
             ]);
             $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED, $stored->public_id, $canceledAt));
             $membership->setRawAttributes($stored->getAttributes(), true);
@@ -440,7 +440,7 @@ final readonly class MembershipService implements Memberships
             $this->hooks->announce(HookName::MembershipCanceled, [
                 'membershipId' => $stored->public_id,
                 'personId' => $holder->public_id,
-                'endsOn' => $this->standings->factsOf([$stored])[$stored->id]->lastDay(),
+                'endsOn' => $this->standings->getFactsByMembership([$stored])[$stored->id]->lastDay(),
             ]);
             $this->jobs->dispatch(new SendMembershipNotice(MembershipNotices::CANCELED_BEFORE_START, $stored->public_id, $now->format(MembershipNotices::MOMENT_FORMAT)));
             $membership->setRawAttributes($stored->getAttributes(), true);
@@ -519,14 +519,14 @@ final readonly class MembershipService implements Memberships
     public function heldForPeople(Membership $membership, ?Person $by, bool $endedRefuses): array|Refusal
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->firstOrFail() : $this->households->payer($household);
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->firstOrFail() : $this->households->getPayer($household);
         $this->people->hold($payer, ...($by === null ? [] : [$by]));
         $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
         $refusal = $this->guard($stored, $this->writerOf(MembershipWriter::Payment));
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($endedRefuses && $this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+        if ($endedRefuses && $this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 'This membership has ended, so nobody is added to it now. To come back, join again.',
@@ -567,7 +567,7 @@ final readonly class MembershipService implements Memberships
         if ($refusal !== null) {
             return $refusal;
         }
-        if ($this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
+        if ($this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false) === Standing::Ended) {
             return new Refusal(
                 RefusalCode::MembershipEnded,
                 $canceling ? 'This membership has ended already, so there is nothing to cancel.' : 'This membership has ended, so it can no longer be kept. To come back, join again.',
@@ -671,7 +671,7 @@ final readonly class MembershipService implements Memberships
             if ($refusal !== null) {
                 return $refusal;
             }
-            $now = $this->paidThrough($period);
+            $now = $this->getPaidThrough($period);
             if ($paidThrough < $period->starts_on || ($now !== null && $paidThrough >= $now)) {
                 return StandardRefusals::malformed(['paidThrough' => 'A correction ends a span on or after its first day and before the day it ends now.']);
             }
@@ -692,9 +692,9 @@ final readonly class MembershipService implements Memberships
      * @param  MembershipPeriod  $period  The span.
      */
     #[\Override]
-    public function paidThrough(MembershipPeriod $period): ?string
+    public function getPaidThrough(MembershipPeriod $period): ?string
     {
-        return $this->paidThroughOf([$period])[$period->id];
+        return $this->getPaidThroughByPeriod([$period])[$period->id];
     }
 
     /**
@@ -704,7 +704,7 @@ final readonly class MembershipService implements Memberships
      * @return array<int, ?string>
      */
     #[\Override]
-    public function paidThroughOf(array $periods): array
+    public function getPaidThroughByPeriod(array $periods): array
     {
         $latest = $this->corrections->latest(array_map(static fn (MembershipPeriod $period): int => $period->id, $periods));
         $days = [];
@@ -765,9 +765,9 @@ final readonly class MembershipService implements Memberships
         }
         $now = $this->days->now();
         $today = $this->days->today();
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $standings = $this->standings->standingsAt($memberships, $now);
-        $brought = $this->freshness->lastBroughtAt($memberships);
+        $brought = $this->freshness->getLastImportedAt($memberships);
         // A household's membership belongs to the household, and is answered as its payer's now (R207): the one answer standing reads too.
         $answeredAs = $this->standings->answeredAs($memberships);
         $personIds = array_values($answeredAs);
@@ -1001,7 +1001,7 @@ final readonly class MembershipService implements Memberships
      */
     public function pageForPerson(Person $person, PageRequest $page): Page|Refusal
     {
-        $households = $this->households->householdKeysOn([$person->id], $this->days->today())[$person->id] ?? [];
+        $households = $this->households->getHouseholdKeysOnDate([$person->id], $this->days->today())[$person->id] ?? [];
         $query = Membership::query()->where(static function (Builder $query) use ($person, $households): void {
             $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
             if ($households !== []) {
@@ -1024,7 +1024,7 @@ final readonly class MembershipService implements Memberships
     public function notEndedFor(Person $person): array
     {
         $today = $this->days->today();
-        $households = $this->households->householdKeysOn([$person->id], $today)[$person->id] ?? [];
+        $households = $this->households->getHouseholdKeysOnDate([$person->id], $today)[$person->id] ?? [];
         $memberships = Membership::query()->where(static function (Builder $query) use ($person, $households): void {
             $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
             if ($households !== []) {
@@ -1201,7 +1201,7 @@ final readonly class MembershipService implements Memberships
         if ($household === null) {
             return null;
         }
-        $people = $this->households->people($household);
+        $people = $this->households->getPeople($household);
         $ids = array_map(static fn (Person $person): int => $person->id, $people);
         if (! $plan->isFamilyPlan() || count($people) > $plan->people_covered || ! in_array($holder->id, $ids, true)) {
             $counts = 'The plan covers '.$plan->people_covered.' and the household has '.count($people).'.';

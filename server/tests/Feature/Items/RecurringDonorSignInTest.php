@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Items\SendRecurringItemNotice;
 use App\Jobs\Ledger\SendLedgerNotice;
@@ -85,7 +85,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $person = $this->stored(Person::class)->whereKey($this->purchase($purchaseId)->buyer_person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
 
-        $signIn = $this->app->make(SignInAddresses::class)->of($person);
+        $signIn = $this->app->make(SignInAddressRepository::class)->findForPerson($person);
         $this->assertSame(mb_strtolower((string) $body['email']), mb_strtolower((string) $signIn?->value), 'The email typed is their first sign-in address.');
         $this->assertNull($signIn?->confirmed_at, 'Nobody has confirmed it yet.');
         $this->assertSame([$person->public_id], $this->setUpLinksRun(), 'The set-up link is sent once.');
@@ -186,7 +186,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $person = $this->stored(Person::class)->whereKey($this->purchase($purchaseId)->buyer_person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
 
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($person));
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($person));
         $this->assertSame([], $this->setUpLinksRun());
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
@@ -196,7 +196,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
     public function test_a_visitor_s_recurring_price_with_an_address_on_file_is_refused_to_sign_in_first_and_counted_once_as_a_failure(): void
     {
         $member = $this->people->withSignIn();
-        $onFile = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $onFile = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($member)?->value;
         $donation = $this->items->donation(once: null, monthly: 600);
         $price = $this->priceId($donation, ItemPriceTerm::Monthly);
 
@@ -217,7 +217,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
 
     public function test_a_visitor_s_price_paid_once_with_an_address_on_file_is_answered_as_any_other(): void
     {
-        $onFile = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $onFile = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($this->people->withSignIn())?->value;
         $donation = $this->items->donation(once: 500, monthly: null);
         $price = $this->priceId($donation, ItemPriceTerm::Once);
 
@@ -236,8 +236,8 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
         $person = $this->stored(Person::class)->whereKey($this->purchase($purchaseId)->buyer_person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
 
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($person)?->confirmed_at);
-        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($person), 'The email typed is their first sign-in address.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($person)?->confirmed_at);
+        $this->assertNotNull($this->app->make(SignInAddressRepository::class)->findForPerson($person), 'The email typed is their first sign-in address.');
         $this->assertSame([$person->public_id], $this->setUpLinksRun(), 'The set-up link is sent once.');
         $this->assertSame([], $this->runReceipts(), 'It is no donation.');
         $taken = $this->itemNoticesRun();
@@ -293,7 +293,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
 
         $person = $this->stored(Person::class)->whereKey($this->purchase($purchaseId)->buyer_person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($person), 'The address signs the other record in.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($person), 'The address signs the other record in.');
         $this->assertSame([], $this->setUpLinksRun(), 'No set-up link is sent.');
         $receipts = $this->runReceipts();
         $this->assertCount(1, $receipts);
@@ -347,7 +347,7 @@ final class RecurringDonorSignInTest extends ItemPurchasesTestCase
      */
     private function givenSignIn(string $address): void
     {
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($this->people->person(), $address));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($this->people->person(), $address));
     }
 
     /**

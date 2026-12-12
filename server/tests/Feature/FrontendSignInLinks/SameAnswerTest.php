@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -23,7 +23,7 @@ final class SameAnswerTest extends FrontendSignInLinksTestCase
     {
         $person = $this->people->withSignIn();
         $suspended = $this->people->withSignIn();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'Sample suspension.', ActedBy::person($this->people->person(50))));
         $addresses = [$this->addressOf($person), 'nobody-'.bin2hex(random_bytes(4)).'@example.org', $this->addressOf($suspended)];
 
         $answers = [];

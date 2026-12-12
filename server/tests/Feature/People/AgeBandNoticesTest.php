@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\WorkingTable;
 use App\Jobs\People\AnnounceAgeBandChanges;
 use App\Jobs\People\SendAgeBandNotice;
@@ -15,9 +15,9 @@ use App\Models\People\Person;
 use App\Services\People\AgeBandNotices;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\People\PeopleSettings;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
@@ -49,11 +49,11 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $minor = $this->turning(16, 30);
         $guardian = $this->fixture->person(44);
         $other = $this->fixture->person(47);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
-        $this->assertTrue($this->app->make(Guardianships::class)->add($other, $minor));
-        $records = $this->app->make(PersonRecords::class);
-        $records->changeDetails($guardian, new DetailsChange(displayName: 'Guardian Shown'));
-        $records->changeDetails($minor, new DetailsChange(displayName: 'Minor Shown'));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($other, $minor));
+        $records = $this->app->make(PersonRepository::class);
+        $records->updateDetails($guardian, new UpdateDetailsRequest(displayName: 'Guardian Shown'));
+        $records->updateDetails($minor, new UpdateDetailsRequest(displayName: 'Minor Shown'));
 
         $this->announce();
         $this->announce();
@@ -82,7 +82,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $today = $this->turning(16, 0);
         $noBand = $this->turning(17, 10);
         $adult = $this->turning(40, 5);
-        $noBirthDate = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person nobirth'.bin2hex(random_bytes(3)), dateOfBirth: null, email: 'nobirth-'.bin2hex(random_bytes(4)).'@example.org'));
+        $noBirthDate = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person nobirth'.bin2hex(random_bytes(3)), dateOfBirth: null, email: 'nobirth-'.bin2hex(random_bytes(4)).'@example.org'));
 
         $this->announce();
 
@@ -97,7 +97,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
     {
         $person = $this->turning(18, 12);
         $guardian = $this->fixture->person(50);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $person));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $person));
 
         $this->announce();
         $this->work($person);
@@ -130,7 +130,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $this->assertSame([16], $this->claimed($person));
 
         $today = CarbonImmutable::instance($this->app->make(PersonAges::class)->today());
-        $this->app->make(PersonRecords::class)->correctDateOfBirth($person, $today->addDays(90)->subYearsNoOverflow(16));
+        $this->app->make(PersonRepository::class)->correctDateOfBirth($person, $today->addDays(90)->subYearsNoOverflow(16));
         $this->work($person);
 
         $this->assertSame([], $this->sentAbout($person));
@@ -189,7 +189,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
     }
 
     /**

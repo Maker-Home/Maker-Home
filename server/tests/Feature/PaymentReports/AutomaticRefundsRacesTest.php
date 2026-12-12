@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -118,7 +118,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         $family = $this->fixture->family();
         // The household's invoice was raised for its former payer, and the adult pays it now.
         $invoice = $this->ledgerRows->invoice($family['payer'], [1300, 700], InvoiceLineType::MembershipTerm, forId: $family['membership']->public_id);
-        $this->assertTrue($this->app->make(Households::class)->changePayer($family['household'], $family['adult']));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($family['household'], $family['adult']));
         $payer = $family['adult'];
         $token = $this->app->make(PaymentMethods::class)->tokenOf($this->savedFake($payer, $plugin));
         [$voided] = $this->linesOf($invoice);
@@ -152,7 +152,7 @@ final class AutomaticRefundsRacesTest extends PaymentReportsTestCase
         // The household's invoice was raised for its former payer, and the adult pays it now, so its line
         // names both of them.
         $invoice = $this->ledgerRows->invoice($former, [1300], InvoiceLineType::MembershipTerm, forId: $family['membership']->public_id);
-        $this->assertTrue($this->app->make(Households::class)->changePayer($family['household'], $payer));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($family['household'], $payer));
         $token = $this->app->make(PaymentMethods::class)->tokenOf($this->savedFake($payer, $plugin));
         $this->travel(-(PaymentsSettings::DEFAULT_SETTLE_SENDING_AFTER_SECONDS + 120))->seconds();
         $charge = $this->payments->charge($invoice);

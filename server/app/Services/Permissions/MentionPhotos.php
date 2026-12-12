@@ -119,7 +119,7 @@ final class MentionPhotos
             $classes[$person->public_id] ??= $this->permissions->visibleClasses($caller, $person->publicId());
         }
         $given = array_intersect_key($people, $this->picturesGiven($caller, array_values($people), $classes));
-        $pictures = $this->photos->givenPhotos(array_keys($given));
+        $pictures = $this->photos->getGivenPhotos(array_keys($given));
         foreach ($given as $key => $person) {
             $picture = $pictures[$key] ?? null;
             $kept[$person->public_id] = $picture === null ? null : $this->addresses->ofPerson($person->publicId(), $picture->keptAt);

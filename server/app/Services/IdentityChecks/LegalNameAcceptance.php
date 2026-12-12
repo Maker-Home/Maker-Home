@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IdentityChecks;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
@@ -30,13 +30,13 @@ final readonly class LegalNameAcceptance
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The one transaction of the name and the check. Its default connection is asked at each call.
-     * @param  PersonRecords  $people  Writes the legal name.
+     * @param  PersonRepository  $people  Writes the legal name.
      * @param  IdentityChecks  $checks  Records the check.
      * @param  StandingPeople  $standing  Holds the person's row first.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IdentityChecks $checks,
         private StandingPeople $standing,
     ) {}

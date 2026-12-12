@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
@@ -22,13 +22,13 @@ final class MembershipMergeTest extends MembershipsTestCase
 {
     public function test_a_merge_moves_every_membership_reference_to_the_person_kept_and_keeps_both_histories(): void
     {
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $kept = $this->people->person();
         $merged = $this->people->person();
         $keptOwn = $this->fixture->lapsed();
         $keptOwn = $this->move($keptOwn, $kept);
         $held = $this->fixture->inGoodStanding(holder: $merged);
-        $paidFor = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $merged));
+        $paidFor = $memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $merged));
         $this->assertInstanceOf(Membership::class, $paidFor);
         $assigned = $memberships->assign($this->people->person(), $this->fixture->plan(), 'Given by the merged person.', null, ActedBy::person($merged));
         $this->assertInstanceOf(Membership::class, $assigned);
@@ -49,7 +49,7 @@ final class MembershipMergeTest extends MembershipsTestCase
         }
         $this->assertSame(2, $this->stored(Membership::class)->where('person_id', $kept->id)->count(), 'Both people\'s memberships stay.');
         $this->assertSame($keptOwn->id, $this->stored(Membership::class)->where('person_id', $kept->id)->orderBy('id')->firstOrFail()->id);
-        $standing = $this->app->make(MembershipStandings::class)->personNow($kept);
+        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($kept);
         $this->assertSame(Standing::Good, $standing->standing);
         $this->assertSame($held->id, $standing->membership?->id);
     }

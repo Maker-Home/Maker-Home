@@ -23,7 +23,7 @@ final readonly class StepOffer
      * @param  Person  $person  The person proving.
      * @param  list<SecondFactorType>  $ways  The ways offered, none when the person has none to give here.
      * @param  ?array<array-key, mixed>  $passkeyOptions  The passkey challenge's options for the browser; null when no passkey is offered.
-     * @param  bool  $elsewhere  Whether the person has a passkey and none of the request's address ({@see SecondFactorChecks::passkeysElsewhere()}).
+     * @param  bool  $elsewhere  Whether the person has a passkey and none of the request's address ({@see SecondFactorChecks::hasPasskeysElsewhere()}).
      */
     public function __construct(
         public Person $person,
@@ -43,7 +43,7 @@ final readonly class StepOffer
      */
     public static function make(SecondFactorChecks $checks, Session $browser, string $step, Person $person): self
     {
-        $ways = $checks->waysFor($person);
+        $ways = $checks->listFactors($person);
         $options = null;
         if (in_array(SecondFactorType::PasskeyOrSecurityKey, $ways, true)) {
             $ceremony = $checks->beginPasskeyCheck($person);
@@ -51,7 +51,7 @@ final readonly class StepOffer
             $options = $ceremony->forBrowser;
         }
 
-        return new self($person, $ways, $options, $checks->passkeysElsewhere($person));
+        return new self($person, $ways, $options, $checks->hasPasskeysElsewhere($person));
     }
 
     /**

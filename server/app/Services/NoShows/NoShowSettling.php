@@ -93,7 +93,7 @@ final readonly class NoShowSettling
                 }
                 $this->ladder->settle($person);
                 $steps = [];
-                foreach ($this->ladder->of([$person])[$person->id] as $noShow) {
+                foreach ($this->ladder->getByPerson([$person])[$person->id] as $noShow) {
                     $steps[$noShow->registration->id] = $noShow->step;
                 }
                 foreach ($theirs as $registration) {

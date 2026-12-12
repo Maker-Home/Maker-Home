@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
@@ -56,7 +56,7 @@ final readonly class ItemWaitlists
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ItemWaitlistReader  $reader  Where each entry stands, and the units free.
-     * @param  MembershipStandings  $standings  Whether a person joining is in good standing.
+     * @param  MembershipStatuses  $standings  Whether a person joining is in good standing.
      * @param  HookAnnouncer  $hooks  Announces a unit offered.
      * @param  Dispatcher  $jobs  Pushes the notices.
      * @param  SettingsReader  $settings  The length of an offer.
@@ -67,7 +67,7 @@ final readonly class ItemWaitlists
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ItemWaitlistReader $reader,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private SettingsReader $settings,
@@ -101,7 +101,7 @@ final readonly class ItemWaitlists
                 if (! $locked->numbered) {
                     return new Refusal(RefusalCode::ItemNotNumbered, 'This service has no units to wait for. It can be taken at once.', 'The service hands out no numbered units, so it has no waitlist.');
                 }
-                if ($this->standings->personNow($person)->standing !== Standing::Good) {
+                if ($this->standings->getStatusNow($person)->standing !== Standing::Good) {
                     return new Refusal(RefusalCode::NotInGoodStanding, 'The waitlist is for members in good standing.', 'The person\'s standing is not good (SVC-1, SVC-10).');
                 }
                 if ($this->reader->freeFor($locked, null) > 0) {

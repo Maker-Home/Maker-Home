@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -82,7 +82,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
     public function test_a_page_kept_to_the_people_a_caller_may_name_judges_a_household_membership_by_its_payer_now(): void
     {
         ['membership' => $membership, 'household' => $household, 'payer' => $holder, 'adult' => $payer] = $this->fixture->family();
-        $this->assertTrue($this->app->make(Households::class)->changePayer($household, $payer));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($household, $payer));
         $aloneHolder = $this->people->person();
         $alone = $this->fixture->inGoodStanding(holder: $aloneHolder);
         $service = $this->app->make(MembershipService::class);
@@ -144,9 +144,9 @@ final class MembershipOperationsTest extends MembershipsTestCase
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $holder, 'minor' => $minor] = $this->people->household();
         $otherAdult = $this->people->person(45);
-        $this->assertTrue($this->app->make(Households::class)->add($household, $otherAdult));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $otherAdult));
         [$admin] = $this->signedIn();
-        $membership = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(4), 'Sponsored for the family.', null, ActedBy::person($admin));
+        $membership = $this->app->make(MembershipRepository::class)->assign($holder, $this->fixture->plan(4), 'Sponsored for the family.', null, ActedBy::person($admin));
         $this->assertInstanceOf(Membership::class, $membership);
         $guardianAndMinor = $this->people->guardianAndMinor();
         $minorsOwn = $this->fixture->inGoodStanding(holder: $guardianAndMinor['minor']);
@@ -208,7 +208,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
         $good = $this->fixture->inGoodStanding($plan);
         $grace = $this->fixture->inGrace($plan);
         $lapsed = $this->fixture->lapsed($plan);
-        $pending = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $plan));
+        $pending = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $pending);
         [, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
         $entries = $this->auditEntries();

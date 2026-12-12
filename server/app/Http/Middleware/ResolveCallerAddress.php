@@ -63,7 +63,7 @@ final readonly class ResolveCallerAddress
         }
         $origin = $request->headers->get(FirstPartyCall::ORIGIN_HEADER);
         if ($facts->frontendKeyId !== null && is_string($origin) && $origin !== '') {
-            $facts = $facts->withFrontendOrigin($this->frontends->statedOriginThrough($facts->frontendKeyId->value, $origin));
+            $facts = $facts->withFrontendOrigin($this->frontends->findStatedOrigin($facts->frontendKeyId->value, $origin));
         }
         $facts->keepOn($request);
         $this->context->add(LogContextKey::StatedAddress->value, $facts->statedAddress);

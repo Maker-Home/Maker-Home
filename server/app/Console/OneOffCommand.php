@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Console;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Services\Audit\CommandLineActors;
 use App\Support\PublicId;
@@ -70,9 +70,9 @@ abstract class OneOffCommand extends Command implements PromptsForMissingInput
      *
      * @param  ActorContext  $actors  Who is acting, set for a write run.
      * @param  CommandLineActors  $commandLine  Makes the command line's actor.
-     * @param  PersonRecords  $people  Finds the person a run is made for.
+     * @param  PersonRepository  $people  Finds the person a run is made for.
      */
-    final public function handle(ActorContext $actors, CommandLineActors $commandLine, PersonRecords $people): int
+    final public function handle(ActorContext $actors, CommandLineActors $commandLine, PersonRepository $people): int
     {
         $dryRunOption = $this->option('dry-run');
         $dryRunText = strtolower(trim(is_string($dryRunOption) ? $dryRunOption : 'yes'));

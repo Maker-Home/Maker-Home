@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\NoShows\NoShowAppeal;
@@ -52,7 +52,7 @@ final class NoShowAppealPermissionsTest extends NoShowAppealsTestCase
         $asKey = ['MH-Integration-Key' => $text];
         $this->assertContains($this->appeal($missed, $asKey)->status(), [401, 403]);
 
-        $links = $this->app->make(SinglePurposeLinks::class);
+        $links = $this->app->make(SinglePurposeLinkRepository::class);
         $this->assertInstanceOf(Refusal::class, $this->actors->actingAs(FakeActorContext::job('queuedJob:registrations'), static fn (): mixed => $links->issue(SinglePurposeLinkType::ManageRegistration, $missed->public_id)), 'A registration\'s own link stops once its class has ended.');
         $upcoming = $this->registered($this->aClass(20), $person);
         DB::transaction(function () use ($upcoming): void {

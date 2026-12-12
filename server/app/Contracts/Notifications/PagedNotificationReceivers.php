@@ -25,7 +25,7 @@ interface PagedNotificationReceivers extends NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      * @return list<NotificationPage>
      */
-    public function pages(NotificationEntry $entry, HookAnnouncement $hook): array;
+    public function getPages(NotificationEntry $entry, HookAnnouncement $hook): array;
 
     /**
      * The recipients on one page, as they stand now.
@@ -35,5 +35,5 @@ interface PagedNotificationReceivers extends NotificationReceivers
      * @param  NotificationPage  $page  The page.
      * @return list<NotificationTarget>
      */
-    public function targetsOn(NotificationEntry $entry, HookAnnouncement $hook, NotificationPage $page): array;
+    public function getTargetsOnPage(NotificationEntry $entry, HookAnnouncement $hook, NotificationPage $page): array;
 }

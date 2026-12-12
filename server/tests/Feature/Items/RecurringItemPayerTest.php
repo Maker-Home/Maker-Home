@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Items\RecurringItem;
@@ -32,9 +32,9 @@ final class RecurringItemPayerTest extends RecurringItemsTestCase
         $this->assertInstanceOf(RecurringItem::class, $holding);
         $this->work();
         $this->assertSame($payer->id, $holding->payer_person_id);
-        $this->assertTrue($this->app->make(Households::class)->remove($family['household'], $adult));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($family['household'], $adult));
         $stored = $this->stored(Person::class)->whereKey($adult->id)->sole();
-        $this->assertNull($this->app->make(Households::class)->of($stored), 'The adult has left the household.');
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findForPerson($stored), 'The adult has left the household.');
         $next = $this->app->make(RecurringItemReader::class)->view($holding)->facts->nextDueOn();
         $this->assertNotNull($next);
         $this->assertSame([$holding->public_id], $this->dueFor($payer, $next), 'The payer is still billed for it.');

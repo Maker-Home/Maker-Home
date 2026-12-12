@@ -6,7 +6,7 @@ namespace App\Services\Events\Practice;
 
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RolePowers;
 use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
@@ -26,13 +26,13 @@ use App\Support\Refusal;
 final readonly class PracticeReach
 {
     /**
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  Teaching  $teaching  Whether the person teaches a class that counts now.
      * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class.
      * @param  RolePowers  $powers  Whether the person's second factor is live in the session.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Teaching $teaching,
         private CourseInstructorList $courseInstructors,
         private RolePowers $powers,

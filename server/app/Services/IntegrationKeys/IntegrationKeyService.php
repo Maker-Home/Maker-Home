@@ -6,8 +6,8 @@ namespace App\Services\IntegrationKeys;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\IntegrationKeys\KeySecretCheck;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
@@ -101,9 +101,9 @@ final readonly class IntegrationKeyService
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
      * @param  KeyHealth  $health  Filters the list by quiet.
-     * @param  PersonRecords  $people  Finds a key's maker.
+     * @param  PersonRepository  $people  Finds a key's maker.
      * @param  RoleHoldings  $holdings  What the maker's roles give now.
-     * @param  Suspensions  $suspensions  Whether the maker is suspended now.
+     * @param  SuspensionRepository  $suspensions  Whether the maker is suspended now.
      * @param  RuntimeEnvironment  $environment  Where this runs, for the one key production refuses.
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
      * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
@@ -120,9 +120,9 @@ final readonly class IntegrationKeyService
         private ClockInterface $clock,
         private CursorPager $pager,
         private KeyHealth $health,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RoleHoldings $holdings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private RuntimeEnvironment $environment,
         private KeySecretCheck $secrets,
         private DevelopmentCredentials $development,
@@ -972,7 +972,7 @@ final readonly class IntegrationKeyService
      */
     private function keptMakers(array $keys): array
     {
-        return $this->people->keptFor(array_values(array_unique(array_map(static fn (IntegrationKey $key): string => $key->made_by_person, $keys))));
+        return $this->people->resolveMergedIds(array_values(array_unique(array_map(static fn (IntegrationKey $key): string => $key->made_by_person, $keys))));
     }
 
     /**

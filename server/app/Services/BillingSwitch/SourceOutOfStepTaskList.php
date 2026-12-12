@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\BillingSwitch;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Tasks\TaskRecordType;
@@ -32,10 +32,10 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
 {
     /**
      * @param  SourceRoll  $roll  What the source should show of each person, and whether it shows otherwise.
-     * @param  Households  $households  The household a person has a place in now.
+     * @param  HouseholdRepository  $households  The household a person has a place in now.
      * @param  SourceRollWriteLog  $writes  What the hourly write of the roll last did for each person.
      */
-    public function __construct(private SourceRoll $roll, private Households $households, private SourceRollWriteLog $writes) {}
+    public function __construct(private SourceRoll $roll, private HouseholdRepository $households, private SourceRollWriteLog $writes) {}
 
     /**
      * Every person out of step.
@@ -70,7 +70,7 @@ final readonly class SourceOutOfStepTaskList implements TaskListReader
         if ($person === null) {
             return null;
         }
-        $householdId = $this->households->placeOf($person)?->household_id;
+        $householdId = $this->households->findMember($person)?->household_id;
         $memberships = Membership::query()->where('billed_by', MembershipBiller::Here->value)
             ->where(static function (Builder $query) use ($person, $householdId): void {
                 $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));

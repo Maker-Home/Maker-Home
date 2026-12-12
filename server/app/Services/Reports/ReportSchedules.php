@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\Authorizer;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
@@ -111,7 +111,7 @@ final readonly class ReportSchedules
      * @param  Authorizer  $permissions  Whether the maker reaches the view they name.
      * @param  RoleGrantService  $grants  Who holds a role now.
      * @param  RoleHoldings  $holdings  What the maker's roles give now.
-     * @param  Suspensions  $suspensions  Whether the maker is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether the maker is suspended.
      * @param  MessageTransports  $transports  Whether a place is at a transport that posts to it.
      * @param  ReportScheduleSends  $sends  The claims of the days sent.
      * @param  NamedLock  $locks  The lock a run holds.
@@ -134,7 +134,7 @@ final readonly class ReportSchedules
         private Authorizer $permissions,
         private RoleGrantService $grants,
         private RoleHoldings $holdings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private MessageTransports $transports,
         private ReportScheduleSends $sends,
         private NamedLock $locks,
@@ -542,7 +542,7 @@ final readonly class ReportSchedules
                 $people[$maker->person->id] = $maker->person;
             }
         }
-        $suspended = $people === [] ? [] : $this->suspensions->currentOfEach(array_values($people));
+        $suspended = $people === [] ? [] : $this->suspensions->getCurrentByPerson(array_values($people));
         /** @var array<int, KeyStanding> $keyStandings By the key's row key, each read once. */
         $keyStandings = [];
         /** @var array<int, PersonHoldings> $holdings By the person's row key, each read once. */

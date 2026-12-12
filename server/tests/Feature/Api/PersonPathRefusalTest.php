@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -109,7 +109,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
     {
         $assigner = $this->people->person();
         $membership = $this->app->make(MembershipFixture::class)->assigned($assigner);
-        $holder = $this->app->make(PersonRecords::class)->find((string) DB::table('people')->where('id', $membership->person_id)->value('public_id'));
+        $holder = $this->app->make(PersonRepository::class)->find((string) DB::table('people')->where('id', $membership->person_id)->value('public_id'));
         $this->assertInstanceOf(Person::class, $holder);
         $as = $this->person(self::everyPermissionOf([Area::Members], [Permission::MembersMembershipView]));
         $this->reauthentications->given = false;
@@ -334,7 +334,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $child = $this->people->person(12);
         $guardian = $this->people->person(44);
         $guarded = $this->people->person(10);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $guarded));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $guarded));
         $unknown = $this->ids->next()->value;
         $calls = [
             'addGuardian' => ['POST', $child->public_id.'/guardians', $unknown.'/guardians'],
@@ -355,15 +355,15 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             $this->assertSame($unknownId->getContent(), $written->getContent(), "{$operation} answers a call about a hidden person as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
-        $this->assertSame([], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(Guardianships::class)->guardiansOf($child)), 'Nobody was made a guardian.');
-        $this->assertSame([$guardian->public_id], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(Guardianships::class)->guardiansOf($guarded)), 'The guardian was not removed.');
+        $this->assertSame([], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(GuardianshipRepository::class)->getGuardians($child)), 'Nobody was made a guardian.');
+        $this->assertSame([$guardian->public_id], array_map(static fn (Person $one): string => $one->public_id, $this->app->make(GuardianshipRepository::class)->getGuardians($guarded)), 'The guardian was not removed.');
     }
 
     public function test_the_writes_a_holder_of_a_permission_apart_makes_about_a_person_they_may_not_name_are_answered_as_for_an_unknown_id_with_or_without_a_reauthentication(): void
     {
         $as = $this->person([Permission::MembersPersonSuspend, Permission::MembersPersonReinstate, Permission::MembersPersonChangeSignInAddress, Permission::MembersSecondFactorReset]);
         $hidden = $this->people->withSignIn();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($hidden, 'A reason.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($hidden, 'A reason.', ActedBy::person($this->people->person())));
         $calls = [
             'reinstatePerson' => ['POST', '/reinstate', null],
             'changeSignInAddressForPerson' => ['POST', '/changeSignInAddress', ['newAddress' => 'changed-'.$this->ids->next()->value.'@example.org', 'idTypeSeen' => 'Passport']],
@@ -383,7 +383,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
             $this->assertSame($unknown->getContent(), $proven->getContent(), "{$operation} answers a hidden person with a reauthentication as for nobody.");
             $this->assertSame($rows, $this->rowCounts(), "{$operation} leaves no row, job, hook or kept answer.");
         }
-        $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($hidden), 'The suspension still holds.');
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->isSuspended($hidden), 'The suspension still holds.');
     }
 
     public function test_the_profile_photo_and_notification_operations_an_admin_calls_about_a_hidden_person_are_answered_as_for_an_unknown_id_and_leave_nothing(): void
@@ -509,11 +509,11 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
     public function test_a_persons_possible_duplicates_leave_out_the_people_the_caller_may_not_name_before_the_page_is_cut(): void
     {
         $person = $this->people->person();
-        $email = $this->app->make(PersonRecords::class)->email($person)?->value;
+        $email = $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertIsString($email);
         $hiding = $this->hiding();
         foreach (['First Look-alike', 'Second Look-alike'] as $name) {
-            $hiding->hide($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: $email))->publicId());
+            $hiding->hide($this->app->make(PersonRepository::class)->create(new NewPerson(legalName: $name, email: $email))->publicId());
         }
         $as = $this->person([Permission::MembersPersonListView, Permission::MembersPersonView]);
 
@@ -583,7 +583,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
         $guardian = $this->people->withSignIn(42);
         $other = $this->people->person(45);
         $child = $this->people->person(12);
-        $guardianships = $this->app->make(Guardianships::class);
+        $guardianships = $this->app->make(GuardianshipRepository::class);
         $this->assertTrue($guardianships->add($guardian, $child));
         $this->assertTrue($guardianships->add($other, $child));
         $as = $this->callers->signedIn($guardian)['headers'];
@@ -700,7 +700,7 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
      */
     private function stored(Person $person): Person
     {
-        $stored = $this->app->make(PersonRecords::class)->find($person->public_id);
+        $stored = $this->app->make(PersonRepository::class)->find($person->public_id);
         $this->assertInstanceOf(Person::class, $stored);
 
         return $stored;

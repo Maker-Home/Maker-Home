@@ -310,7 +310,7 @@ final readonly class AgreementsUnsignedForEventsReport implements WholeReport
                 $documents[$one['document']->id] = $one['document'];
             }
         }
-        $askedOf = $documents === [] ? [] : $this->signatures->askedOf(array_values($people), array_values($documents));
+        $askedOf = $documents === [] ? [] : $this->signatures->listRequired(array_values($people), array_values($documents));
         $asked = [];
         $of = [];
         foreach ($batch as $registration) {

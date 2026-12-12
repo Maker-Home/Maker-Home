@@ -7,8 +7,8 @@ namespace App\Services\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
@@ -112,8 +112,8 @@ final readonly class ImportedTerms
 
     /**
      * @param  ConnectionResolverInterface  $connections  Each membership's transaction. Its default connection is asked at each call.
-     * @param  Memberships  $memberships  Records and corrects the terms, and reads each as its latest correction says.
-     * @param  Households  $households  Who pays for a household's membership.
+     * @param  MembershipRepository  $memberships  Records and corrects the terms, and reads each as its latest correction says.
+     * @param  HouseholdRepository  $households  Who pays for a household's membership.
      * @param  MembershipPlans  $plans  The plan each membership is on now.
      * @param  ImportLinks  $links  The membership and the person each record leads to.
      * @param  LedgerReader  $reader  The invoices' lines and what is owed of them.
@@ -122,8 +122,8 @@ final readonly class ImportedTerms
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private Memberships $memberships,
-        private Households $households,
+        private MembershipRepository $memberships,
+        private HouseholdRepository $households,
         private MembershipPlans $plans,
         private ImportLinks $links,
         private LedgerReader $reader,
@@ -316,7 +316,7 @@ final readonly class ImportedTerms
             return null;
         }
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $writer = $household === null ? $membership->person_id : $this->households->payer($household)->id;
+        $writer = $household === null ? $membership->person_id : $this->households->getPayer($household)->id;
 
         return $writer === $person->id ? [$membership, $person] : null;
     }
@@ -574,7 +574,7 @@ final readonly class ImportedTerms
                 $ends = [];
                 $latest = [];
                 foreach ($recorded as $period) {
-                    $ends[$period->id] = $this->memberships->paidThrough($period);
+                    $ends[$period->id] = $this->memberships->getPaidThrough($period);
                     $latest[$period->starts_on] = max($latest[$period->starts_on] ?? '', (string) $ends[$period->id]);
                 }
                 $derived = [];

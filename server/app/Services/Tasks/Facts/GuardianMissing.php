@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks\Facts;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Tasks\TaskListReader;
@@ -52,16 +52,16 @@ final readonly class GuardianMissing implements TaskListReader
      * @param  PersonAges  $ages  Today, in the organization's days.
      * @param  Minors  $minors  Says who is under 18.
      * @param  AuditReader  $trail  When a person last lost a guardian.
-     * @param  MembershipStandings  $standings  Says who is a member now.
-     * @param  Households  $households  The households people are in today.
+     * @param  MembershipStatuses  $standings  Says who is a member now.
+     * @param  HouseholdRepository  $households  The households people are in today.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
         private PersonAges $ages,
         private Minors $minors,
         private AuditReader $trail,
-        private MembershipStandings $standings,
-        private Households $households,
+        private MembershipStatuses $standings,
+        private HouseholdRepository $households,
         private ClockInterface $clock,
     ) {}
 
@@ -103,7 +103,7 @@ final readonly class GuardianMissing implements TaskListReader
      */
     private function young(): Builder
     {
-        return $this->minors->whereMaybeUnder18(Person::query())
+        return $this->minors->scopeMaybeUnder18(Person::query())
             ->whereNull('merged_into_person_id')
             ->whereNotExists(static function (QueryBuilder $guardians): void {
                 $guardians->selectRaw('1')->from('guardianships')->whereColumn('guardianships.person_id', 'people.id');
@@ -118,7 +118,7 @@ final readonly class GuardianMissing implements TaskListReader
      */
     private function factsOf(array $people): array
     {
-        $ages = $this->minors->agesOnRecord($people);
+        $ages = $this->minors->getAgesOnRecordByPerson($people);
         $now = $this->clock->now();
         $members = $this->membersOf(array_values(array_filter($people, fn (Person $person): bool => $this->minors->isUnder18On($ages[$person->id], $now))));
         $lostGuardians = $this->trail->lastRemovalsReferring((new Guardianship)->auditRecordType(), 'personId', array_map(static fn (Person $person): string => $person->public_id, $members));
@@ -146,14 +146,14 @@ final readonly class GuardianMissing implements TaskListReader
      */
     private function membersOf(array $people): array
     {
-        $standings = $this->standings->peopleNow($people);
+        $standings = $this->standings->getStatusesNow($people);
 
         return array_values(array_filter($people, function (Person $person) use ($standings): bool {
             $standing = $standings[$person->id] ?? null;
             if ($standing === Standing::Suspended) {
-                $membership = $this->standings->personNow($person)->membership;
+                $membership = $this->standings->getStatusNow($person)->membership;
 
-                return $membership !== null && $this->standings->membershipAt($membership, $this->clock->now()) !== Standing::Ended;
+                return $membership !== null && $this->standings->getMembershipStatusAt($membership, $this->clock->now()) !== Standing::Ended;
             }
 
             return $standing !== null && $standing !== Standing::Ended;
@@ -175,7 +175,7 @@ final readonly class GuardianMissing implements TaskListReader
             return [];
         }
         $personKeys = array_map(static fn (Person $person): int => $person->id, $people);
-        $households = $this->households->householdKeysOn($personKeys, $this->ages->today()->format('Y-m-d'));
+        $households = $this->households->getHouseholdKeysOnDate($personKeys, $this->ages->today()->format('Y-m-d'));
         $householdKeys = array_values(array_unique(array_merge(...array_values($households))));
         $memberships = Membership::query()
             ->where(static function (Builder $query) use ($personKeys, $householdKeys): void {

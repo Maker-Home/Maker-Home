@@ -31,7 +31,7 @@ final readonly class RecordingPersistentTransport extends RecordingTransport imp
     public function listDestinations(): array|Refusal
     {
         $places = parent::listDestinations();
-        if ($places instanceof Refusal || $this->outbox->postPlacesAnswer !== null) {
+        if ($places instanceof Refusal || $this->outbox->destinationsAnswer !== null) {
             return $places;
         }
         $listed = [];

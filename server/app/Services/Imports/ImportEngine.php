@@ -9,7 +9,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
@@ -160,7 +160,7 @@ final readonly class ImportEngine
      * @param  ImportedCertifications  $certifications  Grants the certifications the people's groups stand for.
      * @param  ImportedSignatures  $signatures  Records the signatures the people's records name.
      * @param  EventImport  $events  Places events.
-     * @param  Households  $households  The household of a person refreshed, whose payer's records come too.
+     * @param  HouseholdRepository  $households  The household of a person refreshed, whose payer's records come too.
      * @param  ImportedDocuments  $documents  What was read in full before, from a source that gives outlines.
      * @param  ReadPause  $pause  The wait before a page refused as unavailable is asked for again.
      * @param  ClockInterface  $clock  How long the run has read.
@@ -186,7 +186,7 @@ final readonly class ImportEngine
         private ImportedCertifications $certifications,
         private EventImport $events,
         private ImportedSignatures $signatures,
-        private Households $households,
+        private HouseholdRepository $households,
         private ImportedDocuments $documents,
         private ReadPause $pause,
         private ClockInterface $clock,
@@ -740,7 +740,7 @@ final readonly class ImportEngine
         if ($person === null) {
             return $personReferences;
         }
-        $household = $this->households->of($person);
+        $household = $this->households->findForPerson($person);
         $people = $household === null ? [$person->id] : array_values(array_unique([$person->id, $household->payer_person_id]));
 
         return array_values(array_unique([...$personReferences, ...$this->links->personReferences($pluginId, $people)]));

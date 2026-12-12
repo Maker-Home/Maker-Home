@@ -6,7 +6,7 @@ namespace Tests\Support\Notifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -54,7 +54,7 @@ final class ConcurrentPhoneAnswer
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
-        $person = $app->make(PersonRecords::class)->find($personId);
+        $person = $app->make(PersonRepository::class)->find($personId);
         if ($person === null) {
             throw new \RuntimeException('The person is not there.');
         }

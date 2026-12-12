@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay\Reports;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -38,13 +38,13 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     /**
      * @param  PersonPaymentReader  $payments  The payments that stood at a moment.
      * @param  InstructorPayReportClasses  $classes  The people paid.
-     * @param  PersonRecords  $records  Each person's email address.
+     * @param  PersonRepository  $records  Each person's email address.
      * @param  MembershipDays  $days  The moment the report is run.
      */
     public function __construct(
         private PersonPaymentReader $payments,
         private InstructorPayReportClasses $classes,
-        private PersonRecords $records,
+        private PersonRepository $records,
         private MembershipDays $days,
     ) {}
 
@@ -215,7 +215,7 @@ final readonly class InstructorPaidInYearReport implements ReportDefinition
     {
         $paid = $this->paid($query);
         $people = $this->classes->people(array_map(static fn (array $one): int => $one['personKey'], $paid));
-        $emails = $this->records->emailsOf(array_values($people));
+        $emails = $this->records->getEmailsByPerson(array_values($people));
         $found = [];
         foreach ($paid as $one) {
             $person = $people[$one['personKey']] ?? null;

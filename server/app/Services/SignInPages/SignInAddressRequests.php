@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
-use App\Enums\People\SignInAddressOutcome;
+use App\Contracts\SignIn\SignInSessionRepository;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSignInAddressLink;
 use App\Jobs\SignInPages\SendUndoAddressLink;
@@ -68,9 +68,9 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  ConnectionResolverInterface  $connections  The transaction a confirmation and a person's own ask run in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
-     * @param  PersonRecords  $people  Finds the person a job names.
-     * @param  SignInSessions  $sessions  Finds the session a job names.
-     * @param  SignInAddresses  $signInAddresses  Makes the change.
+     * @param  PersonRepository  $people  Finds the person a job names.
+     * @param  SignInSessionRepository  $sessions  Finds the session a job names.
+     * @param  SignInAddressRepository  $signInAddresses  Makes the change.
      * @param  SignInLinks  $links  Uses the link up.
      * @param  SignInAccounts  $accounts  Finds the person a link names.
      * @param  LinkMessages  $messages  Sends the link.
@@ -87,9 +87,9 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
         private ConnectionResolverInterface $connections,
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
-        private PersonRecords $people,
-        private SignInSessions $sessions,
-        private SignInAddresses $signInAddresses,
+        private PersonRepository $people,
+        private SignInSessionRepository $sessions,
+        private SignInAddressRepository $signInAddresses,
         private SignInLinks $links,
         private SignInAccounts $accounts,
         private LinkMessages $messages,
@@ -112,7 +112,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
      * @param  SignInAddressCheck  $check  The ID check made for this change.
      */
     #[\Override]
-    public function ask(Person $person, string $address, SignInAddressCheck $check): true
+    public function requestConfirmation(Person $person, string $address, SignInAddressCheck $check): true
     {
         $this->push($person, $address, $check->public_id, null, $this->landing->current());
 
@@ -192,7 +192,7 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
                 return;
             }
         }
-        $session = $signInSessionId === null ? null : $this->sessions->live($signInSessionId);
+        $session = $signInSessionId === null ? null : $this->sessions->findLive($signInSessionId);
         if ($signInSessionId !== null && $session === null) {
             return;
         }
@@ -250,11 +250,11 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             }
             if ($link->sign_in_address_check_id !== null) {
                 $check = SignInAddressCheck::query()->whereKey($link->sign_in_address_check_id)->first();
-                $outcome = $check === null ? null : $this->signInAddresses->changeForAnother($person, $address, $check);
-                if (! $outcome instanceof SignInAddressOutcome) {
+                $outcome = $check === null ? null : $this->signInAddresses->changeAddressForAnother($person, $address, $check);
+                if (! $outcome instanceof SignInAddressResult) {
                     throw new NothingDone;
                 }
-                if ($outcome === SignInAddressOutcome::Changed) {
+                if ($outcome === SignInAddressResult::Changed) {
                     $this->links->useUpUnusedOf($person);
                 }
 
@@ -263,11 +263,11 @@ final readonly class SignInAddressRequests implements SignInAddressConfirmations
             if ($this->undos->ownChangeRefusal($person) !== null) {
                 throw new NothingDone;
             }
-            if ($this->signInAddresses->changeOwn($person, $address, $session?->publicId()) !== SignInAddressOutcome::Changed) {
+            if ($this->signInAddresses->changeOwnAddress($person, $address, $session?->publicId()) !== SignInAddressResult::Changed) {
                 return true;
             }
             $this->links->useUpUnusedOf($person);
-            $change = $this->signInAddresses->latestChangeEndingSessions($person);
+            $change = $this->signInAddresses->findLatestChangeEndingSessions($person);
             if ($change !== null && $change->previous_address !== null) {
                 $this->jobs->dispatch((new SendUndoAddressLink($change->public_id, $statedOrigin))->onQueue($this->queue->name));
             }

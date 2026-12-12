@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
@@ -74,7 +74,7 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
     {
         $now = CarbonImmutable::now();
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $session);
-        $reauthentication = $this->app->make(Reauthentications::class)->request($token, $operationId, $pathParameters);
+        $reauthentication = $this->app->make(ReauthenticationRepository::class)->request($token, $operationId, $pathParameters);
         $this->assertInstanceOf(Reauthentication::class, $reauthentication);
 
         return $reauthentication;
@@ -100,7 +100,7 @@ abstract class FlowsTestCase extends SecondFactorPagesTestCase
     {
         DB::transaction(function () use ($person): void {
             foreach ($this->sessionsOf($person) as $session) {
-                $this->app->make(SignInSessions::class)->end($session, SignInSessionEnd::SignedOut);
+                $this->app->make(SignInSessionRepository::class)->end($session, SignInSessionEnd::SignedOut);
             }
         });
     }

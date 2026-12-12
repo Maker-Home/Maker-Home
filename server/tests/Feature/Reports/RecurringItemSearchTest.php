@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\RecurringItems\ListRecurringItemsRequest;
@@ -188,7 +188,7 @@ final class RecurringItemSearchTest extends ReportsTestCase
     {
         $tail = $this->ids->next()->value;
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(
             $legalName ?? "Sample Person {$tail}",
             dateOfBirth: $this->people->bornYearsAgo(34),
             email: $email ?? "person-{$tail}@example.org",

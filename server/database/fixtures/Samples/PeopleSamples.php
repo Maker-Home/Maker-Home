@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Documents\Document;
 use App\Models\Files\StoredFile;
 use App\Models\People\Household;
@@ -31,7 +31,7 @@ use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\NewMembership;
@@ -66,14 +66,14 @@ final readonly class PeopleSamples implements SampleChapter
     private const string ADDRESS_WORD = '.sample@';
 
     /**
-     * @param  PersonRecords  $people  Makes the people.
+     * @param  PersonRepository  $people  Makes the people.
      * @param  PersonListing  $listing  Finds the people there already.
-     * @param  SignInAddresses  $signIns  Gives the six their sign-in addresses.
+     * @param  SignInAddressRepository  $signIns  Gives the six their sign-in addresses.
      * @param  Passwords  $passwords  Gives the six their password, and mends an earlier load's.
-     * @param  Households  $households  The households.
-     * @param  Guardianships  $guardianships  Ties guardians.
-     * @param  Suspensions  $suspensions  Suspends two members.
-     * @param  Memberships  $memberships  Opens and gives the memberships.
+     * @param  HouseholdRepository  $households  The households.
+     * @param  GuardianshipRepository  $guardianships  Ties guardians.
+     * @param  SuspensionRepository  $suspensions  Suspends two members.
+     * @param  MembershipRepository  $memberships  Opens and gives the memberships.
      * @param  RoleService  $roles  The starting roles.
      * @param  RoleGrantService  $grants  Gives them.
      * @param  WebsiteDirectoryListings  $websiteDirectory  The website directory.
@@ -88,14 +88,14 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  SignInAccounts  $accounts  Whether the second sample sign-in is there already.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonListing $listing,
-        private SignInAddresses $signIns,
+        private SignInAddressRepository $signIns,
         private Passwords $passwords,
-        private Households $households,
-        private Guardianships $guardianships,
-        private Suspensions $suspensions,
-        private Memberships $memberships,
+        private HouseholdRepository $households,
+        private GuardianshipRepository $guardianships,
+        private SuspensionRepository $suspensions,
+        private MembershipRepository $memberships,
         private RoleService $roles,
         private RoleGrantService $grants,
         private WebsiteDirectoryListings $websiteDirectory,
@@ -138,7 +138,7 @@ final readonly class PeopleSamples implements SampleChapter
     {
         $found = [];
         $people = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
-        foreach ($this->people->emailsOf($people) as $key => $point) {
+        foreach ($this->people->getEmailsByPerson($people) as $key => $point) {
             $found[strtolower($point->value)] = $key;
         }
         $byKey = [];
@@ -214,7 +214,7 @@ final readonly class PeopleSamples implements SampleChapter
             }
             // A member the set suspends whom an earlier load, made before the set suspended them, never
             // suspended is suspended once; one an admin reinstated since is left as they are.
-            if ($sample->suspended && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->suspensions->lastBegan($person) === null) {
+            if ($sample->suspended && $person !== null && ! isset($context->newPeople[$sample->number]) && $this->suspensions->getLastBeganAt($person) === null) {
                 self::accepted($this->suspensions->suspend($person, SampleSetWords::REASONS['suspension'], ActedBy::person($context->admin())));
                 $mended++;
             }
@@ -310,7 +310,7 @@ final readonly class PeopleSamples implements SampleChapter
         $person = $this->people->create(new NewPerson(legalName: $sample->name(), dateOfBirth: $born->toDateTimeImmutable(), email: $sample->email(), phone: $sample->phone(), displayName: $sample->displayName()));
         $context->people[$sample->number] = $person;
         if ($sample->signsIn) {
-            if ($this->signIns->changeOwn($person, $sample->email()) !== SignInAddressOutcome::Changed) {
+            if ($this->signIns->changeOwnAddress($person, $sample->email()) !== SignInAddressResult::Changed) {
                 throw new \LogicException("The sample sign-in address of {$sample->name()} was not given.");
             }
             $this->givePassword($person);
@@ -353,7 +353,7 @@ final readonly class PeopleSamples implements SampleChapter
         $membership = match ($sample->assignment) {
             SamplePerson::SPONSORED => $this->memberships->assign($person, $plan, $reasons[$sample->number % count($reasons)], null, ActedBy::person($context->admin())),
             SamplePerson::TO_BE_PAID => $this->memberships->assignToPay($person, $plan, ActedBy::person($context->admin())),
-            default => $this->memberships->open(new NewMembership($person, $plan, household: $household)),
+            default => $this->memberships->create(new NewMembership($person, $plan, household: $household)),
         };
         $context->memberships[$sample->number] = self::accepted($membership);
     }
@@ -399,9 +399,9 @@ final readonly class PeopleSamples implements SampleChapter
     {
         $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
         if ($guardian !== null) {
-            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+            self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
         }
-        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
+        self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
     }
 
     /**

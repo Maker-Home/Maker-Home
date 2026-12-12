@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Memberships\Membership;
@@ -23,14 +23,14 @@ use App\Support\Refusal;
 final readonly class PlanPlaces
 {
     /**
-     * @param  Households  $households  The people in the household.
+     * @param  HouseholdRepository  $households  The people in the household.
      * @param  MembershipPlans  $plans  The plan it is on and the change of plan waiting.
      * @param  StandingService  $standings  Whether the membership stands as a member's.
      * @param  MembershipAnnouncements  $announcements  Announces a person put on the plan.
      * @param  MembershipDays  $days  Today, and the moment now.
      */
     public function __construct(
-        private Households $households,
+        private HouseholdRepository $households,
         private MembershipPlans $plans,
         private StandingService $standings,
         private MembershipAnnouncements $announcements,
@@ -55,7 +55,7 @@ final readonly class PlanPlaces
             $to = Plan::query()->whereKey($waiting->to_plan_id)->first();
             $covered = $to === null ? $covered : min($covered, $to->people_covered);
         }
-        $people = $household === null ? 1 : count($this->households->people($household));
+        $people = $household === null ? 1 : count($this->households->getPeople($household));
         if (! $withInvitations) {
             return $covered - $people;
         }
@@ -94,12 +94,12 @@ final readonly class PlanPlaces
      */
     public function announceJoined(Membership $stored, Person $person): void
     {
-        $place = $this->households->placeOf($person);
+        $place = $this->households->findMember($person);
         if ($place === null) {
             return;
         }
         if (! $this->standings->standingsAt([$stored], $this->days->now())[$stored->id]->isMember()) {
-            if ($this->standings->factsOf([$stored])[$stored->id]->firstTermWaitsOn($this->days->today(), false)) {
+            if ($this->standings->getFactsByMembership([$stored])[$stored->id]->firstTermWaitsOn($this->days->today(), false)) {
                 $this->announcements->announceJoined($stored, $this->days->today(), $person, 'place:'.$place->public_id);
             }
 

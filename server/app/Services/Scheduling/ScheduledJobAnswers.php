@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Scheduling;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Resources\Jobs\ScheduledJob;
 use App\Http\Resources\Jobs\ScheduledJobTiming;
 use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
@@ -20,12 +20,12 @@ final readonly class ScheduledJobAnswers
 {
     /**
      * @param  SchedulerRuns  $runs  The last runs.
-     * @param  PersonRecords  $people  The person kept for one who scheduled a job and was merged since.
+     * @param  PersonRepository  $people  The person kept for one who scheduled a job and was merged since.
      * @param  IntegrationKeyService  $keys  The integration key that scheduled a job, where a key did.
      */
     public function __construct(
         private SchedulerRuns $runs,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IntegrationKeyService $keys,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class ScheduledJobAnswers
                 $keys[] = (string) $item[0];
             }
         }
-        $keptFor = $this->people->keptFor(array_values(array_filter(array_map(
+        $keptFor = $this->people->resolveMergedIds(array_values(array_filter(array_map(
             static fn (mixed $item): ?string => $item instanceof ScheduledJobRecord ? $item->scheduled_by_person : null,
             $items,
         ), static fn (?string $id): bool => $id !== null)));

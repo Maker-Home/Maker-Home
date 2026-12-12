@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Payments;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Payments\ListPaymentsRequest;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Services\Ledger\LedgerReader;
@@ -26,13 +26,13 @@ final readonly class ListPayments
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PersonRecords  $people  The payer asked for.
+     * @param  PersonRepository  $people  The payer asked for.
      * @param  PayerListSight  $sight  Whether the caller may be given every payer's payments.
      * @param  PaymentAnswers  $answers  The payment as answered.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PayerListSight $sight,
         private PaymentAnswers $answers,
     ) {}

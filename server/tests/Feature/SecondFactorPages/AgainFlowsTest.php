@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\FrontendSignIn\AuthenticationWay;
@@ -117,7 +117,7 @@ final class AgainFlowsTest extends FlowsTestCase
         try {
             $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Local));
             $this->app->forgetInstance(SignInSessionService::class);
-            $this->app->forgetInstance(SignInSessions::class);
+            $this->app->forgetInstance(SignInSessionRepository::class);
             $this->signInWithPassword(SampleAdmin::SHORT_NAME, SampleAdmin::PASSWORD);
             $sessions = $this->sessionsOf($admin);
             $session = $sessions[count($sessions) - 1];

@@ -24,7 +24,7 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         usort($transports, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()) ?: strcmp($one->id->value, $other->id->value));
         $places = array_map(fn (int $n): string => $this->place(), range(1, 5));
         $channel = $this->synced($transports[1], $places[3], $this->role());
-        $this->fake->placesPerPage = 2;
+        $this->fake->chatChannelsPerPage = 2;
 
         [$seen, $sizes] = $this->walk('limit=3', $as);
 
@@ -45,14 +45,14 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         [, $as] = $this->signedIn([Permission::MessagesChatChannelView]);
         $chat = $this->keeper();
         $places = array_map(fn (int $n): string => $this->place(), range(1, ChatChannelListing::MOST_CALLS + 2));
-        $this->fake->placesPerPage = 1;
+        $this->fake->chatChannelsPerPage = 1;
 
-        $read = $this->fake->placePagesRead;
+        $read = $this->fake->chatChannelPagesRead;
         [$seen, $sizes] = $this->walk('limit=4&returnTotalSize=true&pluginId='.$chat->id->value, $as);
 
         $this->assertSame(array_slice($places, 0, ChatChannelListing::MOST_CALLS), array_column($seen, 'place'), 'The first ten pages, once each, in the chat service\'s order; nothing past them.');
         $this->assertSame([4, 4, 2], $sizes, 'Every page but the last is full.');
-        $this->assertSame(ChatChannelListing::MOST_CALLS * 3, $this->fake->placePagesRead - $read, 'Each request reads the ten pages and no more.');
+        $this->assertSame(ChatChannelListing::MOST_CALLS * 3, $this->fake->chatChannelPagesRead - $read, 'Each request reads the ten pages and no more.');
         $last = $this->callOperation('GET', '/api/v1/chatChannels?limit=20&returnTotalSize=true&pluginId='.$chat->id->value, headers: $as)->assertStatus(200);
         $this->assertSame([ChatChannelListing::MOST_CALLS, true], [$last->json('totalSize'), $last->json('totalSizeIsMore')], 'The chat service holds more than the ten pages read.');
     }
@@ -64,7 +64,7 @@ final class ChatChannelPagesTest extends DirectorySyncsTestCase
         usort($transports, static fn (InstalledPlugin $one, InstalledPlugin $other): int => strcmp($one->name(), $other->name()) ?: strcmp($one->id->value, $other->id->value));
         $places = array_map(fn (int $n): string => $this->place(), range(1, 3));
         // Each request asks the first transport by name first, and that ask is the one that fails.
-        $this->fake->everyOtherPlaceListDown = true;
+        $this->fake->everyOtherChatChannelListDown = true;
 
         $first = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&returnTotalSize=true', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', '/api/v1/chatChannels?limit=2&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);

@@ -7,7 +7,7 @@ namespace App\Services\Courses;
 use App\Contracts\Authorizer;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarNamed;
@@ -78,7 +78,7 @@ final readonly class CourseAnswers
      * @param  Authorizer  $permissions  Whether the caller reads or manages every course, or reads the demand for every one.
      * @param  ClassDemand  $demand  The demand for each.
      * @param  CourseInstructorList  $instructors  The courses the caller teaches.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  PersonRepository  $people  The caller's person.
      * @param  PayArrangementReader  $pay  How the instructors of each are paid.
      * @param  InstructorNeeds  $needs  Whether each needs more instructors.
      * @param  CourseInstructorCheck  $listed  The courses on whose list of instructors the caller's person is, and whether they are active for each.
@@ -105,7 +105,7 @@ final readonly class CourseAnswers
         private Authorizer $permissions,
         private ClassDemand $demand,
         private CourseInstructorList $instructors,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PayArrangementReader $pay,
         private InstructorNeeds $needs,
         private CourseInstructorCheck $listed,

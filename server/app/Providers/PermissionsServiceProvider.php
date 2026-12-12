@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Contracts\Authorizer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\PeopleSets\PeopleSet;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
@@ -250,7 +250,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         foreach (ShellAccessSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }
-        $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck(fn (string $personId): bool => $this->app->make(PersonRecords::class)->find($personId) !== null));
+        $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck(fn (string $personId): bool => $this->app->make(PersonRepository::class)->find($personId) !== null));
 
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingRoles::class);
         // A person saved or deleted in this process is read afresh by the next question the permission function is asked.

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Memberships\Membership;
@@ -29,7 +29,7 @@ final readonly class RecoveryCaseAnswers
      * @param  RecoveryReader  $reader  The cases as they stand.
      * @param  RecoveryFollowUps  $followUps  How admins follow them through.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  MembershipStandings  $standings  The facts of the memberships the cases are for.
+     * @param  MembershipStatuses  $standings  The facts of the memberships the cases are for.
      * @param  GraceExtensionViews  $extensions  The extensions of their grace in force.
      * @param  MembershipDays  $days  Today.
      */
@@ -37,7 +37,7 @@ final readonly class RecoveryCaseAnswers
         private RecoveryReader $reader,
         private RecoveryFollowUps $followUps,
         private PersonMentions $mentions,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private GraceExtensionViews $extensions,
         private MembershipDays $days,
     ) {}
@@ -97,7 +97,7 @@ final readonly class RecoveryCaseAnswers
         /** @var array<string, Membership> $memberships */
         $memberships = Membership::query()->whereIn('public_id', array_values($ids))->get()->keyBy('public_id')->all();
         $list = array_values($memberships);
-        $facts = $this->standings->factsOf($list);
+        $facts = $this->standings->getFactsByMembership($list);
         $today = $this->days->today();
         $extensions = $this->extensions->inForceOn($facts, $today);
         $grace = [];

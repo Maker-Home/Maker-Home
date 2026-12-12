@@ -6,9 +6,9 @@ namespace App\Services\Billing;
 
 use App\Contracts\Billing\BilledThing;
 use App\Contracts\Billing\DueItemSource;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Memberships\TermPlans;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Memberships\MembershipBiller;
@@ -72,9 +72,9 @@ final readonly class MembershipDueItems implements DueItemSource
     private const string LAPSED_FIRST = 'Its membership lapsed before this term was invoiced, so it is not invoiced.';
 
     /**
-     * @param  MembershipStandings  $standings  Each membership's facts and own standing.
+     * @param  MembershipStatuses  $standings  Each membership's facts and own standing.
      * @param  TermPlans  $plans  The plan each term is billed at.
-     * @param  Households  $households  Who pays for a household.
+     * @param  HouseholdRepository  $households  Who pays for a household.
      * @param  BillingDays  $billingDays  Each account's billing day.
      * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
      * @param  LedgerReader  $ledger  The lines of a membership still owed on.
@@ -82,9 +82,9 @@ final readonly class MembershipDueItems implements DueItemSource
      * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private TermPlans $plans,
-        private Households $households,
+        private HouseholdRepository $households,
         private BillingDays $billingDays,
         private RenewalHolds $holds,
         private LedgerReader $ledger,
@@ -175,8 +175,8 @@ final readonly class MembershipDueItems implements DueItemSource
         $memberships = $this->candidates(null, $payerPersonIds);
         $payers = $this->payersOf($memberships);
         $at = $this->days->momentOf($onDay);
-        $standings = $this->standings->ownStandingsAt($memberships, $at);
-        $facts = $this->standings->factsOf($memberships);
+        $standings = $this->standings->getOwnStatusesAt($memberships, $at);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $freeMonths = $this->freeMonths->reasonsLeftOf(array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->billed_by === MembershipBiller::Here)));
         $reads = $this->termReads($memberships);
         $things = [];
@@ -329,7 +329,7 @@ final readonly class MembershipDueItems implements DueItemSource
         if ($membership->billed_by !== MembershipBiller::Here) {
             return null;
         }
-        $facts = $this->standings->factsOf([$membership])[$membership->id];
+        $facts = $this->standings->getFactsByMembership([$membership])[$membership->id];
         $paidThrough = $facts->paidThrough();
 
         return $paidThrough !== null && $this->renews($membership, $facts) ? self::nextTermStartsOn($paidThrough) : null;
@@ -359,7 +359,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function nextTermOfHeld(Membership $membership): ?DueItem
     {
-        $facts = $this->standings->factsOf([$membership])[$membership->id];
+        $facts = $this->standings->getFactsByMembership([$membership])[$membership->id];
         $paidThrough = $facts->paidThrough();
 
         return $paidThrough !== null && $this->renews($membership, $facts) ? $this->itemOf($membership, self::nextTermStartsOn($paidThrough), $this->termReads([$membership])) : null;
@@ -390,7 +390,7 @@ final readonly class MembershipDueItems implements DueItemSource
     {
         $householdKeys = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $key): bool => $key !== null)));
         $households = $householdKeys === [] ? [] : Household::query()->whereIn('id', $householdKeys)->get()->keyBy('id')->all();
-        $householdPayers = $this->households->payersOf(array_values($households));
+        $householdPayers = $this->households->getPayersByHousehold(array_values($households));
         $ownKeys = array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->payer_person_id, array_filter($memberships, static fn (Membership $membership): bool => $membership->household_id === null))));
         $people = $ownKeys === [] ? [] : Person::query()->whereIn('id', $ownKeys)->get()->keyBy('id')->all();
         $payers = [];
@@ -425,7 +425,7 @@ final readonly class MembershipDueItems implements DueItemSource
     private function evaluate(string|array $days, MembershipBiller $biller): array
     {
         $memberships = $this->candidates($biller, is_string($days) ? null : array_map(strval(...), array_keys($days)));
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $latest = is_string($days) ? $days : max(['', ...array_merge(...array_values($days))]);
         $renewing = [];
         foreach ($memberships as $membership) {
@@ -455,7 +455,7 @@ final readonly class MembershipDueItems implements DueItemSource
             $dueMemberships[$one['membership']->id] = $one['membership'];
         }
         $dueMemberships = array_values($dueMemberships);
-        $standings = $this->standings->ownStandingsAt($dueMemberships, $this->days->now());
+        $standings = $this->standings->getOwnStatusesAt($dueMemberships, $this->days->now());
         $freeMonths = $biller === MembershipBiller::Here ? $this->freeMonths->reasonsLeftOf($dueMemberships) : [];
         $billed = array_values(array_filter($due, static fn (array $one): bool => self::billsInStanding($standings[$one['membership']->id], $one['from'], $one['onDay'])));
         $heldBecause = $this->heldBecause($billed);
@@ -689,7 +689,7 @@ final readonly class MembershipDueItems implements DueItemSource
         }
         $unique = array_values($unique);
 
-        return new MembershipTermReads($this->plans->plansFor($unique), $this->billingDays->forMemberships($unique));
+        return new MembershipTermReads($this->plans->getPlanResolver($unique), $this->billingDays->forMemberships($unique));
     }
 
     /**
@@ -788,7 +788,7 @@ final readonly class MembershipDueItems implements DueItemSource
      */
     public function planFor(Membership $membership, string $termStartsOn): Plan
     {
-        return $this->plans->planFor($membership, $termStartsOn);
+        return $this->plans->getPlan($membership, $termStartsOn);
     }
 
     /**

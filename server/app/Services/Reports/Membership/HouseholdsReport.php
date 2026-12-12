@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
@@ -67,13 +67,13 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
 
     /**
      * @param  ConnectionResolverInterface  $connections  Reads the places. Its default connection is asked at each call.
-     * @param  MembershipStandings  $standings  The facts of the households' memberships.
+     * @param  MembershipStatuses  $standings  The facts of the households' memberships.
      * @param  MembershipPlans  $plans  The plan each was on, on the day.
      * @param  MembershipListReport  $memberships  The list of memberships, whose permission and row class it keeps.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipPlans $plans,
         private MembershipListReport $memberships,
     ) {}
@@ -283,7 +283,7 @@ final readonly class HouseholdsReport implements PeopleRows, ReportDefinition
         if ($memberships === []) {
             return [];
         }
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $chosen = [];
         foreach ($memberships as $membership) {
             $standing = $facts[$membership->id]->standingOn($query->to, false);

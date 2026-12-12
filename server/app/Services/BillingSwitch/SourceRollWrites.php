@@ -7,7 +7,7 @@ namespace App\Services\BillingSwitch;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\BillingSwitch\SourceRollWriteOutcome;
@@ -78,7 +78,7 @@ final readonly class SourceRollWrites
      * @param  ImportEngine  $engine  The refresh of a person, worked at once.
      * @param  PlanImport  $imports  The plan each of the source's plans maps to, by the plan map or by a link.
      * @param  MembershipPlans  $plans  The plan a membership is on now.
-     * @param  PersonRecords  $people  A person's email address.
+     * @param  PersonRepository  $people  A person's email address.
      * @param  ConnectionResolverInterface  $connections  The transaction a link is made in. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  The log.
      * @param  RuntimeEnvironment  $environment  Whether this is production by name, the only site where the setting that turns writing on is read.
@@ -95,7 +95,7 @@ final readonly class SourceRollWrites
         private ImportEngine $engine,
         private PlanImport $imports,
         private MembershipPlans $plans,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
         private RuntimeEnvironment $environment,
@@ -306,7 +306,7 @@ final readonly class SourceRollWrites
             return 'A person on a household\'s plan who does not pay for it is added and changed at the source by hand.';
         }
         // The address finds a record only where the person has no link at all, and only under their names.
-        $email = $reference === null ? $this->people->email($entry->person)?->value : null;
+        $email = $reference === null ? $this->people->getEmail($entry->person)?->value : null;
         if ($email === null && $reference === null) {
             return 'The person has no email address and no link to the source.';
         }

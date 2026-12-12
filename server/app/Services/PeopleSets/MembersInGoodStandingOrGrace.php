@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\PeopleSets\PeopleSetOfStanding;
+use App\Contracts\PeopleSets\PeopleSetOfStatus;
 use App\Enums\Memberships\Standing;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 
 /**
  * The members whose standing is good or in grace (docs/design.md MEM-6): everyone who is a member that
  * day ({@see Standing::isMember()}). A person lapsed or suspended is not in it.
  */
-final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
+final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStatus
 {
     /**
      * @param  StandingPeopleReader  $standing  Where people stand.
@@ -50,7 +50,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function standingAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
         return $this->standing->at($person, $at);
     }
@@ -58,12 +58,12 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
     /**
      * The one choice, null, where the person stands so that they are a member, in good standing or grace.
      *
-     * @param  PersonStanding  $standing  Where the person stands.
+     * @param  PersonStatus  $standing  Where the person stands.
      * @param  list<?string>  $recordIds  The ids asked: the set names no record.
      * @return list<?string>
      */
     #[\Override]
-    public function heldByStanding(PersonStanding $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
     {
         return ($standing->standing?->isMember() ?? false) ? [null] : [];
     }
@@ -74,7 +74,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
      * @param  ?string  $recordId  The record id sent; none is taken.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         return $recordId === null;
     }
@@ -86,7 +86,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         return $this->standing->everyoneNow(self::isIn(...));
     }
@@ -121,7 +121,7 @@ final readonly class MembersInGoodStandingOrGrace implements PeopleSetOfStanding
      * @return array<string, string>
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return [];
     }

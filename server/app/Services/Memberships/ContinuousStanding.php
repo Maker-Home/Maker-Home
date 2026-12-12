@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Models\Memberships\Membership;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Suspension;
@@ -34,11 +34,11 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class ContinuousStanding
 {
     /**
-     * @param  MembershipStandings  $standings  The facts of the memberships, as standing reads them.
+     * @param  MembershipStatuses  $standings  The facts of the memberships, as standing reads them.
      * @param  MembershipDays  $days  The organization's days, and the moment a day is asked about at.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
     ) {}
 
@@ -54,7 +54,7 @@ final readonly class ContinuousStanding
     {
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->orderBy('id')->get()->all());
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $households = [];
         $own = [];
         foreach ($memberships as $membership) {
@@ -179,7 +179,7 @@ final readonly class ContinuousStanding
                 }
             })
             ->orderBy('id')->get()->all());
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $days = [];
         foreach ($memberships as $membership) {
             $spans = $counted($facts[$membership->id]);

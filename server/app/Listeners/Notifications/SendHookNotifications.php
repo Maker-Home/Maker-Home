@@ -67,13 +67,13 @@ final readonly class SendHookNotifications implements HookListener
                     throw new \LogicException("The notification {$entry->key} names no receivers.");
                 }
                 if ($receivers instanceof PagedNotificationReceivers) {
-                    foreach ($receivers->pages($entry, $hook) as $page) {
+                    foreach ($receivers->getPages($entry, $hook) as $page) {
                         $this->jobs->dispatch(new SendHookNotificationPage($entry->key, $hook, $page));
                     }
 
                     continue;
                 }
-                $targets = $receivers->targets($entry, $hook);
+                $targets = $receivers->getTargets($entry, $hook);
             } catch (\Throwable $thrown) {
                 $failure ??= $thrown;
 

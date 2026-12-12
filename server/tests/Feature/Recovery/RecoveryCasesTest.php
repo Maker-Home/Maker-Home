@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -150,8 +150,8 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame(RecoveryCaseStanding::Recovered, $this->standing($toteCase));
         $this->assertTrue($this->standing($duesCase)->isOpen(), 'The dues stay open while the tote is put right.');
         $this->assertSame(1, $this->stored(RecoveryCaseLine::class)->where('recovery_case_id', $duesCase->id)->count());
-        $this->assertSame($duesCase->public_id, $this->app->make(RecoveryCases::class)->openCaseOf(InvoiceLineType::MembershipTerm, $duesCase->for_record));
-        $this->assertNull($this->app->make(RecoveryCases::class)->openCaseOf(InvoiceLineType::ItemTerm, $toteCase->for_record));
+        $this->assertSame($duesCase->public_id, $this->app->make(RecoveryCaseRepository::class)->findOpenCase(InvoiceLineType::MembershipTerm, $duesCase->for_record));
+        $this->assertNull($this->app->make(RecoveryCaseRepository::class)->findOpenCase(InvoiceLineType::ItemTerm, $toteCase->for_record));
     }
 
     public function test_a_method_that_will_never_work_is_not_retried(): void
@@ -222,7 +222,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $invoice = $this->ledgerRows->invoice($payer, [900], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $ordered = $this->payments->charge($invoice);
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $opening = static fn (RecoveryCause $cause, ?string $chargeId): RecoveryOpening => new RecoveryOpening($line->type, $line->for_record, $payer->public_id, [$line->public_id], $cause, $chargeId);
+        $opening = static fn (RecoveryCause $cause, ?string $chargeId): OpenRecoveryCaseRequest => new OpenRecoveryCaseRequest($line->type, $line->for_record, $payer->public_id, [$line->public_id], $cause, $chargeId);
 
         $whileOrdered = $this->opened($opening(RecoveryCause::TryAgainLater, $ordered->public_id));
 
@@ -230,7 +230,7 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $this->assertSame('notFailed', $whileOrdered->code->value);
         $this->assertSame(0, $this->stored(RecoveryCase::class)->where('payer_person_id', $payer->id)->count());
         $other = $this->people->person();
-        $foreign = $this->opened(new RecoveryOpening($line->type, $line->for_record, $other->public_id, [$line->public_id], RecoveryCause::NoSavedMethod));
+        $foreign = $this->opened(new OpenRecoveryCaseRequest($line->type, $line->for_record, $other->public_id, [$line->public_id], RecoveryCause::NoSavedMethod));
         $this->assertInstanceOf(Refusal::class, $foreign);
         $this->assertSame('notFound', $foreign->code->value, 'A line is followed up only for its own payer.');
     }
@@ -255,11 +255,11 @@ final class RecoveryCasesTest extends RecoveryTestCase
         $payer = $this->people->person();
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'tryAgainLater');
         $line = $this->app->make(LedgerReader::class)->linesOf($invoice)[0];
-        $cases = $this->app->make(RecoveryCases::class);
+        $cases = $this->app->make(RecoveryCaseRepository::class);
 
         try {
             DB::transaction(static function () use ($cases, $line, $payer, $charge): void {
-                $cases->open(new RecoveryOpening($line->type, $line->for_record, $payer->public_id, [$line->public_id], RecoveryCause::TryAgainLater, $charge->public_id));
+                $cases->open(new OpenRecoveryCaseRequest($line->type, $line->for_record, $payer->public_id, [$line->public_id], RecoveryCause::TryAgainLater, $charge->public_id));
 
                 throw new \RuntimeException('The outcome the case followed failed.');
             });

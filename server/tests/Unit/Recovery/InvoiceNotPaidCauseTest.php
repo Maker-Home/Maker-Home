@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Recovery;
 
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Recovery\RecoveryCause;
@@ -24,11 +24,11 @@ final class InvoiceNotPaidCauseTest extends TestCase
     public function test_it_names_no_charge(): void
     {
         $this->assertFalse(RecoveryCause::InvoiceNotPaid->hadCharge());
-        $opening = new RecoveryOpening(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::InvoiceNotPaid);
+        $opening = new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::InvoiceNotPaid);
         $this->assertNull($opening->failedChargeId);
 
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::InvoiceNotPaid, 'charge1');
+        new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::InvoiceNotPaid, 'charge1');
     }
 
     public function test_it_picks_the_unpaid_invoice_s_own_sequence_which_says_the_payment_is_still_due(): void

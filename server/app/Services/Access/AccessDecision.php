@@ -16,8 +16,8 @@ use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\AccessRules;
 use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\Capabilities\AccessRuleRequest;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Guardianships;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
@@ -52,7 +52,7 @@ use App\Support\Areas\AreaChain;
 use App\Support\EventGround\HeldParts;
 use App\Support\Events\MeetingSpan;
 use App\Support\Hours\WeeklyHours;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 
 /**
  * The one decider of access (docs/design.md ACC-1, ACC-2, EVT-34, EVT-35, EVT-36, P5): whether a person
@@ -97,7 +97,7 @@ use App\Support\Memberships\PersonStanding;
  * every registration that waits at the place.
  *
  * For any other credential, step 4 asks the membership first: standing at the moment, worked out by
- * {@see MembershipStandings::personAt()} alone, where pending and lapsed each refuse with their own
+ * {@see MembershipStatuses::getStatusAt()} alone, where pending and lapsed each refuse with their own
  * reason, and none or an ended membership refuses as no membership. Where it is good or grace, a
  * membership lets the person in only where its plan covers the place at the hour (MEM-3, ACC-16): each
  * membership in good standing or grace that covers the person is read with its plan on the organization's
@@ -139,7 +139,7 @@ use App\Support\Memberships\PersonStanding;
  * there is alone, nothing is asked. A person with no date of birth is refused `ageLimit`, as registration
  * refuses an unknown age (AGE-1). A line not at all refuses `ageLimit`, naming the age the youngest older
  * band starts at whose line lets it in. A line with a guardian lets the person in where one of their
- * guardians on record ({@see Guardianships::guardiansOf()}) was present at the area the place is (for a
+ * guardians on record ({@see GuardianshipRepository::getGuardians()}) was present at the area the place is (for a
  * tool, the nearest area up its chain with a reader, {@see AccessDoors::nearestWithReader()}), the tool
  * itself where it is in no area, within the setting {@see AccessSettings::GUARDIAN_PRESENCE_SECONDS} up to
  * the moment, as {@see AccessPresence} answers it; otherwise `guardianRequired`, saying where none is on
@@ -195,14 +195,14 @@ use App\Support\Memberships\PersonStanding;
 final readonly class AccessDecision
 {
     /**
-     * @param  MembershipStandings  $standings  Where a person stands at a moment.
+     * @param  MembershipStatuses  $standings  Where a person stands at a moment.
      * @param  AccessRegistrations  $registrations  A class pass's registration, and a person's registrations near a moment.
      * @param  AccessDoors  $doors  Whether an area a reader is located at is an outside door.
      * @param  AccessCertifications  $certifications  What a place asks for, and where a person's holdings stand.
      * @param  AccessAgreements  $agreements  The agreements a place requires that a person is not current in.
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a place.
      * @param  PersonAges  $ages  A person's band at a moment.
-     * @param  Guardianships  $guardians  A person's guardians on record.
+     * @param  GuardianshipRepository  $guardians  A person's guardians on record.
      * @param  AccessPresence  $presence  Who was present at a place: a guardian, or an instructor of a class.
      * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for agreements.
      * @param  AccessImports  $imports  Whether a person came from the import.
@@ -213,14 +213,14 @@ final readonly class AccessDecision
      * @param  AccessUnlocks  $unlocks  The spans a door might be kept unlocked by itself for.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private AccessRegistrations $registrations,
         private AccessDoors $doors,
         private AccessCertifications $certifications,
         private AccessAgreements $agreements,
         private AccessAgeLines $ageLines,
         private PersonAges $ages,
-        private Guardianships $guardians,
+        private GuardianshipRepository $guardians,
         private AccessPresence $presence,
         private SettingsReader $settings,
         private AccessImports $imports,
@@ -244,7 +244,7 @@ final readonly class AccessDecision
         if ($question->credentialRefusal !== null) {
             return AccessAnswer::refused($question->credentialRefusal);
         }
-        $personStanding = $this->standings->personAt($question->person, $question->at);
+        $personStanding = $this->standings->getStatusAt($question->person, $question->at);
         $standing = $personStanding->standing;
         if ($standing === Standing::Suspended) {
             return AccessAnswer::refused(AccessReason::Suspended);
@@ -651,7 +651,7 @@ final readonly class AccessDecision
         if (array_filter($lines, static fn (AgeLineInForce $line): bool => $line->inForce !== AgeLine::Alone) === []) {
             return null;
         }
-        $band = $this->ages->bandOn($person, $question->at);
+        $band = $this->ages->getBandAt($person, $question->at);
         if ($band === null) {
             return AccessAnswer::ageLimit(true, null);
         }
@@ -701,7 +701,7 @@ final readonly class AccessDecision
      */
     private function guardianPresent(Person $person, AccessQuestion $question, Tool|Area $place): ?AccessAnswer
     {
-        $guardians = $this->guardians->guardiansOf($person);
+        $guardians = $this->guardians->getGuardians($person);
         if ($guardians === []) {
             return AccessAnswer::guardianRequired(true);
         }
@@ -772,10 +772,10 @@ final readonly class AccessDecision
      * place, and otherwise `outsideHours`, with the earliest moment within 7 days at which a grant that
      * covers it and the areas' hours all hold.
      *
-     * @param  PersonStanding  $standing  Where the person stands, good or grace, with each membership that covers them.
+     * @param  PersonStatus  $standing  Where the person stands, good or grace, with each membership that covers them.
      * @param  AccessQuestion  $question  The question.
      */
-    private function byPlan(PersonStanding $standing, AccessQuestion $question): AccessAnswer
+    private function byPlan(PersonStatus $standing, AccessQuestion $question): AccessAnswer
     {
         $grants = $this->plans->grantsAt($standing, $question->at);
         if ($grants === []) {

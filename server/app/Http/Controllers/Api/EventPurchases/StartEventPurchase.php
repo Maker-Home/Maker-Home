@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventPurchases;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\Permission;
@@ -79,7 +79,7 @@ final readonly class StartEventPurchase
 {
     /**
      * @param  EventPurchases  $purchases  Opens it.
-     * @param  PersonRecords  $people  The person signed in, and the other people they name.
+     * @param  PersonRepository  $people  The person signed in, and the other people they name.
      * @param  Authorizer  $permissions  Whether the person signed in may register each child.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
@@ -91,7 +91,7 @@ final readonly class StartEventPurchase
      */
     public function __construct(
         private EventPurchases $purchases,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,

@@ -23,5 +23,5 @@ interface NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      * @return list<NotificationTarget>
      */
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array;
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array;
 }

@@ -8,7 +8,7 @@ use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
@@ -103,7 +103,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
      * @param  SecurityEvents  $events  Counts a call over a limit, and a refused credential.
      * @param  ClockInterface  $clock  The time now.
      * @param  AfterTransactions  $after  Writes each count outside any transaction.
-     * @param  SinglePurposeLinks  $links  The link a link's token was exchanged from.
+     * @param  SinglePurposeLinkRepository  $links  The link a link's token was exchanged from.
      * @param  LoggerInterface  $log  Told of a security event about failures that could not be written.
      */
     public function __construct(
@@ -113,7 +113,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         private SecurityEvents $events,
         private ClockInterface $clock,
         private AfterTransactions $after,
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private LoggerInterface $log,
     ) {}
 
@@ -768,7 +768,7 @@ final readonly class SourceLimiter implements FailureLimit, MadeLimit, TargetLim
         $counted = $class->countedBy();
         $ownSource = $caller->credential === CredentialType::PersonalToken || $caller->credential === CredentialType::Link;
         if ($ownSource && $caller->signInSessionId !== null && in_array(CountedBy::Token, $counted, true)) {
-            $link = $caller->credential === CredentialType::Link ? $this->links->linkIdOf($caller->signInSessionId) : null;
+            $link = $caller->credential === CredentialType::Link ? $this->links->findLinkId($caller->signInSessionId) : null;
 
             return [CountedBy::Token, ($link ?? $caller->signInSessionId)->value];
         }

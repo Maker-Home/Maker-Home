@@ -11,10 +11,10 @@ use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\Seams\SeamDefault;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
@@ -30,8 +30,8 @@ use App\Support\Seams\NoGraceExtensions;
 use App\Support\Seams\PausedCheckoutGuard;
 use App\Support\Seams\RefusingDonationOffers;
 use App\Support\Seams\RefusingPriceQuotes;
-use App\Support\Seams\RefusingRecoveryCases;
-use App\Support\Seams\RefusingSinglePurposeLinks;
+use App\Support\Seams\RefusingRecoveryCaseRepository;
+use App\Support\Seams\RefusingSinglePurposeLinkRepository;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use Tests\Support\Seams\FakeCheckoutGuard;
@@ -51,9 +51,9 @@ final class SeamDefaultsTest extends TestCase
     /** Each seam's contract. */
     private const array SEAMS = [
         CheckoutGuard::class,
-        SinglePurposeLinks::class,
+        SinglePurposeLinkRepository::class,
         PriceQuotes::class,
-        RecoveryCases::class,
+        RecoveryCaseRepository::class,
         GraceExtensions::class,
         TermPlans::class,
         DonationOffers::class,
@@ -126,20 +126,20 @@ final class SeamDefaultsTest extends TestCase
 
     public function test_until_their_parts_land_links_prices_cases_and_donations_are_refused_and_no_grace_was_moved(): void
     {
-        $this->assertRefused(RefusalCode::Unavailable, (new RefusingSinglePurposeLinks)->issue(SinglePurposeLinkType::PayOverdue, 'sampleCase'));
+        $this->assertRefused(RefusalCode::Unavailable, (new RefusingSinglePurposeLinkRepository)->issue(SinglePurposeLinkType::PayOverdue, 'sampleCase'));
         $item = new DueItem(InvoiceLineType::Fee, 'sampleFee', 'A sample fee', new Money(500, 'USD'));
         $this->assertRefused(RefusalCode::PriceUnavailable, (new RefusingPriceQuotes)->quote(new PriceRequest([$item], now()->toDateString())));
         $cases = self::recoveryDefault();
-        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new RecoveryOpening(InvoiceLineType::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
-        $this->assertNull($cases->openCaseOf(InvoiceLineType::Fee, 'sampleFee'));
+        $this->assertRefused(RefusalCode::Unavailable, $cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::Fee, 'sampleFee', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod)));
+        $this->assertNull($cases->findOpenCase(InvoiceLineType::Fee, 'sampleFee'));
         $this->assertRefused(RefusalCode::Unavailable, (new RefusingDonationOffers)->offer('samplePriceOfADonationXy', new Money(500, 'USD'), null));
-        $this->assertSame([], (new NoGraceExtensions)->graceEndsOn([new Membership], now()->toDateTimeImmutable()));
-        $this->assertSame([], (new NoGraceExtensions)->historiesOf([new Membership]));
+        $this->assertSame([], (new NoGraceExtensions)->getGraceEndDates([new Membership], now()->toDateTimeImmutable()));
+        $this->assertSame([], (new NoGraceExtensions)->getHistoriesByMembership([new Membership]));
     }
 
     public function test_every_default_carries_the_mark_of_one(): void
     {
-        foreach ([PausedCheckoutGuard::class, RefusingSinglePurposeLinks::class, RefusingPriceQuotes::class, RefusingRecoveryCases::class, NoGraceExtensions::class, PlanOnRecordTermPlans::class, RefusingDonationOffers::class] as $default) {
+        foreach ([PausedCheckoutGuard::class, RefusingSinglePurposeLinkRepository::class, RefusingPriceQuotes::class, RefusingRecoveryCaseRepository::class, NoGraceExtensions::class, PlanOnRecordTermPlans::class, RefusingDonationOffers::class] as $default) {
             $this->assertContains(SeamDefault::class, class_implements($default), $default);
         }
         $this->assertNotContains(SeamDefault::class, class_implements(FakeCheckoutGuard::class), 'A class a part binds is no default.');
@@ -148,9 +148,9 @@ final class SeamDefaultsTest extends TestCase
     /**
      * The default of the cases of failed payments, as its contract types it.
      */
-    private static function recoveryDefault(): RecoveryCases
+    private static function recoveryDefault(): RecoveryCaseRepository
     {
-        return new RefusingRecoveryCases;
+        return new RefusingRecoveryCaseRepository;
     }
 
     /**

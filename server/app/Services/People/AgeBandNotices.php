@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
@@ -60,7 +60,7 @@ final readonly class AgeBandNotices
     /**
      * @param  Notifier  $notifier  Sends it.
      * @param  PersonAges  $ages  Ages, bands and today.
-     * @param  Guardianships  $guardianships  Each person's guardians.
+     * @param  GuardianshipRepository  $guardianships  Each person's guardians.
      * @param  WorkingStore  $store  The claims.
      * @param  ConnectionResolverInterface  $connections  The transaction a claim and its job are written in. Its default connection is asked at each call.
      * @param  Dispatcher  $jobs  Pushes each notice's job.
@@ -70,7 +70,7 @@ final readonly class AgeBandNotices
     public function __construct(
         private Notifier $notifier,
         private PersonAges $ages,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private WorkingStore $store,
         private ConnectionResolverInterface $connections,
         private Dispatcher $jobs,
@@ -116,7 +116,7 @@ final readonly class AgeBandNotices
         $today = $this->ages->today();
         $through = $today->modify('+'.$this->settings->integer(PeopleSettings::AGE_BAND_NOTICE_DAYS).' days');
         $claimed = 0;
-        foreach ($this->ages->bands() as $band) {
+        foreach ($this->ages->listBands() as $band) {
             if ($band->from === 0) {
                 continue;
             }
@@ -158,7 +158,7 @@ final readonly class AgeBandNotices
             'signAgain' => $turns === self::ADULT_AGE ? ' From then on they sign each agreement as an adult, so they sign again then: what they and a parent or guardian signed before no longer counts.' : '',
         ];
         $origin = self::CHANGING.'.'.$personId.'.'.$turns;
-        foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $told) {
+        foreach ([$person, ...$this->guardianships->getGuardians($person)] as $told) {
             $this->notifier->send(self::CHANGING, new NotificationTarget(Recipient::person($told), ['name' => $told->display_name, ...$parameters]), $origin);
         }
 
@@ -185,7 +185,7 @@ final readonly class AgeBandNotices
             $monthDay = '03-01';
         }
         $day = CarbonImmutable::createFromFormat('!Y-m-d', sprintf('%04d-%s', $year, $monthDay), $this->ages->today()->getTimezone());
-        if ($day === null || $this->ages->ageOn($person, $day) !== $age || $this->ages->ageOn($person, $day->subDay()) !== $age - 1) {
+        if ($day === null || $this->ages->getAgeOnDate($person, $day) !== $age || $this->ages->getAgeOnDate($person, $day->subDay()) !== $age - 1) {
             return null;
         }
 
@@ -249,7 +249,7 @@ final readonly class AgeBandNotices
      */
     private function bandFrom(int $from): ?AgeBand
     {
-        foreach ($this->ages->bands() as $band) {
+        foreach ($this->ages->listBands() as $band) {
             if ($band->from === $from && $from > 0) {
                 return $band;
             }

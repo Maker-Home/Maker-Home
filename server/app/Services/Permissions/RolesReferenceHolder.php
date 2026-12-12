@@ -55,7 +55,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         if ($merge->by === null) {
             return null;

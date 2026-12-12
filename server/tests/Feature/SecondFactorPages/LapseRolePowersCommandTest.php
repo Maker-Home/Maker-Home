@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\EnvironmentName;
 use App\Models\SignIn\SignInSession;
 use App\Services\SignIn\SignInSessionService;
@@ -76,21 +76,21 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
         $this->app->make(SystemAdmins::class)->grant($made['person']);
         $session = $this->signInWithCode($made);
         [$headers] = $this->tokenFor($session);
-        $sessions = $this->app->make(SignInSessions::class);
-        $before = $sessions->rolePowersUntil($session);
+        $sessions = $this->app->make(SignInSessionRepository::class);
+        $before = $sessions->getRolePowersUntil($session);
         $this->assertNotNull($before);
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
         $inProduction = $this->app->build(SignInSessionService::class);
 
         try {
-            $inProduction->lapseRolePowersOf($made['person']);
+            $inProduction->expireRolePowers($made['person']);
             $this->fail('The lapse is refused in production, whoever calls it.');
         } catch (\LogicException $refused) {
             $this->assertStringContainsString('developer\'s machine', $refused->getMessage());
         }
 
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Testing));
-        $this->assertEquals($before, $sessions->rolePowersUntil($session), 'No stamp changed.');
+        $this->assertEquals($before, $sessions->getRolePowersUntil($session), 'No stamp changed.');
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
     }
 

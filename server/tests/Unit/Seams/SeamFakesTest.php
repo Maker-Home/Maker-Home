@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Seams;
 
 use App\Contracts\Pricing\PriceRequest;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Ledger\InvoiceLineType;
@@ -18,8 +18,8 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Tests\Support\Seams\FakeDonationOffers;
 use Tests\Support\Seams\FakePriceQuotes;
-use Tests\Support\Seams\FakeRecoveryCases;
-use Tests\Support\Seams\FakeSinglePurposeLinks;
+use Tests\Support\Seams\FakeRecoveryCaseRepository;
+use Tests\Support\Seams\FakeSinglePurposeLinkRepository;
 use Tests\TestCase;
 
 /**
@@ -60,15 +60,15 @@ final class SeamFakesTest extends TestCase
 
     public function test_the_fake_cases_keep_the_cause_open_one_case_for_a_thing_and_a_new_one_after_closing(): void
     {
-        $cases = new FakeRecoveryCases;
-        $opening = new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::ofFailure(PaymentFailureReason::NeverWorks), 'sampleCharge');
+        $cases = new FakeRecoveryCaseRepository;
+        $opening = new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::ofFailure(PaymentFailureReason::NeverWorks), 'sampleCharge');
 
         $first = $cases->open($opening);
         $this->assertIsString($first);
         $this->assertSame($first, $cases->open($opening));
         $this->assertSame(RecoveryCause::NeverWorks, $cases->opened[$first]->cause);
         $cases->close($first);
-        $this->assertNull($cases->openCaseOf(InvoiceLineType::MembershipTerm, 'sampleMembership'));
+        $this->assertNull($cases->findOpenCase(InvoiceLineType::MembershipTerm, 'sampleMembership'));
         $this->assertNotSame($first, $cases->open($opening));
 
         $cases->refuse();
@@ -78,19 +78,19 @@ final class SeamFakesTest extends TestCase
     public function test_a_case_names_the_failed_charge_exactly_when_there_was_one(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod, 'sampleCharge');
+        new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::NoSavedMethod, 'sampleCharge');
     }
 
     public function test_a_case_of_a_failed_charge_names_the_charge(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::TryAgainLater);
+        new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'sampleMembership', 'samplePayer', ['sampleLine'], RecoveryCause::TryAgainLater);
     }
 
     public function test_the_fake_links_are_refused_with_each_code_the_contract_names(): void
     {
         foreach ([RefusalCode::Unavailable, RefusalCode::NotFound] as $code) {
-            $links = new FakeSinglePurposeLinks;
+            $links = new FakeSinglePurposeLinkRepository;
             $links->refuseWith($code);
             $this->assertRefused($code, $links->issue(SinglePurposeLinkType::PayOverdue, 'sampleCase'));
             $this->assertSame([], $links->issued);

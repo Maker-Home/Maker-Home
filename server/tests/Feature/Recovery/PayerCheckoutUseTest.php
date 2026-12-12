@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Contracts\People\Households;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -66,7 +66,7 @@ final class PayerCheckoutUseTest extends RecoveryTestCase
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/complete', ['secret' => (string) $started->json('secret'), 'entry' => $entry])->assertStatus(202);
         $this->work();
 
-        $this->assertTrue($this->app->make(Households::class)->changePayer($family['household'], $family['adult']));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($family['household'], $family['adult']));
 
         $this->callOperationFromRead('POST', '/api/v1/checkouts/'.$checkoutId.'/retry', ['secret' => (string) $started->json('secret')], $as)->assertStatus(200)->assertJsonPath('state', 'open');
     }
@@ -106,7 +106,7 @@ final class PayerCheckoutUseTest extends RecoveryTestCase
      */
     private function linkSecret(RecoveryCase $case): string
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::PayOverdue, $case->public_id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -26,15 +26,15 @@ final readonly class AccessCheckFixture
     /**
      * @param  PersonFixture  $people  Makes the people.
      * @param  MembershipFixture  $plans  Makes the plans, and counts days from today.
-     * @param  Memberships  $memberships  Opens memberships and records their spans.
-     * @param  Suspensions  $suspensions  Suspends a person.
+     * @param  MembershipRepository  $memberships  Opens memberships and records their spans.
+     * @param  SuspensionRepository  $suspensions  Suspends a person.
      * @param  SignedAgreementFixture  $signedAgreements  Signs the agreement that is named.
      */
     public function __construct(
         private PersonFixture $people,
         private MembershipFixture $plans,
-        private Memberships $memberships,
-        private Suspensions $suspensions,
+        private MembershipRepository $memberships,
+        private SuspensionRepository $suspensions,
         private SignedAgreementFixture $signedAgreements,
     ) {}
 
@@ -76,7 +76,7 @@ final readonly class AccessCheckFixture
     public function pending(?string $name = null): Person
     {
         $person = $this->signed($this->people->person(name: $name));
-        $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+        $this->accepted($this->memberships->create(new NewMembership($person, $this->plan())));
 
         return $person;
     }
@@ -91,7 +91,7 @@ final readonly class AccessCheckFixture
     public function firstTermWaiting(?string $name = null): array
     {
         $person = $this->signed($this->people->person(name: $name));
-        $membership = $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+        $membership = $this->accepted($this->memberships->create(new NewMembership($person, $this->plan())));
         $this->accepted($this->memberships->recordPeriod($membership, $this->plans->day(-5), null, MembershipWriter::Payment));
 
         return [$person, $membership];
@@ -157,7 +157,7 @@ final readonly class AccessCheckFixture
      */
     private function membershipOf(Person $person, int $from, int $through): Membership
     {
-        $membership = $this->accepted($this->memberships->open(new NewMembership($person, $this->plan())));
+        $membership = $this->accepted($this->memberships->create(new NewMembership($person, $this->plan())));
         $this->accepted($this->memberships->recordPeriod($membership, $this->plans->day($from), $this->plans->day($through), MembershipWriter::Payment));
 
         return $membership;

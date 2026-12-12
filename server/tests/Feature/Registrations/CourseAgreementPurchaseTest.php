@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\People\PersonAges;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Agreements\AgreementSignature;
@@ -65,7 +65,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $child = $this->stored(Person::class)->whereKey($this->stored(Registration::class)->where('purchase_id', $purchase->id)->where('person_id', '!=', $parent->id)->sole()->person_id)->sole();
         $now = $this->app->make(MembershipDays::class)->now();
-        $agreements = $this->app->make(Agreements::class);
+        $agreements = $this->app->make(AgreementRepository::class);
         $this->assertTrue($agreements->isCurrent($parent, $rules, $now) && $agreements->isCurrent($parent, $this->placeAgreement, $now), 'The buyer is current in both.');
         $this->assertSame([min($this->placeAgreement->id, $rules->id), max($this->placeAgreement->id, $rules->id)], $this->documentsSigned($child, $parent), 'The buyer signed both for the child as the guardian.');
         $this->assertSame([[$this->placeAgreement->public_id, 1], [$rules->public_id, 1]], array_map(static fn (array $one): array => [$one['documentId'], $one['versionNumber']], $this->app->make(RegistrationChecks::class)->toSign($event, $child)), 'The child still signs their own part of each.');

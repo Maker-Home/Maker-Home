@@ -77,7 +77,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertFalse($entry->canBeTurnedOff);
         $this->settings->set(SystemSettings::FRONTEND_ADDRESS, 'https://members.example.org/');
         $this->travelTo(CarbonImmutable::instance($due->modify('+1 minute')));
-        $targets = $this->app->make(InstructorsOfAttendanceDue::class)->targets($entry, $this->hook($class));
+        $targets = $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($class));
         $names = array_map(static fn (NotificationTarget $target): string => $target->parameters['name'], $targets);
         sort($names);
         $expected = array_map(static fn (Person $person): string => $person->display_name, $teachers);
@@ -87,10 +87,10 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->assertSame($this->app->make(EventBook::class)->rulesOf($class)->title, $targets[0]->parameters['class']);
         $this->assertSame($this->app->make(EventDays::class)->local($first->starts_at)->format('l, F j, Y'), $targets[0]->parameters['day']);
         $this->assertSame('https://members.example.org/portal/teaching/'.$class->public_id, $targets[0]->parameters['link']);
-        $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->targets($entry, $this->hook($late)), 'An event nobody teaches tells nobody.');
+        $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($late)), 'An event nobody teaches tells nobody.');
         $meetings = $this->meetings($class);
         $this->travelTo(CarbonImmutable::instance($this->app->make(EventInstructors::class)->reachEndsAt($meetings[count($meetings) - 1]->ends_at)));
-        $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->targets($entry, $this->hook($class)), 'Its instructors, who reach the class no more, are told no more.');
+        $this->assertSame([], $this->app->make(InstructorsOfAttendanceDue::class)->getTargets($entry, $this->hook($class)), 'Its instructors, who reach the class no more, are told no more.');
     }
 
     public function test_one_submitted_in_time_tells_nobody(): void

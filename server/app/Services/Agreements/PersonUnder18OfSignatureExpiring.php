@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Services\Notifications\Destinations;
 use App\Services\Notifications\NoticeValues;
@@ -27,13 +27,13 @@ final readonly class PersonUnder18OfSignatureExpiring implements NotificationRec
     /**
      * @param  SignatureExpiringAsked  $asked  Whether the person's signature still runs out, and on which day.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  Guardianships  $guardianships  Whether a guardian is on record for them.
+     * @param  GuardianshipRepository  $guardianships  Whether a guardian is on record for them.
      * @param  Destinations  $destinations  Whether they have an address on a channel of the notice.
      */
     public function __construct(
         private SignatureExpiringAsked $asked,
         private NoticeValues $values,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private Destinations $destinations,
     ) {}
 
@@ -46,7 +46,7 @@ final readonly class PersonUnder18OfSignatureExpiring implements NotificationRec
      * @throws \LogicException When the hook names no person, agreement or day.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $asked = $this->asked->of($hook);
         if ($asked === null || ! $asked['under18'] || ! in_array(AgreementSigner::Person, $asked['toSign'], true)) {
@@ -67,7 +67,7 @@ final readonly class PersonUnder18OfSignatureExpiring implements NotificationRec
             SignerOfSignAgainDue::AGREEMENT => $asked['title'],
             SignerOfSignatureExpiring::EXPIRES_ON => $asked['expiresOn'],
             SignerOfSignAgainDue::SIGN_LINK => $this->asked->link(SignerOfSignAgainDue::SIGN_PATH.$asked['agreement']->public_id.'/versions/'.$asked['currentNumber']),
-            PersonUnder18OfSignAgainDue::NO_GUARDIAN => $this->guardianships->guardiansOf($person) === [] ? PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS : '',
+            PersonUnder18OfSignAgainDue::NO_GUARDIAN => $this->guardianships->getGuardians($person) === [] ? PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS : '',
         ])];
     }
 }

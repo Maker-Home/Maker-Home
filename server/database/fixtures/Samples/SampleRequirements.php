@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Requirements\CredentialAccepts;
@@ -33,7 +33,7 @@ final readonly class SampleRequirements
      * @param  IdentityChecks  $checks  Records each ID check.
      * @param  AccessCardFixture  $cards  Assigns each card.
      * @param  Minors  $minors  Whether the person is under 18.
-     * @param  Guardianships  $guardianships  The guardian who signs beside a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardian who signs beside a person under 18.
      * @param  MembershipDays  $days  The moment now.
      * @param  Requirements  $lists  The agreement each requirement names.
      */
@@ -43,7 +43,7 @@ final readonly class SampleRequirements
         private IdentityChecks $checks,
         private AccessCardFixture $cards,
         private Minors $minors,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private MembershipDays $days,
         private Requirements $lists,
     ) {}
@@ -82,7 +82,7 @@ final readonly class SampleRequirements
                 return null;
             }
             if ($requirement->type === RequirementType::Agreement && $guardian === null && $this->minors->isUnder18($person)) {
-                $guardian = $this->guardianships->guardiansOf($person)[0] ?? null;
+                $guardian = $this->guardianships->getGuardians($person)[0] ?? null;
                 if ($guardian === null) {
                     return null;
                 }

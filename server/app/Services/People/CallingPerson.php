@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
@@ -17,9 +17,9 @@ use Illuminate\Http\Request;
 final readonly class CallingPerson
 {
     /**
-     * @param  PersonRecords  $people  Finds the caller's person.
+     * @param  PersonRepository  $people  Finds the caller's person.
      */
-    public function __construct(private PersonRecords $people) {}
+    public function __construct(private PersonRepository $people) {}
 
     /**
      * The person calling, or null for a key calling by itself.

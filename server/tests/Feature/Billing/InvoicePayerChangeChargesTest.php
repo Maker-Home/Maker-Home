@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsDropReason;
@@ -134,7 +134,7 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
         $other = null;
         if ($withOther) {
             $other = $this->people->person(41);
-            $this->assertTrue($this->app->make(Households::class)->add($family['household'], $other));
+            $this->assertTrue($this->app->make(HouseholdRepository::class)->add($family['household'], $other));
         }
 
         return ['household' => $family['household'], 'former' => $family['payer'], 'new' => $family['adult'], 'other' => $other, 'invoice' => $this->invoiceFor($family['household'])];
@@ -161,6 +161,6 @@ final class InvoicePayerChangeChargesTest extends BillingTestCase
      */
     private function changePayer(Household $household, Person $payer): void
     {
-        $this->assertTrue($this->app->make(Households::class)->changePayer($household, $payer));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($household, $payer));
     }
 }

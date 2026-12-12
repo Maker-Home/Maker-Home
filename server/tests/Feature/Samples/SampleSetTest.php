@@ -7,11 +7,11 @@ namespace Tests\Feature\Samples;
 use App\Contracts\ActorContext;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\TimedClasses;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
@@ -547,10 +547,10 @@ final class SampleSetTest extends SampleSetTestCase
             $person = $this->person($names[$number]);
             $blocks = DB::table('registration_blocks')->where('person_id', $person->id)->orderBy('id')->pluck('state')->all();
             if ($purpose === 'warning') {
-                $this->assertNotNull($noShows->warningOf($person), 'The warning is not acknowledged.');
+                $this->assertNotNull($noShows->findWarning($person), 'The warning is not acknowledged.');
                 $this->assertSame([], $blocks, "{$purpose} has no block.");
             } elseif ($purpose === 'acknowledged') {
-                $this->assertNull($noShows->warningOf($person), 'The warning is acknowledged.');
+                $this->assertNull($noShows->findWarning($person), 'The warning is acknowledged.');
                 $this->assertSame(1, DB::table('event_registrations')->where('person_id', $person->id)->where('no_show_acknowledged_by_person_id', $person->id)->count());
                 $this->assertSame([], $blocks, "{$purpose} has no block.");
             } else {
@@ -619,7 +619,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_no_registration_is_for_a_person_the_events_audience_or_age_lines_shut_out(): void
     {
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $ages = $this->app->make(PersonAges::class);
         $book = $this->app->make(EventBook::class);
         $checked = 0;
@@ -634,11 +634,11 @@ final class SampleSetTest extends SampleSetTestCase
             }
             $rules = $book->rulesOf($event);
             if ($rules->whoCanCome->audience->value === 'members') {
-                $this->assertContains($standings->personNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
+                $this->assertContains($standings->getStatusNow($person)->standing, [Standing::Good, Standing::Grace], $rules->title);
             }
-            $age = $ages->ageOn($person, $start);
+            $age = $ages->getAgeOnDate($person, $start);
             $lines = $rules->whoCanCome->ageLines;
-            foreach ($ages->bands() as $band) {
+            foreach ($ages->listBands() as $band) {
                 if ($age !== null && $band->contains($age)) {
                     $this->assertNotSame(AgeLine::NotAtAll, $lines->lineFor($band->from), $rules->title);
                 }
@@ -659,7 +659,7 @@ final class SampleSetTest extends SampleSetTestCase
         $this->assertNotNull($role);
         $admin = $this->asSystem(function () use ($role): array {
             $made = $this->app->make(CallerFixture::class)->signedIn();
-            $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+            $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
 
             return $made;
@@ -691,7 +691,7 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_the_standings_are_the_ones_the_set_says_worked_out_by_the_server(): void
     {
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $roster = SampleRoster::of(SampleSize::small());
 
         foreach ($roster as $sample) {
@@ -704,7 +704,7 @@ final class SampleSetTest extends SampleSetTestCase
                 default => null,
             };
 
-            $this->assertSame($expected, $standings->personNow($this->person($sample->firstName))->standing, $sample->name());
+            $this->assertSame($expected, $standings->getStatusNow($this->person($sample->firstName))->standing, $sample->name());
         }
     }
 
@@ -737,10 +737,10 @@ final class SampleSetTest extends SampleSetTestCase
 
     public function test_every_address_is_under_example_org_and_every_number_in_the_range_kept_for_fiction(): void
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $checked = 0;
         foreach (SampleRoster::of(SampleSize::small()) as $sample) {
-            foreach ($records->contactPoints($this->person($sample->firstName)) as $point) {
+            foreach ($records->getContactPoints($this->person($sample->firstName)) as $point) {
                 if ($point->type === ContactPointType::Email) {
                     $this->assertStringEndsWith('@example.org', $point->value);
                 } else {

@@ -114,20 +114,20 @@ final class PasskeyAddressTest extends SecondFactorTestCase
         $registration = $this->factors->beginPasskey($person);
         $setUp = $this->factors->registerPasskey($person, 'Phone', $registration->kept, (new SoftwareAuthenticator(self::FRONTEND))->register($registration->forBrowser));
         $this->assertInstanceOf(FactorSetUp::class, $setUp);
-        $this->assertSame([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode], $this->checks->waysFor($person));
-        $this->assertFalse($this->checks->passkeysElsewhere($person));
+        $this->assertSame([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode], $this->checks->listFactors($person));
+        $this->assertFalse($this->checks->hasPasskeysElsewhere($person));
 
         $this->atServer();
 
         $this->assertTrue($this->factors->isSetUp($person), 'A passkey of another address is still a second factor.');
-        $this->assertTrue($this->checks->passkeysElsewhere($person));
-        $this->assertSame([SecondFactorType::RecoveryCode], $this->checks->waysFor($person), 'No passkey is offered here, and a recovery code is.');
+        $this->assertTrue($this->checks->hasPasskeysElsewhere($person));
+        $this->assertSame([SecondFactorType::RecoveryCode], $this->checks->listFactors($person), 'No passkey is offered here, and a recovery code is.');
         $this->assertTrue($this->checks->checkRecoveryCode($this->browserSession($person), $setUp->recoveryCodes[0]));
 
         foreach (array_slice($setUp->recoveryCodes, 1) as $code) {
             $this->assertTrue($this->checks->checkRecoveryCode($person, $code));
         }
-        $this->assertSame([], $this->checks->waysFor($person), 'With no code left there is no way here at all.');
+        $this->assertSame([], $this->checks->listFactors($person), 'With no code left there is no way here at all.');
         $this->assertTrue($this->factors->isSetUp($person), 'And the person still has a factor: nobody is let through on one.');
     }
 
@@ -135,10 +135,10 @@ final class PasskeyAddressTest extends SecondFactorTestCase
     {
         $setUp = $this->withAuthenticator();
 
-        $this->assertFalse($this->checks->passkeysElsewhere($setUp['person']));
+        $this->assertFalse($this->checks->hasPasskeysElsewhere($setUp['person']));
         $this->atFrontend(self::FRONTEND);
-        $this->assertFalse($this->checks->passkeysElsewhere($setUp['person']));
-        $this->assertSame([SecondFactorType::AuthenticatorCode, SecondFactorType::RecoveryCode], $this->checks->waysFor($setUp['person']));
+        $this->assertFalse($this->checks->hasPasskeysElsewhere($setUp['person']));
+        $this->assertSame([SecondFactorType::AuthenticatorCode, SecondFactorType::RecoveryCode], $this->checks->listFactors($setUp['person']));
     }
 
     public function test_one_process_checks_a_frontends_call_and_then_a_pages_each_for_its_own_address(): void

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Stage;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\EnvironmentName;
 use App\Services\Settings\SettingsStore;
 use App\Support\Database\RuntimeEnvironment;
@@ -24,7 +24,7 @@ final class RunFixtureTest extends TestCase
         $this->assertSame('Person', $answer->json('made.type'));
         $publicId = $answer->json('made.publicId');
         $this->assertIsString($publicId);
-        $this->assertNotNull($this->app->make(PersonRecords::class)->find($publicId));
+        $this->assertNotNull($this->app->make(PersonRepository::class)->find($publicId));
         $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
     }
 

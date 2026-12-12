@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Services\Announcements\PersistentPlaceKeeping;
+use App\Services\Announcements\PersistentPlaceSync;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
@@ -28,14 +28,14 @@ final class PersistentPlacesRacesTest extends AnnouncementsTestCase
         $this->announce($as, ['persistentPlaces' => [$this->persistentAt($plugin, $place)]])->assertStatus(201);
         config(['database.connections.anotherRun' => config('database.connections.'.config('database.default'))]);
         $another = DB::connection('anotherRun');
-        $another->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [PersistentPlaceKeeping::LOCK]);
+        $another->select('SELECT pg_advisory_lock(hashtextextended(?, 0))', [PersistentPlaceSync::LOCK]);
 
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceKeeping::class)->run());
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceSync::class)->run());
 
         $this->assertNull($run, 'A second run at once does nothing.');
         $this->assertSame([[], []], [$this->outbox->persistentReads, $this->outbox->persistentWrites]);
         $this->assertSame('Welcome', $this->outbox->persistent[$place]);
-        $another->select('SELECT pg_advisory_unlock(hashtextextended(?, 0))', [PersistentPlaceKeeping::LOCK]);
+        $another->select('SELECT pg_advisory_unlock(hashtextextended(?, 0))', [PersistentPlaceSync::LOCK]);
         $another->disconnect();
 
         $this->keepPlaces();

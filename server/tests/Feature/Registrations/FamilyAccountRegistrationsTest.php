@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Models\People\Household;
 use App\Models\People\Person;
 
@@ -69,7 +69,7 @@ final class FamilyAccountRegistrationsTest extends RegistrationsTestCase
         $payer = $this->member();
         $adult = $this->people->withSignIn(35);
         $child = $this->people->withSignIn(14);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->add($household, $adult));

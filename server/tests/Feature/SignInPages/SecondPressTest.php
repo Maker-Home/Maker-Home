@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\SignInAddressChange;
 use App\Models\SignIn\Reauthentication;
@@ -148,7 +148,7 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->workQueue();
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_LINK, $this->addressOf($person)));
         $this->crossedBy(function (SignInLink $link) use ($person): void {
-            $started = $this->app->make(SignInSessions::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
+            $started = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
             $this->app->make(SignInLinks::class)->recordStarted($link, $started, '/signIn/security');
         });
 
@@ -167,7 +167,7 @@ final class SecondPressTest extends SignInPagesTestCase
         $changes = $this->passwordChanges($person->id);
         $this->crossedBy(function (SignInLink $link) use ($person): void {
             $this->app->make(Passwords::class)->set($person, 'the password both presses sent');
-            $started = $this->app->make(SignInSessions::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
+            $started = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::EmailedLink, 'A browser', $this->browserAddress);
             $this->app->make(SignInLinks::class)->recordStarted($link, $started, '/signIn/security');
         });
 
@@ -185,7 +185,7 @@ final class SecondPressTest extends SignInPagesTestCase
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::REAUTHENTICATION_LINK, $this->addressOf($signedIn['person'])));
         $this->crossedBy(function () use ($reauthenticationId, $signedIn): void {
             $reauthentication = (new Reauthentication)->newQuery()->where('public_id', $reauthenticationId)->firstOrFail();
-            $this->assertInstanceOf(Reauthentication::class, $this->app->make(Reauthentications::class)->give($reauthentication, $signedIn['session'], SignInFactor::EmailedLink));
+            $this->assertInstanceOf(Reauthentication::class, $this->app->make(ReauthenticationRepository::class)->grant($reauthentication, $signedIn['session'], SignInFactor::EmailedLink));
         });
 
         $answer = $this->browse('POST', '/signIn/reauthenticationLink');

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SecondFactor;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
@@ -33,7 +33,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * count, the code's claim and the ceremony's claim are written before any transaction opens, so none is
  * undone by a rollback; a check therefore refuses to run inside an open transaction, and opens its own for
  * what it records: the passkey's counter, the recovery code's use, and for a session the reauthentication
- * ({@see SignInSessions::prove()}). One made for a person whose sign-in no session holds yet records no
+ * ({@see SignInSessionRepository::verifyFactor()}). One made for a person whose sign-in no session holds yet records no
  * reauthentication. A passkey's answer to a challenge that no longer waits for it (gone, answered, or replaced by
  * the page drawn again) is no guess, and is refused before anything is counted, so the page is drawn
  * again with a new challenge. An answer whose signature the library cannot even read is a wrong answer,
@@ -42,7 +42,7 @@ use Webauthn\PublicKeyCredentialRequestOptions;
  * A passkey is offered, challenged and accepted only at the address it belongs to: the address of the
  * request in hand, a first-party frontend's or the server's own (R274). A person whose passkeys all
  * belong elsewhere is offered no passkey here, still has a second factor, and is told so
- * ({@see passkeysElsewhere()}).
+ * ({@see hasPasskeysElsewhere()}).
  */
 final readonly class SecondFactorCheckService implements SecondFactorChecks
 {
@@ -52,7 +52,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a check's records are written in. Its default connection is asked at each call.
      * @param  SecondFactorService  $factors  The person's factors.
-     * @param  SignInSessions  $sessions  Records the reauthentication on the session.
+     * @param  SignInSessionRepository  $sessions  Records the reauthentication on the session.
      * @param  SecondFactorVerificationOptions  $verificationOptions  The challenge.
      * @param  VerifyPasskeyAtAddress  $verifyPasskey  The library's check of an answer, for the request's address.
      * @param  PasskeyCeremonies  $ceremonies  The challenges this server began.
@@ -63,7 +63,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SecondFactorService $factors,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SecondFactorVerificationOptions $verificationOptions,
         private VerifyPasskeyAtAddress $verifyPasskey,
         private PasskeyCeremonies $ceremonies,
@@ -80,7 +80,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @return list<SecondFactorType>
      */
     #[\Override]
-    public function waysFor(Person $person): array
+    public function listFactors(Person $person): array
     {
         $ways = [];
         if ($this->factors->passkeysHere($person) !== []) {
@@ -102,7 +102,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function passkeysElsewhere(Person $person): bool
+    public function hasPasskeysElsewhere(Person $person): bool
     {
         return $this->factors->passkeysOf($person) !== [] && $this->factors->passkeysHere($person) === [];
     }
@@ -244,7 +244,7 @@ final readonly class SecondFactorCheckService implements SecondFactorChecks
     private function proven(SignInSession|Person $prover, Person $person, SecondFactorType $type): true
     {
         if ($prover instanceof SignInSession) {
-            $this->sessions->prove($prover, $type->signInFactor());
+            $this->sessions->verifyFactor($prover, $type->signInFactor());
         }
         $this->log->info('Second factor proven', ['personId' => $person->public_id, 'signInSessionId' => $prover instanceof SignInSession ? $prover->public_id : null, 'factor' => $type->value]);
 

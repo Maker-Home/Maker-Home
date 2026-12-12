@@ -7,7 +7,7 @@ namespace Tests\Feature\Agreements;
 use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -21,7 +21,7 @@ use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
@@ -190,7 +190,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $version = $this->currentOf($agreement);
 
         foreach ([[$adult, $guardian], [$otherChild, $guardian]] as [$for, $by]) {
-            $answer = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $for, 'Sample Name', AgreementSigningPlace::Portal, $by)));
+            $answer = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($version, $for, 'Sample Name', AgreementSigningPlace::Portal, $by)));
             $this->assertNotInstanceOf(AgreementSignature::class, $answer);
             $this->assertSame('guardianNeeded', $answer->code->value);
         }
@@ -215,7 +215,7 @@ final class SignAgreementTest extends AgreementsTestCase
             $signed = DB::transaction(function () use ($agreement, $person): object {
                 DB::statement("SET LOCAL lock_timeout = '2s'");
 
-                return $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Portal));
+                return $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Portal));
             });
             $this->assertInstanceOf(AgreementSignature::class, $signed, 'A signer does not wait on another.');
             $this->assertThrows(fn (): object => DB::transaction(function () use ($agreement): object {
@@ -248,7 +248,7 @@ final class SignAgreementTest extends AgreementsTestCase
             $this->assertThrows(fn (): object => DB::transaction(function () use ($version, $person): object {
                 DB::statement("SET LOCAL lock_timeout = '1s'");
 
-                return $this->signatures->record(new SignatureToRecord($version, $person, 'Sample Name', AgreementSigningPlace::Portal));
+                return $this->signatures->recordSignature(new RecordSignatureRequest($version, $person, 'Sample Name', AgreementSigningPlace::Portal));
             }), QueryException::class);
         } finally {
             $other->rollBack();
@@ -266,7 +266,7 @@ final class SignAgreementTest extends AgreementsTestCase
             $done = $how === 'clear' ? $documents->clearSigning($agreement, null) : $documents->retire($agreement, ActedBy::system(), null);
             $this->assertInstanceOf(Document::class, $done);
 
-            $refused = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $person, 'Sample Name', AgreementSigningPlace::Portal)));
+            $refused = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($version, $person, 'Sample Name', AgreementSigningPlace::Portal)));
 
             $this->assertInstanceOf(Refusal::class, $refused);
             $this->assertSame(['unknownReference', 'No agreement has this id.'], [$refused->code->value, $refused->fields['documentId'] ?? null], "Once {$how}ed, it is refused under the lock.");
@@ -281,7 +281,7 @@ final class SignAgreementTest extends AgreementsTestCase
 
         try {
             DB::transaction(function () use ($agreement, $person): void {
-                $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Joining));
+                $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Joining));
                 throw new \RuntimeException('The join it belonged to failed.');
             });
         } catch (\RuntimeException) {
@@ -289,7 +289,7 @@ final class SignAgreementTest extends AgreementsTestCase
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $person->id)->count());
         $this->assertSame(0, $this->hooksWith('agreement.signed', 'personId', $person->public_id));
-        $this->assertThrows(fn (): object => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Portal)), \LogicException::class);
+        $this->assertThrows(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Sample Name', AgreementSigningPlace::Portal)), \LogicException::class);
     }
 
     public function test_a_signature_for_a_person_or_by_a_guardian_merged_away_is_refused_and_records_nothing(): void
@@ -302,7 +302,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->assertInstanceOf(Person::class, $merger->merge($this->people->person(42), $guardian));
 
         foreach ([[$merged, null], [$minor, $guardian]] as [$for, $by]) {
-            $this->assertThrows(fn (): object => DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $for, 'Sample Name', AgreementSigningPlace::Portal, $by))), RecordGone::class);
+            $this->assertThrows(fn (): object => DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $for, 'Sample Name', AgreementSigningPlace::Portal, $by))), RecordGone::class);
         }
 
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$merged->id, $minor->id])->count());
@@ -319,7 +319,7 @@ final class SignAgreementTest extends AgreementsTestCase
         $this->sign($agreement, $minor);
         ['lastBefore' => $lastBefore, 'first' => $first] = $this->eighteenthBirthday($minor);
         $version = $this->currentOf($agreement);
-        $signs = fn (?Person $by): object => DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($version, $minor, 'Sample Name', AgreementSigningPlace::Portal, $by)));
+        $signs = fn (?Person $by): object => DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($version, $minor, 'Sample Name', AgreementSigningPlace::Portal, $by)));
 
         $this->travelTo($lastBefore);
         $this->assertTrue($this->signatures->isCurrent($minor, $agreement, $this->now()));
@@ -338,7 +338,7 @@ final class SignAgreementTest extends AgreementsTestCase
     public function test_a_persons_own_signature_counts_only_where_the_date_of_birth_on_record_shows_them_18_that_day(): void
     {
         $agreement = $this->agreement();
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $child = $records->correctDateOfBirth($this->people->person(), null);
         $adult = $records->correctDateOfBirth($this->people->person(), null);
         $this->sign($agreement, $child);
@@ -377,7 +377,7 @@ final class SignAgreementTest extends AgreementsTestCase
      */
     private function versionsToSign(Person $person): array
     {
-        return array_map(static fn (DocumentVersion $version): int => $version->id, $this->signatures->stillToSign($person, $this->now()));
+        return array_map(static fn (DocumentVersion $version): int => $version->id, $this->signatures->listUnsigned($person, $this->now()));
     }
 
     /**

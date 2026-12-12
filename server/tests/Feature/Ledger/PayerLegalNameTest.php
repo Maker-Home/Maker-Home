@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 
 /**
  * The payer's legal name on an invoice and a payment (docs/design.md MEM-13, SEC-10, PAY-5): the payer
@@ -57,7 +57,7 @@ final class PayerLegalNameTest extends LedgerTestCase
     public function test_an_adult_of_the_household_reads_the_payers_money_without_the_legal_name(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonRecords::class)->changeDetails($payer, new DetailsChange(displayName: 'Household Shown')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonRepository::class)->updateDetails($payer, new UpdateDetailsRequest(displayName: 'Household Shown')));
         $invoice = $this->ledgerRows->invoice($payer, [1100]);
         $payment = $this->ledgerRows->pay($invoice, 400);
         [, $asAdult] = $this->signedIn(person: $adult);
@@ -81,7 +81,7 @@ final class PayerLegalNameTest extends LedgerTestCase
      */
     private function payer(string $legal, string $display): Person
     {
-        $changed = $this->app->make(PersonRecords::class)->changeDetails($this->people->person(name: $legal), new DetailsChange(displayName: $display));
+        $changed = $this->app->make(PersonRepository::class)->updateDetails($this->people->person(name: $legal), new UpdateDetailsRequest(displayName: $display));
         $this->assertInstanceOf(Person::class, $changed);
 
         return $changed;

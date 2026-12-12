@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -60,7 +60,7 @@ final class KeyStandingReadOnceTest extends IntegrationKeysTestCase
         $other = $this->admin();
         $key = $this->keyOf($this->makeKey($maker['headers'], ['system.integrationKey.view'])['id']);
         $keys = $this->app->make(IntegrationKeyService::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertFalse($keys->standingOf($key)->outlivesMaker);
 
         try {
@@ -82,7 +82,7 @@ final class KeyStandingReadOnceTest extends IntegrationKeysTestCase
         $other = $this->admin();
         $key = $this->keyOf($this->makeKey($maker['headers'], ['system.integrationKey.view'])['id']);
         $keys = $this->app->make(IntegrationKeyService::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
 
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person']), now()->addMinute()->toImmutable()));
         $this->assertTrue($keys->standingOf($key)->outlivesMaker);

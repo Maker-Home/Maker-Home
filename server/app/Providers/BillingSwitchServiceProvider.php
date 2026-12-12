@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Console\Commands\OneOff\BringRecurringItemsCommand;
 use App\Contracts\PathRecordResource;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\BillingSwitch\SwitchReadyMemberships;
@@ -63,7 +63,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
         $this->app->singleton(BroughtRecurringItems::class);
         // Made at their first use, not when artisan lists its commands: a machine with no master key yet
         // must still list them and generate one.
-        $lazy = [PersonRecords::class => PersonRecordService::class, Items::class => Items::class, ItemUnits::class => ItemUnits::class, RecurringItemReader::class => RecurringItemReader::class, RecurringItems::class => RecurringItems::class, BroughtRecurringItems::class => BroughtRecurringItems::class];
+        $lazy = [PersonRepository::class => PersonRecordService::class, Items::class => Items::class, ItemUnits::class => ItemUnits::class, RecurringItemReader::class => RecurringItemReader::class, RecurringItems::class => RecurringItems::class, BroughtRecurringItems::class => BroughtRecurringItems::class];
         foreach ($lazy as $needed => $service) {
             $this->app->when(BringRecurringItemsCommand::class)->needs($needed)->give(static fn (Application $app): object => (new \ReflectionClass($service))
                 ->newLazyProxy(static fn (): object => $app->make($needed)));

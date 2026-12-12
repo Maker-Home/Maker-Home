@@ -26,5 +26,5 @@ interface SecondFactorStates
      * @param  list<Person>  $people  The people.
      * @return array<int, true> By the row keys of those who have one.
      */
-    public function setUpAmong(array $people): array;
+    public function listSetUp(array $people): array;
 }

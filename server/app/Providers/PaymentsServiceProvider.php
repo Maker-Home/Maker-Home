@@ -7,7 +7,7 @@ namespace App\Providers;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Ledger\PayableLines;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
@@ -191,7 +191,7 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         // A membership the import source bills is charged by it, and never here (MIG-14).
         $this->app->make(BilledElsewhere::class)->add(InvoiceLineType::MembershipTerm, function (string $membershipId): bool {
-            return $this->app->make(Memberships::class)->find($membershipId)?->isInChargeElsewhere() ?? false;
+            return $this->app->make(MembershipRepository::class)->find($membershipId)?->isInChargeElsewhere() ?? false;
         });
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {

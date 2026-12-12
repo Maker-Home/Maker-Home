@@ -6,7 +6,7 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\MembershipImportFreshness;
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -29,25 +29,25 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
     {
         $source = $this->source();
         $this->held->hold($source->name(), self::personRecord('f1', 'Fresh Sample'), self::personRecord('f2', 'Other Sample'));
-        $charge = $this->app->make(ContactDetailsCharge::class);
+        $charge = $this->app->make(ContactDetailsOwnership::class);
         $start = CarbonImmutable::now()->startOfSecond();
 
         $this->travelTo($start);
         $this->importFrom($source);
         $fresh = $this->linked($source, 'f1');
         $other = $this->linked($source, 'f2');
-        $this->assertEquals($start->toDateTimeImmutable(), $charge->lastBroughtAt($fresh));
+        $this->assertEquals($start->toDateTimeImmutable(), $charge->getLastImportedAt($fresh));
 
         $this->travelTo($start->addHour());
         $this->importFrom($source, dryRun: true);
         $this->importFrom($source, person: $other);
-        $this->assertEquals($start->toDateTimeImmutable(), $charge->lastBroughtAt($fresh), 'A dry run and another person\'s refresh bring nothing of theirs.');
-        $this->assertEquals($start->addHour()->toDateTimeImmutable(), $charge->lastBroughtAt($other));
+        $this->assertEquals($start->toDateTimeImmutable(), $charge->getLastImportedAt($fresh), 'A dry run and another person\'s refresh bring nothing of theirs.');
+        $this->assertEquals($start->addHour()->toDateTimeImmutable(), $charge->getLastImportedAt($other));
 
         $this->travelTo($start->addHours(2));
         $this->importFrom($source, person: $fresh);
-        $this->assertEquals($start->addHours(2)->toDateTimeImmutable(), $charge->lastBroughtAt($fresh));
-        $this->assertNull($charge->lastBroughtAt($this->people->person()), 'A person no source brings was never brought.');
+        $this->assertEquals($start->addHours(2)->toDateTimeImmutable(), $charge->getLastImportedAt($fresh));
+        $this->assertNull($charge->getLastImportedAt($this->people->person()), 'A person no source brings was never brought.');
     }
 
     public function test_the_last_run_that_brought_a_membership_is_when_it_was_last_brought_and_one_billed_here_never_was(): void
@@ -67,7 +67,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->travelTo($start->addHour());
         $this->importFrom($source, dryRun: true);
 
-        $this->assertEquals([$membership->id => $start->toDateTimeImmutable(), $own->id => null], $freshness->lastBroughtAt([$membership, $own]), 'A dry run brings nothing, and a membership billed here was never brought.');
+        $this->assertEquals([$membership->id => $start->toDateTimeImmutable(), $own->id => null], $freshness->getLastImportedAt([$membership, $own]), 'A dry run brings nothing, and a membership billed here was never brought.');
     }
 
     public function test_a_record_the_newest_whole_run_lists_as_gone_reads_as_not_brought_by_it(): void
@@ -76,7 +76,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['one' => $plan]);
         $this->held->hold($source->name(), self::personRecord('g1', 'Gone Sample'), self::personRecord('g2', 'Kept Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)));
-        $charge = $this->app->make(ContactDetailsCharge::class);
+        $charge = $this->app->make(ContactDetailsOwnership::class);
         $freshness = $this->app->make(MembershipImportFreshness::class);
         $start = CarbonImmutable::now()->startOfSecond();
         $this->travelTo($start);
@@ -89,9 +89,9 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->travelTo($start->addHour());
         $this->importFrom($source);
 
-        $this->assertNull($charge->lastBroughtAt($gone), 'The run that listed the person as gone did not bring them.');
-        $this->assertNull($freshness->lastBroughtAt([$membership])[$membership->id], 'Nor their membership.');
-        $this->assertEquals($start->addHour()->toDateTimeImmutable(), $charge->lastBroughtAt($this->linked($source, 'g2')));
+        $this->assertNull($charge->getLastImportedAt($gone), 'The run that listed the person as gone did not bring them.');
+        $this->assertNull($freshness->getLastImportedAt([$membership])[$membership->id], 'Nor their membership.');
+        $this->assertEquals($start->addHour()->toDateTimeImmutable(), $charge->getLastImportedAt($this->linked($source, 'g2')));
     }
 
     public function test_a_refresh_of_anyone_in_the_household_brings_its_membership(): void
@@ -110,7 +110,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->travelTo($start->addHour());
         $this->importFrom($source, person: $this->linked($source, 'f2'));
 
-        $this->assertEquals([$membership->id => $start->addHour()->toDateTimeImmutable()], $freshness->lastBroughtAt([$membership]), 'A member who does not pay brings the household\'s membership by their refresh.');
+        $this->assertEquals([$membership->id => $start->addHour()->toDateTimeImmutable()], $freshness->getLastImportedAt([$membership]), 'A member who does not pay brings the household\'s membership by their refresh.');
     }
 
     public function test_a_households_membership_whose_payers_link_was_undone_reads_as_not_brought_by_later_runs(): void
@@ -131,7 +131,7 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->travelTo($start->addHour());
         $this->importFrom($source);
 
-        $this->assertNull($freshness->lastBroughtAt([$membership])[$membership->id], 'The one record that writes it, its payer\'s, leads to it no more, so no run brings it.');
+        $this->assertNull($freshness->getLastImportedAt([$membership])[$membership->id], 'The one record that writes it, its payer\'s, leads to it no more, so no run brings it.');
     }
 
     /**

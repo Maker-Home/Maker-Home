@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\NoShows;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Models\NoShows\RegistrationBlock;
@@ -31,12 +31,12 @@ final readonly class RegistrationBlockRecords
     /**
      * @param  CursorPager  $pager  Pages a list.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  PersonRecords  $people  The person a list is kept to.
+     * @param  PersonRepository  $people  The person a list is kept to.
      */
     public function __construct(
         private CursorPager $pager,
         private PersonMentions $mentions,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

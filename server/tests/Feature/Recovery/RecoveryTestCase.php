@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -125,7 +125,7 @@ abstract class RecoveryTestCase extends PaymentsTestCase
         $this->assertNotSame([], $lines);
         $cause ??= $charge?->failure_reason === null ? RecoveryCause::NoSavedMethod : RecoveryCause::ofFailure($charge->failure_reason);
         $payer = $this->app->make(LedgerReader::class)->view($invoice)->payer;
-        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
+        $opening = new OpenRecoveryCaseRequest($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), $cause, $charge?->public_id);
         $caseId = $this->opened($opening);
         $this->assertIsString($caseId);
         $case = $this->app->make(RecoveryReader::class)->find($caseId);
@@ -137,11 +137,11 @@ abstract class RecoveryTestCase extends PaymentsTestCase
     /**
      * What opening a case answers, in a transaction as a follow-up runs.
      *
-     * @param  RecoveryOpening  $opening  What it is for.
+     * @param  OpenRecoveryCaseRequest  $opening  What it is for.
      */
-    protected function opened(RecoveryOpening $opening): string|Refusal
+    protected function opened(OpenRecoveryCaseRequest $opening): string|Refusal
     {
-        return DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening));
+        return DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCaseRepository::class)->open($opening));
     }
 
     /**

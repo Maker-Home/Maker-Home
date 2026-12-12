@@ -41,11 +41,11 @@ final class FakeTermPlans implements TermPlans
      * @param  string  $termStartsOn  The term's first day.
      */
     #[\Override]
-    public function planFor(Membership $membership, string $termStartsOn): Plan
+    public function getPlan(Membership $membership, string $termStartsOn): Plan
     {
         $change = $this->waiting[$membership->public_id] ?? null;
 
-        return $change !== null && $termStartsOn >= $change['from'] ? $change['plan'] : $this->otherwise->planFor($membership, $termStartsOn);
+        return $change !== null && $termStartsOn >= $change['from'] ? $change['plan'] : $this->otherwise->getPlan($membership, $termStartsOn);
     }
 
     /**
@@ -55,9 +55,9 @@ final class FakeTermPlans implements TermPlans
      * @return \Closure(Membership, string): Plan
      */
     #[\Override]
-    public function plansFor(array $memberships): \Closure
+    public function getPlanResolver(array $memberships): \Closure
     {
-        $otherwise = $this->otherwise->plansFor($memberships);
+        $otherwise = $this->otherwise->getPlanResolver($memberships);
         $waiting = $this->waiting;
 
         return static function (Membership $membership, string $termStartsOn) use ($otherwise, $waiting): Plan {

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Billing;
 
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\PlanTerm;
@@ -69,7 +69,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->forgetInstance(RecoveryCases::class);
+        $this->app->forgetInstance(RecoveryCaseRepository::class);
         $this->app->forgetInstance(RenewalCases::class);
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::ItemTerm, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         $followUps = $this->app->make(ChargeFollowUps::class);
@@ -163,7 +163,7 @@ final class BillingWithHoldingsAndCasesTest extends BillingTestCase
         $this->assertSame([[3000, PaymentsChargeState::Failed]], array_map(static fn (Charge $charge): array => [$charge->amount, $charge->state], $failed), 'The tote is charged alone, once.');
         $this->assertSame([[InvoiceLineType::ItemTerm, $holding->public_id]], array_map(static fn (RecoveryCase $case): array => [$case->type, $case->for_record], $this->openCases($payer)));
         $this->assertSame(RecurringItemState::Grace, $this->stateOf($holding, MembershipFacts::addDays($due, 1))['state']);
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($payer)->standing, 'The membership stays in good standing.');
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($payer)->standing, 'The membership stays in good standing.');
         // Told of the schedule's charge as of a take's, the holdings part leaves a renewal it did not raise to its case.
         $this->app->make(RecurringItems::class)->undoFailedTakes($failed[0]);
         $this->assertNull($this->stored(RecurringItem::class)->whereKey($holding->id)->sole()->undone_at, 'The holding is not undone.');

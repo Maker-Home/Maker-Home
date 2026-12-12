@@ -7,7 +7,7 @@ namespace App\Providers;
 use App\Contracts\Access\CredentialResolver;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
-use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\ChildrenPendingSignIn;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Access\AccessCredentialType;
@@ -54,7 +54,7 @@ final class AccessCardsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singletonIf(ChildrenAwaitingSignIn::class, NoChildAwaitsSignIn::class);
+        $this->app->singletonIf(ChildrenPendingSignIn::class, NoChildAwaitsSignIn::class);
         $this->app->singleton(AccessCardDigestKey::class);
         $this->app->singleton(AssignedByColumn::class);
         $this->app->singleton(AccessCardClashes::class);

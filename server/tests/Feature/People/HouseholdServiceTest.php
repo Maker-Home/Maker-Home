@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Household;
@@ -19,22 +19,22 @@ use Carbon\CarbonImmutable;
  */
 final class HouseholdServiceTest extends PeopleTestCase
 {
-    private Households $households;
+    private HouseholdRepository $households;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->households = $this->app->make(Households::class);
+        $this->households = $this->app->make(HouseholdRepository::class);
     }
 
     public function test_a_household_holds_its_payer_and_its_people(): void
     {
         ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->fixture->household();
 
-        $this->assertSame($payer->id, $this->households->payer($household)->id);
-        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->people($household)));
-        $this->assertSame($household->id, $this->households->of($minor)?->id);
+        $this->assertSame($payer->id, $this->households->getPayer($household)->id);
+        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->getPeople($household)));
+        $this->assertSame($household->id, $this->households->findForPerson($minor)?->id);
         $this->assertSame($household->id, $this->households->find($household->public_id)?->id);
         $this->assertNull($this->households->find('nope'));
     }
@@ -48,7 +48,7 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertRefused(RefusalCode::HouseholdConflict, $this->households->add($other, $adult));
         $this->assertRefused(RefusalCode::HouseholdConflict, $this->households->create($adult));
         $this->assertTrue($this->households->add($household, $adult));
-        $this->assertSame($household->id, $this->households->of($adult)?->id);
+        $this->assertSame($household->id, $this->households->findForPerson($adult)?->id);
     }
 
     public function test_the_payer_is_replaced_before_leaving(): void
@@ -62,8 +62,8 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertTrue($this->households->changePayer($household, $adult));
         $this->assertTrue($this->households->remove($household, $payer));
 
-        $this->assertNull($this->households->of($payer));
-        $this->assertSame($adult->id, $this->households->payer($household)->id);
+        $this->assertNull($this->households->findForPerson($payer));
+        $this->assertSame($adult->id, $this->households->getPayer($household)->id);
     }
 
     public function test_each_change_decides_from_the_stored_payer_not_the_model_it_was_handed(): void
@@ -77,7 +77,7 @@ final class HouseholdServiceTest extends PeopleTestCase
 
         $stored = $this->stored(Household::class)->whereKey($household->id)->firstOrFail();
         $this->assertSame($adult->id, $stored->payer_person_id);
-        $this->assertSame($household->id, $this->households->of($adult)?->id);
+        $this->assertSame($household->id, $this->households->findForPerson($adult)?->id);
         $this->assertSame($adult->id, $household->payer_person_id);
     }
 
@@ -94,15 +94,15 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertInstanceOf(Household::class, $other);
         $movedOn = $this->today();
 
-        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->peopleOn($household, $firstDay)));
-        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->peopleOn($household, $leftOn)), 'The last day of a place is a day in it.');
-        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->peopleOn($household, $movedOn)));
-        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->people($household)));
-        $this->assertSame([], $this->households->peopleOn($household, $start->subDay()->format('Y-m-d')), 'Nobody was in it before it was made.');
-        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $leftOn)));
-        $this->assertSame([], $this->households->householdsOn($adult, $start->addDays(7)->format('Y-m-d')));
-        $this->assertSame([$other->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $movedOn)));
-        $this->assertSame($other->id, $this->households->of($adult)?->id);
+        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->getPeopleOnDate($household, $firstDay)));
+        $this->assertEqualsCanonicalizing([$payer->id, $adult->id, $minor->id], $this->ids($this->households->getPeopleOnDate($household, $leftOn)), 'The last day of a place is a day in it.');
+        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->getPeopleOnDate($household, $movedOn)));
+        $this->assertEqualsCanonicalizing([$payer->id, $minor->id], $this->ids($this->households->getPeople($household)));
+        $this->assertSame([], $this->households->getPeopleOnDate($household, $start->subDay()->format('Y-m-d')), 'Nobody was in it before it was made.');
+        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->getForPersonOnDate($adult, $leftOn)));
+        $this->assertSame([], $this->households->getForPersonOnDate($adult, $start->addDays(7)->format('Y-m-d')));
+        $this->assertSame([$other->id], array_map(static fn (Household $one): int => $one->id, $this->households->getForPersonOnDate($adult, $movedOn)));
+        $this->assertSame($other->id, $this->households->findForPerson($adult)?->id);
         $places = $this->stored(HouseholdMember::class)->where('person_id', $adult->id)->orderBy('id')->get();
         $this->assertSame([[$firstDay, $leftOn], [$movedOn, null]], $places->map(static fn (HouseholdMember $place): array => [$place->first_day, $place->last_day])->all());
     }
@@ -115,7 +115,7 @@ final class HouseholdServiceTest extends PeopleTestCase
         $this->assertTrue($this->households->add($household, $adult));
 
         $this->assertSame(1, $this->stored(HouseholdMember::class)->where('person_id', $adult->id)->whereNull('last_day')->count());
-        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->householdsOn($adult, $this->today())));
+        $this->assertSame([$household->id], array_map(static fn (Household $one): int => $one->id, $this->households->getForPersonOnDate($adult, $this->today())));
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorApplications;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
@@ -91,7 +91,7 @@ final class InstructorApplicationTaskListTest extends InstructorApplicationsTest
         $person = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $settings = $this->app->make(TaskListSettings::class);
         $taskList = $settings->of($this->declaration());
         $this->assertNotInstanceOf(Refusal::class, $settings->change($taskList, [...array_map(fn (PublicId $id): ?Role => $this->app->make(RoleService::class)->find($id->value), $taskList->roleIds), $role], null));

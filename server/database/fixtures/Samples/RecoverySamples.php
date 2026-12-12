@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -123,12 +123,12 @@ final readonly class RecoverySamples implements SampleChapter
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  RecoveryCases  $cases  Opens each case.
+     * @param  RecoveryCaseRepository  $cases  Opens each case.
      * @param  RecoveryReader  $reader  Each case and where it stands.
      * @param  RecoveryCaseNotes  $notes  Writes the admin's notes.
      * @param  RecoveryHolds  $holds  Holds a case.
      * @param  LedgerReader  $ledger  What each unpaid line still owes.
-     * @param  MembershipStandings  $standings  The membership of a member found already.
+     * @param  MembershipStatuses  $standings  The membership of a member found already.
      * @param  GraceExtensionWriter  $grace  Extends a membership's grace.
      * @param  Ledger  $money  Raises what the past month's cases are for, and takes their payments.
      * @param  RecoveryClosures  $closures  Closes the case left unpaid.
@@ -136,12 +136,12 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  NamedLock  $locks  The payer's payment-methods lock, taken before a past month's invoice.
      */
     public function __construct(
-        private RecoveryCases $cases,
+        private RecoveryCaseRepository $cases,
         private RecoveryReader $reader,
         private RecoveryCaseNotes $notes,
         private RecoveryHolds $holds,
         private LedgerReader $ledger,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private GraceExtensionWriter $grace,
         private Ledger $money,
         private RecoveryClosures $closures,
@@ -303,7 +303,7 @@ final readonly class RecoverySamples implements SampleChapter
             throw new \LogicException("A sample invoice was refused: {$invoice->devMessage}");
         }
         $lines = $this->ledger->linesOf($invoice);
-        $caseId = $this->cases->open(new RecoveryOpening(InvoiceLineType::Fee, $forId, $person->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null));
+        $caseId = $this->cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::Fee, $forId, $person->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null));
         $case = is_string($caseId) ? $this->reader->find($caseId) : null;
         if (! $case instanceof RecoveryCase) {
             throw new \LogicException('A sample case of the month before was not opened.');
@@ -452,7 +452,7 @@ final readonly class RecoverySamples implements SampleChapter
     {
         $person = $context->people[$sample->number] ?? null;
 
-        return $person === null ? null : ($context->memberships[$sample->number] ?? $this->standings->personAt($person, $context->now)->membership);
+        return $person === null ? null : ($context->memberships[$sample->number] ?? $this->standings->getStatusAt($person, $context->now)->membership);
     }
 
     /**
@@ -472,6 +472,6 @@ final readonly class RecoverySamples implements SampleChapter
             return false;
         }
 
-        return is_string($this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $owing), RecoveryCause::NoSavedMethod, null)));
+        return is_string($this->cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $owing), RecoveryCause::NoSavedMethod, null)));
     }
 }

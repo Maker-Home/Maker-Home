@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Violations;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipService;
@@ -57,7 +57,7 @@ final class ViolationsTaskListTest extends ViolationsTestCase
         $this->violationOf($suspendLevel, $this->violationType(2, 365));
         $endLevel = $this->person();
         $this->violationOf($endLevel, $this->violationType(3, 365));
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $board = $this->admin();
 
         foreach ([$suspendLevel, $endLevel] as $person) {

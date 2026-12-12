@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Access;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListToolSessionsRequest;
@@ -40,7 +40,7 @@ final readonly class ListToolSessions
      * @param  ToolSessions  $sessions  The sessions.
      * @param  ToolSessionAnswers  $answers  Their answers.
      * @param  AccessRecords  $records  What the caller's limits reach.
-     * @param  PersonRecords  $people  A person a filter names.
+     * @param  PersonRepository  $people  A person a filter names.
      * @param  Authorizer  $permissions  Whether the caller may view tools anywhere.
      * @param  Tools  $tools  A tool a filter names.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
@@ -51,7 +51,7 @@ final readonly class ListToolSessions
         private ToolSessions $sessions,
         private ToolSessionAnswers $answers,
         private AccessRecords $records,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private Tools $tools,
         private RefusedPermissions $refusals,

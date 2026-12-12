@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Agreements;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
@@ -13,7 +13,7 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Services\Documents\DocumentBook;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
@@ -78,7 +78,7 @@ final class ConcurrentAgreementWrite
         $app->instance(SettingsReader::class, new StaticSettings($settings));
 
         $act = match ($write) {
-            'sign' => self::signing($app->make(Agreements::class), $app->make(TestAgreements::class), $app->make(ConnectionInterface::class), self::person($values[0]), $values[1]),
+            'sign' => self::signing($app->make(AgreementRepository::class), $app->make(TestAgreements::class), $app->make(ConnectionInterface::class), self::person($values[0]), $values[1]),
             'publish' => self::publishing($app->make(TestAgreements::class), $values[0]),
             'clear' => self::clearing($app->make(DocumentBook::class), $app->make(TestAgreements::class), $values[0]),
             'merge' => self::merging($app->make(PersonMerger::class), self::person($values[0]), self::person($values[1])),
@@ -98,7 +98,7 @@ final class ConcurrentAgreementWrite
     /**
      * Sign an agreement's current version for a person, as they would themselves.
      *
-     * @param  Agreements  $agreements  Records the signature.
+     * @param  AgreementRepository  $agreements  Records the signature.
      * @param  TestAgreements  $book  The agreement and its current version.
      * @param  ConnectionInterface  $database  The transaction the signature is recorded in.
      * @param  Person  $person  The person, as read before the gate.
@@ -107,14 +107,14 @@ final class ConcurrentAgreementWrite
      *
      * @throws \RuntimeException When the agreement is not there.
      */
-    private static function signing(Agreements $agreements, TestAgreements $book, ConnectionInterface $database, Person $person, string $documentId): \Closure
+    private static function signing(AgreementRepository $agreements, TestAgreements $book, ConnectionInterface $database, Person $person, string $documentId): \Closure
     {
         $agreement = $book->find($documentId) ?? throw new \RuntimeException('No such agreement.');
         $version = $book->currentVersions([$agreement])[$agreement->id];
 
         return static function () use ($agreements, $database, $person, $version): string {
             try {
-                $signed = $database->transaction(static fn (): AgreementSignature|Refusal => $agreements->record(new SignatureToRecord($version, $person, 'Signed Name', AgreementSigningPlace::Portal)));
+                $signed = $database->transaction(static fn (): AgreementSignature|Refusal => $agreements->recordSignature(new RecordSignatureRequest($version, $person, 'Signed Name', AgreementSigningPlace::Portal)));
             } catch (RecordGone) {
                 return 'notFound';
             }

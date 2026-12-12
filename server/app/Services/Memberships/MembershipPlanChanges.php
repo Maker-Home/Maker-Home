@@ -6,8 +6,8 @@ namespace App\Services\Memberships;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Ledger\RefundsUnderWay;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\HookName;
@@ -123,13 +123,13 @@ final readonly class MembershipPlanChanges
      * @param  StandingPeople  $people  Locks the people a write names.
      * @param  StandingService  $standings  The membership's own standing and its facts.
      * @param  MembershipPlans  $plans  The plan on a day, and the change waiting.
-     * @param  Households  $households  Who pays for a household, and who is on it.
+     * @param  HouseholdRepository  $households  Who pays for a household, and who is on it.
      * @param  BillingDays  $billingDays  The billing day of the membership's account, moved by a change of term length.
      * @param  PriceQuotes  $quotes  Prices the two lines.
      * @param  Ledger  $ledger  Raises the invoice, and voids it whole when the charge fails.
      * @param  LedgerReader  $ledgerReader  The present term's line as it stands, and the invoice's lines.
      * @param  Charger  $charger  Orders the charge.
-     * @param  Memberships  $memberships  The paid spans a change of term length moves.
+     * @param  MembershipRepository  $memberships  The paid spans a change of term length moves.
      * @param  HookAnnouncer  $hooks  Announces a change in effect.
      * @param  Dispatcher  $jobs  Pushes the notice of a change whose charge failed.
      * @param  MembershipDays  $days  Today.
@@ -145,13 +145,13 @@ final readonly class MembershipPlanChanges
         private StandingPeople $people,
         private StandingService $standings,
         private MembershipPlans $plans,
-        private Households $households,
+        private HouseholdRepository $households,
         private BillingDays $billingDays,
         private PriceQuotes $quotes,
         private Ledger $ledger,
         private LedgerReader $ledgerReader,
         private Charger $charger,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private HookAnnouncer $hooks,
         private Dispatcher $jobs,
         private MembershipDays $days,
@@ -256,7 +256,7 @@ final readonly class MembershipPlanChanges
             if ($held->isInChargeElsewhere()) {
                 return self::inChargeElsewhere();
             }
-            if ($this->standings->ownStandingsAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
+            if ($this->standings->getOwnStatusesAt([$held], $this->days->now())[$held->id] === Standing::Ended) {
                 return self::ended();
             }
             $stored = MembershipPlanChange::query()->whereKey($change->id)->lockForUpdate()->firstOrFail();
@@ -546,7 +546,7 @@ final readonly class MembershipPlanChanges
             throw new \RuntimeException("The billing day of a change of term length was refused: {$day->code->value}.");
         }
         $last = $line->term_ends_on;
-        $paidThrough = $this->standings->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         if ($paidThrough === null || $paidThrough < $last) {
             $period = $this->memberships->recordPeriod($membership, $line->term_starts_on, $last, MembershipWriter::Payment);
             if ($period instanceof Refusal) {
@@ -556,7 +556,7 @@ final readonly class MembershipPlanChanges
             return;
         }
         foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->where('starts_on', '<=', $last)->orderBy('id')->get() as $period) {
-            $through = $this->memberships->paidThrough($period);
+            $through = $this->memberships->getPaidThrough($period);
             if ($through !== null && $through <= $last) {
                 continue;
             }
@@ -581,7 +581,7 @@ final readonly class MembershipPlanChanges
             return self::inChargeElsewhere();
         }
         $today = $this->days->today();
-        $standing = $this->standings->ownStandingsAt([$membership], $this->days->now())[$membership->id];
+        $standing = $this->standings->getOwnStatusesAt([$membership], $this->days->now())[$membership->id];
         if ($standing === Standing::Ended) {
             return self::ended();
         }
@@ -610,7 +610,7 @@ final readonly class MembershipPlanChanges
             return new Refusal(RefusalCode::UnknownReference, 'That plan is not offered.', 'The plan is not sold online, and the caller may not assign memberships.', ['planId' => 'Not a plan offered.']);
         }
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $people = $household instanceof Household ? count($this->households->peopleOn($household, $today)) : 1;
+        $people = $household instanceof Household ? count($this->households->getPeopleOnDate($household, $today)) : 1;
         if ($to->people_covered < $people) {
             return new Refusal(RefusalCode::StillDependedOn, "That plan covers {$to->people_covered} and this membership covers {$people} people. Take people off first, or choose a larger plan.", 'The plan covers fewer people than the household holds (MEM-3).', ['planId' => 'Covers fewer people than the membership does.']);
         }
@@ -657,7 +657,7 @@ final readonly class MembershipPlanChanges
         $today = $this->days->today();
         $from = $this->plans->on($membership, $today);
         $payer = $this->payerOf($membership);
-        $paidThrough = $this->standings->factsOf([$membership])[$membership->id]->paidThrough() ?? $today;
+        $paidThrough = $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough() ?? $today;
         $termEnd = MembershipFacts::addDays($paidThrough < $today ? $today : $paidThrough, 1);
         $billingDay = $this->billingDays->forMembership($membership) ?? new BillingDay($today);
         $line = $this->terms->line($membership, $today);
@@ -846,7 +846,7 @@ final readonly class MembershipPlanChanges
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
 
-        return $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+        return $household instanceof Household ? $this->households->getPayer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
     }
 
     /**

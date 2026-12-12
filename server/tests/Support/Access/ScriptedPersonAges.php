@@ -28,7 +28,7 @@ final class ScriptedPersonAges implements PersonAges
      * @param  \DateTimeImmutable  $at  The moment, kept.
      */
     #[\Override]
-    public function bandOn(Person $person, \DateTimeImmutable $at): ?AgeBand
+    public function getBandAt(Person $person, \DateTimeImmutable $at): ?AgeBand
     {
         $this->askedAt[] = $at;
 
@@ -39,12 +39,12 @@ final class ScriptedPersonAges implements PersonAges
      * Not asked by the decider.
      *
      * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $day  The day.
+     * @param  \DateTimeImmutable  $date  The day.
      *
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function ageOn(Person $person, \DateTimeImmutable $day): ?int
+    public function getAgeOnDate(Person $person, \DateTimeImmutable $date): ?int
     {
         throw new \LogicException('The decider asks only the band at a moment.');
     }
@@ -57,7 +57,7 @@ final class ScriptedPersonAges implements PersonAges
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function age(Person $person): ?int
+    public function getAge(Person $person): ?int
     {
         throw new \LogicException('The decider asks only the band at a moment.');
     }
@@ -70,7 +70,7 @@ final class ScriptedPersonAges implements PersonAges
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function band(Person $person): ?AgeBand
+    public function getBand(Person $person): ?AgeBand
     {
         throw new \LogicException('The decider asks only the band at a moment.');
     }
@@ -94,7 +94,7 @@ final class ScriptedPersonAges implements PersonAges
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function bands(): array
+    public function listBands(): array
     {
         throw new \LogicException('The decider asks only the band at a moment.');
     }

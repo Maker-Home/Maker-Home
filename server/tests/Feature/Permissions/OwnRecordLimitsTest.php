@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
@@ -85,9 +85,9 @@ final class OwnRecordLimitsTest extends MembershipsTestCase
     public function test_a_system_admin_does_not_extend_the_grace_of_their_own_membership(): void
     {
         [$admin, $as] = $this->systemAdmin();
-        $own = $this->app->make(Memberships::class)->open(new NewMembership($admin, $this->fixture->plan()));
+        $own = $this->app->make(MembershipRepository::class)->create(new NewMembership($admin, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $own);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($own, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($own, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
 
         $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$own->public_id.'/graceExtension', ['until' => $this->fixture->day(5), 'reason' => self::REASON], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');

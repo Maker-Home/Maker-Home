@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Models\SignIn\SignInSession;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Auth\UserProvider;
@@ -12,7 +12,7 @@ use Illuminate\Contracts\Auth\UserProvider;
 /**
  * The user provider both guards read (docs/design.md SSO-14, D167): Passport's token guard, for the subject a
  * token names, and the sign-in pages' session guard, for the id their browser session keeps. It finds a
- * sign-in session only while it is live ({@see SignInSessions::isLive()}), so a token whose session has
+ * sign-in session only while it is live ({@see SignInSessionRepository::isLive()}), so a token whose session has
  * ended, run out or whose person is suspended names nobody at its next use.
  *
  * It knows no credentials: no password or remember token ever reaches it, because the sign-in pages
@@ -21,9 +21,9 @@ use Illuminate\Contracts\Auth\UserProvider;
 final readonly class SignInSessionProvider implements UserProvider
 {
     /**
-     * @param  SignInSessions  $sessions  Finds a live session.
+     * @param  SignInSessionRepository  $sessions  Finds a live session.
      */
-    public function __construct(private SignInSessions $sessions) {}
+    public function __construct(private SignInSessionRepository $sessions) {}
 
     /**
      * A live session by its public id.
@@ -33,7 +33,7 @@ final readonly class SignInSessionProvider implements UserProvider
     #[\Override]
     public function retrieveById(mixed $identifier): ?SignInSession
     {
-        return is_string($identifier) ? $this->sessions->live($identifier) : null;
+        return is_string($identifier) ? $this->sessions->findLive($identifier) : null;
     }
 
     /**

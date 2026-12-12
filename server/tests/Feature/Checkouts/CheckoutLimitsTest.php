@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Checkouts;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Payments\Charge;
 use Carbon\CarbonImmutable;
@@ -94,7 +94,7 @@ final class CheckoutLimitsTest extends CheckoutsTestCase
         [, $as] = $this->signedIn(person: $former);
         $invoice = $this->ledgerRows->invoice($former, [2500], InvoiceLineType::MembershipTerm, forId: $family['membership']->public_id);
         $started = $this->start($invoice, $plugin, $as)->assertStatus(201);
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($family['household'], $new)));
 
         $this->complete((string) $started->json('checkout.id'), (string) $started->json('secret'))->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 

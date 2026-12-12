@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Certifications\PermissionsWithin;
@@ -57,8 +57,8 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($nothing, $this->carrying([]));
         $step = $this->app->make(SecondFactorPagesStep::class);
 
-        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $step->forSetUp($powers));
-        $this->assertNull($step->forSetUp($nothing), 'A certification that carries nothing leads nobody there.');
+        $this->assertSame(SecondFactorPagesAddresses::FACTORS, $step->getSetUpStep($powers));
+        $this->assertNull($step->getSetUpStep($nothing), 'A certification that carries nothing leads nobody there.');
     }
 
     public function test_a_personal_token_carries_a_certifications_permissions_and_a_narrowed_one_only_with_the_admin_work(): void
@@ -121,19 +121,19 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
         $this->grantTo($nothing, $this->carrying([]));
         [$merger] = $this->signedIn([Permission::MembersPersonMerge]);
-        $addresses = $this->app->make(SignInAddresses::class);
+        $addresses = $this->app->make(SignInAddressRepository::class);
         $merges = $this->app->make(RolesReferenceHolder::class);
 
-        $refused = $addresses->refusalForAnother($holder, false);
+        $refused = $addresses->checkChangeForAnother($holder, false);
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(['roleHolder', 'This person has admin permissions, so a system admin changes their sign-in address.'], [$refused->code->value, $refused->message]);
-        $this->assertNull($addresses->refusalForAnother($holder, true), 'A system admin changes it.');
-        $this->assertNull($addresses->refusalForAnother($nothing, false), 'A certification that carries nothing asks nothing.');
+        $this->assertNull($addresses->checkChangeForAnother($holder, true), 'A system admin changes it.');
+        $this->assertNull($addresses->checkChangeForAnother($nothing, false), 'A certification that carries nothing asks nothing.');
 
-        $refusedMerge = $merges->refusalToMerge(new PersonMerge($holder, $plain, null, $this->callerNow($merger)));
+        $refusedMerge = $merges->checkMerge(new PersonMerge($holder, $plain, null, $this->callerNow($merger)));
         $this->assertInstanceOf(Refusal::class, $refusedMerge);
         $this->assertSame(['roleHolder', 'One of the two records has admin permissions, so a system admin merges them.'], [$refusedMerge->code->value, $refusedMerge->message]);
-        $this->assertInstanceOf(Refusal::class, $merges->refusalToMerge(new PersonMerge($plain, $holder, null, $this->callerNow($merger))), 'Either record.');
-        $this->assertNull($merges->refusalToMerge(new PersonMerge($nothing, $plain, null, $this->callerNow($merger))), 'A certification that carries nothing asks nothing.');
+        $this->assertInstanceOf(Refusal::class, $merges->checkMerge(new PersonMerge($plain, $holder, null, $this->callerNow($merger))), 'Either record.');
+        $this->assertNull($merges->checkMerge(new PersonMerge($nothing, $plain, null, $this->callerNow($merger))), 'A certification that carries nothing asks nothing.');
     }
 }

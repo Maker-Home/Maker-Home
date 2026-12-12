@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SignInSessionRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignIn\SignInSessionType;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -59,7 +59,7 @@ use Psr\Log\LoggerInterface;
  * secret that does not work is one answer, `linkRefused`, in the same words, whichever reason it is. No
  * secret, and no token, is written to the log or to any record.
  */
-final readonly class SinglePurposeLinkService implements SinglePurposeLinks
+final readonly class SinglePurposeLinkService implements SinglePurposeLinkRepository
 {
     /** How many random bytes a secret has. */
     private const int SECRET_BYTES = 32;
@@ -74,10 +74,10 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      * @param  RandomSource  $random  The secrets.
      * @param  LinkSubjects  $subjects  Finds the record a link is for.
      * @param  SinglePurposeLinkTypes  $types  Whether that record still stands.
-     * @param  SignInSessions  $sessions  Stamps and checks the session an exchange makes.
+     * @param  SignInSessionRepository  $sessions  Stamps and checks the session an exchange makes.
      * @param  ClientService  $clients  The client a link's token is issued through.
-     * @param  Suspensions  $suspensions  Whether the person a link went to is suspended.
-     * @param  PersonRecords  $people  The person kept where the record's person was merged into another.
+     * @param  SuspensionRepository  $suspensions  Whether the person a link went to is suspended.
+     * @param  PersonRepository  $people  The person kept where the record's person was merged into another.
      * @param  LoggerInterface  $log  Notes each link made and exchanged, by its id.
      */
     public function __construct(
@@ -87,10 +87,10 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
         private RandomSource $random,
         private LinkSubjects $subjects,
         private SinglePurposeLinkTypes $types,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private ClientService $clients,
-        private Suspensions $suspensions,
-        private PersonRecords $people,
+        private SuspensionRepository $suspensions,
+        private PersonRepository $people,
         private LoggerInterface $log,
     ) {}
 
@@ -269,7 +269,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
      * @param  PublicId  $signInSessionId  The session's public id.
      */
     #[\Override]
-    public function linkIdOf(PublicId $signInSessionId): ?PublicId
+    public function findLinkId(PublicId $signInSessionId): ?PublicId
     {
         $publicId = SinglePurposeLink::query()
             ->whereIn('id', LinkExchange::query()->select('single_purpose_link_id')->whereIn('sign_in_session_id', SignInSession::query()->select('id')->where('public_id', $signInSessionId->value)->where('type', SignInSessionType::Link->value)))
@@ -400,7 +400,7 @@ final readonly class SinglePurposeLinkService implements SinglePurposeLinks
         }
         $named = $subject->person->public_id;
 
-        return ($this->people->keptFor([$named])[$named] ?? $named) === $person->public_id;
+        return ($this->people->resolveMergedIds([$named])[$named] ?? $named) === $person->public_id;
     }
 
     /**

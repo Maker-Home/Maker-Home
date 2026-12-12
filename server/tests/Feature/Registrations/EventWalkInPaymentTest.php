@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Checkouts\Checkout;
 use App\Models\Events\Event;
@@ -143,7 +143,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $this->teach($third, [$suspended]);
         $opened = $this->buyWith($third, $this->code($third, $suspended));
         $this->answered($opened, 201, 'a visitor');
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertRefusedCode($this->beginCheckout($opened), 'paying once its maker is suspended');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $this->purchaseOf($opened)->id)->count());
     }

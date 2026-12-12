@@ -21,5 +21,5 @@ interface PossibleDuplicates
      * @param  int  $limit  The most candidates, 1 to 200.
      * @return list<PossibleDuplicate>
      */
-    public function of(Person $person, int $limit = 50): array;
+    public function list(Person $person, int $limit = 50): array;
 }

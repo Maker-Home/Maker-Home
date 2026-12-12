@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\SignInPages;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\LinkMessages;
@@ -33,13 +33,13 @@ final class SendMessageAddressLink extends QueuedJob
     /**
      * Send the link, while the address is not known to be the person's.
      *
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
      * @param  LinkLandings  $landings  Where it lands.
      *
      * @throws \LogicException When it is handled outside the queue, where it has no id.
      */
-    public function handle(PersonRecords $people, LinkMessages $messages, LinkLandings $landings): void
+    public function handle(PersonRepository $people, LinkMessages $messages, LinkLandings $landings): void
     {
         $person = $people->find($this->personId);
         if ($person !== null) {

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Items\RecurringItemState;
@@ -36,7 +36,7 @@ final readonly class RecurringItemStopSentences
 
     /**
      * @param  RecurringItemReader  $reader  The holding as it stands today.
-     * @param  SignInAddresses  $signInAddresses  Whether the person signs in, and whether their sign-in address is confirmed.
+     * @param  SignInAddressRepository  $signInAddresses  Whether the person signs in, and whether their sign-in address is confirmed.
      * @param  SetUpLinks  $setUpLinks  Whether their set-up link still works.
      * @param  Passwords  $passwords  Whether they have set up their sign-in, with a password or a second factor.
      * @param  SettingsReader  $settings  The frontend's address and the organization's name.
@@ -44,7 +44,7 @@ final readonly class RecurringItemStopSentences
      */
     public function __construct(
         private RecurringItemReader $reader,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private SetUpLinks $setUpLinks,
         private Passwords $passwords,
         private SettingsReader $settings,
@@ -63,7 +63,7 @@ final readonly class RecurringItemStopSentences
         if ($holding->isUndone() || in_array($this->reader->view($holding)->stateOn($this->days->today()), [RecurringItemState::Ended, RecurringItemState::Expired], true)) {
             return '';
         }
-        $signIn = $this->signInAddresses->of($person);
+        $signIn = $this->signInAddresses->findForPerson($person);
         if ($signIn === null) {
             $organization = trim($this->settings->text(SystemSettings::ORGANIZATION_NAME));
 
@@ -75,6 +75,6 @@ final readonly class RecurringItemStopSentences
             return $sentence;
         }
 
-        return $sentence.' '.($this->setUpLinks->outstanding($person) ? self::SET_UP_WORDS : self::NEW_LINK_WORDS);
+        return $sentence.' '.($this->setUpLinks->hasOutstandingLink($person) ? self::SET_UP_WORDS : self::NEW_LINK_WORDS);
     }
 }

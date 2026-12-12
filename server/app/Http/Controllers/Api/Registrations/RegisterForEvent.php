@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Registrations;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventState;
@@ -79,7 +79,7 @@ use App\Support\Registrations\RegistrationAsk;
 final readonly class RegisterForEvent
 {
     /**
-     * @param  PersonRecords  $people  The caller and the other people named.
+     * @param  PersonRepository  $people  The caller and the other people named.
      * @param  Authorizer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
@@ -89,7 +89,7 @@ final readonly class RegisterForEvent
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private Registrations $registrations,
         private RegistrationAnswers $answers,

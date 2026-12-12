@@ -20,7 +20,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
@@ -108,7 +108,7 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $instructor = $this->people->person();
         $this->signed($agreement, $person);
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
-        $atTablet = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Tablet Signer', AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $instructor->id)));
+        $atTablet = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Tablet Signer', AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $instructor->id)));
         $this->assertInstanceOf(AgreementSignature::class, $atTablet);
         [, $asOwn] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView], person: $person);
         $body = ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['documentId' => $agreement->public_id]];

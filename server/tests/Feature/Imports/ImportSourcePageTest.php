@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunType;
 use App\Enums\Integrations\PluginState;
@@ -215,9 +215,9 @@ final class ImportSourcePageTest extends ImportsTestCase
      */
     private function typedEmail(string $name): string
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $person = $records->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
 
-        return (string) $records->email($person)?->value;
+        return (string) $records->getEmail($person)?->value;
     }
 }

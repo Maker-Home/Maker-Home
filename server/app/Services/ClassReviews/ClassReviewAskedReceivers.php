@@ -47,7 +47,7 @@ final readonly class ClassReviewAskedReceivers implements SequenceReceivers
      * @return list<NotificationTarget>
      */
     #[\Override]
-    public function targets(NotificationSequence $sequence, PublicId $subjectId): array
+    public function getTargets(NotificationSequence $sequence, PublicId $subjectId): array
     {
         $review = ClassReview::query()->where('public_id', $subjectId->value)->first();
         if ($review === null || $this->standing->stateOf($review) !== ClassReviewState::Open) {

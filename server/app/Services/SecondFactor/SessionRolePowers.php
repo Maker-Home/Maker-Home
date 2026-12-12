@@ -6,7 +6,7 @@ namespace App\Services\SecondFactor;
 
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\CredentialType;
 use App\Services\SignInPages\DevelopmentSignIns;
 use App\Support\Api\Caller;
@@ -18,7 +18,7 @@ use App\Support\Api\Caller;
  *
  * They are live for a token a browser's session was given, where that session is live and is the
  * caller's person's, the person has a second factor set up, and the sign-in part says the two timers
- * still run ({@see SignInSessions::rolePowersUntil()}): a set time after a second factor was last proven
+ * still run ({@see SignInSessionRepository::getRolePowersUntil()}): a set time after a second factor was last proven
  * in that session, and a shorter set time idle. On a development machine a development sign-in stands
  * for the second factor, for any person, whether or not they have one set up ({@see DevelopmentSignIns},
  * OPS-37). They are live for a personal
@@ -34,12 +34,12 @@ final readonly class SessionRolePowers implements RolePowers
     private \WeakMap $answers;
 
     /**
-     * @param  SignInSessions  $sessions  The caller's session and its timers.
+     * @param  SignInSessionRepository  $sessions  The caller's session and its timers.
      * @param  SecondFactorStates  $factors  Whether the person has a second factor set up.
      * @param  DevelopmentSignIns  $development  Whether a development sign-in counts.
      */
     public function __construct(
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SecondFactorStates $factors,
         private DevelopmentSignIns $development,
     ) {
@@ -68,7 +68,7 @@ final readonly class SessionRolePowers implements RolePowers
         if ((! $personal && $caller->credential !== CredentialType::Token) || $caller->signInSessionId === null || $caller->personId === null) {
             return false;
         }
-        $session = $this->sessions->live($caller->signInSessionId->value);
+        $session = $this->sessions->findLive($caller->signInSessionId->value);
         if ($session === null || $session->signedInPerson()->public_id !== $caller->personId->value) {
             return false;
         }
@@ -83,6 +83,6 @@ final readonly class SessionRolePowers implements RolePowers
 
         $proven = $this->development->counts($session) || ($this->factors->isSetUp($session->signedInPerson()) && $session->secondFactorProvenAt() !== null);
 
-        return $proven && $this->sessions->rolePowersUntil($session) !== null;
+        return $proven && $this->sessions->getRolePowersUntil($session) !== null;
     }
 }

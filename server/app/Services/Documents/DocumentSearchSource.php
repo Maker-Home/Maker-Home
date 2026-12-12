@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -53,7 +53,7 @@ final readonly class DocumentSearchSource implements SearchSource
      * @param  Authorizer  $permissions  Who may see every document, and who is in a document's set of people.
      * @param  ReadableDocuments  $readable  Which of the documents found the caller may read.
      * @param  PeopleSets  $sets  The courses a document for the people registered for its course follows, and those a person reaches.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  PersonRepository  $people  The caller's person.
      * @param  ClockInterface  $clock  The moment a person's courses are read at.
      */
     public function __construct(
@@ -61,7 +61,7 @@ final readonly class DocumentSearchSource implements SearchSource
         private Authorizer $permissions,
         private ReadableDocuments $readable,
         private PeopleSets $sets,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClockInterface $clock,
     ) {}
 

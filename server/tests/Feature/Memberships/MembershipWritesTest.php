@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
@@ -26,13 +26,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class MembershipWritesTest extends MembershipsTestCase
 {
-    private Memberships $memberships;
+    private MembershipRepository $memberships;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->memberships = $this->app->make(Memberships::class);
+        $this->memberships = $this->app->make(MembershipRepository::class);
     }
 
     public function test_the_guard_refuses_every_other_writer_of_a_membership_billed_elsewhere_and_writes_nothing(): void
@@ -110,8 +110,8 @@ final class MembershipWritesTest extends MembershipsTestCase
 
         $refused = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Import));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $refused);
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan()))));
-        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan()))));
+        $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
 
         $this->expectException(\LogicException::class);
         $this->memberships->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Import);
@@ -133,7 +133,7 @@ final class MembershipWritesTest extends MembershipsTestCase
         $this->assertSame($this->fixture->day(90), $membership->ends_on);
         $period = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->sole();
         $this->assertSame([$this->fixture->day(0), $this->fixture->day(90), PeriodSource::Assignment], [$period->starts_on, $period->paid_through, $period->recorded_by]);
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'membership')->where('record_public_id', $membership->public_id)->where('action', 'created')->count());
         $this->assertCount(1, $this->announced(HookName::MembershipStarted, $membership->public_id));
         $this->assertCount(1, $this->announced(HookName::MembershipJoined, $membership->public_id), 'The joining goes with the start (MEM-24).');
@@ -173,10 +173,10 @@ final class MembershipWritesTest extends MembershipsTestCase
     {
         ['household' => $household, 'payer' => $payer] = $this->people->household();
 
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->open(new NewMembership($payer, $this->fixture->plan(), household: $household)));
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->open(new NewMembership($payer, $this->fixture->plan(2), household: $household)));
-        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(4), household: $household)));
-        $covering = $this->memberships->open(new NewMembership($payer, $this->fixture->plan(3), household: $household));
+        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->create(new NewMembership($payer, $this->fixture->plan(), household: $household)));
+        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->create(new NewMembership($payer, $this->fixture->plan(2), household: $household)));
+        $this->assertRefused(RefusalCode::StillDependedOn, $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(4), household: $household)));
+        $covering = $this->memberships->create(new NewMembership($payer, $this->fixture->plan(3), household: $household));
         $this->assertInstanceOf(Membership::class, $covering);
         $this->assertSame($payer->id, $covering->payer_person_id);
     }
@@ -197,7 +197,7 @@ final class MembershipWritesTest extends MembershipsTestCase
         $plan = $this->fixture->plan();
 
         return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan): Membership {
-            $membership = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(30), MembershipWriter::Import));
             $this->assertTrue($membership->isInChargeElsewhere());

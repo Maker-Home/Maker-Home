@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\ChatAccounts;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
@@ -62,16 +62,16 @@ final readonly class HandLinks
      * @param  ImportLinks  $links  Makes and ends the links.
      * @param  ImportRuns  $runs  What the newest run listed, and whether one is under way.
      * @param  StandingPeople  $standing  Holds the person's row, standing, for the write.
-     * @param  Memberships  $memberships  Ends a membership's spans on a settlement.
-     * @param  Households  $households  The household a person settled or undone is taken out of.
+     * @param  MembershipRepository  $memberships  Ends a membership's spans on a settlement.
+     * @param  HouseholdRepository  $households  The household a person settled or undone is taken out of.
      * @param  ChatAccounts  $chatAccounts  Unties the chat account an undone record tied.
      */
     public function __construct(
         private ImportLinks $links,
         private ImportRuns $runs,
         private StandingPeople $standing,
-        private Memberships $memberships,
-        private Households $households,
+        private MembershipRepository $memberships,
+        private HouseholdRepository $households,
         private ChatAccounts $chatAccounts,
     ) {}
 
@@ -163,10 +163,10 @@ final readonly class HandLinks
         }
         foreach ($undone as $link) {
             if ($link->tied_chat_account !== null) {
-                $this->chatAccounts->untieImported($person, $link->tied_chat_account);
+                $this->chatAccounts->unlinkImported($person, $link->tied_chat_account);
             }
         }
-        $household = $this->households->of($person);
+        $household = $this->households->findForPerson($person);
         if ($household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return new UndoneLinks($undone, $memberships, $leftOver, null, null);
         }
@@ -251,7 +251,7 @@ final readonly class HandLinks
     private function leaveHousehold(int $pluginId, ImportLink $link): ?Refusal
     {
         $person = Person::query()->whereKey($link->localId())->first();
-        $household = $person === null ? null : $this->households->of($person);
+        $household = $person === null ? null : $this->households->findForPerson($person);
         if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return null;
         }
@@ -296,7 +296,7 @@ final readonly class HandLinks
     private function endSpans(Membership $membership, string $endsOn): ?Refusal
     {
         foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
-            $end = $this->memberships->paidThrough($period);
+            $end = $this->memberships->getPaidThrough($period);
             $target = max($endsOn, $period->starts_on);
             if ($end !== null && $target >= $end) {
                 continue;

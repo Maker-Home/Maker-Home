@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\People\NotWorkingReason;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Memberships\Membership;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
@@ -27,7 +27,7 @@ use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
@@ -243,7 +243,7 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
     private function signIn(Person $person): string
     {
         $address = $this->messageAddress($person);
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $address));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $address));
 
         return $address;
     }
@@ -258,8 +258,8 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
     private function second(Person $person, bool $confirmed): string
     {
         $second = 'second-'.bin2hex(random_bytes(4)).'@example.org';
-        $records = $this->app->make(PersonRecords::class);
-        DB::transaction(static fn (): Person|Refusal => $records->changeDetails($person, new DetailsChange(changesEmail: true, email: $second)));
+        $records = $this->app->make(PersonRepository::class);
+        DB::transaction(static fn (): Person|Refusal => $records->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $second)));
         if ($confirmed) {
             $this->assertTrue($records->confirmEmail($person, $second));
         }
@@ -274,7 +274,7 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
      */
     private function messageAddress(Person $person): string
     {
-        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        return (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 
     /**

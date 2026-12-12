@@ -32,7 +32,7 @@ final class CredentialCallCensusTest extends TestCase
 
         $this->assertSame([
             self::SAMPLES.'/GivesSampleAddress.php: calls IntegrationKeyService::replace, which changes how a person signs in or makes a credential, and has no census row with its operation and reason',
-            self::SAMPLES.'/GivesSampleAddress.php: calls SignInAddresses::changeOwn, which changes how a person signs in or makes a credential, and has no census row with its operation and reason',
+            self::SAMPLES.'/GivesSampleAddress.php: calls SignInAddressRepository::changeOwnAddress, which changes how a person signs in or makes a credential, and has no census row with its operation and reason',
             self::SAMPLES.'/RenamesSample.php: calls PersonalTokenService::make 2 times, where its census row says 1: each call is reviewed',
             'the census row of Passwords::set in '.self::SAMPLES.'/RenamesSample.php names no call there, so it goes',
             'the census row of PersonalTokenService::make in '.self::SAMPLES.'/RenamesSample.php names no operation or gives no reason',

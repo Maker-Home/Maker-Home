@@ -6,7 +6,7 @@ namespace App\Services\Billing;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Billing\BilledThing;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\Permission;
@@ -65,7 +65,7 @@ final readonly class BillingAccounts
      * @param  PriceQuotes  $quotes  Prices the next charge.
      * @param  LedgerReader  $ledger  What is owed and in credit, and the currency.
      * @param  PaymentMethods  $methods  The saved method.
-     * @param  Memberships  $memberships  The memberships billed.
+     * @param  MembershipRepository  $memberships  The memberships billed.
      * @param  RenewalsByInvoice  $byInvoice  Which renew by invoice.
      * @param  BillingDays  $billingDays  Each account's billing day.
      * @param  BillingRunRows  $rows  What each run did.
@@ -81,7 +81,7 @@ final readonly class BillingAccounts
         private PriceQuotes $quotes,
         private LedgerReader $ledger,
         private PaymentMethods $methods,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private RenewalsByInvoice $byInvoice,
         private BillingDays $billingDays,
         private BillingRunRows $rows,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Referrals;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Referrals\ReferralDetail;
@@ -129,7 +129,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $ended = $this->referralOf($referrer);
         $this->monthlyTerms($ended, [true]);
         [$admin] = $this->signedIn();
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->end($this->stored(Membership::class)->whereKey($ended->membership_id)->sole(), null, 'Moved away.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->end($this->stored(Membership::class)->whereKey($ended->membership_id)->sole(), null, 'Moved away.', ActedBy::person($admin)));
 
         $this->settle();
 
@@ -189,7 +189,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
     {
         $canceled = $this->referrer();
         [$admin] = $this->signedIn();
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->cancel($this->membershipOf($canceled), ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->cancel($this->membershipOf($canceled), ActedBy::person($admin)));
         $notRenewing = $this->referralOf($canceled);
         $this->monthlyTerms($notRenewing, [true, true, true]);
         $this->settle();

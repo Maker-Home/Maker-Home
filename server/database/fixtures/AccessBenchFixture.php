@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\ToolSessionMode;
@@ -40,7 +40,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Areas\AreaChain;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
@@ -48,8 +48,8 @@ use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\NewMembership;
-use App\Support\People\DetailsChange;
 use App\Support\People\PostalAddress;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Database\Fixtures\Samples\CertificationSamples;
@@ -251,10 +251,10 @@ final readonly class AccessBenchFixture
      *                                     shows while it waits.
      * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends.
      * @param  PersonFixture  $people  Makes the people.
-     * @param  PersonRecords  $records  Reads a person's address, and gives one found by card their sample address.
+     * @param  PersonRepository  $records  Reads a person's address, and gives one found by card their sample address.
      * @param  MembershipFixture  $plans  Makes the plans.
-     * @param  Memberships  $memberships  Opens the memberships and records their spans.
-     * @param  Suspensions  $suspensions  Suspends a person.
+     * @param  MembershipRepository  $memberships  Opens the memberships and records their spans.
+     * @param  SuspensionRepository  $suspensions  Suspends a person.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
@@ -266,7 +266,7 @@ final readonly class AccessBenchFixture
      * @param  Certifications  $certifications  Finds the sample orientation.
      * @param  CertificationHoldings  $holdings  Grants it.
      * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
-     * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
+     * @param  GuardianshipRepository  $guardianships  Ties the member under 16 to their guardian.
      * @param  AgreementDocuments  $agreementBook  Its current version.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
@@ -278,10 +278,10 @@ final readonly class AccessBenchFixture
         private HardwareService $hardware,
         private SampleAdminFixture $sampleAdmin,
         private PersonFixture $people,
-        private PersonRecords $records,
+        private PersonRepository $records,
         private MembershipFixture $plans,
-        private Memberships $memberships,
-        private Suspensions $suspensions,
+        private MembershipRepository $memberships,
+        private SuspensionRepository $suspensions,
         private MembershipDays $days,
         private SettingsReader $settings,
         private SettingFixture $setting,
@@ -293,7 +293,7 @@ final readonly class AccessBenchFixture
         private Certifications $certifications,
         private CertificationHoldings $holdings,
         private SampleRequirements $sampleRequirements,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
         private PlaceAgeLines $ageLines,
@@ -374,7 +374,7 @@ final readonly class AccessBenchFixture
         }
         $guardian = $this->personOf(self::GOOD_STANDING);
 
-        return $guardian === null ? null : ($this->guardianships->childrenOf($guardian)[0] ?? null);
+        return $guardian === null ? null : ($this->guardianships->getChildren($guardian)[0] ?? null);
     }
 
     /**
@@ -386,11 +386,11 @@ final readonly class AccessBenchFixture
      */
     private function giveAddress(string $key, Person $person): void
     {
-        $address = $this->records->email($person)?->value;
+        $address = $this->records->getEmail($person)?->value;
         if ($address === null || preg_match(self::MADE_UP_ADDRESS, $address) !== 1) {
             return;
         }
-        self::accepted($this->records->changeDetails($person, new DetailsChange(changesEmail: true, email: self::addressOf($key), emailConfirmed: true)));
+        self::accepted($this->records->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: self::addressOf($key), emailConfirmed: true)));
     }
 
     /**
@@ -577,10 +577,10 @@ final readonly class AccessBenchFixture
                 continue;
             }
             $version = $versions[$agreement->id];
-            foreach ($this->guardianships->guardiansOf($person) as $guardian) {
-                self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+            foreach ($this->guardianships->getGuardians($person) as $guardian) {
+                self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
             }
-            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
+            self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
         }
     }
 
@@ -672,7 +672,7 @@ final readonly class AccessBenchFixture
             self::GOOD_STANDING, self::UNDER_16 => $this->paid($person, $plan, -10, self::YEARS_IN_DAYS),
             self::IN_GRACE => $this->paid($person, $plan, -40, -10),
             self::SUSPENDED => $this->suspend($person, $admin, $plan),
-            self::NOT_JOINED_YET => self::accepted($this->memberships->open(new NewMembership($person, $plan))),
+            self::NOT_JOINED_YET => self::accepted($this->memberships->create(new NewMembership($person, $plan))),
             self::LAPSED => $this->paid($person, $this->plans->plan(), -60, -30),
             default => null,
         };
@@ -701,7 +701,7 @@ final readonly class AccessBenchFixture
      */
     private function paid(Person $holder, Plan $plan, int $from, int $through): Membership
     {
-        $membership = self::accepted($this->memberships->open(new NewMembership($holder, $plan)));
+        $membership = self::accepted($this->memberships->create(new NewMembership($holder, $plan)));
         self::accepted($this->memberships->recordPeriod($membership, $this->day($from), $this->day($through), MembershipWriter::Payment));
 
         return $membership;

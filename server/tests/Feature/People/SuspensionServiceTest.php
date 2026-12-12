@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Suspension;
@@ -18,13 +18,13 @@ use Carbon\CarbonImmutable;
  */
 final class SuspensionServiceTest extends PeopleTestCase
 {
-    private Suspensions $suspensions;
+    private SuspensionRepository $suspensions;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->suspensions = $this->app->make(Suspensions::class);
+        $this->suspensions = $this->app->make(SuspensionRepository::class);
     }
 
     public function test_a_suspended_person_is_suspended_with_who_why_and_from_when(): void
@@ -61,16 +61,16 @@ final class SuspensionServiceTest extends PeopleTestCase
         $liftedAt = CarbonImmutable::now()->toDateTimeImmutable();
         $keys = [$lifted->id, $held->id, $never->id];
 
-        $this->assertSame([], $this->suspensions->suspendedAt($keys, $start->subSecond()->toDateTimeImmutable()), 'Before either began.');
-        $this->assertEqualsCanonicalizing([$lifted->id, $held->id], $this->suspensions->suspendedAt($keys, $start->addHour()->toDateTimeImmutable()));
-        $this->assertSame([$held->id], $this->suspensions->suspendedAt($keys, $liftedAt), 'The moment it was lifted is no longer held.');
-        $this->assertSame([], $this->suspensions->suspendedAt([], $liftedAt));
+        $this->assertSame([], $this->suspensions->listSuspendedAt($keys, $start->subSecond()->toDateTimeImmutable()), 'Before either began.');
+        $this->assertEqualsCanonicalizing([$lifted->id, $held->id], $this->suspensions->listSuspendedAt($keys, $start->addHour()->toDateTimeImmutable()));
+        $this->assertSame([$held->id], $this->suspensions->listSuspendedAt($keys, $liftedAt), 'The moment it was lifted is no longer held.');
+        $this->assertSame([], $this->suspensions->listSuspendedAt([], $liftedAt));
     }
 
     public function test_suspending_a_suspended_person_again_is_refused_and_the_one_holding_stays(): void
     {
         $person = $this->fixture->suspended();
-        $holding = $this->suspensions->current($person);
+        $holding = $this->suspensions->findCurrent($person);
         $admin = $this->fixture->person();
         $this->hooks->announced = [];
 
@@ -78,8 +78,8 @@ final class SuspensionServiceTest extends PeopleTestCase
 
         $this->assertInstanceOf(Refusal::class, $again);
         $this->assertSame(RefusalCode::AlreadySuspended, $again->code);
-        $this->assertSame($holding?->id, $this->suspensions->current($person)?->id);
-        $this->assertSame('Sample suspension.', $this->suspensions->current($person)?->reason);
+        $this->assertSame($holding?->id, $this->suspensions->findCurrent($person)?->id);
+        $this->assertSame('Sample suspension.', $this->suspensions->findCurrent($person)?->reason);
         $this->assertSame(1, $this->stored(Suspension::class)->where('person_id', $person->id)->count());
         $this->assertSame([], $this->hooks->announced);
     }
@@ -92,7 +92,7 @@ final class SuspensionServiceTest extends PeopleTestCase
         $this->assertTrue($this->suspensions->reinstate($person, ActedBy::person($admin)));
 
         $this->assertFalse($this->suspensions->isSuspended($person));
-        $this->assertNull($this->suspensions->current($person));
+        $this->assertNull($this->suspensions->findCurrent($person));
         $row = $this->stored(Suspension::class)->where('person_id', $person->id)->firstOrFail();
         $this->assertSame($admin->id, $row->lifted_by_person_id);
         $this->assertNotNull($row->ends_at);
@@ -131,7 +131,7 @@ final class SuspensionServiceTest extends PeopleTestCase
             $this->assertSame(RefusalCode::AlreadySuspended, $answer->code);
         }
         $this->assertSame([], $this->hooks->announced);
-        $this->assertSame($week->id, $this->suspensions->current($person)?->id);
+        $this->assertSame($week->id, $this->suspensions->findCurrent($person)?->id);
 
         $this->travelTo($start->addWeek());
         $next = $this->suspensions->suspend($person, 'Until the board says.', ActedBy::person($admin));

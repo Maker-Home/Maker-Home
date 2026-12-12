@@ -6,7 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -63,7 +63,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $word = 'Zq'.$this->unknownId();
         [$first, $second, $third] = array_map(fn (string $name): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$name} {$word}")), ['Ann', 'Ben', 'Cal']);
-        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($second, 'For the test.', ActedBy::person($first)));
+        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(SuspensionRepository::class)->suspend($second, 'For the test.', ActedBy::person($first)));
         $query = 'search='.urlencode($word).'&suspended=false';
 
         $left = $this->callOperation('GET', "/api/v1/people/{$second->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Purchases;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\NamedLock;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Pricing\PriceQuotes;
@@ -94,7 +94,7 @@ final readonly class Purchases
      * @param  PurchaseDetailsStore  $details  What was typed.
      * @param  PurchaseTypes  $types  Each type's part.
      * @param  AgreementDocuments  $book  The agreements and their versions.
-     * @param  Agreements  $agreements  Whether a buyer on record is current.
+     * @param  AgreementRepository  $agreements  Whether a buyer on record is current.
      * @param  Keyring  $keyring  The key the digests are made with.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  The bounds.
@@ -112,7 +112,7 @@ final readonly class Purchases
         private PurchaseDetailsStore $details,
         private PurchaseTypes $types,
         private AgreementDocuments $book,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private Keyring $keyring,
         private RandomSource $random,
         private SettingsReader $settings,

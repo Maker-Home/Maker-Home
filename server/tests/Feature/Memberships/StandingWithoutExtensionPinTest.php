@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
@@ -26,12 +26,12 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
     {
         $this->freezeTime();
         $membership = $this->paid(0, 30, 14);
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $read = [];
         foreach (range(-2, 50) as $offset) {
-            $read[$offset] = $standings->factsOf([$membership])[$membership->id]->standingOn($this->fixture->day($offset), false);
+            $read[$offset] = $standings->getFactsByMembership([$membership])[$membership->id]->standingOn($this->fixture->day($offset), false);
         }
-        $facts = $standings->factsOf([$membership])[$membership->id];
+        $facts = $standings->getFactsByMembership([$membership])[$membership->id];
 
         foreach ($read as $offset => $standing) {
             $expected = match (true) {
@@ -50,10 +50,10 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
         $this->freezeTime();
         $one = [$this->paid(0, 30, 14)];
         $four = [$this->paid(0, 30, 14), $this->paid(-40, -10, 14), $this->paid(-60, -50, 0), $this->paid(5, 35, 7)];
-        $standings = $this->app->make(MembershipStandings::class);
-        $standings->factsOf($one);
+        $standings = $this->app->make(MembershipStatuses::class);
+        $standings->getFactsByMembership($one);
 
-        $this->assertSame($this->statementsOf(static fn (): array => $standings->factsOf($one)), $this->statementsOf(static fn (): array => $standings->factsOf($four)));
+        $this->assertSame($this->statementsOf(static fn (): array => $standings->getFactsByMembership($one)), $this->statementsOf(static fn (): array => $standings->getFactsByMembership($four)));
     }
 
     /**
@@ -82,8 +82,8 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
      */
     private function paid(int $from, int $through, int $graceDays): Membership
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(1, $graceDays)));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(1, $graceDays)));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
 

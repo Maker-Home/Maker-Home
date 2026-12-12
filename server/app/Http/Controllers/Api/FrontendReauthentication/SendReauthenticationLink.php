@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendReauthentication;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\SignInPages\Reauthenticating;
 use App\Services\SignInPages\SignInLinkLimits;
 use App\Support\Api\RefusalResponse;
@@ -28,12 +28,12 @@ final readonly class SendReauthenticationLink
     /**
      * @param  Reauthenticating  $giving  Sends the link.
      * @param  SignInLinkLimits  $limits  The counts of a link to the person's own address.
-     * @param  SignInAddresses  $addresses  The person's sign-in address.
+     * @param  SignInAddressRepository  $addresses  The person's sign-in address.
      */
     public function __construct(
         private Reauthenticating $giving,
         private SignInLinkLimits $limits,
-        private SignInAddresses $addresses,
+        private SignInAddressRepository $addresses,
     ) {}
 
     /**
@@ -52,7 +52,7 @@ final readonly class SendReauthenticationLink
     public function __invoke(Request $request, AskedReauthentication $reauthenticationId): RefusalResponse|Refusal|null
     {
         $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.create is for a person: the permission step refuses a call without a token.');
-        $counted = $this->limits->byOwnSession($request, $token->session, $this->addresses->of($token->session->signedInPerson())?->value);
+        $counted = $this->limits->byOwnSession($request, $token->session, $this->addresses->findForPerson($token->session->signedInPerson())?->value);
         if ($counted !== null) {
             return $counted;
         }

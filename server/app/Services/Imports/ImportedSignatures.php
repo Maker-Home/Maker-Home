@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Imports\ImportLinkType;
@@ -16,7 +16,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
@@ -47,14 +47,14 @@ final readonly class ImportedSignatures
     /**
      * @param  ImportLinks  $links  The person a record is linked to.
      * @param  AgreementDocuments  $agreements  The agreement an id names.
-     * @param  Agreements  $signatures  Records each signature.
+     * @param  AgreementRepository  $signatures  Records each signature.
      * @param  MembershipDays  $days  The run's day, and a day's first moment where the organization is.
      * @param  ConnectionResolverInterface  $connections  Each signature's transaction. Its default connection is asked at each call.
      */
     public function __construct(
         private ImportLinks $links,
         private AgreementDocuments $agreements,
-        private Agreements $signatures,
+        private AgreementRepository $signatures,
         private MembershipDays $days,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -128,7 +128,7 @@ final readonly class ImportedSignatures
             if (AgreementSignature::query()->where('person_id', $person->id)->whereIn('document_version_id', $versions)->exists()) {
                 return ImportOutcome::Unchanged;
             }
-            $signed = $this->signatures->record(new SignatureToRecord($this->versionOn($agreement, $day), $person, $name, AgreementSigningPlace::Imported, null, $this->days->startOf($day)));
+            $signed = $this->signatures->recordSignature(new RecordSignatureRequest($this->versionOn($agreement, $day), $person, $name, AgreementSigningPlace::Imported, null, $this->days->startOf($day)));
             if ($signed instanceof Refusal) {
                 $tally->unplaced(ImportType::People->value, $reference, "Its signature of {$this->titleOf($agreement)} is not brought: {$signed->message}", false, $person->id);
 

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\FrontendReauthentication;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Models\People\Person;
 use App\Models\SignIn\Reauthentication;
 use App\Models\SignIn\SignInSession;
@@ -158,7 +158,7 @@ abstract class FrontendReauthenticationTestCase extends FirstPartyTestCase
      */
     protected function linkSentTo(string $key, Person $person): string
     {
-        $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $sent = $this->notifier->to($key, $address);
         $this->assertNotSame([], $sent, "A {$key} went to the address.");
         $link = $sent[count($sent) - 1]->secrets['link'] ?? null;

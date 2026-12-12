@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -127,8 +127,8 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
     private function caseOfDues(): array
     {
         $payer = $this->people->person();
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($payer, $this->fixture->plan()));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($payer, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(-30), $this->fixture->day(-1), MembershipWriter::Payment));
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'tryAgainLater', InvoiceLineType::MembershipTerm, $membership->public_id);

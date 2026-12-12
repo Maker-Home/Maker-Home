@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\Households;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Memberships\MembershipInvitationState;
 use App\Enums\Memberships\MembershipPersonState;
 use App\Models\Memberships\Membership;
@@ -26,13 +26,13 @@ use App\Support\Memberships\PlanPersonView;
 final readonly class PlanPeopleReader
 {
     /**
-     * @param  Households  $households  The places held now.
-     * @param  SignInSessions  $sessions  Who of them has signed in.
+     * @param  HouseholdRepository  $households  The places held now.
+     * @param  SignInSessionRepository  $sessions  Who of them has signed in.
      * @param  MembershipDays  $days  The moment it is now.
      */
     public function __construct(
-        private Households $households,
-        private SignInSessions $sessions,
+        private HouseholdRepository $households,
+        private SignInSessionRepository $sessions,
         private MembershipDays $days,
     ) {}
 
@@ -54,7 +54,7 @@ final readonly class PlanPeopleReader
             return $read;
         }
         $householdKeys = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships), static fn (?int $key): bool => $key !== null)));
-        $places = $this->households->placesNow($householdKeys);
+        $places = $this->households->getMembersByHousehold($householdKeys);
         $personKeys = [];
         foreach ($places as $held) {
             foreach ($held as $place) {
@@ -62,7 +62,7 @@ final readonly class PlanPeopleReader
             }
         }
         $people = $personKeys === [] ? [] : Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
-        $signedIn = array_flip($this->sessions->everSignedIn(array_keys($people)));
+        $signedIn = array_flip($this->sessions->listEverSignedIn(array_keys($people)));
         $now = $this->days->now();
         $open = MembershipInvitation::query()->whereIn('membership_id', array_map(static fn (Membership $membership): int => $membership->id, $memberships))
             ->whereNull('accepted_at')->whereNull('canceled_at')->orderBy('created_at')->orderBy('id')->get();

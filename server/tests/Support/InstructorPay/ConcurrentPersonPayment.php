@@ -6,7 +6,7 @@ namespace Tests\Support\InstructorPay;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Services\InstructorPay\PersonPaymentReader;
@@ -70,7 +70,7 @@ final class ConcurrentPersonPayment
     {
         $app = self::booted();
         $payment = $app->make(PersonPaymentReader::class)->find($paymentId) ?? throw new \RuntimeException('No such payment.');
-        $by = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+        $by = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         $payments = $app->make(PersonPayments::class);
         self::atTheGate($app, $gate);
         $voided = $payments->void($payment, 'Recorded by mistake.', ActedBy::person($by));
@@ -90,7 +90,7 @@ final class ConcurrentPersonPayment
     public static function run(string $instructorId, array $earningIds, string $personId, string $gate): void
     {
         $app = self::booted();
-        $people = $app->make(PersonRecords::class);
+        $people = $app->make(PersonRepository::class);
         $instructor = $people->find($instructorId) ?? throw new \RuntimeException('No such instructor.');
         $by = $people->find($personId) ?? throw new \RuntimeException('No such person.');
         $payments = $app->make(PersonPayments::class);

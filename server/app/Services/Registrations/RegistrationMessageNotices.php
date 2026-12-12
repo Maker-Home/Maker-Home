@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -63,7 +63,7 @@ final readonly class RegistrationMessageNotices
      * @param  RegistrationMessages  $messages  The message, and who else wrote for the person's side.
      * @param  RegistrationNotices  $notices  The class's facts, as a registration's notices say them.
      * @param  EventInstructors  $instructors  Who is named on the class now.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationLinks  $links  The link that manages a registration a purchase made.
      * @param  SettingsReader  $settings  The frontend's address.
      */
@@ -72,7 +72,7 @@ final readonly class RegistrationMessageNotices
         private RegistrationMessages $messages,
         private RegistrationNotices $notices,
         private EventInstructors $instructors,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private RegistrationLinks $links,
         private SettingsReader $settings,
     ) {}
@@ -164,7 +164,7 @@ final readonly class RegistrationMessageNotices
     private function studentSide(Registration $registration, Person $person): array
     {
         $side = [$person->id => $person];
-        foreach ($this->guardianships->guardiansOf($person) as $guardian) {
+        foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $side[$guardian->id] = $guardian;
         }
         $others = array_values(array_diff($this->messages->studentSideWritersOf($registration), array_keys($side)));

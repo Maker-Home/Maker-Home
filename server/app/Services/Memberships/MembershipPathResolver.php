@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\PathRecordResolver;
 use App\Models\Memberships\Membership;
 
@@ -16,9 +16,9 @@ use App\Models\Memberships\Membership;
 final readonly class MembershipPathResolver implements PathRecordResolver
 {
     /**
-     * @param  Memberships  $memberships  The memberships.
+     * @param  MembershipRepository  $memberships  The memberships.
      */
-    public function __construct(private Memberships $memberships) {}
+    public function __construct(private MembershipRepository $memberships) {}
 
     /**
      * The membership an id names.

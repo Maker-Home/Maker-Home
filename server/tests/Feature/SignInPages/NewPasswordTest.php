@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -50,7 +50,7 @@ final class NewPasswordTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person, 'the password before the reset');
-        $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $other = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $this->browse('POST', '/signIn/reset', ['address' => $this->addressOf($person)]);
         $this->workQueue();
         $link = $this->linkSentTo(SignInPagesNotices::RESET_LINK, $this->addressOf($person));

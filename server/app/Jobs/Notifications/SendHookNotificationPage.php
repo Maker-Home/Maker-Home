@@ -53,7 +53,7 @@ final class SendHookNotificationPage extends QueuedJob
             throw new \LogicException("The notification {$entry->key} is not handed out in pages.");
         }
         $failure = null;
-        foreach ($receivers->targetsOn($entry, $this->hook, $this->page) as $target) {
+        foreach ($receivers->getTargetsOnPage($entry, $this->hook, $this->page) as $target) {
             try {
                 $notifier->send($entry->key, $target, $this->hook->hookId->value);
             } catch (\Throwable $thrown) {

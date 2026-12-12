@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
@@ -45,13 +45,13 @@ use App\Support\Reports\ReportSort;
 final readonly class MembershipListReport implements ListReport, SortedReport
 {
     /**
-     * @param  MembershipStandings  $standings  Where a membership stood at a moment.
+     * @param  MembershipStatuses  $standings  Where a membership stood at a moment.
      * @param  MembershipPlans  $plans  The plan a membership was on at a moment.
      * @param  MembershipService  $memberships  The list's own query.
      * @param  ListFilters  $filters  Checks the values by the list's rules.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipPlans $plans,
         private MembershipService $memberships,
         private ListFilters $filters,
@@ -258,7 +258,7 @@ final readonly class MembershipListReport implements ListReport, SortedReport
         foreach ($this->memberships->listQuery($filter, null)->where('created_at', '<=', $query->atText())->lazy(500)->chunk(500) as $chunk) {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
-            $standings = $this->standings->ownStandingsAt($memberships, $query->at);
+            $standings = $this->standings->getOwnStatusesAt($memberships, $query->at);
             $planKeys = $this->plans->keysAt($memberships, $query->at);
             $holders = [];
             foreach (Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get() as $holder) {

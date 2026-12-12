@@ -6,8 +6,8 @@ namespace App\Services\Billing;
 
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\NamedLock;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -65,7 +65,7 @@ final readonly class UnpaidRenewalInvoices
      * @param  RenewalsByInvoice  $byInvoice  Whether a membership renews by invoice.
      * @param  EndedTerms  $endedTerms  Whether a line's term has ended.
      * @param  ChargesUnderWay  $charges  Whether a charge on its way pays a line.
-     * @param  RecoveryCases  $cases  Opens each case.
+     * @param  RecoveryCaseRepository  $cases  Opens each case.
      * @param  MembershipDays  $days  Today.
      * @param  LoggerInterface  $log  The log.
      */
@@ -76,7 +76,7 @@ final readonly class UnpaidRenewalInvoices
         private RenewalsByInvoice $byInvoice,
         private EndedTerms $endedTerms,
         private ChargesUnderWay $charges,
-        private RecoveryCases $cases,
+        private RecoveryCaseRepository $cases,
         private MembershipDays $days,
         private LoggerInterface $log,
     ) {}
@@ -137,7 +137,7 @@ final readonly class UnpaidRenewalInvoices
             if ($payer === null) {
                 return false;
             }
-            $case = $this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $line->for_record, $payer->public_id, [$line->public_id], RecoveryCause::InvoiceNotPaid));
+            $case = $this->cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, $line->for_record, $payer->public_id, [$line->public_id], RecoveryCause::InvoiceNotPaid));
             if ($case instanceof Refusal) {
                 $this->log->info('A renewal by invoice not paid opened no case', ['lineId' => $line->public_id, 'code' => $case->code->value]);
 

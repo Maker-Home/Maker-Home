@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
@@ -13,7 +13,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -106,7 +106,7 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
             'an adult through a request' => [$adult, AgreementSigningPlace::CheckIn, $requestKey, null],
         ];
         foreach ($cases as $what => [$person, $place, $key, $named]) {
-            $answer = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, 'Any Name', $place, $named, null, $key, guardianNotOnRecord: true)));
+            $answer = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Any Name', $place, $named, null, $key, guardianNotOnRecord: true)));
             $this->assertInstanceOf(Refusal::class, $answer, $what);
             $this->assertSame('guardianNeeded', $answer->code->value, $what);
         }
@@ -143,13 +143,13 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
             });
             $signatures = $this->app->make(AgreementSignatures::class, ['notOnRecord' => new GuardianNotOnRecordColumn($this->app->make(ConnectionResolverInterface::class))]);
 
-            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $adult, $adult->display_name, AgreementSigningPlace::Portal)));
-            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
-            $this->assertInstanceOf(AgreementSignature::class, $signatures->record(new SignatureToRecord($version, $minor, $minor->display_name, AgreementSigningPlace::Portal)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->recordSignature(new RecordSignatureRequest($version, $adult, $adult->display_name, AgreementSigningPlace::Portal)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->recordSignature(new RecordSignatureRequest($version, $minor, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
+            $this->assertInstanceOf(AgreementSignature::class, $signatures->recordSignature(new RecordSignatureRequest($version, $minor, $minor->display_name, AgreementSigningPlace::Portal)));
             $now = CarbonImmutable::now()->toDateTimeImmutable();
             $this->assertTrue($signatures->isCurrent($adult, $this->placeAgreement, $now));
             $this->assertTrue($signatures->isCurrent($minor, $this->placeAgreement, $now));
-            $this->assertInstanceOf(Refusal::class, $signatures->record(new SignatureToRecord($version, $minor, 'Any Name', AgreementSigningPlace::CheckIn, null, null, 1, guardianNotOnRecord: true)), 'No mark is kept without its column.');
+            $this->assertInstanceOf(Refusal::class, $signatures->recordSignature(new RecordSignatureRequest($version, $minor, 'Any Name', AgreementSigningPlace::CheckIn, null, null, 1, guardianNotOnRecord: true)), 'No mark is kept without its column.');
         } finally {
             DB::rollBack();
         }
@@ -172,6 +172,6 @@ final class SignatureRequestMinorTest extends SignatureRequestsTestCase
      */
     private function isCurrent(Person $person): bool
     {
-        return $this->app->make(Agreements::class)->isCurrent($person, $this->placeAgreement, CarbonImmutable::now()->toDateTimeImmutable());
+        return $this->app->make(AgreementRepository::class)->isCurrent($person, $this->placeAgreement, CarbonImmutable::now()->toDateTimeImmutable());
     }
 }

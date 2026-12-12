@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -50,7 +50,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         ['as' => $as, 'person' => $person] = $this->onboarding();
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
+        $signed = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
         $this->assertSame('ended', $this->statusOf($made));
@@ -69,7 +69,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         ['admin' => $suspended, 'as' => $theirs, 'person' => $other] = $this->onboarding();
         $code = $this->pressFor($other, $theirs)->assertStatus(201);
         $this->assertSame('open', $this->statusOf($code));
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Suspended.');
         $this->assertSame('signatureRequestRefused', $this->signFor($code)->json('error.code'));
     }
@@ -99,7 +99,7 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $at = $this->arrivedWaiting();
         $ofCheckIn = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $kept = $records->create(new NewPerson(legalName: 'Sample Kept '.bin2hex(random_bytes(3))));
         $keptToo = $records->create(new NewPerson(legalName: 'Sample Kept '.bin2hex(random_bytes(3))));
 

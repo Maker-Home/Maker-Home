@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\BillingSwitch;
 
 use App\Contracts\Memberships\MembershipImportFreshness;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Integrations\ImportSourceAbility;
@@ -25,7 +25,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\BillingSwitch\SourceRollEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\MembershipFacts;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\Tasks\SourceRollFacts;
 
 /**
@@ -36,7 +36,7 @@ use App\Support\Tasks\SourceRollFacts;
  * membership covers.
  *
  * A person is wanted in force there while they stand good or in grace here, by the memberships part's
- * own answer for a person ({@see MembershipStandings::peopleStandingsNow()}), which holds them at pending
+ * own answer for a person ({@see MembershipStatuses::getPersonStatusesNow()}), which holds them at pending
  * for an agreement not signed and stands them suspended while they are; and not in force there
  * otherwise. This class decides no standing itself. One wanted in force whom no source links to, and who
  * has no record there, is wanted added. A person is judged under the membership their standing comes
@@ -63,8 +63,8 @@ final readonly class SourceRoll
      * @param  ImportLinks  $links  Which records each person and each membership is linked to.
      * @param  ImportedMembershipRecords  $records  What the source said of each record when a run last brought it.
      * @param  MembershipImportFreshness  $freshness  When a run last brought each membership.
-     * @param  MembershipStandings  $standings  Each person's standing, and each membership's facts.
-     * @param  Households  $households  Who has a place in each household now.
+     * @param  MembershipStatuses  $standings  Each person's standing, and each membership's facts.
+     * @param  HouseholdRepository  $households  Who has a place in each household now.
      * @param  MembershipDays  $days  Today, and the moment a day starts.
      */
     public function __construct(
@@ -72,8 +72,8 @@ final readonly class SourceRoll
         private ImportLinks $links,
         private ImportedMembershipRecords $records,
         private MembershipImportFreshness $freshness,
-        private MembershipStandings $standings,
-        private Households $households,
+        private MembershipStatuses $standings,
+        private HouseholdRepository $households,
         private MembershipDays $days,
     ) {}
 
@@ -98,9 +98,9 @@ final readonly class SourceRoll
         $keys = array_values(array_unique(array_merge(array_values($writers), ...array_values($covered))));
         /** @var array<int, Person> $people */
         $people = Person::query()->whereKey($keys)->whereNull('merged_into_person_id')->get()->keyBy('id')->all();
-        $standings = $this->standings->peopleStandingsNow(array_values($people));
-        $facts = $this->standings->factsOf($here);
-        $brought = $this->freshness->lastBroughtAtWhoeverBills($here);
+        $standings = $this->standings->getPersonStatusesNow(array_values($people));
+        $facts = $this->standings->getFactsByMembership($here);
+        $brought = $this->freshness->getLastImportedAtByBiller($here);
         [$references, $linked] = $this->sourceRecords($sources, $here, $keys);
         $today = $this->days->today();
         $entries = [];
@@ -132,7 +132,7 @@ final readonly class SourceRoll
     {
         $householdKeys = array_values(array_unique(array_filter(array_map(static fn (Membership $membership): ?int => $membership->household_id, $memberships))));
         $payers = Household::query()->whereKey($householdKeys)->pluck('payer_person_id', 'id')->all();
-        $places = $this->households->placesNow($householdKeys);
+        $places = $this->households->getMembersByHousehold($householdKeys);
         $covered = [];
         $writers = [];
         foreach ($memberships as $membership) {
@@ -213,7 +213,7 @@ final readonly class SourceRoll
      *
      * @param  Membership  $membership  The membership.
      * @param  Person  $person  The person.
-     * @param  PersonStanding  $standing  Where the person stands now.
+     * @param  PersonStatus  $standing  Where the person stands now.
      * @param  list<?ImportedMembershipRecord>  $records  The records they are judged by.
      * @param  ?SourceRollJudgedBy  $judgedBy  Whose those records are; null where there are none.
      * @param  bool  $linked  Whether a source links a record of people to them.
@@ -221,7 +221,7 @@ final readonly class SourceRoll
      * @param  ?\DateTimeImmutable  $brought  When a run last brought the membership; null for never.
      * @param  string  $today  Today, `Y-m-d`.
      */
-    private function entryOf(Membership $membership, Person $person, PersonStanding $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
+    private function entryOf(Membership $membership, Person $person, PersonStatus $standing, array $records, ?SourceRollJudgedBy $judgedBy, bool $linked, MembershipFacts $facts, ?\DateTimeImmutable $brought, string $today): SourceRollEntry
     {
         $inForce = $standing->standing === Standing::Good || $standing->standing === Standing::Grace;
         $wanted = match (true) {

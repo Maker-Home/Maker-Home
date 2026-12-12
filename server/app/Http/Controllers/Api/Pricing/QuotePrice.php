@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Pricing;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RateLimits\FailureLimit;
@@ -61,7 +61,7 @@ final readonly class QuotePrice
      * @param  FailureLimit  $failures  Records each refused guess against the caller's address.
      * @param  DiscountRedemptions  $redemptions  Whether a code is a guess.
      * @param  LedgerReader  $ledger  What of the caller's credit comes off the total.
-     * @param  PersonRecords  $people  The caller signed in, whose credit it is, and each person a seat is for.
+     * @param  PersonRepository  $people  The caller signed in, whose credit it is, and each person a seat is for.
      * @param  Authorizer  $permissions  Whether the caller may register a person a seat is named for.
      */
     public function __construct(
@@ -71,7 +71,7 @@ final readonly class QuotePrice
         private FailureLimit $failures,
         private DiscountRedemptions $redemptions,
         private LedgerReader $ledger,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
     ) {}
 

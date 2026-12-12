@@ -93,20 +93,20 @@ final readonly class MembershipPlans implements TermPlans
      * @param  string  $termStartsOn  The term's first day, `Y-m-d` in the organization's time zone.
      */
     #[\Override]
-    public function planFor(Membership $membership, string $termStartsOn): Plan
+    public function getPlan(Membership $membership, string $termStartsOn): Plan
     {
         return $this->on($membership, $termStartsOn);
     }
 
     /**
      * The plans the terms of some memberships are billed at, in two statements: their plans over time, and
-     * every plan those name. The plan of a term is the plan on the day it begins, as {@see planFor()} reads it.
+     * every plan those name. The plan of a term is the plan on the day it begins, as {@see getPlan()} reads it.
      *
      * @param  list<Membership>  $memberships  The memberships.
      * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, `Y-m-d`.
      */
     #[\Override]
-    public function plansFor(array $memberships): \Closure
+    public function getPlanResolver(array $memberships): \Closure
     {
         $timelines = $this->timelines($memberships);
         $keys = [];

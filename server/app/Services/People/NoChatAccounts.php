@@ -22,7 +22,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * @return list<ReachablePoint>
      */
     #[\Override]
-    public function of(Person $person): array
+    public function getAccounts(Person $person): array
     {
         return [];
     }
@@ -34,7 +34,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * @return list<UntiedChatAccountView>
      */
     #[\Override]
-    public function untiedOf(Person $person): array
+    public function getUnlinkedAccounts(Person $person): array
     {
         return [];
     }
@@ -46,7 +46,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * @return array<int, list<ReachablePoint>>
      */
     #[\Override]
-    public function ofEach(array $people): array
+    public function getAccountsByPerson(array $people): array
     {
         return [];
     }
@@ -58,7 +58,7 @@ final readonly class NoChatAccounts implements ChatAccounts
      * @return array<int, list<UntiedChatAccountView>>
      */
     #[\Override]
-    public function untiedOfEach(array $people): array
+    public function getUnlinkedAccountsByPerson(array $people): array
     {
         return [];
     }

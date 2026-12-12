@@ -21,5 +21,5 @@ interface NotificationReason
      * @param  NotificationEntry  $entry  The notification.
      * @param  NotificationTarget  $target  The recipient and the values.
      */
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool;
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool;
 }

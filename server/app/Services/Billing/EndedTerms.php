@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
@@ -45,13 +45,13 @@ final readonly class EndedTerms
     private const array HOLDING_ENDED = [RecurringItemState::Expired, RecurringItemState::Ended];
 
     /**
-     * @param  MembershipStandings  $standings  A membership's own standing now.
+     * @param  MembershipStatuses  $standings  A membership's own standing now.
      * @param  RecurringItemReader  $holdings  A holding's state today.
      * @param  MembershipDays  $days  Now and today, in the organization's days.
      * @param  LedgerReader  $ledger  Whether a line is paid in full.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private RecurringItemReader $holdings,
         private MembershipDays $days,
         private LedgerReader $ledger,
@@ -267,7 +267,7 @@ final readonly class EndedTerms
                 $standingAsked[$membership->id] = $membership;
             }
         }
-        $standings = $standingAsked === [] ? [] : $this->standings->ownStandingsAt(array_values($standingAsked), $this->days->now());
+        $standings = $standingAsked === [] ? [] : $this->standings->getOwnStatusesAt(array_values($standingAsked), $this->days->now());
         $standingEnded = static fn (Membership $membership): bool => in_array($standings[$membership->id] ?? null, self::ENDED, true);
         $runOutAsked = [];
         foreach ($asked as $key => [$line, $membership]) {
@@ -306,7 +306,7 @@ final readonly class EndedTerms
         if ($memberships === []) {
             return [];
         }
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $today = $this->days->today();
         $runOut = [];
         foreach ($memberships as $membership) {

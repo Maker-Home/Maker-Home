@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\SignInLinks;
@@ -93,6 +93,6 @@ final class ConfirmMessageAddressFromLinkTest extends FrontendSignInLinksTestCas
      */
     private function isConfirmed(Person $person): bool
     {
-        return $this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at !== null;
+        return $this->app->make(PersonRepository::class)->getMessageEmail($person)?->confirmed_at !== null;
     }
 }

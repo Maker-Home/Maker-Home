@@ -6,9 +6,9 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessAgreements;
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\Memberships\StandingCondition;
+use App\Contracts\Memberships\StatusCondition;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
@@ -27,7 +27,7 @@ use App\Services\Agreements\AgreementNotices;
 use App\Services\Agreements\AgreementReferenceHolder;
 use App\Services\Agreements\AgreementSignaturePathResolver;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Agreements\AgreementStandingCondition;
+use App\Services\Agreements\AgreementStatusCondition;
 use App\Services\Agreements\AskedAgreements;
 use App\Services\Agreements\ExpiringSignatureMoments;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
@@ -55,7 +55,7 @@ use App\Support\Audit\DeleteGuards;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Audit\PersonRecordReferences;
 use App\Support\Files\FilePurposes;
-use App\Support\Memberships\StandingConditions;
+use App\Support\Memberships\StatusConditions;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Scheduling\SchedulableJobs;
@@ -71,7 +71,7 @@ use Illuminate\Support\ServiceProvider;
  * part keeps the signatures, the scan of one signed on paper, whether a person is current, and the
  * condition that holds a membership at pending until the agreements it was held to are signed.
  *
- * It binds what other parts call by {@see Agreements}, what the access decision reads of the agreements a place
+ * It binds what other parts call by {@see AgreementRepository}, what the access decision reads of the agreements a place
  * requires ({@see AccessAgreements}) with {@see PlaceAgreementsReader}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
  * settings with their checks, the day's check reading today and the day stored when a value is checked, resolves
@@ -90,16 +90,16 @@ final class AgreementsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(StandingConditions::class);
+        $this->app->singleton(StatusConditions::class);
         $this->app->singleton(GuardianNotOnRecordColumn::class);
         $this->app->singleton(AgreementDocuments::class);
         $this->app->singleton(AgreementSignatures::class);
-        $this->app->singleton(Agreements::class, AgreementSignatures::class);
+        $this->app->singleton(AgreementRepository::class, AgreementSignatures::class);
         $this->app->singleton(AccessAgreements::class, PlaceAgreementsReader::class);
         $this->app->singleton(AgreementActivitySource::class);
         $this->app->singleton(AgreementHolds::class);
         $this->app->singleton(AgreementSignaturePathResolver::class);
-        $this->app->singleton(AgreementStandingCondition::class);
+        $this->app->singleton(AgreementStatusCondition::class);
         $this->app->singleton(AskedAgreements::class);
         $this->app->singleton(GuardiansOfSignAgainDue::class);
         $this->app->singleton(GuardiansOfSignatureExpiring::class);
@@ -144,7 +144,7 @@ final class AgreementsServiceProvider extends ServiceProvider
             $checks->add($name, $check);
         }
 
-        $this->app->make(StandingConditions::class)->add(fn (): StandingCondition => $this->app->make(AgreementStandingCondition::class));
+        $this->app->make(StatusConditions::class)->add(fn (): StatusCondition => $this->app->make(AgreementStatusCondition::class));
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));

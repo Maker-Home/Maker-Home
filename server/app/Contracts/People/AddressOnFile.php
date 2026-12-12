@@ -30,5 +30,5 @@ interface AddressOnFile
      * @param  ?Person  $except  A person left out, as the buyer whose own record a purchase made.
      * @return list<Person>
      */
-    public function recordsOf(string $email, ?Person $except = null): array;
+    public function listByEmail(string $email, ?Person $except = null): array;
 }

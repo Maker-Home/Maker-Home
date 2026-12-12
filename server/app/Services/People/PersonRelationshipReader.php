@@ -6,8 +6,8 @@ namespace App\Services\People;
 
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Relationship;
 use App\Models\People\Guardianship;
 use App\Models\People\Household;
@@ -41,14 +41,14 @@ final readonly class PersonRelationshipReader implements PersonRelationships
     private const string BETWEEN = self::class.'::between';
 
     /**
-     * @param  PersonRecords  $people  Finds the caller's person.
+     * @param  PersonRepository  $people  Finds the caller's person.
      * @param  PersonAges  $ages  Who is 18 or more by a recorded date of birth, who needs no guardian's tie looked for.
      * @param  Minors  $minors  Who is under 18, for a place on a household's account and a guardian's tie.
      * @param  ClockInterface  $clock  The time now.
      * @param  RequestMemo  $memo  Keeps the relationships read within a request that only reads.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonAges $ages,
         private Minors $minors,
         private ClockInterface $clock,
@@ -63,7 +63,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      * @return list<Relationship>
      */
     #[\Override]
-    public function between(Person $caller, Person $subject): array
+    public function getRelationships(Person $caller, Person $subject): array
     {
         /** @var list<Relationship> */
         return $this->memo->one(self::BETWEEN, $caller->id.'/'.$subject->id, fn (): array => $this->read($caller, $subject));
@@ -117,7 +117,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      * @return array<int, list<Relationship>> By each person's row key.
      */
     #[\Override]
-    public function betweenMany(PublicId $callerPersonId, array $subjects): array
+    public function getRelationshipsByPerson(PublicId $callerPersonId, array $subjects): array
     {
         $answers = [];
         foreach ($subjects as $subject) {
@@ -134,7 +134,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
         $guardianOf = $keys === [] ? [] : Guardianship::query()->where('guardian_person_id', $caller->id)->whereIn('person_id', $keys)->pluck('person_id')->all();
         $childOf = $keys === [] ? [] : Guardianship::query()->where('person_id', $caller->id)->whereIn('guardian_person_id', $keys)->pluck('guardian_person_id')->all();
         $tied = array_values(array_filter($subjects, static fn (Person $subject): bool => in_array($subject->id, $guardianOf, true)));
-        $ages = $this->minors->agesOnRecord([$caller, ...$tied]);
+        $ages = $this->minors->getAgesOnRecordByPerson([$caller, ...$tied]);
         $now = $this->clock->now();
         $callerUnder18 = $this->minors->isUnder18On($ages[$caller->id], $now);
         foreach ($subjects as $subject) {
@@ -172,7 +172,7 @@ final readonly class PersonRelationshipReader implements PersonRelationships
      * @return list<Person>
      */
     #[\Override]
-    public function near(PublicId $callerPersonId): array
+    public function getRelatedPeople(PublicId $callerPersonId): array
     {
         $caller = $this->people->find($callerPersonId->value);
         if ($caller === null || $caller->isMerged()) {

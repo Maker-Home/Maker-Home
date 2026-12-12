@@ -27,12 +27,12 @@ final class TermPlansDefaultTest extends TestCase
         $membership = $fixture->inGoodStanding($plan);
         $default = $this->app->make(TermPlans::class);
 
-        $this->assertSame($plan->public_id, $default->planFor($membership, $fixture->day(0))->public_id);
-        $this->assertSame($plan->public_id, $default->planFor($membership, $fixture->day(400))->public_id);
+        $this->assertSame($plan->public_id, $default->getPlan($membership, $fixture->day(0))->public_id);
+        $this->assertSame($plan->public_id, $default->getPlan($membership, $fixture->day(400))->public_id);
 
         $fake = new FakeTermPlans($default);
         $fake->changeFrom($membership, $fixture->day(30), $other);
-        $this->assertSame($plan->public_id, $fake->planFor($membership, $fixture->day(29))->public_id);
-        $this->assertSame($other->public_id, $fake->planFor($membership, $fixture->day(30))->public_id);
+        $this->assertSame($plan->public_id, $fake->getPlan($membership, $fixture->day(29))->public_id);
+        $this->assertSame($other->public_id, $fake->getPlan($membership, $fixture->day(30))->public_id);
     }
 }

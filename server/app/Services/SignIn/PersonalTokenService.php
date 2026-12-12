@@ -8,7 +8,7 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -52,7 +52,7 @@ final readonly class PersonalTokenService
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  How long a token lasts.
      * @param  ClientService  $clients  The client personal tokens are issued through.
-     * @param  SignInSessions  $sessions  Ends a token's session.
+     * @param  SignInSessionRepository  $sessions  Ends a token's session.
      * @param  CursorPager  $pager  Pages the list.
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
@@ -64,7 +64,7 @@ final readonly class PersonalTokenService
         private ClockInterface $clock,
         private SettingsReader $settings,
         private ClientService $clients,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private CursorPager $pager,
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,

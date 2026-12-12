@@ -27,7 +27,7 @@ final readonly class NoSavedMethodReason implements NotificationReason
      * @param  NotificationTarget  $target  Its values, the payer's id among them.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         return $this->chargeable->lacksOne($target->parameters['subjectId'] ?? '');
     }

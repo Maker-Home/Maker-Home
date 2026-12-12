@@ -13,7 +13,7 @@ use Illuminate\Database\Query\Builder;
  * then: a row applies from the moment it was made, so a moment before it, earlier the same day included,
  * is answered without it, and one made later does not rewrite past standing. A page of people is answered
  * in one read, so it takes a list, and standing reads the rows inside the statement that reads the paid
- * spans ({@see historyBeside()}), so a reading of standing costs no statement more for them.
+ * spans ({@see getHistoryQuery()}), so a reading of standing costs no statement more for them.
  *
  * Each row is given as `array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}`: its row
  * key, the moment it was made, the organization's day of that moment, and its last day of grace, null for
@@ -39,7 +39,7 @@ interface GraceExtensions
      *                            whose grace was not moved at that moment, so that it ends when its plan
      *                            says, is left out.
      */
-    public function graceEndsOn(array $memberships, \DateTimeImmutable $at): array;
+    public function getGraceEndDates(array $memberships, \DateTimeImmutable $at): array;
 
     /**
      * Each membership's extensions and clearings, the oldest first, read on their own in one statement.
@@ -47,7 +47,7 @@ interface GraceExtensions
      * @param  list<Membership>  $memberships  The memberships.
      * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>> By the membership's row key; a membership with none is left out.
      */
-    public function historiesOf(array $memberships): array;
+    public function getHistoriesByMembership(array $memberships): array;
 
     /**
      * The rows of some memberships as a query to be read in one statement with their paid spans, by
@@ -56,7 +56,7 @@ interface GraceExtensions
      *
      * @param  list<int>  $membershipKeys  The memberships' row keys.
      */
-    public function historyBeside(array $membershipKeys): ?Builder;
+    public function getHistoryQuery(array $membershipKeys): ?Builder;
 
     /**
      * One row of that query as standing reads it.
@@ -64,5 +64,5 @@ interface GraceExtensions
      * @param  object  $row  A row whose `row_type` is {@see ROW_TYPE}.
      * @return array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}
      */
-    public function historyFrom(object $row): array;
+    public function readHistoryRow(object $row): array;
 }

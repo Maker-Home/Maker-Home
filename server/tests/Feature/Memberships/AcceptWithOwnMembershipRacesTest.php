@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Ledger\Credit;
@@ -44,7 +44,7 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
     {
         parent::setUp();
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([PersonRecords::class, PersonRecordService::class] as $holdsAnnouncer) {
+        foreach ([PersonRepository::class, PersonRecordService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
     }
@@ -62,7 +62,7 @@ final class AcceptWithOwnMembershipRacesTest extends BillingTestCase
         $this->assertSame(['accepted', 'accepted'], $answers, 'The second press is answered as the first was.');
         $this->assertSame(1, $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->count(), 'One refund.');
         $this->assertSame(1, $this->stored(Credit::class)->where('given_back_of_line_id', $own['line']->id)->count(), 'One void gave the unused part back once.');
-        $this->assertNotNull($this->app->make(Households::class)->placeOf($own['person']));
+        $this->assertNotNull($this->app->make(HouseholdRepository::class)->findMember($own['person']));
         DB::table('jobs')->where('payload', 'like', '%'.$invited['id'].'%')->delete();
     }
 

@@ -58,7 +58,7 @@ final readonly class PossibleDuplicateFinder implements PossibleDuplicates
      * @throws \InvalidArgumentException When the limit is out of range.
      */
     #[\Override]
-    public function of(Person $person, int $limit = 50): array
+    public function list(Person $person, int $limit = 50): array
     {
         if ($limit < 1 || $limit > self::MOST) {
             throw new \InvalidArgumentException('A list of possible duplicates holds 1 to 200.');

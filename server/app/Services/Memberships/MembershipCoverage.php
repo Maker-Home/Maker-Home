@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 
@@ -18,11 +18,11 @@ use App\Models\People\Household;
 final readonly class MembershipCoverage
 {
     /**
-     * @param  Households  $households  The households a person is in today.
+     * @param  HouseholdRepository  $households  The households a person is in today.
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
-        private Households $households,
+        private HouseholdRepository $households,
         private MembershipDays $days,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class MembershipCoverage
             return true;
         }
 
-        return $membership->household_id !== null && in_array($membership->household_id, $this->households->householdKeysOn([$personKey], $this->days->today())[$personKey] ?? [], true);
+        return $membership->household_id !== null && in_array($membership->household_id, $this->households->getHouseholdKeysOnDate([$personKey], $this->days->today())[$personKey] ?? [], true);
     }
 
     /**

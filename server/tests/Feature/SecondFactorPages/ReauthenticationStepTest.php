@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -147,7 +147,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
         $made = $this->withAuthenticator();
         [$asking, $client, $headers] = $this->signedInWithToken($made);
         $reauthenticationId = $this->askForReauthentication($client->redirect_uris[0], $headers);
-        $otherBrowser = $this->app->make(SignInSessions::class)->start($made['person'], SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $otherBrowser = $this->app->make(SignInSessionRepository::class)->start($made['person'], SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
 
         $refused = $this->step()->finishReauthentication($this->reauthentication($reauthenticationId), $otherBrowser, SignInFactor::AuthenticatorCode);
 
@@ -183,7 +183,7 @@ final class ReauthenticationStepTest extends SecondFactorPagesTestCase
 
         $this->assertSame('/signIn/reauthentication/'.$reauthenticationId, $this->pathOf($this->browse('GET', '/signIn/secondFactor/reauthentication/'.$reauthenticationId)));
         $this->browse('GET', '/signIn/reauthentication/'.$reauthenticationId)->assertStatus(200);
-        $this->assertNull($this->step()->forReauthentication($this->reauthentication($reauthenticationId)));
+        $this->assertNull($this->step()->getReauthenticationStep($this->reauthentication($reauthenticationId)));
         $this->expectException(\LogicException::class);
         $this->step()->finishReauthentication($this->reauthentication($reauthenticationId), $signedIn['session'], SignInFactor::Password);
     }

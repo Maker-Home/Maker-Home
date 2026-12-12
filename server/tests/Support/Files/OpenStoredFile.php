@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Files;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Files\StoredFiles;
 use App\Support\Files\OpenedFile;
@@ -31,12 +31,12 @@ final class OpenStoredFile extends QueuedJob
      * Open it and note what it holds, or the code it was refused with.
      *
      * @param  StoredFiles  $files  The stored files.
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  OpenedFiles  $opened  Where it notes it.
      *
      * @throws \LogicException When the person is not on file.
      */
-    public function handle(StoredFiles $files, PersonRecords $people, OpenedFiles $opened): void
+    public function handle(StoredFiles $files, PersonRepository $people, OpenedFiles $opened): void
     {
         $person = $people->find($this->personId) ?? throw new \LogicException('The person is not on file.');
         $file = $files->open($this->purpose, $person, $this->fileId);

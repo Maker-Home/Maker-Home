@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Events\ReadEventNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
@@ -30,7 +30,7 @@ final readonly class ReadEventNeighbors
      * @param  EventLists  $lists  The list.
      * @param  EventRules  $rules  Each neighbor's title, a class's its course's name.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, as the list asks them.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
@@ -38,7 +38,7 @@ final readonly class ReadEventNeighbors
         private EventLists $lists,
         private EventRules $rules,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RegistrationFacts $registrations,
         private DayRanges $ranges,
     ) {}

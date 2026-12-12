@@ -243,12 +243,12 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $receivers = $this->app->make(PersonOfReimbursementRequest::class);
         $credited = $this->asked(null, $teacher, 900, 'credit');
         $this->approve($credited, [], $treasurer)->assertStatus(200);
-        $approval = $receivers->targets($this->notice('reimbursementRequest.approved'), $this->hook(HookName::ReimbursementRequestApproved, $credited));
+        $approval = $receivers->getTargets($this->notice('reimbursementRequest.approved'), $this->hook(HookName::ReimbursementRequestApproved, $credited));
         $this->assertSame(['$9.00', 'Plywood and glue for the students', 'It is credit on your account, taken off your next purchase or dues.'], [$approval[0]->parameters['amount'], $approval[0]->parameters['what'], $approval[0]->parameters['way']]);
-        $this->assertSame([], $receivers->targets($this->notice('reimbursementRequest.approved'), $this->hook(HookName::ReimbursementRequestApproved, $approved)), 'A voided approval tells nobody it was approved.');
-        $voided = $receivers->targets($this->notice('reimbursementRequest.voided'), $this->hook(HookName::ReimbursementRequestVoided, $approved));
+        $this->assertSame([], $receivers->getTargets($this->notice('reimbursementRequest.approved'), $this->hook(HookName::ReimbursementRequestApproved, $approved)), 'A voided approval tells nobody it was approved.');
+        $voided = $receivers->getTargets($this->notice('reimbursementRequest.voided'), $this->hook(HookName::ReimbursementRequestVoided, $approved));
         $this->assertSame([$teacher->id, 'Approved twice by mistake.'], [$voided[0]->recipient->person?->id, $voided[0]->parameters['reason']]);
-        $told = $receivers->targets($this->notice('reimbursementRequest.declined'), $this->hook(HookName::ReimbursementRequestDeclined, $declined));
+        $told = $receivers->getTargets($this->notice('reimbursementRequest.declined'), $this->hook(HookName::ReimbursementRequestDeclined, $declined));
         $this->assertSame([$teacher->id, 'The receipt is for a personal purchase.'], [$told[0]->recipient->person?->id, $told[0]->parameters['reason']]);
         $this->assertSame(1, $this->hooksAbout(HookName::ReimbursementRequestVoided->value, 'reimbursementRequestId', $approved->public_id));
     }

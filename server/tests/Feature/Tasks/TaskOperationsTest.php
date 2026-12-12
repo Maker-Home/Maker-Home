@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Tasks;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\System\LogLevel;
@@ -301,7 +301,7 @@ final class TaskOperationsTest extends TasksTestCase
         $grant = (new RoleGrant)->newQuery()->where('person_id', $first['person']->id)->where('role_id', $first['role']->id)->firstOrFail();
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
         $this->giveTaskList(TaskListKey::GuardianMissing, [$first['role'], $third['role']], $manager['headers']);
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($third['person'], 'Sample suspension.', ActedBy::person($manager['person'])));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionRepository::class)->suspend($third['person'], 'Sample suspension.', ActedBy::person($manager['person'])));
         $other = $this->worker();
         $this->giveTaskList(TaskListKey::GuardianMissing, [$first['role'], $third['role'], $other['role']], $manager['headers']);
         $items = $this->itemsOf(TaskListKey::GuardianMissing, $other['headers']);

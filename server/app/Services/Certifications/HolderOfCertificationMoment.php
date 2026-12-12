@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -63,7 +63,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     private const string START_WORDS = 'l, F j, Y \a\t g:i A';
 
     /**
-     * @param  PersonRecords  $people  Finds the holder.
+     * @param  PersonRepository  $people  Finds the holder.
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  CertificationRefreshers  $refreshers  The refresher course and its next class.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
@@ -72,7 +72,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @param  NeededByRoles  $roles  The roles of the holder that need it.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CertificationHoldings $holdings,
         private CertificationRefreshers $refreshers,
         private NoticeValues $values,
@@ -90,7 +90,7 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
      * @throws \LogicException When the hook names no person, holding or grant.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so the notification {$entry->key} has nobody to tell.");
         $holdingId = $hook->ids['certificationHoldingId'] ?? throw new \LogicException("The hook {$hook->name->value} names no holding.");

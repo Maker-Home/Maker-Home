@@ -35,9 +35,9 @@ use Carbon\CarbonImmutable;
 final readonly class PersistentPlaceStates
 {
     /**
-     * @param  PersistentPlaceKeeping  $keeping  Which plugins can keep an announcement in a place now.
+     * @param  PersistentPlaceSync  $keeping  Which plugins can keep an announcement in a place now.
      */
-    public function __construct(private PersistentPlaceKeeping $keeping) {}
+    public function __construct(private PersistentPlaceSync $keeping) {}
 
     /**
      * The persistent places of some announcements, each with where it stands there.
@@ -46,7 +46,7 @@ final readonly class PersistentPlaceStates
      * @param  CarbonImmutable  $now  The time now.
      * @return array<int, list<PlaceAnswer>> By the announcement's row key, in the order the places were chosen; none for one with none.
      */
-    public function of(array $announcements, CarbonImmutable $now): array
+    public function getByAnnouncement(array $announcements, CarbonImmutable $now): array
     {
         if ($announcements === []) {
             return [];

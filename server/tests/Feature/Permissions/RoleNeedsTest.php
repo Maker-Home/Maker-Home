@@ -300,7 +300,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $entry = $this->entry(RoleNotices::NEEDED_CERTIFICATION_STOPPED);
         $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::RoleNeededCertificationStopped, HookAnnouncement::VERSION, new \DateTimeImmutable, ['personId' => $holder->public_id, 'roleId' => $role->public_id, 'certificationId' => $certification->public_id], [], [], null, null, null);
         $told = [];
-        foreach ($this->app->make(NeededCertificationStoppedReceivers::class)->targets($entry, $hook) as $target) {
+        foreach ($this->app->make(NeededCertificationStoppedReceivers::class)->getTargets($entry, $hook) as $target) {
             $this->assertSame("{$holder->display_name}", $target->parameters['person']);
             $told[] = $words ? $target->parameters : $target->recipient->person?->id;
         }
@@ -331,7 +331,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
     {
         $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->orderByDesc('id')->firstOrFail();
         $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), $name, HookAnnouncement::VERSION, new \DateTimeImmutable, ['personId' => $holder->public_id, 'certificationHoldingId' => $holding->public_id, 'certificationGrantId' => $grant->public_id], [], [], null, null, null);
-        $targets = $this->app->make(HolderOfCertificationMoment::class)->targets($entry, $hook);
+        $targets = $this->app->make(HolderOfCertificationMoment::class)->getTargets($entry, $hook);
         $this->assertCount(1, $targets);
 
         return $targets[0]->parameters;

@@ -6,12 +6,12 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SignInPages\SetUpLinks;
@@ -59,7 +59,7 @@ final class CallLinkLandingsTest extends SignInPagesTestCase
         $this->hookQueue = 'callLinkLandings'.Str::random(12);
         $this->swap(HookQueue::class, new HookQueue($this->hookQueue, $this->hookQueue.'-deliveries'));
         $this->app->forgetInstance(HookAnnouncer::class);
-        foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, Guardianships::class, Households::class] as $holdsAnnouncer) {
+        foreach ([SuspensionRepository::class, PersonRepository::class, SignInAddressRepository::class, PersonMerger::class, GuardianshipRepository::class, HouseholdRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         // An admin's change asks a recent reauthentication, which is not what these tests are about.

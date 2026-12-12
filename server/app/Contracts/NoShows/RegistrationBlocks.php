@@ -20,5 +20,5 @@ interface RegistrationBlocks
      * @param  \DateTimeImmutable  $at  The moment.
      * @return array<int, RegistrationBlock> By the row keys of the people a block holds for; anyone else is left out.
      */
-    public function holdingOf(array $personKeys, \DateTimeImmutable $at): array;
+    public function getActiveAt(array $personKeys, \DateTimeImmutable $at): array;
 }

@@ -133,7 +133,7 @@ final readonly class ItemPurchases
         if ($price->price_amount !== null && $amount !== null) {
             return new Refusal(RefusalCode::Malformed, 'This price has its own amount, so no other amount is given.', 'amount is given only for a price with no amount of its own.', ['amount' => 'Not for this price.']);
         }
-        if ($buyer === null && $email !== null && $price->term->recurs() !== null && $this->onFile->recordsOf($email) !== []) {
+        if ($buyer === null && $email !== null && $price->term->recurs() !== null && $this->onFile->listByEmail($email) !== []) {
             $this->failures->recordRefusedCredential($callerAddress);
             $this->log->info('A recurring purchase was refused: the address is on file', ['itemId' => $item->public_id]);
 

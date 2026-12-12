@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tasks;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\TaskListKey;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -71,8 +71,8 @@ final class GuardianMissingByAgeTest extends TasksTestCase
         $this->giveTaskList(TaskListKey::GuardianMissing, [$worker['role']], $this->manager()['headers']);
         $born = CarbonImmutable::create($year - 18, 3, 1, 0, 0, 0, 'UTC');
         $this->assertInstanceOf(CarbonImmutable::class, $born);
-        $seventeen = $this->member($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)), dateOfBirth: $born)));
-        $eighteen = $this->member($this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)), dateOfBirth: $born->subDay())));
+        $seventeen = $this->member($this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)), dateOfBirth: $born)));
+        $eighteen = $this->member($this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)), dateOfBirth: $born->subDay())));
 
         $listed = $this->itemsOf(TaskListKey::GuardianMissing, $worker['headers']);
 
@@ -97,7 +97,7 @@ final class GuardianMissingByAgeTest extends TasksTestCase
      */
     private function noAge(): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
     }
 
     /**
@@ -125,7 +125,7 @@ final class GuardianMissingByAgeTest extends TasksTestCase
     private function onPlan(Person $person, int $ageBand): Person
     {
         $payer = $this->people->person(40);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationTextConsentPlace;
@@ -25,7 +25,7 @@ use App\Support\Notifications\PhoneConfirmationState;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\TextNoticeGuard;
 use App\Support\Notifications\TextSettings;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -71,8 +71,8 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         [$person, $own] = $this->asker();
         $number = $this->phone($person, '+1 555 010 6402');
         $this->report('outside-'.bin2hex(random_bytes(4)), '+15550106402', DeliveryReportType::Bounced, true);
-        $doNotSend = $this->app->make(DoNotSend::class);
-        $this->assertNotNull($doNotSend->reasonFor('+15550106402'));
+        $doNotSend = $this->app->make(SuppressionList::class);
+        $this->assertNotNull($doNotSend->getReason('+15550106402'));
 
         $code = $this->codeTexted($person, $own);
         $confirmed = $this->answer($person, $code);
@@ -82,14 +82,14 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         $this->assertTrue($confirmed->confirmed);
         $this->assertSame('+15550106402', $confirmed->phone);
         $this->assertNotNull($this->phonePoint($person)->confirmed_at);
-        $this->assertNull($doNotSend->reasonFor('+15550106402'), 'A right answer takes the number off the do-not-send list.');
+        $this->assertNull($doNotSend->getReason('+15550106402'), 'A right answer takes the number off the do-not-send list.');
         $this->assertSame('confirmed', self::outcome($again), 'A second press, with the code used, is answered as done.');
         $this->assertNotNull(DB::table('phone_confirmation_codes')->where('person_id', $person->id)->value('used_at'), 'The code is used up.');
         $this->assertSame(0, (int) DB::table('phone_confirmation_codes')->where('person_id', $person->id)->value('wrong_answers'), 'The right answer took its count back.');
         $book = $this->app->make(TextConsentBook::class);
         $consent = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(static fn (): mixed => $book->give($person, $number, $book->wordingVersion(), NotificationTextConsentPlace::Portal)));
         $this->assertInstanceOf(TextConsent::class, $consent);
-        $this->assertSame('+15550106402', $book->numberFor($person));
+        $this->assertSame('+15550106402', $book->findNumber($person));
     }
 
     public function test_a_number_confirmed_and_not_listed_is_answered_as_done_and_nothing_is_sent(): void
@@ -217,13 +217,13 @@ final class PhoneConfirmationTest extends PhoneConfirmationTestCase
         [$person, $own] = $this->asker();
         $this->phone($person, '+1 555 010 6409', confirmed: false);
         $this->ask($person, $own)->assertStatus(202);
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 010 6410'));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: '+1 555 010 6410'));
 
         $this->runLastJob($person);
         $this->assertSame([], $this->carried(), 'A number changed before the code was made gets no text.');
 
         $code = $this->codeTexted($person, $own);
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 010 6411'));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: '+1 555 010 6411'));
 
         $this->assertSame('phoneCodeRanOut', self::outcome($this->answer($person, $code)));
         $this->assertNull($this->phonePoint($person)->confirmed_at);

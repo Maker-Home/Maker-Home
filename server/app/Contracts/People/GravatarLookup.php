@@ -20,5 +20,5 @@ interface GravatarLookup
      *                             the service has none; a refusal with code `unavailable` or
      *                             `addressRefused` for any other answer, or none.
      */
-    public function picture(string $addressHash): string|Refusal|null;
+    public function getPicture(string $addressHash): string|Refusal|null;
 }

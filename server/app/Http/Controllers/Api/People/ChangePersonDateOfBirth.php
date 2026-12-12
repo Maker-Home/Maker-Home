@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PlanChildren;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
@@ -41,26 +41,26 @@ use App\Support\Refusal;
 final readonly class ChangePersonDateOfBirth
 {
     /**
-     * @param  PersonRecords  $people  Corrects the record.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
+     * @param  PersonRepository  $people  Corrects the record.
+     * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  Authorizer  $permissions  Whether the caller is shown the person's age.
      * @param  PlanChildren  $plans  The age band a plan added the person in.
      * @param  PersonAges  $ages  Which side of 18 a day puts the person.
-     * @param  Guardianships  $guardians  Whether a guardian is on record for the person.
+     * @param  GuardianshipRepository  $guardians  Whether a guardian is on record for the person.
      */
     public function __construct(
-        private PersonRecords $people,
-        private ContactDetailsCharge $charge,
+        private PersonRepository $people,
+        private ContactDetailsOwnership $charge,
         private PersonViews $views,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
         private Authorizer $permissions,
         private PlanChildren $plans,
         private PersonAges $ages,
-        private Guardianships $guardians,
+        private GuardianshipRepository $guardians,
     ) {}
 
     /**
@@ -87,7 +87,7 @@ final readonly class ChangePersonDateOfBirth
         if ($by !== null && $by->isKey() && $this->responsible->is($by, $personId->id)) {
             return new Refusal(RefusalCode::OwnRecord, 'You cannot change your own date of birth. Another admin does.', 'The path names the caller\'s own record, and nobody changes their own date of birth (PRM-10).');
         }
-        if ($this->charge->isInChargeElsewhere($personId)) {
+        if ($this->charge->isManagedExternally($personId)) {
             return ImportCharge::refusal();
         }
 
@@ -107,16 +107,16 @@ final readonly class ChangePersonDateOfBirth
         if ($dateOfBirth === null) {
             return new Refusal(RefusalCode::OwnRecord, 'You can\'t remove your own date of birth. An admin can.', 'Nobody removes their own date of birth (PRM-10).', ['dateOfBirth' => 'Give your date of birth.']);
         }
-        $given = $this->people->giveOwnDateOfBirth($person, $dateOfBirth, function (PersonRecord $held) use ($dateOfBirth): ?Refusal {
-            if ($this->charge->isInChargeElsewhere($held)) {
+        $given = $this->people->setOwnDateOfBirth($person, $dateOfBirth, function (PersonRecord $held) use ($dateOfBirth): ?Refusal {
+            if ($this->charge->isManagedExternally($held)) {
                 return ImportCharge::refusal();
             }
-            if ($this->plans->outsideAddedBand($held, $dateOfBirth)) {
+            if ($this->plans->isOutsideAddedBand($held, $dateOfBirth)) {
                 return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth doesn\'t match the age group you were added to your plan in. Ask an admin to add your date of birth.', 'The age on the first day of the place falls outside the age band it was added in (MEM-2, PRM-10).', ['dateOfBirth' => 'Not in the age group you were added to your plan in.']);
             }
             // A record that says child, by a child's age band on the place or a guardian on record, is not typed into an adult's.
             $adultToday = $this->ages->isKnownAdult(new PersonRecord(['date_of_birth' => $dateOfBirth->format('Y-m-d')]));
-            if ($adultToday && ($this->plans->addedAsChild($held) || $this->guardians->hasGuardianOnRecord($held))) {
+            if ($adultToday && ($this->plans->isAddedAsChild($held) || $this->guardians->hasGuardianOnRecord($held))) {
                 return new Refusal(RefusalCode::AgeBandMismatch, 'That date of birth doesn\'t match your record. Ask an admin to add your date of birth.', 'The date makes an adult today a person the record holds to be a child: added in a child\'s age band, or with a guardian on record (MEM-2, PRM-10).', ['dateOfBirth' => 'Not the age on your record.']);
             }
             $stated = $held->statedAge();

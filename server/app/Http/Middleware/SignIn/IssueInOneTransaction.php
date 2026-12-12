@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Support\SignIn\TokenAddressCall;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -38,12 +38,12 @@ final readonly class IssueInOneTransaction
     /**
      * @param  ConnectionResolverInterface  $connections  The database. Its default connection is asked at each call.
      * @param  TokenAddressCall  $call  What the stores found during the call.
-     * @param  SignInSessions  $sessions  Ends a session.
+     * @param  SignInSessionRepository  $sessions  Ends a session.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private TokenAddressCall $call,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
     ) {}
 
     /**

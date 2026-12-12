@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -159,7 +159,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
         $made = $this->marked($maker);
         $this->suspend($maker);
         $this->callFrom($this->address, $made)->assertStatus(200);
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($maker, ActedBy::person($this->callers->admin()['person'])));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($maker, ActedBy::person($this->callers->admin()['person'])));
         $this->callFrom($this->address, $made)->assertStatus(200);
         $this->assertSame(0, $this->outlivedEvents($made), 'Mended, the spell is over.');
 
@@ -238,7 +238,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of a key outliving its maker', ActedBy::person($this->callers->admin()['person'])));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test of a key outliving its maker', ActedBy::person($this->callers->admin()['person'])));
     }
 
     /**

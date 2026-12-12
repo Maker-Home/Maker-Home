@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Notifications\Message;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -20,7 +20,7 @@ use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationSettings;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -45,9 +45,9 @@ final class OneEmailNoticesTest extends NotificationsTestCase
         $this->assertCount(1, $this->outbox->to($old), 'The day\'s cap is spent at the old address.');
         $new = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $new));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $new));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
-        $change = $this->app->make(SignInAddresses::class)->latestChange($person);
+        $change = $this->app->make(SignInAddressRepository::class)->findLatestChange($person);
         $this->asJob(function () use ($change): void {
             $this->app->make(SignInAddressRequests::class)->sendUndo((string) $change?->public_id, null);
         });
@@ -64,11 +64,11 @@ final class OneEmailNoticesTest extends NotificationsTestCase
         $old = $this->emailOf($person);
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $new = 'given-'.bin2hex(random_bytes(4)).'@example.org';
-        $signIns = $this->app->make(SignInAddresses::class);
-        $check = $signIns->recordIdSeen($person, 'Passport', ActedBy::person($this->people->person()), $new, false);
+        $signIns = $this->app->make(SignInAddressRepository::class);
+        $check = $signIns->recordIdCheck($person, 'Passport', ActedBy::person($this->people->person()), $new, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
 
-        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeForAnother($person, $new, $check));
+        $this->assertSame(SignInAddressResult::Changed, $signIns->changeAddressForAnother($person, $new, $check));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
 
         $this->assertSame(['security.passwordChanged', 'security.signInAddressChanged'], $this->keysSentTo($old));
@@ -99,7 +99,7 @@ final class OneEmailNoticesTest extends NotificationsTestCase
         $person = $this->knownPerson();
         $signIn = $this->emailOf($person);
         $second = $this->typedSecond($person);
-        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $second));
+        $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($person, $second));
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
         $this->sendOrdinary($person);
@@ -128,7 +128,7 @@ final class OneEmailNoticesTest extends NotificationsTestCase
     private function typedSecond(Person $person): string
     {
         $second = 'second-'.bin2hex(random_bytes(4)).'@example.org';
-        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $second)));
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $second)));
 
         return $second;
     }

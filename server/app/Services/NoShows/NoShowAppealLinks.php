@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
@@ -27,7 +27,7 @@ final readonly class NoShowAppealLinks
     public const string PATH = '/noShowAppeals/open';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the link.
+     * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  NoShowLadder  $ladder  Whether the no-show counts.
      * @param  NoShowAppealStandings  $standings  When appeals of it close, and the appeal on file.
      * @param  RegistrationBlockTerms  $terms  The moment now.
@@ -35,7 +35,7 @@ final readonly class NoShowAppealLinks
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private NoShowLadder $ladder,
         private NoShowAppealStandings $standings,
         private RegistrationBlockTerms $terms,
@@ -90,7 +90,7 @@ final readonly class NoShowAppealLinks
             return false;
         }
         $counts = false;
-        foreach ($this->ladder->of([$person])[$person->id] as $noShow) {
+        foreach ($this->ladder->getByPerson([$person])[$person->id] as $noShow) {
             $counts = $counts || ($noShow->registration->id === $registration->id && $noShow->counts);
         }
         $standing = $this->standings->of([$registration->id => $registration], [$registration->id => $counts])[$registration->id];

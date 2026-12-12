@@ -99,7 +99,7 @@ final readonly class FactorsPage extends SignInPageController
         }
         $person = $session->signedInPerson();
         $setUp = $this->factors->isSetUp($person);
-        $led = $this->step->forSetUp($person) !== null;
+        $led = $this->step->getSetUpStep($person) !== null;
         $forRole = $led && $this->holdings->of($person->id)->holdsAnySource();
 
         return $this->page('signIn.secondFactor.factors', [
@@ -296,8 +296,8 @@ final readonly class FactorsPage extends SignInPageController
         $person = $session->signedInPerson();
         $status = match (true) {
             $this->factors->isSetUp($person) => 'It is removed.',
-            $this->step->forSetUp($person) !== null && ! $this->holdings->of($person->id)->holdsAnySource() => 'It is removed. You have no second factor now, so you cannot take attendance for a class you teach until you set one up.',
-            $this->step->forSetUp($person) !== null => 'It is removed. You have no second factor now, so your role\'s permissions are off until you set one up.',
+            $this->step->getSetUpStep($person) !== null && ! $this->holdings->of($person->id)->holdsAnySource() => 'It is removed. You have no second factor now, so you cannot take attendance for a class you teach until you set one up.',
+            $this->step->getSetUpStep($person) !== null => 'It is removed. You have no second factor now, so your role\'s permissions are off until you set one up.',
             default => 'It is removed. You have no second factor now, so you sign in with one factor.',
         };
         RemovedFactor::note($form->session(), $session, $factorId, $status, $this->now());
@@ -336,7 +336,7 @@ final readonly class FactorsPage extends SignInPageController
      */
     private function reauthenticationRefusal(ChangeFactorRequest $form, SignInSession $session): ?RedirectResponse
     {
-        $step = $this->step->forChange($session, '/'.$form->path());
+        $step = $this->step->getChangeStep($session, '/'.$form->path());
         if ($step !== null) {
             return $this->onTo($step);
         }

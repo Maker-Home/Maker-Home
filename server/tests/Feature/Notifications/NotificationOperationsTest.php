@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
@@ -320,7 +320,7 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $this->transport();
         [$admin, $as] = $this->signedIn([Permission::MessagesNotificationEdit]);
         $other = $this->people->withSignIn();
-        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($other, $this->emailOf($other)), 'A separate address takes messages once its link is pressed (MEM-21).');
+        $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($other, $this->emailOf($other)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $keyId = $this->ids->next();
         $this->callers->accept('key-'.$keyId->value, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $this->permissions->hold($keyId, Permission::MessagesNotificationEdit);

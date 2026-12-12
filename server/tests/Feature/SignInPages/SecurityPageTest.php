@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Contracts\SignInPages\BreachedPasswords;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
@@ -56,7 +56,7 @@ final class SecurityPageTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $other = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $this->signInWithPassword($this->addressOf($person));
         $this->assertCount(2, $this->openSessionsOf($person));
         $new = 'a new password long enough';
@@ -93,12 +93,12 @@ final class SecurityPageTest extends SignInPagesTestCase
         $confirmed = $this->browse('POST', '/signIn/confirmAddress');
 
         $this->assertSame('/signIn/addressConfirmed', $this->pathOf($confirmed));
-        $this->assertSame($new, $this->app->make(SignInAddresses::class)->of($person)?->value);
+        $this->assertSame($new, $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value);
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::SignInAddressChanged));
         $this->assertNotEmpty($announced);
         $hook = $announced[count($announced) - 1][1];
         $this->assertArrayNotHasKey('signInSessionId', $hook, 'The hook every subscriber receives names no session.');
-        $this->assertSame($session->id, $this->app->make(SignInAddresses::class)->findChange((string) ($hook['signInAddressChangeId'] ?? ''))?->sign_in_session_id, 'The change records the session it was asked in.');
+        $this->assertSame($session->id, $this->app->make(SignInAddressRepository::class)->findChange((string) ($hook['signInAddressChangeId'] ?? ''))?->sign_in_session_id, 'The change records the session it was asked in.');
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', $link)));
     }
 
@@ -133,7 +133,7 @@ final class SecurityPageTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $other = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $this->signInWithPassword($this->addressOf($person));
         $mine = $this->openSessionsOf($person)[1];
         $this->browse('GET', '/signIn/signOut')->assertStatus(200)->assertSee('Press the button to sign out');

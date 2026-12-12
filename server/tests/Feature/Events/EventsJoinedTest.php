@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
 use App\Models\Memberships\Membership;
@@ -175,7 +175,7 @@ final class EventsJoinedTest extends EventsTestCase
     private function eventsAdmin(): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $role = $this->stored(Role::class)->where('starting_key', 'events')->sole();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
 

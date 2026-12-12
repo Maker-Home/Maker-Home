@@ -7,7 +7,7 @@ namespace App\Services\Broadcasts;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\NamedLock;
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\Notifications\TextConsents;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
@@ -71,7 +71,7 @@ final readonly class BroadcastHandOver
      * @param  OneClickAddresses  $oneClick  The one-click unsubscribe address.
      * @param  ListSubscriptions  $subscriptions  Whether an address is still sent a list.
      * @param  MailingListRecipients  $listRecipients  Whether an address's person is in a computed list's set now.
-     * @param  DoNotSend  $doNotSend  The addresses nothing goes to.
+     * @param  SuppressionList  $doNotSend  The addresses nothing goes to.
      * @param  TextConsents  $texts  The number a person may be texted at now.
      * @param  TextHours  $hours  The decent hours.
      * @param  QueuedJobTries  $tries  Whether the job has a try left.
@@ -89,7 +89,7 @@ final readonly class BroadcastHandOver
         private OneClickAddresses $oneClick,
         private ListSubscriptions $subscriptions,
         private MailingListRecipients $listRecipients,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private TextConsents $texts,
         private TextHours $hours,
         private QueuedJobTries $tries,
@@ -264,7 +264,7 @@ final readonly class BroadcastHandOver
         }
         if ($channel === BroadcastChannel::Email) {
             $address = (string) $message->address;
-            if ($this->doNotSend->listedAmong([$address]) !== []) {
+            if ($this->doNotSend->listSuppressed([$address]) !== []) {
                 return 'the address is on the do-not-send list';
             }
             $record = $this->subscriptions->findAddress($address);
@@ -274,7 +274,7 @@ final readonly class BroadcastHandOver
         }
         if ($channel === BroadcastChannel::Text) {
             $person = $message->person_id === null ? null : Person::query()->whereKey($message->person_id)->first();
-            if ($person === null || $this->texts->numberFor($person) !== $message->address) {
+            if ($person === null || $this->texts->findNumber($person) !== $message->address) {
                 return 'the person may no longer be texted at the number';
             }
             if (! $this->hours->decentNow()) {

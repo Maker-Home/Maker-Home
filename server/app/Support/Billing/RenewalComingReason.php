@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\NotificationReason;
 use App\Services\Billing\MembershipDueItems;
 use App\Support\Notifications\NotificationEntry;
@@ -19,11 +19,11 @@ use App\Support\Notifications\NotificationTarget;
 final readonly class RenewalComingReason implements NotificationReason
 {
     /**
-     * @param  Memberships  $memberships  The membership.
+     * @param  MembershipRepository  $memberships  The membership.
      * @param  MembershipDueItems  $due  When it renews.
      */
     public function __construct(
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private MembershipDueItems $due,
     ) {}
 
@@ -34,7 +34,7 @@ final readonly class RenewalComingReason implements NotificationReason
      * @param  NotificationTarget  $target  Its values, the membership's id and the day among them.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $membership = $this->memberships->find($target->parameters['subjectId'] ?? '');
 

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EnvironmentName;
@@ -61,7 +61,7 @@ final class ReauthenticatingTest extends FlowsTestCase
         $token = new CurrentAccessToken('a-token-of-the-test', null, [TokenScope::Everything], $now, $now->addHour(), $signedIn['session']);
 
         $this->expectException(\LogicException::class);
-        $this->app->make(Reauthentications::class)->request($token, 'registerClient', [], null, 'state-of-the-sample-client');
+        $this->app->make(ReauthenticationRepository::class)->request($token, 'registerClient', [], null, 'state-of-the-sample-client');
     }
 
     public function test_through_a_first_party_frontend_the_password_gives_the_reauthentication_and_keeps_the_browser_session_id(): void
@@ -256,7 +256,7 @@ final class ReauthenticatingTest extends FlowsTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessionRepository::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

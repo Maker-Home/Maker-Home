@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Feedback;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Feedback\FeedbackStatus;
 use App\Enums\Feedback\FeedbackType;
 use App\Models\Feedback\FeedbackReport;
@@ -24,9 +24,9 @@ final readonly class FeedbackReportReader
 {
     /**
      * @param  CursorPager  $pager  Pages the list.
-     * @param  PersonRecords  $people  The sender a filter names.
+     * @param  PersonRepository  $people  The sender a filter names.
      */
-    public function __construct(private CursorPager $pager, private PersonRecords $people) {}
+    public function __construct(private CursorPager $pager, private PersonRepository $people) {}
 
     /**
      * A report by its public id; null for none.

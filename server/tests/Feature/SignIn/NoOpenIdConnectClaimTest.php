@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Controllers\System\SecurityContactFile;
 use App\Models\People\Person;
@@ -54,7 +54,7 @@ final class NoOpenIdConnectClaimTest extends SignInTestCase
     public function test_the_token_address_gives_no_identity_token(): void
     {
         $person = $this->people->withSignIn();
-        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $client = $this->callers->client();
         [$verifier, $challenge] = $this->pkce();
         $state = 'state-'.Str::random(16);

@@ -7,7 +7,7 @@ namespace Tests\Feature\People;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Jobs\People\LookUpGravatars;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
@@ -15,8 +15,8 @@ use App\Models\People\PersonGravatar;
 use App\Services\People\OutboundGravatarLookup;
 use App\Services\People\PersonGravatars;
 use App\Support\Database\RuntimeEnvironment;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -150,7 +150,7 @@ final class PersonGravatarTest extends PersonProfileTestCase
         [$person] = $this->subject();
         $first = $this->hashOf($person);
         $this->runJob();
-        $changed = $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: 'Changed-'.bin2hex(random_bytes(4)).'@example.org', emailConfirmed: true));
+        $changed = $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: 'Changed-'.bin2hex(random_bytes(4)).'@example.org', emailConfirmed: true));
         $this->assertInstanceOf(Person::class, $changed);
 
         $this->runJob();
@@ -223,8 +223,8 @@ final class PersonGravatarTest extends PersonProfileTestCase
         $http->serve('https://gravatar.com/avatar/'.$found.'?s=512&d=404&r=g', 'picture bytes');
         $http->serve('https://gravatar.com/avatar/'.$broken.'?s=512&d=404&r=g', 'Busy', 503);
 
-        $this->assertSame(['picture bytes', null], [$lookup->picture($found), $lookup->picture($none)]);
-        $this->assertInstanceOf(Refusal::class, $lookup->picture($broken));
+        $this->assertSame(['picture bytes', null], [$lookup->getPicture($found), $lookup->getPicture($none)]);
+        $this->assertInstanceOf(Refusal::class, $lookup->getPicture($broken));
         $this->assertSame(array_map(static fn (string $hash): string => 'https://gravatar.com/avatar/'.$hash.'?s=512&d=404&r=g', [$found, $none, $broken]), $http->fetched);
 
         [$first] = $this->subject();
@@ -266,7 +266,7 @@ final class PersonGravatarTest extends PersonProfileTestCase
      */
     private function addressOf(Person $person): string
     {
-        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        return (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 
     /**
@@ -311,6 +311,6 @@ final class PersonGravatarTest extends PersonProfileTestCase
     {
         $tail = bin2hex(random_bytes(5));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $bornOn, email: "imported-{$tail}@example.org", emailConfirmed: true));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $bornOn, email: "imported-{$tail}@example.org", emailConfirmed: true));
     }
 }

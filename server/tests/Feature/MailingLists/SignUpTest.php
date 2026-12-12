@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\MailingLists;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Enums\Catalogue\HookName;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\People\NotWorkingReason;
@@ -107,7 +107,7 @@ final class SignUpTest extends MailingListsTestCase
 
         $this->assertCount(2, $this->outbox->to($address), 'An address nobody confirmed is sent its day\'s number and no more.');
         $this->assertSame([], $this->outbox->to($listed), 'Nothing goes to an address on the do-not-send list.');
-        $this->assertSame(NotWorkingReason::Complained, $this->app->make(DoNotSend::class)->reasonFor($listed));
+        $this->assertSame(NotWorkingReason::Complained, $this->app->make(SuppressionList::class)->getReason($listed));
     }
 
     public function test_asking_again_the_same_day_sends_no_second_email_alike_and_makes_no_second_request(): void

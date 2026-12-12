@@ -206,7 +206,7 @@ final readonly class NoShowAppeals
      */
     private function noShowOf(Person $person, Registration $registration): ?NoShow
     {
-        foreach ($this->ladder->of([$person])[$person->id] as $noShow) {
+        foreach ($this->ladder->getByPerson([$person])[$person->id] as $noShow) {
             if ($noShow->registration->id === $registration->id) {
                 return $noShow;
             }

@@ -51,7 +51,7 @@ final class FakeGravatarLookup implements GravatarLookup
      * @param  string  $addressHash  The hash.
      */
     #[\Override]
-    public function picture(string $addressHash): string|Refusal|null
+    public function getPicture(string $addressHash): string|Refusal|null
     {
         $this->asked[] = $addressHash;
         if ($this->failing) {

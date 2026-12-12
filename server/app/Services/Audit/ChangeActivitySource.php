@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Audit;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Audit\ChangeActivity;
 use App\Enums\AuditAction;
@@ -39,11 +39,11 @@ final readonly class ChangeActivitySource implements ActivitySource
 
     /**
      * @param  ConnectionResolverInterface  $connections  The database.
-     * @param  PersonRecords  $people  The records merged into the person.
+     * @param  PersonRepository  $people  The records merged into the person.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**
@@ -93,7 +93,7 @@ final readonly class ChangeActivitySource implements ActivitySource
      */
     private function entries(Person $person): Builder
     {
-        $ids = [$person->public_id, ...$this->people->mergedInto($person->public_id)];
+        $ids = [$person->public_id, ...$this->people->getMergedIds($person->public_id)];
 
         return $this->connections->connection()->table(WriteGuard::AUDIT_ENTRIES)
             ->where('record_type', $person->auditRecordType())

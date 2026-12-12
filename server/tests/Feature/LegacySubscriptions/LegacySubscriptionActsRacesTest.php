@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\LegacySubscriptions;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Enums\SignIn\SignInFactor;
@@ -77,7 +77,7 @@ final class LegacySubscriptionActsRacesTest extends LegacySubscriptionsTestCase
     private function admin(array $permissions): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], $permissions);
 
         return [$made['person'], $made['session']->public_id];

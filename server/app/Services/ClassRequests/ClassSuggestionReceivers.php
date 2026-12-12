@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ClassRequests;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
@@ -32,7 +32,7 @@ final readonly class ClassSuggestionReceivers implements NotificationReceivers
      * @param  RoleHoldersOfEntry  $roles  The holders of the events role.
      * @param  ClassRequestReader  $reader  The suggestion the hook names.
      * @param  ClassRequestStewards  $stewards  The stewards of its area.
-     * @param  PersonRecords  $people  The person who suggested it.
+     * @param  PersonRepository  $people  The person who suggested it.
      * @param  NoticeValues  $values  The values every notice carries.
      * @param  RecordNames  $names  What the suggestion is called.
      */
@@ -40,7 +40,7 @@ final readonly class ClassSuggestionReceivers implements NotificationReceivers
         private RoleHoldersOfEntry $roles,
         private ClassRequestReader $reader,
         private ClassRequestStewards $stewards,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private NoticeValues $values,
         private RecordNames $names,
     ) {}
@@ -52,14 +52,14 @@ final readonly class ClassSuggestionReceivers implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $request = $this->reader->find((string) ($hook->ids['classRequestId'] ?? ''));
         $area = $request?->area_id === null ? null : Area::query()->whereKey($request->area_id)->first();
         $named = $area === null ? '' : ' for '.$area->name;
         $targets = [];
         $told = [];
-        foreach ($this->roles->targets($entry, $hook) as $target) {
+        foreach ($this->roles->getTargets($entry, $hook) as $target) {
             $targets[] = new NotificationTarget($target->recipient, [...$target->parameters, self::AREA => $named], $target->secrets);
             if ($target->recipient->person !== null) {
                 $told[$target->recipient->person->id] = true;

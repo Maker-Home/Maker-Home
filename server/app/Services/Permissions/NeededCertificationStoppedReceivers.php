@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\CertificationGrantSources;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
@@ -38,14 +38,14 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
 
     /**
      * @param  NotificationRoles  $roles  Who holds the board's role, and the system admins.
-     * @param  PersonRecords  $people  The holder the hook is about.
+     * @param  PersonRepository  $people  The holder the hook is about.
      * @param  RoleService  $roleRecords  The role the hook names.
      * @param  NoticeValues  $values  The values every notice carries.
      * @param  CertificationGrantSources  $certifications  Where the holder's holding of the certification stands.
      */
     public function __construct(
         private NotificationRoles $roles,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RoleService $roleRecords,
         private NoticeValues $values,
         private CertificationGrantSources $certifications,
@@ -59,7 +59,7 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $holder = $this->people->find($hook->ids['personId'] ?? '');
         $role = $this->roleRecords->find($hook->ids['roleId'] ?? '');

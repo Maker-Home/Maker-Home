@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Services\SignInPages\PasswordChanges;
 use App\Services\SignInPages\SignInLinks;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
 use App\Support\SignInPages\SignInPagesQueue;
@@ -56,7 +56,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
         $this->workQueue();
 
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed));
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(PersonRecords::class)->confirmEmail($person, $typed)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(PersonRepository::class)->confirmEmail($person, $typed)));
         $this->assertTrue($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200)->json('emailConfirmed'));
     }
 
@@ -64,7 +64,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $typed = $this->typedFor($person);
-        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(PersonRecords::class)->confirmEmail($person, $typed)));
+        $this->asSomeone(fn (): bool => DB::transaction(fn (): bool => $this->app->make(PersonRepository::class)->confirmEmail($person, $typed)));
 
         $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/sendEmailConfirmationLink', headers: $this->signedIn($person))->assertStatus(202);
         $this->workQueue();
@@ -126,7 +126,7 @@ final class SendEmailConfirmationLinkTest extends PeopleOperationsTestCase
     private function typedFor(Person $person): string
     {
         $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
-        $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed))));
+        $this->asSomeone(fn (): Person|Refusal => DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $typed))));
 
         return $typed;
     }

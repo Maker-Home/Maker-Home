@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -40,7 +40,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $source = $this->source();
         [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $email = 'unconfirmed-'.$this->tail().'@example.org';
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
+        $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
         $this->permissions->reach($adminId, $person->public_id);
         $this->held->hold($source->name(), self::personRecord('h1', 'Sedge Sample', [ImportFields::EMAIL => $email]));
         $run = $this->importFrom($source);
@@ -114,7 +114,7 @@ final class ImportSettlingTest extends ImportsTestCase
         $source = $this->source();
         $tail = $this->tail();
         $name = "Rush {$tail}";
-        $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, dateOfBirth: new \DateTimeImmutable($this->day(-12000))));
+        $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: $name, dateOfBirth: new \DateTimeImmutable($this->day(-12000))));
         $this->held->hold($source->name(), self::personRecord('d1', $name, [ImportFields::EMAIL => "rush-{$tail}@example.org", ImportFields::DATE_OF_BIRTH => $this->day(-12000)]));
 
         $run = $this->importFrom($source);
@@ -144,8 +144,8 @@ final class ImportSettlingTest extends ImportsTestCase
         $gone = 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.';
         $this->assertSame([['people', 'g1', $gone, $gale->id], ['memberships', 'g1:one', $gone, $gale->id]], $this->differencesOf($run));
         $membership = $this->stored(Membership::class)->where('person_id', $gale->id)->sole();
-        $memberships = $this->app->make(Memberships::class);
-        $ends = array_map(static fn (MembershipPeriod $period): ?string => $memberships->paidThrough($period), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->get()->all());
+        $memberships = $this->app->make(MembershipRepository::class);
+        $ends = array_map(static fn (MembershipPeriod $period): ?string => $memberships->getPaidThrough($period), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->get()->all());
         $this->assertSame([$this->day(20)], array_values($ends), 'Nothing is ended.');
 
         $this->held->refuse($source->name(), new Refusal(RefusalCode::Unavailable, 'Down.', 'Down.'));
@@ -189,7 +189,7 @@ final class ImportSettlingTest extends ImportsTestCase
     private function typedAddress(): string
     {
         $email = 'typed-'.$this->tail().'@example.org';
-        $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Other Sample', email: $email));
+        $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Other Sample', email: $email));
 
         return $email;
     }

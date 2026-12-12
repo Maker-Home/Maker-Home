@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\Permission;
@@ -143,7 +143,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $this->assertSame($asked, count($this->company->charges), 'The payment company is asked nothing.');
         $this->assertSame($payments, $this->stored(Payment::class)->where('payer_person_id', $payer->id)->count(), 'No payment row is made.');
         $this->assertSame(0, $this->stored(Credit::class)->where('payer_person_id', $payer->id)->count(), 'No credit is made.');
-        $this->assertSame(MembershipTermDays::lastOf($billingDay, $due), $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough(), 'The span is recorded.');
+        $this->assertSame(MembershipTermDays::lastOf($billingDay, $due), $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough(), 'The span is recorded.');
         $this->assertSame(1, $this->hooksAbout('membership.renewed', 'membershipId', $membership->public_id), 'The membership renews.');
         $this->assertSame(0, $this->left($membership));
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$renewals[0]->public_id.'%')->where('payload', 'like', '%SendLedgerNotice%')->count(), 'An invoice of nothing sends no mail.');
@@ -204,7 +204,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         ['household' => $household, 'payer' => $payer] = $this->people->household();
         $this->savedFake($payer, $this->plugin);
-        $family = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->familyPlan(), household: $household));
+        $family = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->familyPlan(), household: $household));
         $this->assertInstanceOf(Membership::class, $family);
         $this->firstTerm($payer, $family, $today, MembershipTermDays::lastOf($billingDay, $today), 6000);
         $other = $this->payer();
@@ -429,7 +429,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $today = $this->billingToday();
         $billingDay = new BillingDay($today);
         $admin = $this->people->person();
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $canceledPayer = $this->payer();
         $canceled = $this->paidMembership($canceledPayer, $this->planOf(), $today, MembershipTermDays::lastOf($billingDay, $today));
         $endedPayer = $this->payer();
@@ -497,7 +497,7 @@ final class FreeMonthRenewalTest extends BillingTestCase
      */
     private function giveFreeMonths(Membership $membership, int $months, string $reason): FreeMonthGrant
     {
-        $grant = $this->app->make(FreeMonthService::class)->give($membership, $months, $reason, ActedBy::person($this->people->person()), null);
+        $grant = $this->app->make(FreeMonthService::class)->grant($membership, $months, $reason, ActedBy::person($this->people->person()), null);
         $this->assertInstanceOf(FreeMonthGrant::class, $grant);
         $this->grants[] = $grant->public_id;
 

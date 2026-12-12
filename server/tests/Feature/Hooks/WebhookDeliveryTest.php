@@ -6,7 +6,7 @@ namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Hooks\OutboundHttp;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
@@ -20,8 +20,8 @@ use App\Services\Hooks\WebhookSender;
 use App\Services\JobQueue\QueuePayloads;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Hooks\WebhookSignature;
-use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\PublicId;
 use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Query\Builder;
@@ -93,9 +93,9 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->subscribe($this->adminId, $this->admin, [HookName::PersonUpdated]);
         $acting = FakeActorContext::person($this->adminId->value, $this->ids->next()->value);
         $this->app->make(ActorContext::class)->actingAs($acting, function (): bool {
-            $people = $this->app->make(PersonRecords::class);
+            $people = $this->app->make(PersonRepository::class);
             $person = $this->app->make(PersonFixture::class)->person();
-            $people->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 010 4000', changesEmergencyContact: true, emergencyContact: new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling')));
+            $people->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: '+1 555 010 4000', changesEmergencyContact: true, emergencyContact: new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling')));
             $people->setLegalName($person, 'Corrected Name');
 
             return true;

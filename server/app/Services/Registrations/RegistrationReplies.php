@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\IncomingReply;
 use App\Contracts\Capabilities\MessageReplies;
 use App\Contracts\Capabilities\MessageReplyHandlers;
 use App\Contracts\Capabilities\ReplyReceived;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
 use App\Models\Notifications\Message;
@@ -48,7 +48,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
      * @param  MessageRecords  $records  The notice a reply answers.
      * @param  RegistrationMessages  $messages  The thread, and writes the reply into it.
      * @param  EventInstructors  $instructors  Whether an instructor may still write about the class.
-     * @param  Guardianships  $guardianships  Whether the recipient is a guardian of today of the person registered.
+     * @param  GuardianshipRepository  $guardianships  Whether the recipient is a guardian of today of the person registered.
      * @param  LoggerInterface  $log  The log.
      * @param  ?int  $pluginRecordId  The row key of the plugin that hands replies in to this handler; null for
      *                                the handler no plugin was given, which places nothing.
@@ -57,7 +57,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
         private MessageRecords $records,
         private RegistrationMessages $messages,
         private EventInstructors $instructors,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private LoggerInterface $log,
         private ?int $pluginRecordId = null,
     ) {}
@@ -143,7 +143,7 @@ final readonly class RegistrationReplies implements MessageReplies, MessageReply
             return RegistrationMessageWrittenAs::Student;
         }
         $person = Person::query()->whereKey($registration->person_id)->first();
-        foreach ($person === null ? [] : $this->guardianships->guardiansOf($person) as $guardian) {
+        foreach ($person === null ? [] : $this->guardianships->getGuardians($person) as $guardian) {
             if ($guardian->id === $recipient->id) {
                 return RegistrationMessageWrittenAs::Guardian;
             }

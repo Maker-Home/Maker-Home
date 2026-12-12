@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\PathRecordResolver;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Models\People\Household;
 
 /**
@@ -14,9 +14,9 @@ use App\Models\People\Household;
 final readonly class HouseholdPathResolver implements PathRecordResolver
 {
     /**
-     * @param  Households  $households  The households.
+     * @param  HouseholdRepository  $households  The households.
      */
-    public function __construct(private Households $households) {}
+    public function __construct(private HouseholdRepository $households) {}
 
     /**
      * The household an id names.

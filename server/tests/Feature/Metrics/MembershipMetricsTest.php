@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Metrics;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
@@ -71,9 +71,9 @@ final class MembershipMetricsTest extends MetricsTestCase
 
         $this->fixture->family();
         $payer = $this->people->person();
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan(), $payer));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan(), $payer));
         $this->assertInstanceOf(Membership::class, $membership);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-5), $this->fixture->day(25), MembershipWriter::Payment));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-5), $this->fixture->day(25), MembershipWriter::Payment));
 
         $this->assertSame($before[MembershipMetrics::GOOD] + 4, $this->counted()[MembershipMetrics::GOOD], 'The three of the household and the holder, and not the holder\'s payer.');
     }
@@ -112,7 +112,7 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
         $this->fixture->inGoodStanding();
-        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(StandingCandidates::class), 2);
+        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StandingCandidates::class), 2);
 
         $values = $this->valuesOf($source);
 
@@ -129,7 +129,7 @@ final class MembershipMetricsTest extends MetricsTestCase
             $this->fixture->family();
         }
         $this->people->suspended();
-        $source = new MembershipMetrics($this->app->make(MembershipStandings::class), $this->app->make(StandingCandidates::class), 4);
+        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StandingCandidates::class), 4);
 
         $statements = 0;
         DB::listen(static function () use (&$statements): void {

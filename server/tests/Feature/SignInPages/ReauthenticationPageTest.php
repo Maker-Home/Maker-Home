@@ -6,8 +6,8 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\ReauthenticationVerifier;
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -38,7 +38,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
         $signedIn = $this->browserSignedIn();
         $asked = $this->ask($signedIn, 'changeClient', ['clientId' => 'ClientOne000000000000a']);
         $page = $this->browse('GET', (string) parse_url((string) $asked->json('reauthenticationAddress'), PHP_URL_PATH));
-        $reauthentication = $this->app->make(Reauthentications::class)->awaiting((string) $asked->json('id'), $signedIn['session']);
+        $reauthentication = $this->app->make(ReauthenticationRepository::class)->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']);
         $this->assertNotNull($reauthentication);
 
         $page->assertStatus(200)->assertSee($this->app->make(ReauthenticationWords::class)->action($reauthentication))->assertSee('ClientOne000000000000a');
@@ -103,7 +103,7 @@ final class ReauthenticationPageTest extends SignInPagesTestCase
         $signedIn = $this->browserSignedIn();
         $asked = $this->ask($signedIn, 'registerClient', []);
         DB::transaction(function () use ($signedIn): void {
-            $this->app->make(SignInSessions::class)->end($signedIn['session'], SignInSessionEnd::SignedOut);
+            $this->app->make(SignInSessionRepository::class)->end($signedIn['session'], SignInSessionEnd::SignedOut);
         });
 
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('GET', '/signIn/reauthentication/'.$asked->json('id'))));

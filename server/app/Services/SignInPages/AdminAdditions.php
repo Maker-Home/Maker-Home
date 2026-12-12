@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\Audit\CommandLineActors;
@@ -51,8 +51,8 @@ final readonly class AdminAdditions
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  ActorContext  $actors  Sets the command line as acting.
      * @param  CommandLineActors  $commandLine  Makes that actor.
-     * @param  PersonRecords  $people  Makes or finds the person.
-     * @param  SignInAddresses  $signInAddresses  Gives a person made here their sign-in address.
+     * @param  PersonRepository  $people  Makes or finds the person.
+     * @param  SignInAddressRepository  $signInAddresses  Gives a person made here their sign-in address.
      * @param  SystemAdmins  $systemAdmins  Gives the role.
      * @param  SystemAdminsOnFile  $systemAdminsOnFile  Whether anybody is a system admin.
      * @param  SignInLinks  $links  Makes the set-up link.
@@ -65,8 +65,8 @@ final readonly class AdminAdditions
         private ConnectionResolverInterface $connections,
         private ActorContext $actors,
         private CommandLineActors $commandLine,
-        private PersonRecords $people,
-        private SignInAddresses $signInAddresses,
+        private PersonRepository $people,
+        private SignInAddressRepository $signInAddresses,
         private SystemAdmins $systemAdmins,
         private SystemAdminsOnFile $systemAdminsOnFile,
         private SignInLinks $links,
@@ -109,7 +109,7 @@ final readonly class AdminAdditions
         if (filter_var($address, FILTER_VALIDATE_EMAIL) === false || trim($name) === '') {
             return new Refusal(RefusalCode::Malformed, 'Give a name and an email address to sign in with.', 'The name is empty or the address is not an email address.');
         }
-        if ($this->signInAddresses->isTaken($address)) {
+        if ($this->signInAddresses->isSignInAddressTaken($address)) {
             return new Refusal(RefusalCode::SignInOnRecord, 'Somebody signs in with that address already: name them with --person.', 'The address is a sign-in address already.');
         }
         $actingFor = $for ?? $this->ids->next();
@@ -124,7 +124,7 @@ final readonly class AdminAdditions
                 $this->giveNextPersonTheId($reserved);
             }
             $person = $this->people->create(new NewPerson(legalName: $name, email: $address));
-            if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
+            if ($this->signInAddresses->changeOwnAddress($person, $address) !== SignInAddressResult::Changed) {
                 throw new \LogicException('A new person is given a sign-in address nobody has.');
             }
             $this->systemAdmins->grant($person);
@@ -147,7 +147,7 @@ final readonly class AdminAdditions
      */
     public function addExisting(Person $person, ?PublicId $for): array|Refusal
     {
-        if ($this->signInAddresses->of($person) === null) {
+        if ($this->signInAddresses->findForPerson($person) === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That person has no sign-in address: give them one first.', 'The person named has no sign-in address.');
         }
         $refusal = $this->forWhom($for);

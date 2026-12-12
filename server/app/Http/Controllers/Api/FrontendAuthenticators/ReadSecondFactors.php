@@ -44,7 +44,7 @@ final readonly class ReadSecondFactors
             array_map(static fn (Authenticator $authenticator): AuthenticatorApp => AuthenticatorApp::of($authenticator, $personId), $this->factors->authenticatorsOf($personId)),
             array_map(fn (Passkey $passkey): ListedPasskey => ListedPasskey::of($passkey, $this->factors->worksHere($passkey), $personId), $this->factors->passkeysOf($personId)),
             $setUp ? $this->factors->unusedRecoveryCodes($personId) : 0,
-            $this->step->forSetUp($personId) !== null,
+            $this->step->getSetUpStep($personId) !== null,
             $personId->publicId(),
         );
     }

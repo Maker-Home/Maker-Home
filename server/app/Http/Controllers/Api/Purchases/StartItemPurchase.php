@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Purchases;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\Permission;
@@ -62,7 +62,7 @@ final readonly class StartItemPurchase
 {
     /**
      * @param  ItemPurchases  $purchases  Opens it.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      * @param  PurchaseCallers  $callers  The earlier purchase's secret, and the caller's address.
@@ -72,7 +72,7 @@ final readonly class StartItemPurchase
      */
     public function __construct(
         private ItemPurchases $purchases,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
         private PurchaseCallers $callers,

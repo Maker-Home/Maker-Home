@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\WorkingTable;
 use App\Http\Middleware\SignIn\IssueInOneTransaction;
@@ -32,13 +32,13 @@ final class ReuseRefusingAuthCodeRepository extends AuthCodeRepository
 {
     /**
      * @param  WorkingStore  $working  Passport's table of codes.
-     * @param  SignInSessions  $sessions  Judges a session live, and stamps its use.
+     * @param  SignInSessionRepository  $sessions  Judges a session live, and stamps its use.
      * @param  TokenAddressCall  $call  Where a session to end, or an answer to give, is noted.
      * @param  TokenAddressLimiter  $limits  The session's brake.
      */
     public function __construct(
         private readonly WorkingStore $working,
-        private readonly SignInSessions $sessions,
+        private readonly SignInSessionRepository $sessions,
         private readonly TokenAddressCall $call,
         private readonly TokenAddressLimiter $limits,
     ) {}

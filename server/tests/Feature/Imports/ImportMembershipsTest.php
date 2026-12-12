@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\PeriodSource;
@@ -161,7 +161,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         $this->assertInstanceOf(\DateTimeImmutable::class, $day);
 
-        return $this->app->make(MembershipStandings::class)->membershipAt($membership, $day->setTime(12, 0));
+        return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, $day->setTime(12, 0));
     }
 
     /**

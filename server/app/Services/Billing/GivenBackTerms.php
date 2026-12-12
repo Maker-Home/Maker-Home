@@ -42,7 +42,7 @@ final readonly class GivenBackTerms implements TermsGivenBack
      * @return array<int, list<array{startsOn: string, paidThrough: ?string}>>
      */
     #[\Override]
-    public function of(array $memberships): array
+    public function getByMembership(array $memberships): array
     {
         if ($memberships === []) {
             return [];

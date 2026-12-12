@@ -9,7 +9,7 @@ use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Plan;
 use App\Support\Access\PlanGrant;
 use App\Support\Hours\WeeklyHours;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 
 /**
  * Plans for a unit test of the decider: the grants the test said, or, until it says, one grant of every
@@ -28,12 +28,12 @@ final class ScriptedAccessPlans implements AccessPlans
     /**
      * The grants: what the test said.
      *
-     * @param  PersonStanding  $standing  Where the person stands, as the decider was answered.
+     * @param  PersonStatus  $standing  Where the person stands, as the decider was answered.
      * @param  \DateTimeImmutable  $at  The moment, kept.
      * @return list<PlanGrant>
      */
     #[\Override]
-    public function grantsAt(PersonStanding $standing, \DateTimeImmutable $at): array
+    public function grantsAt(PersonStatus $standing, \DateTimeImmutable $at): array
     {
         $this->askedAt[] = $at;
         if ($this->grants !== null) {

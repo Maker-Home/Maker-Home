@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Enums\Registrations\SignatureRequestStatus;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -29,12 +29,12 @@ final readonly class SignatureRequestLinks
     public const string PATH = '/sign/open';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the link.
+     * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  SignatureRequests  $requests  The requests, and where each stands.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private SignatureRequests $requests,
         private SettingsReader $settings,
     ) {}

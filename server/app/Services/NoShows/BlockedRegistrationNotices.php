@@ -86,8 +86,8 @@ final readonly class BlockedRegistrationNotices
     {
         // An address is on file ignoring case, so it is written to in lower case.
         $email = mb_strtolower(trim($email));
-        $records = $this->onFile->recordsOf($email);
-        $holding = $records === [] ? [] : $this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now());
+        $records = $this->onFile->listByEmail($email);
+        $holding = $records === [] ? [] : $this->blocks->getActiveAt(array_map(static fn (Person $person): int => $person->id, $records), $this->days->now());
         $today = $this->days->dayOf($this->days->now());
         $sent = 0;
         foreach ($records as $person) {

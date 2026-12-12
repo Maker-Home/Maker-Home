@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Checkouts;
 
 use App\Contracts\Payments\CheckoutAttempt;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\FailureLimit;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Models\Checkouts\Checkout;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -31,17 +31,17 @@ use Illuminate\Http\Request;
 final readonly class CheckoutCallers
 {
     /**
-     * @param  SignInSessions  $sessions  The session a token names.
+     * @param  SignInSessionRepository  $sessions  The session a token names.
      * @param  SinglePurposeLinkService  $links  The link a session was made by.
-     * @param  PersonRecords  $people  The person calling.
+     * @param  PersonRepository  $people  The person calling.
      * @param  Checkouts  $checkouts  The secret's check.
      * @param  FailureLimit  $failures  Records a wrong secret.
      * @param  ActedByCaller  $actors  Who starts a checkout of invoices: the caller's person, or an integration key.
      */
     public function __construct(
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SinglePurposeLinkService $links,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Checkouts $checkouts,
         private FailureLimit $failures,
         private ActedByCaller $actors,

@@ -93,7 +93,7 @@ final readonly class RegistrationBlockDecisions
 
                 return self::decided();
             }
-            $found = array_values(array_filter($this->ladder->of([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->event_registration_id));
+            $found = array_values(array_filter($this->ladder->getByPerson([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->event_registration_id));
             $days = $this->terms->daysOf(($found[0] ?? null)?->step)
                 ?? throw new \LogicException('A block that still waits once its person is settled has a no-show that calls for one.');
             $now = CarbonImmutable::instance($this->terms->now());

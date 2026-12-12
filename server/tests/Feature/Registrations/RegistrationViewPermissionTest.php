@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Http\Requests\Registrations\ListPersonEventRegistrationsRequest;
@@ -78,7 +78,7 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
         $forEveryone = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(4));
         $childs = $this->registrations->registered($forEveryone, $child, [], $guardian)->registrations[0];
         $adult = $this->people->withSignIn(35);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($person);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->add($household, $adult));

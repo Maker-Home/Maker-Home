@@ -21,10 +21,10 @@ interface TextConsents
      *
      * @param  Person  $person  The person.
      */
-    public function numberFor(Person $person): ?string;
+    public function findNumber(Person $person): ?string;
 
     /**
-     * Whether each of some people may be texted now, as {@see self::numberFor()} answers for one, with
+     * Whether each of some people may be texted now, as {@see self::findNumber()} answers for one, with
      * every standing consent among them read in one statement: a page of a list costs the same however
      * many it holds.
      *
@@ -32,5 +32,5 @@ interface TextConsents
      * @param  array<int, ?ContactPoint>  $phones  Each one's number for messages as already read, by their row keys; a person not there has none.
      * @return array<int, bool> By the people's row keys, every one of them there.
      */
-    public function mayBeTexted(array $people, array $phones): array;
+    public function canBeTextedByPerson(array $people, array $phones): array;
 }

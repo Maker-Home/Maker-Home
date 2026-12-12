@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\ReauthenticationVerifier;
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\SignIn\SignInFactor;
@@ -88,7 +88,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         ['payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
         $payment = $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [4000]));
         $outside = $this->people->person();
-        $this->assertTrue($this->app->make(Guardianships::class)->add($outside, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($outside, $minor));
         [, $asAdult] = $this->signedIn(person: $adult);
         [, $adultsToken] = $this->signedInWithPersonalToken(person: $adult);
         [, $asMinor] = $this->signedIn(person: $minor);
@@ -198,7 +198,7 @@ final class PaymentOperationsTest extends LedgerTestCase
     {
         $this->app->forgetInstance(ReauthenticationVerifier::class);
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->give($made['person'], [Permission::MoneyCreditPayoutOrderCreate, Permission::MoneyCreditPayoutOrderConfirm, Permission::MoneyCreditPayoutOrderView, Permission::MoneyPaymentReleaseCredit, Permission::MoneyAccountView, Permission::MembersPersonView]);
         $payer = $this->people->person(name: 'Sample Payer');
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer, [1000]), 1500);
@@ -216,7 +216,7 @@ final class PaymentOperationsTest extends LedgerTestCase
         $reauthentication = $this->stored(Reauthentication::class)->where('public_id', $asked->json('id'))->sole();
         $session = $this->stored(SignInSession::class)->whereKey($reauthentication->sign_in_session_id)->sole();
         $this->assertSame(['A payout of $2.00 to Sample Payer by check'], $this->app->make(ReauthenticationWords::class)->records($reauthentication), 'The reauthentication\'s page names the amount and the person, from the order.');
-        $this->assertInstanceOf(Reauthentication::class, $this->app->make(Reauthentications::class)->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
+        $this->assertInstanceOf(Reauthentication::class, $this->app->make(ReauthenticationRepository::class)->grant($reauthentication, $session, SignInFactor::AuthenticatorCode));
 
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$first->public_id.'/confirm', null, $made['headers'])->assertStatus(201);
         $this->callOperationFromRead('POST', '/api/v1/creditPayoutOrders/'.$second->public_id.'/confirm', null, $made['headers'])->assertStatus(201);

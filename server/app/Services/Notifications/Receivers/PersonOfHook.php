@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Notifications\Receivers;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
@@ -28,13 +28,13 @@ use App\Support\Notifications\Recipient;
 final readonly class PersonOfHook implements NotificationReceivers
 {
     /**
-     * @param  PersonRecords  $people  Finds the person and the address their messages go to.
-     * @param  SignInAddresses  $signIns  The address they sign in with.
+     * @param  PersonRepository  $people  Finds the person and the address their messages go to.
+     * @param  SignInAddressRepository  $signIns  The address they sign in with.
      * @param  NoticeValues  $values  The values of the notice.
      */
     public function __construct(
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
         private NoticeValues $values,
     ) {}
 
@@ -47,7 +47,7 @@ final readonly class PersonOfHook implements NotificationReceivers
      * @throws \LogicException When the hook names no person.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so the notification {$entry->key} has nobody to tell.");
         $person = $this->people->find($personId);
@@ -66,8 +66,8 @@ final readonly class PersonOfHook implements NotificationReceivers
     public function of(Person $person, array $values): array
     {
         $targets = [new NotificationTarget(Recipient::person($person), $values)];
-        $signIn = $this->signIns->of($person)?->value;
-        if ($signIn !== null && mb_strtolower($signIn) !== mb_strtolower((string) $this->people->email($person)?->value)) {
+        $signIn = $this->signIns->findForPerson($person)?->value;
+        if ($signIn !== null && mb_strtolower($signIn) !== mb_strtolower((string) $this->people->getEmail($person)?->value)) {
             $targets[] = new NotificationTarget(Recipient::personAt($person, $signIn), $values);
         }
 

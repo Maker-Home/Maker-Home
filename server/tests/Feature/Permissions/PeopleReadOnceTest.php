@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -139,7 +139,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $holder = $this->stored(Person::class)->findOrFail($membership->person_id);
         $member = $this->callerOf($holder);
         $this->assertTrue($answers->checkOperation($member, Permission::AccessToolView));
-        $ended = $this->asSomeone(fn (): Membership|Refusal => $this->app->make(Memberships::class)->end($membership, null, 'Ended by the test.', ActedBy::person($this->person())));
+        $ended = $this->asSomeone(fn (): Membership|Refusal => $this->app->make(MembershipRepository::class)->end($membership, null, 'Ended by the test.', ActedBy::person($this->person())));
         $this->assertInstanceOf(Membership::class, $ended);
         $this->assertNotTrue($answers->checkOperation($member, Permission::AccessToolView), 'The membership ended, they no longer hold what good standing gives.');
 

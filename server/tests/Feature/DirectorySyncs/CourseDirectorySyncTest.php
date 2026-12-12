@@ -105,7 +105,7 @@ final class CourseDirectorySyncTest extends DirectorySyncsTestCase
         $this->syncOnce($channel);
 
         $this->assertFalse($set->contains($cleared, $course->public_id, CarbonImmutable::now()->toDateTimeImmutable()), 'Clearing the mark takes them off.');
-        $this->assertSame([$kept->id], array_map(static fn (Person $person): int => $person->id, $set->people($course->public_id)), 'A person who completed it in a second class stays when the first mark is cleared.');
+        $this->assertSame([$kept->id], array_map(static fn (Person $person): int => $person->id, $set->listPeople($course->public_id)), 'A person who completed it in a second class stays when the first mark is cleared.');
         $expected = [FakeMessageTransportPlugin::OWN_ACCOUNT, $clearedAccount, $keptAccount];
         sort($expected);
         $this->assertSame($expected, $this->membersOf($place), 'The channel removes nobody by itself.');

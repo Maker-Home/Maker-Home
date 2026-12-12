@@ -70,7 +70,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $channel = $this->synced($chat, $place, $role);
         $this->syncOnce($channel);
 
-        $this->fake->places[$place]['members'] = [FakeMessageTransportPlugin::OWN_ACCOUNT];
+        $this->fake->chatChannels[$place]['members'] = [FakeMessageTransportPlugin::OWN_ACCOUNT];
         $this->syncOnce($channel);
         $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->membersOf($place), 'A person who left is not put back.');
 
@@ -218,7 +218,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $role = $this->role();
         $place = $this->place();
         $channel = $this->synced($chat, $place, $role);
-        unset($this->fake->places[$place]);
+        unset($this->fake->chatChannels[$place]);
 
         $this->syncOnce($channel);
 

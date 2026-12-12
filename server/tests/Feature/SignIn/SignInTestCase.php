@@ -7,12 +7,12 @@ namespace Tests\Feature\SignIn;
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
 use App\Models\SignIn\SignInSession;
@@ -57,7 +57,7 @@ abstract class SignInTestCase extends ApiTestCase
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, SignInSessions::class] as $holdsAnnouncer) {
+        foreach ([SuspensionRepository::class, PersonRepository::class, SignInAddressRepository::class, PersonMerger::class, SignInSessionRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $values = [];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\SignInPages;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Services\SignInPages\LinkLandings;
 use App\Services\SignInPages\LinkMessages;
@@ -34,13 +34,13 @@ final readonly class ConfirmTypedMessageAddress implements HookListener
     private const string EMAIL = 'email';
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  LinkMessages  $messages  Makes and sends the link.
      * @param  LinkLandings  $landings  Where it lands.
      * @param  FirstPartyLanding  $landing  The frontend the hook's call came through.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private LinkMessages $messages,
         private LinkLandings $landings,
         private FirstPartyLanding $landing,

@@ -83,7 +83,7 @@ final class TaskListReadCostTest extends TasksTestCase
         $this->giveTaskList(TaskListKey::Unreachable, [$worker['role']], $manager['headers']);
         $chat = $this->transport(['carriesChat']);
         $this->unreachable();
-        $tie = fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->unreachable(), $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $tie = fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->unreachable(), $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
         $tie();
         $this->minorWithoutGuardian(13);
         $read = function () use ($worker): void {

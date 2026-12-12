@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -176,7 +176,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         [, $standing] = $this->scheduleToRole('peopleList', $role, ReportScheduleFrequency::Daily);
         $grant = $this->stored(RoleGrant::class)->where('person_id', $lost->id)->sole();
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
-        $this->assertInstanceOf(Suspension::class, DB::transaction(fn (): mixed => $this->app->make(Suspensions::class)->suspend($suspended, 'A reason a test gives.', ActedBy::person($this->people->person()))));
+        $this->assertInstanceOf(Suspension::class, DB::transaction(fn (): mixed => $this->app->make(SuspensionRepository::class)->suspend($suspended, 'A reason a test gives.', ActedBy::person($this->people->person()))));
         $this->travel(2)->days();
 
         $this->runScheduled(SendReportSchedules::class);

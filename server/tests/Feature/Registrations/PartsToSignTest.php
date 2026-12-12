@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\RegistrationAnswers;
@@ -139,7 +139,7 @@ final class PartsToSignTest extends SignatureRequestsTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
     }
 
     /**

@@ -86,7 +86,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @return list<string>
      */
     #[\Override]
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array
     {
         $ids = $recordIds === [] ? [] : array_map(strval(...), Course::query()->whereIn('public_id', $recordIds)->pluck('public_id', 'id')->all());
         $completed = $this->completions->coursesCompletedBy($person->id, array_keys($ids), $at);
@@ -125,7 +125,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @param  ?string  $recordId  The course's public id.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         $course = $this->course($recordId);
 
@@ -139,7 +139,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         $course = $this->course($recordId);
         if ($course === null) {
@@ -166,7 +166,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @return list<int> Their row keys, the lowest first.
      */
     #[\Override]
-    public function left(?string $recordId): array
+    public function listPeopleLeft(?string $recordId): array
     {
         $course = $this->course($recordId);
         if ($course === null) {
@@ -208,7 +208,7 @@ final readonly class CompletedCourse implements PeopleSetGrowth, PeopleSetOfReco
      * @return array<string, string> The name, by the public id.
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map(strval(...), Course::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
     }

@@ -69,7 +69,7 @@ final readonly class NoShowLadder implements NoShows
      * @return array<int, list<NoShow>> By the people's row keys, each in the order their classes ended.
      */
     #[\Override]
-    public function of(array $people): array
+    public function getByPerson(array $people): array
     {
         $ladders = [];
         foreach ($people as $person) {
@@ -126,9 +126,9 @@ final readonly class NoShowLadder implements NoShows
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function warningOf(Person $person): ?NoShow
+    public function findWarning(Person $person): ?NoShow
     {
-        $warnings = array_values(array_filter($this->of([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->step === 1 && $noShow->registration->no_show_acknowledged_at === null));
+        $warnings = array_values(array_filter($this->getByPerson([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->step === 1 && $noShow->registration->no_show_acknowledged_at === null));
 
         return $warnings === [] ? null : $warnings[count($warnings) - 1];
     }
@@ -148,7 +148,7 @@ final readonly class NoShowLadder implements NoShows
         }
         $this->connections->connection()->transaction(function () use ($person): void {
             $this->people->hold($person);
-            $ladder = $this->of([$person])[$person->id];
+            $ladder = $this->getByPerson([$person])[$person->id];
             $calling = [];
             foreach ($ladder as $noShow) {
                 if ($noShow->callsForBlock()) {

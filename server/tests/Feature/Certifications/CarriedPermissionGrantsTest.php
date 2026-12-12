@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
@@ -158,7 +158,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         foreach ((new RoleGrant)->newQuery()->where('person_id', $this->makerOf($leaving)->id)->orderBy('id')->get() as $grant) {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
         }
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($this->makerOf($suspended), 'A test of suspension', ActedBy::person($admin)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($this->makerOf($suspended), 'A test of suspension', ActedBy::person($admin)));
         foreach ((new RoleGrant)->newQuery()->where('person_id', $this->makerOf($short)->id)->orderBy('id')->get() as $grant) {
             $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
         }
@@ -166,7 +166,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant(KeysAlone::headers($leaving), $this->people->person(), $steward)->assertStatus(200);
         $this->grant(KeysAlone::headers($suspended), $this->people->person(), $steward)->assertStatus(200);
         $this->grant(KeysAlone::headers($short), $this->people->person(), $steward)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($this->makerOf($suspended), ActedBy::person($admin)));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($this->makerOf($suspended), ActedBy::person($admin)));
 
         $person = $this->people->person();
         DB::beginTransaction();

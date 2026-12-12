@@ -6,8 +6,8 @@ namespace App\Services\Notifications;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\NamedLock;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
@@ -98,8 +98,8 @@ final readonly class ChatAccountMatches
     /**
      * @param  PluginRegistry  $registry  The transports.
      * @param  ChatAccountService  $accounts  Ties an account found.
-     * @param  PersonRecords  $people  A person's contact points.
-     * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
+     * @param  PersonRepository  $people  A person's contact points.
+     * @param  ContactDetailsOwnership  $charge  Whether an import source is in charge of a person's details.
      * @param  SettingsReader  $settings  How many people a run asks about.
      * @param  Repository  $cache  Where the run stopped.
      * @param  LoggerInterface  $log  The log.
@@ -109,8 +109,8 @@ final readonly class ChatAccountMatches
     public function __construct(
         private PluginRegistry $registry,
         private ChatAccountService $accounts,
-        private PersonRecords $people,
-        private ContactDetailsCharge $charge,
+        private PersonRepository $people,
+        private ContactDetailsOwnership $charge,
         private SettingsReader $settings,
         private Repository $cache,
         private LoggerInterface $log,
@@ -134,13 +134,13 @@ final readonly class ChatAccountMatches
      */
     public function matchAddress(Person $person): ?string
     {
-        $points = array_values(array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
+        $points = array_values(array_filter($this->people->getContactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
         foreach ($points as $point) {
             if ($point->for_sign_in) {
                 return $point->value;
             }
         }
-        if ($points === [] || ! $this->charge->isInChargeElsewhere($person)) {
+        if ($points === [] || ! $this->charge->isManagedExternally($person)) {
             return null;
         }
         usort($points, static fn (ContactPoint $first, ContactPoint $second): int => [! $first->for_messages, $first->id] <=> [! $second->for_messages, $second->id]);
@@ -437,7 +437,7 @@ final readonly class ChatAccountMatches
      */
     private function tieFound(InstalledPlugin $plugin, Person $person, string $found, bool $signsIn, array $context): bool
     {
-        if ($this->accounts->wasUntiedByHand($person, (int) $plugin->recordId, $found)) {
+        if ($this->accounts->wasUnlinkedManually($person, (int) $plugin->recordId, $found)) {
             $this->log->info('The chat account found by email was untied from this person by hand, so it is not tied again', $context);
 
             return false;

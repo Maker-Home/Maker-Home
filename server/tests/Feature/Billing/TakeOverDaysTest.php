@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -32,19 +32,19 @@ final class TakeOverDaysTest extends MembershipsTestCase
 {
     private BillingDays $billingDays;
 
-    private Memberships $memberships;
+    private MembershipRepository $memberships;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->billingDays = $this->app->make(BillingDays::class);
-        $this->memberships = $this->app->make(Memberships::class);
+        $this->memberships = $this->app->make(MembershipRepository::class);
     }
 
     public function test_with_no_paid_span_with_a_last_day_none_is_read_and_the_hand_over_is_refused(): void
     {
-        $membership = $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
+        $membership = $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->assertNull($this->billingDays->takeOverDays([$this->reread($membership)])[$membership->id]);
@@ -184,7 +184,7 @@ final class TakeOverDaysTest extends MembershipsTestCase
      */
     private function paid(Person $holder, int $from, int $through): Membership
     {
-        $membership = $this->memberships->open(new NewMembership($holder, $this->fixture->plan()));
+        $membership = $this->memberships->create(new NewMembership($holder, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
 
@@ -204,7 +204,7 @@ final class TakeOverDaysTest extends MembershipsTestCase
         $plan = $this->fixture->plan();
 
         return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $from, $through): Membership {
-            $membership = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Import));
 

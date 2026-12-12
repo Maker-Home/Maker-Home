@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Models\Ledger\Invoice;
@@ -254,7 +254,7 @@ final class KeyMembershipTest extends CheckoutsTestCase
     private function forgetMemberships(): void
     {
         $this->app->forgetInstance(MembershipService::class);
-        $this->app->forgetInstance(Memberships::class);
+        $this->app->forgetInstance(MembershipRepository::class);
         $this->app->forgetInstance(FirstTermInvoices::class);
     }
 }

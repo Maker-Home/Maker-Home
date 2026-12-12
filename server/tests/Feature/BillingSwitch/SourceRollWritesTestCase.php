@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\BillingSwitch;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\EnvironmentName;
 use App\Enums\Imports\ImportLinkType;
@@ -182,7 +182,7 @@ abstract class SourceRollWritesTestCase extends BillingSwitchTestCase
      */
     protected function emailOf(Person $person): string
     {
-        $email = $this->app->make(PersonRecords::class)->email($person)?->value;
+        $email = $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertNotNull($email);
 
         return $email;

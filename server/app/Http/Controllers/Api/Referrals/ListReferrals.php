@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Referrals;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Referrals\ListReferralsRequest;
 use App\Http\Resources\Referrals\Referral;
 use App\Services\Referrals\ReferralAnswers;
@@ -22,11 +22,11 @@ final readonly class ListReferrals
 {
     /**
      * @param  ReferralAnswers  $answers  The referrals, paged.
-     * @param  PersonRecords  $people  The people the filters name.
+     * @param  PersonRepository  $people  The people the filters name.
      */
     public function __construct(
         private ReferralAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

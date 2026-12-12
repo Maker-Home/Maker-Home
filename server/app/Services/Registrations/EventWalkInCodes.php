@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Events\Teaching;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\MadeLimit;
@@ -66,7 +66,7 @@ final readonly class EventWalkInCodes
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a code is made in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the event, asked again under the event's lock.
-     * @param  Suspensions  $suspensions  Whether its maker is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
      * @param  Purchases  $purchases  Where a purchase that names a code stands.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
@@ -80,7 +80,7 @@ final readonly class EventWalkInCodes
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private Purchases $purchases,
         private RandomSource $random,
         private SettingsReader $settings,
@@ -372,7 +372,7 @@ final readonly class EventWalkInCodes
     {
         $eventKeys = array_values(array_unique(array_map(static fn (EventWalkInCode $code): int => $code->event_id, $codes)));
         $makerKeys = array_values(array_unique(array_map(static fn (EventWalkInCode $code): int => $code->made_by_person_id, $codes)));
-        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $lettingIn = [];
         foreach ($makerKeys as $makerKey) {
             if (isset($suspended[$makerKey])) {

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignIn\SignInSessionType;
@@ -55,7 +55,7 @@ use Psr\Clock\ClockInterface;
  * stamp is a working row of its own, and so is the moment a role's powers lapsed for want of use, which
  * a later use cannot undo: only a second factor proven after it brings the powers back (SEC-21).
  */
-final readonly class SignInSessionService implements SignInSessions
+final readonly class SignInSessionService implements SignInSessionRepository
 {
     /** The device a personal token's session names. */
     public const string PERSONAL_TOKEN_DEVICE = 'Personal access token';
@@ -70,10 +70,10 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  The limits.
-     * @param  Suspensions  $suspensions  Whether a person is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether a person is suspended.
      * @param  WorkingStore  $working  Writes the stamps and Passport's tables.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  SignInAddresses  $addresses  The person's latest change of sign-in address.
+     * @param  SignInAddressRepository  $addresses  The person's latest change of sign-in address.
      * @param  DevelopmentSignIns  $development  Whether a development sign-in starts the timers here.
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
      * @param  SignInSessionTypes  $types  What keeps each type of session alive.
@@ -84,10 +84,10 @@ final readonly class SignInSessionService implements SignInSessions
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private SettingsReader $settings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private WorkingStore $working,
         private CursorPager $pager,
-        private SignInAddresses $addresses,
+        private SignInAddressRepository $addresses,
         private DevelopmentSignIns $development,
         private RuntimeEnvironment $environment,
         private SignInSessionTypes $types,
@@ -170,7 +170,7 @@ final readonly class SignInSessionService implements SignInSessions
      *                         token's, a link's.
      */
     #[\Override]
-    public function prove(SignInSession $session, SignInFactor $factor): SignInSession
+    public function verifyFactor(SignInSession $session, SignInFactor $factor): SignInSession
     {
         if (! ($this->types->ruleOf($session->type)->provesFactors ?? false)) {
             throw new \LogicException('No factor is ever proven in a session of this type (API-18, API-19).');
@@ -191,7 +191,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  string  $publicId  The id as it arrived.
      */
     #[\Override]
-    public function live(string $publicId): ?SignInSession
+    public function findLive(string $publicId): ?SignInSession
     {
         if (! PublicId::fromText($publicId) instanceof PublicId) {
             return null;
@@ -238,7 +238,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @return list<int>
      */
     #[\Override]
-    public function everSignedIn(array $personKeys): array
+    public function listEverSignedIn(array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
@@ -266,7 +266,7 @@ final readonly class SignInSessionService implements SignInSessions
         if ($session->expires_at === null ? $rule->idleSetting === null && $rule->greatestAgeSetting === null : ! $session->expires_at->greaterThan($now)) {
             return false;
         }
-        if ($rule->idleSetting !== null && ! $this->lastUsedAt($session)->addSeconds($this->settings->integer($rule->idleSetting))->greaterThan($now)) {
+        if ($rule->idleSetting !== null && ! $this->getLastUsedAt($session)->addSeconds($this->settings->integer($rule->idleSetting))->greaterThan($now)) {
             return false;
         }
         if ($rule->greatestAgeSetting !== null && ! $session->created_at->addSeconds($this->settings->integer($rule->greatestAgeSetting))->greaterThan($now)) {
@@ -280,14 +280,14 @@ final readonly class SignInSessionService implements SignInSessions
             return false;
         }
         // A session made before a suspension stays ended after it is lifted, though nothing recorded it.
-        $suspendedAt = $this->suspensions->lastBegan($person);
+        $suspendedAt = $this->suspensions->getLastBeganAt($person);
         if ($suspendedAt !== null && ! $session->created_at->greaterThan($suspendedAt)) {
             return false;
         }
         // A browser made before a change of the sign-in address ends with it, all but the one it was made in.
         // One made in the same moment is taken as made after it, as a session can be only when time stands still.
         if ($session->isBrowser()) {
-            $change = $this->addresses->latestChangeEndingSessions($person);
+            $change = $this->addresses->findLatestChangeEndingSessions($person);
             if ($change !== null && $change->sign_in_session_id !== $session->id && $session->created_at->lessThan($change->created_at)) {
                 return false;
             }
@@ -329,7 +329,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInSession  $session  The session.
      */
     #[\Override]
-    public function lastUsedAt(SignInSession $session): CarbonImmutable
+    public function getLastUsedAt(SignInSession $session): CarbonImmutable
     {
         return $this->stamp($session)['last_used_at'] ?? $session->created_at;
     }
@@ -365,7 +365,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  SignInSession  $session  The session.
      */
     #[\Override]
-    public function rolePowersUntil(SignInSession $session): ?CarbonImmutable
+    public function getRolePowersUntil(SignInSession $session): ?CarbonImmutable
     {
         $secondFactor = $session->secondFactorProvenAt() ?? $this->development->provenAt($session);
         if ($secondFactor === null || ! $session->isBrowser()) {
@@ -392,7 +392,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @throws \LogicException Outside a developer's machine and a test run, with nothing changed.
      */
     #[\Override]
-    public function lapseRolePowersOf(Person $person): int
+    public function expireRolePowers(Person $person): int
     {
         if (! $this->environment->isDevelopment()) {
             throw new \LogicException('Role powers are lapsed by hand only on a developer\'s machine or in a test run.');
@@ -460,7 +460,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
      */
     #[\Override]
-    public function endBrowserSessionsOf(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
+    public function endPersonBrowserSessions(Person $person, SignInSessionEnd $reason, ?SignInSession $except = null, ?\DateTimeInterface $madeBy = null): int
     {
         $query = $this->openSessionsOf($person, $madeBy)->where('type', SignInSessionType::Browser->value);
         if ($except !== null) {
@@ -478,7 +478,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  ?\DateTimeInterface  $madeBy  End only sessions made at or before this moment; null for all.
      */
     #[\Override]
-    public function endEverySessionOf(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
+    public function endPersonSessions(Person $person, SignInSessionEnd $reason, ?\DateTimeInterface $madeBy = null): int
     {
         return $this->endAll($this->openSessionsOf($person, $madeBy), $reason);
     }
@@ -490,7 +490,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @return int How many were revoked.
      */
     #[\Override]
-    public function revokeEveryToken(): int
+    public function revokeAllTokens(): int
     {
         return $this->connections->connection()->transaction(function (): int {
             $revoked = 0;
@@ -511,7 +511,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  list<array{table: string, id: int}>  $skip  The rows refused earlier in the run, not tried again.
      */
     #[\Override]
-    public function endEveryone(array $skip = []): BulkEndResult
+    public function endAllSessions(array $skip = []): BulkEndResult
     {
         return $this->bulkEnd->pass(
             static fn (): Builder => SignInSession::query()->whereNull('ended_at'),

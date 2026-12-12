@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Reports\ReportRunState;
 use App\Models\People\Person;
@@ -197,10 +197,10 @@ final class ReportResultsTest extends ReportsTestCase
         // Forty-one more people may begin at most one more batch of the roll's, wherever the run's roll
         // stands against a batch's size; a read for each of them would cost more than forty.
         $this->assertLessThan(self::MOST_GROWTH, $after - $before, 'Forty-one more people on the roll take no read of their own.');
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         foreach ($rows as $row) {
             $person = $this->stored(Person::class)->where('public_id', $row->personId?->value)->firstOrFail();
-            $this->assertSame($standings->personAt($person, $query->at)->standing->value ?? 'none', $row->cells['standing'], 'A batch gives each person the standing one asked alone gives.');
+            $this->assertSame($standings->getStatusAt($person, $query->at)->standing->value ?? 'none', $row->cells['standing'], 'A batch gives each person the standing one asked alone gives.');
         }
     }
 

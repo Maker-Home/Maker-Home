@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\AgreementSignature;
@@ -93,7 +93,7 @@ final class MinorPaperSignatureTest extends AgreementsTestCase
     public function test_a_person_under_18_by_the_age_they_stated_has_both_parts_on_paper(): void
     {
         $agreement = $this->agreement();
-        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value));
+        $child = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value));
         DB::transaction(static function () use ($child): void {
             $child->setAttribute('stated_age', 'under18');
             $child->save();

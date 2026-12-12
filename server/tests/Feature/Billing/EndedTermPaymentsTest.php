@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
@@ -239,7 +239,7 @@ final class EndedTermPaymentsTest extends CheckoutsTestCase
 
         $joiner = $this->people->person();
         $this->savedFake($joiner, $plugin);
-        $pending = $this->app->make(Memberships::class)->open(new NewMembership($joiner, $this->fixture->plan()));
+        $pending = $this->app->make(MembershipRepository::class)->create(new NewMembership($joiner, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $pending);
         [, $joining] = $this->signedIn(person: $joiner);
         $this->payInvoiceFromRead($this->termInvoice($joiner, $pending, -2, 27)->public_id, [...$joining, 'Idempotency-Key' => 'pay-'.$this->unknownId()->value])->assertStatus(202);

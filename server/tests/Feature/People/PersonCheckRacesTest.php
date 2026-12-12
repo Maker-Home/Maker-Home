@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
@@ -75,7 +75,7 @@ final class PersonCheckRacesTest extends PeopleOperationsTestCase
     public function test_two_dates_of_birth_given_at_once_write_once(): void
     {
         for ($round = 0; $round < self::ROUNDS; $round++) {
-            $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)))));
+            $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)))));
             [$one, $two] = [$this->fixture->bornYearsAgo(30)->format('Y-m-d'), $this->fixture->bornYearsAgo(31)->format('Y-m-d')];
 
             $answers = $this->meet(['dateOfBirth', [$person->public_id, $person->public_id, $one]], ['dateOfBirth', [$person->public_id, $person->public_id, $two]], true);

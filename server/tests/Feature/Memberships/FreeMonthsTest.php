@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\FreeMonths;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -118,7 +118,7 @@ final class FreeMonthsTest extends LedgerTestCase
     public function test_a_membership_that_does_not_renew_or_has_lapsed_or_ended_is_refused(): void
     {
         [$admin, $as] = $this->signedIn(self::ADMIN);
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $sponsored = $this->fixture->assigned($this->people->person());
         $canceled = $this->fixture->inGoodStanding();
         $this->assertNotInstanceOf(Refusal::class, $memberships->cancel($canceled, ActedBy::person($admin)));
@@ -156,8 +156,8 @@ final class FreeMonthsTest extends LedgerTestCase
     public function test_nobody_gives_free_months_to_a_membership_they_pay_for_or_whose_household_they_pay_for_and_anyone_else_and_a_key_give_as_before(): void
     {
         [$admin, $as] = $this->signedIn(self::ADMIN);
-        $memberships = $this->app->make(Memberships::class);
-        $paidFor = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $admin));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $paidFor = $memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), payer: $admin));
         $this->assertInstanceOf(Membership::class, $paidFor);
         $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($paidFor, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
         ['membership' => $family, 'payer' => $householdPayer] = $this->fixture->family();
@@ -277,9 +277,9 @@ final class FreeMonthsTest extends LedgerTestCase
         $door = $this->app->make(FreeMonths::class);
         $source = 'referral:'.$this->unknownId()->value;
 
-        $first = $door->give($membership, 1, 'For bringing a new member.', ActedBy::system(), $source);
-        $again = $door->give($membership, 1, 'For bringing a new member.', ActedBy::system(), $source);
-        $elsewhere = $door->give($other, 3, 'For bringing a new member.', ActedBy::system(), $source);
+        $first = $door->grant($membership, 1, 'For bringing a new member.', ActedBy::system(), $source);
+        $again = $door->grant($membership, 1, 'For bringing a new member.', ActedBy::system(), $source);
+        $elsewhere = $door->grant($other, 3, 'For bringing a new member.', ActedBy::system(), $source);
 
         $this->assertInstanceOf(FreeMonthGrant::class, $first);
         $this->assertInstanceOf(FreeMonthGrant::class, $again);
@@ -287,7 +287,7 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertSame([$first->public_id, $first->public_id], [$again->public_id, $elsewhere->public_id], 'A repeat names the first grant.');
         $this->assertSame(1, $this->stored(FreeMonthGrant::class)->whereIn('membership_id', [$membership->id, $other->id])->count());
         $this->assertSame([null, null], [$first->given_by_person_id, $first->given_by_integration_key_id]);
-        $this->assertSame([1, 0], array_values($door->leftOf([$membership, $other])));
+        $this->assertSame([1, 0], array_values($door->getMonthsLeftByMembership([$membership, $other])));
         $this->assertSame([], $this->freeMonthNoticesQueued($membership, $other), 'What the system gives for a record is told by the part that owns the record.');
         [, $as] = $this->signedIn(self::ADMIN);
         $this->list($membership, $as)->assertJsonPath('items.0.givenBy', null)->assertJsonPath('items.0.givenByIntegrationKey', null);

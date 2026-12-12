@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
@@ -51,7 +51,7 @@ final readonly class MembershipNotices
 
     /**
      * @param  Notifier  $notifier  Sends them.
-     * @param  Households  $households  The people on a household's plan, and its payer.
+     * @param  HouseholdRepository  $households  The people on a household's plan, and its payer.
      * @param  PersonAges  $ages  Who of them is known to be an adult.
      * @param  StandingService  $standings  The membership's last day.
      * @param  MembershipDays  $days  Today.
@@ -60,7 +60,7 @@ final readonly class MembershipNotices
      */
     public function __construct(
         private Notifier $notifier,
-        private Households $households,
+        private HouseholdRepository $households,
         private PersonAges $ages,
         private StandingService $standings,
         private MembershipDays $days,
@@ -113,7 +113,7 @@ final readonly class MembershipNotices
         $parameters = [
             'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME),
             'plan' => $plan->name,
-            'endsOn' => $this->standings->factsOf([$membership])[$membership->id]->lastDay() ?? '',
+            'endsOn' => $this->standings->getFactsByMembership([$membership])[$membership->id]->lastDay() ?? '',
         ];
         $origin = $key.'.'.$membershipId.'.'.$canceledAt;
         foreach ($this->adultsOn($membership) as $person) {
@@ -133,8 +133,8 @@ final readonly class MembershipNotices
     public function adultsOn(Membership $membership): array
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $this->households->payer($household);
-        $people = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->peopleOn($household, $this->days->today());
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $this->households->getPayer($household);
+        $people = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->getPeopleOnDate($household, $this->days->today());
         $told = $payer === null ? [] : [$payer->id => $payer];
         foreach ($people as $person) {
             if (! array_key_exists($person->id, $told) && $this->ages->isKnownAdult($person)) {

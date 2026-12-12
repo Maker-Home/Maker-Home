@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -97,7 +97,7 @@ final class AccessSliceJoinedTest extends AccessTestCase
         $this->assertSame(self::UNKNOWN, $this->check($afterMerge, $reader)->assertStatus(200)->json(), 'A badge\'s code that names the person merged away is nobody\'s.');
 
         $suspended = $this->states->inGoodStanding('Sample Suspended Member');
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertInstanceOf(Suspension::class, DB::transaction(static fn (): mixed => $suspensions->suspend($suspended, 'Sample suspension.', ActedBy::person($admin['person']))));
         $texts[] = $suspendedCode = $this->codeOf($suspended);
         $this->assertSame(self::BENCH_ANSWERS[AccessBenchFixture::SUSPENDED], $this->check($suspendedCode, $reader)->json());

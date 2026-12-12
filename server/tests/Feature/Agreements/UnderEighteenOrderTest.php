@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Models\Documents\Document;
 use App\Models\People\Household;
@@ -60,7 +60,7 @@ final class UnderEighteenOrderTest extends AgreementsTestCase
      */
     private function noAge(): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
     }
 
     /**
@@ -87,7 +87,7 @@ final class UnderEighteenOrderTest extends AgreementsTestCase
      */
     private function planOf(Person $payer): Household
     {
-        $household = $this->app->make(Households::class)->create($payer);
+        $household = $this->app->make(HouseholdRepository::class)->create($payer);
         $this->assertInstanceOf(Household::class, $household);
 
         return $household;
@@ -103,7 +103,7 @@ final class UnderEighteenOrderTest extends AgreementsTestCase
     private function onPlan(Household $household, Person $person, int $ageBand): Person
     {
         $payer = $this->stored(Person::class)->whereKey($household->payer_person_id)->firstOrFail();
-        $this->assertTrue($this->app->make(Households::class)->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
 
         return $person;
     }

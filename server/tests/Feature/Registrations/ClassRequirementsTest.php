@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Registrations;
 
 use App\Contracts\Certifications\ClassCertifications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IdentityChecks\IdentityDocumentType;
@@ -373,7 +373,7 @@ final class ClassRequirementsTest extends AttendanceTestCase
     private function live(Person $person): array
     {
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

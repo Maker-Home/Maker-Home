@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
@@ -60,8 +60,8 @@ final readonly class SignInAddressUndos
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  SignInLinks  $links  Uses the links up.
      * @param  SignInAccounts  $accounts  The person the link names.
-     * @param  SignInAddresses  $signInAddresses  Puts the old address back.
-     * @param  SignInSessions  $sessions  Ends every session.
+     * @param  SignInAddressRepository  $signInAddresses  Puts the old address back.
+     * @param  SignInSessionRepository  $sessions  Ends every session.
      * @param  SettingsReader  $settings  How long an undo can be pressed.
      * @param  ClockInterface  $clock  The time now.
      * @param  Passwords  $passwords  Forgets the password.
@@ -72,8 +72,8 @@ final readonly class SignInAddressUndos
         private ConnectionResolverInterface $connections,
         private SignInLinks $links,
         private SignInAccounts $accounts,
-        private SignInAddresses $signInAddresses,
-        private SignInSessions $sessions,
+        private SignInAddressRepository $signInAddresses,
+        private SignInSessionRepository $sessions,
         private SettingsReader $settings,
         private ClockInterface $clock,
         private Passwords $passwords,
@@ -180,10 +180,10 @@ final readonly class SignInAddressUndos
                 if ($person === null || $change === null || $change->person_id !== $person->id || ! $this->links->claim($link, $pressedIn)) {
                     return false;
                 }
-                if ($this->signInAddresses->undoOwn($person, $change) !== SignInAddressOutcome::Changed) {
+                if ($this->signInAddresses->undoOwnChange($person, $change) !== SignInAddressResult::Changed) {
                     throw new NothingDone;
                 }
-                $this->sessions->endEverySessionOf($person, SignInSessionEnd::SignInAddressChanged);
+                $this->sessions->endPersonSessions($person, SignInSessionEnd::SignInAddressChanged);
                 $this->enrollments->revokeEveryOf($person);
                 $this->links->useUpUnusedOf($person);
                 $this->passwords->forget($person);

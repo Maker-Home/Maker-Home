@@ -21,5 +21,5 @@ interface RecoveryStamps
      *
      * @param  string  $address  The address typed, or the person's sign-in address.
      */
-    public function stampFor(string $address): string;
+    public function getStamp(string $address): string;
 }

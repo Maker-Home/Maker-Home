@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -118,7 +118,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $start = $this->billingToday();
         $payer = $this->payer();
         $yearly = $this->planOf(PlanTerm::Yearly, 27000);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $yearly));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $yearly));
         $this->assertInstanceOf(Membership::class, $membership);
         $billingDay = new BillingDay($start);
         $year = $this->termInvoice($payer, $membership, 27000, $start, MembershipTermDays::lastOfYear($billingDay, $start));
@@ -139,9 +139,9 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $start = $this->billingToday();
         $payer = $this->payer();
         $from = $this->planOf(PlanTerm::Monthly, 2500);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
-        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $start, MembershipTermDays::lastOf(new BillingDay($start), $start), MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $start, MembershipTermDays::lastOf(new BillingDay($start), $start), MembershipWriter::Payment));
         $this->onDay(MembershipTermDays::after($start, 10));
         $today = $this->app->make(MembershipDays::class)->today();
         $dearer = $this->planOf(PlanTerm::Monthly, 4000);
@@ -164,7 +164,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $payer = $this->payer(null);
         $this->savedFake($payer, $this->plugin);
         $from = $this->planOf(PlanTerm::Monthly, 5000);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(5000, self::CURRENCY), new LineTerm($start, MembershipTermDays::lastOf(new BillingDay($start), $start)))),
@@ -202,7 +202,7 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $payer = $this->payer(null);
         $this->savedFake($payer, $this->plugin);
         $from = $this->planOf(PlanTerm::Monthly, 3818);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(3818, self::CURRENCY), new LineTerm($start, MembershipTermDays::lastOf(new BillingDay($start), $start))), [], [new LineTax('Sales tax', 70000, new Money(267, self::CURRENCY))]),
@@ -283,9 +283,9 @@ final class PlanChangeLatestLineTest extends BillingTestCase
         $last = MembershipTermDays::lastOf(new BillingDay($start), $start);
         $payer = $this->payer(null);
         $this->savedFake($payer, $this->plugin);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->planOf(PlanTerm::Monthly, 2500)));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->planOf(PlanTerm::Monthly, 2500)));
         $this->assertInstanceOf(Membership::class, $membership);
-        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $start, $last, MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $start, $last, MembershipWriter::Payment));
         $providerReference = $this->company->chargedElsewhere(2500, self::CURRENCY, CarbonImmutable::now());
         $sourceId = $this->unknownId()->value;
         $payment = $this->actors->actingAs(self::importActor(), fn (): Payment => DB::transaction(function () use ($payer, $membership, $start, $last, $source, $sourceId, $providerReference): Payment {

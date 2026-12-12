@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\TeachingOffers;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Courses\Course;
@@ -199,6 +199,6 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
      */
     private function emailOf(Person $person): string
     {
-        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        return (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 }

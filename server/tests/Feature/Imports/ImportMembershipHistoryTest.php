@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -80,8 +80,8 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $this->hold($source, 'c1', 'Cress Sample', $this->accountRecord('c1:level', 'c1', 'level', $this->day(10)));
         $this->importFrom($source);
 
-        $memberships = $this->app->make(Memberships::class);
-        $reads = array_map(static fn (MembershipPeriod $span): ?string => $memberships->paidThrough($span), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
+        $memberships = $this->app->make(MembershipRepository::class);
+        $reads = array_map(static fn (MembershipPeriod $span): ?string => $memberships->getPaidThrough($span), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all());
         $this->assertSame([$this->day(10), $this->addDays($first, 1)], $reads, 'Moved earlier, every span that reads later is corrected, never below its own first day.');
         $this->assertSame(2, count($this->spansOf($membership)), 'No span is changed or added.');
     }
@@ -126,9 +126,9 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $this->hold($source, 'f1', 'Fennel Sample', $this->accountRecord('f1:two', 'f1', 'two', $this->day(30)));
         $run = $this->importFrom($source);
 
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $old->id)->sole();
-        $this->assertSame($this->day(-1), $memberships->paidThrough($span), 'The old membership ends on the day before the run.');
+        $this->assertSame($this->day(-1), $memberships->getPaidThrough($span), 'The old membership ends on the day before the run.');
         $this->assertSame(ImportLinkEnd::MovedPlan, $this->linkOf($source, 'f1:one')->end_type);
         $this->assertContains(['memberships', 'f1:one', 'Its holder moved to another plan at the source, so it was ended.'], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $this->differencesOf($run)));
         $this->assertSame([[$this->day(0), $this->day(30)]], $this->spansOf($this->linkedMembership($source, 'f1:two')));
@@ -249,7 +249,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $day = \DateTimeImmutable::createFromFormat('!Y-m-d', $this->day($days), new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
         $this->assertInstanceOf(\DateTimeImmutable::class, $day);
 
-        return $this->app->make(MembershipStandings::class)->membershipAt($membership, $day->setTime(12, 0));
+        return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, $day->setTime(12, 0));
     }
 
     /**

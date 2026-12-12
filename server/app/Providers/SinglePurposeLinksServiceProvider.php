@@ -6,7 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Permissions\ScopeSubjects;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInSessionType;
@@ -43,7 +43,7 @@ final class SinglePurposeLinksServiceProvider extends ServiceProvider
         $this->app->singleton(SignInSessionTypes::class, fn (): SignInSessionTypes => $this->signInTypes());
         $this->app->singleton(LinkSubjects::class);
         $this->app->singleton(SinglePurposeLinkService::class);
-        $this->app->singleton(SinglePurposeLinks::class, SinglePurposeLinkService::class);
+        $this->app->singleton(SinglePurposeLinkRepository::class, SinglePurposeLinkService::class);
         $this->app->singleton(ScopeSubjects::class, TokenScopeSubjects::class);
     }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Purchases;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -25,12 +25,12 @@ final readonly class PurchaseCallers
 {
     /**
      * @param  Purchases  $purchases  The secret's check.
-     * @param  PersonRecords  $people  The person calling.
+     * @param  PersonRepository  $people  The person calling.
      * @param  FailureLimit  $failures  Records a wrong secret.
      */
     public function __construct(
         private Purchases $purchases,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private FailureLimit $failures,
     ) {}
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -46,7 +46,7 @@ final class PrivateDetailsKeyLimitsTest extends RegistrationsTestCase
     private function maker(): Person
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], self::everyPermissionARoleCanBeGiven());
 
         return $made['person'];

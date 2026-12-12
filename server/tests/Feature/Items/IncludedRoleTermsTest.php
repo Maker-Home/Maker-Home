@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -139,12 +139,12 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
         $this->assertSame([$due, $due], [$this->dueOn($second), $this->dueOn($others)]);
         $lastPaid = CarbonImmutable::parse($this->dayOf(0))->diffInDays(CarbonImmutable::parse($due)) - 1;
         foreach ([$steward, $other] as $holder) {
-            $this->paidAgain($this->app->make(MembershipStandings::class)->personOn($holder, $this->dayOf(0))->membership ?? throw new \LogicException('A member has a membership.'), (int) $lastPaid, 21);
+            $this->paidAgain($this->app->make(MembershipStatuses::class)->getStatusOnDate($holder, $this->dayOf(0))->membership ?? throw new \LogicException('A member has a membership.'), (int) $lastPaid, 21);
         }
         $this->forgetQueuedJobs();
 
         $this->onDueDay($first);
-        $this->assertSame(Standing::Grace, $this->app->make(MembershipStandings::class)->personOn($steward, $due)->standing, 'The holder\'s membership is in grace on the due day.');
+        $this->assertSame(Standing::Grace, $this->app->make(MembershipStatuses::class)->getStatusOnDate($steward, $due)->standing, 'The holder\'s membership is in grace on the due day.');
         $this->cover();
 
         $this->assertSame([2, 1, 2], [count($this->periodsOf($first)), count($this->periodsOf($second)), count($this->periodsOf($others))], 'Each holder keeps the one included earliest, whatever the other holder holds, though their memberships are in grace.');

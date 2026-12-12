@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\Authorizer;
 use App\Contracts\EventGround\RegistrationFacts;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ListEventsRequest;
@@ -56,7 +56,7 @@ final readonly class ListEvents
      * @param  EventLists  $lists  The calendar.
      * @param  EventAnswers  $answers  The answer for each.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  Authorizer  $permissions  Whether the caller reads every event, as the filter by run asks.
@@ -68,7 +68,7 @@ final readonly class ListEvents
         private EventLists $lists,
         private EventAnswers $answers,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RegistrationFacts $registrations,
         private DayRanges $ranges,
         private Authorizer $permissions,

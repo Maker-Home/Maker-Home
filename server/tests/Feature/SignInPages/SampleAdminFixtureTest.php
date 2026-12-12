@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Models\People\Person;
@@ -29,7 +29,7 @@ final class SampleAdminFixtureTest extends SignInPagesTestCase
     public function test_a_new_person_is_made_a_system_admin_with_the_sample_password_when_nobody_signs_in_with_the_address(): void
     {
         $address = 'sample-admin-'.Str::lower(Str::random(10)).'@example.org';
-        $this->assertFalse($this->app->make(SignInAddresses::class)->isTaken($address));
+        $this->assertFalse($this->app->make(SignInAddressRepository::class)->isSignInAddressTaken($address));
 
         $admin = $this->app->make(SampleAdminFixture::class)->signingInWith($address);
 

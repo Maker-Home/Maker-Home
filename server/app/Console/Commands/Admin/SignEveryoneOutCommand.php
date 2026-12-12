@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Console\Commands\Admin;
 
 use App\Contracts\ActorContext;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Services\Audit\CommandLineActors;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\SignInPages\SignInLinks;
@@ -75,15 +75,15 @@ final class SignEveryoneOutCommand extends Command
     /**
      * End every session.
      *
-     * @param  SignInSessions  $sessions  Ends them.
-     * @param  PersonRecords  $people  Finds the person `--for` names.
+     * @param  SignInSessionRepository  $sessions  Ends them.
+     * @param  PersonRepository  $people  Finds the person `--for` names.
      * @param  ActorContext  $actors  Sets the command line as acting.
      * @param  CommandLineActors  $commandLine  Makes that actor.
      * @param  SignInLinks  $links  Uses up every unused link.
      * @param  BadgeEnrollments  $enrollments  Revokes every phone.
      * @param  LoggerInterface  $log  Says how the run went, and what stopped.
      */
-    public function handle(SignInSessions $sessions, PersonRecords $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): int
+    public function handle(SignInSessionRepository $sessions, PersonRepository $people, ActorContext $actors, CommandLineActors $commandLine, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): int
     {
         $forOption = $this->option('for');
         $for = is_string($forOption) && $forOption !== '' ? PublicId::fromText($forOption) : null;
@@ -145,12 +145,12 @@ final class SignEveryoneOutCommand extends Command
      * parts that did are kept as still finding new rows.
      *
      * @param  array{tokens: int, sign_in_links: int, sign_in_sessions: int, badge_enrollments: int, refused: list<array{table: string, id: int}>, stopped: list<string>, still: list<string>, passes: int}  $done  What was done, added to as it goes.
-     * @param  SignInSessions  $sessions  Revokes the tokens and ends the sessions.
+     * @param  SignInSessionRepository  $sessions  Revokes the tokens and ends the sessions.
      * @param  SignInLinks  $links  Uses up the links.
      * @param  BadgeEnrollments  $enrollments  Revokes the phones.
      * @param  LoggerInterface  $log  Where a part that stopped is logged.
      */
-    private function signOutEveryone(array &$done, SignInSessions $sessions, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): void
+    private function signOutEveryone(array &$done, SignInSessionRepository $sessions, SignInLinks $links, BadgeEnrollments $enrollments, LoggerInterface $log): void
     {
         do {
             $done['passes']++;
@@ -159,9 +159,9 @@ final class SignEveryoneOutCommand extends Command
             foreach ([self::SESSIONS, self::TOKENS, self::LINKS, self::PHONES] as $part) {
                 try {
                     $result = match ($part) {
-                        self::TOKENS => new BulkEndResult($sessions->revokeEveryToken()),
+                        self::TOKENS => new BulkEndResult($sessions->revokeAllTokens()),
                         self::LINKS => $links->useUpEveryones($done['refused']),
-                        self::SESSIONS => $sessions->endEveryone($done['refused']),
+                        self::SESSIONS => $sessions->endAllSessions($done['refused']),
                         self::PHONES => $enrollments->revokeEveryone($done['refused']),
                     };
                 } catch (\Throwable $failure) {

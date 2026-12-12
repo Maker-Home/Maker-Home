@@ -6,8 +6,8 @@ namespace Tests\Feature\Audit;
 
 use App\Contracts\ActorContext;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -80,8 +80,8 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
         $empty = array_values(array_filter($columns, static fn (string $column): bool => $holders[$column] === []));
         $this->assertSame([], $empty, 'Every person column holds a row in the world.');
 
-        $people = $this->app->make(PersonRecords::class);
-        $signIns = $this->app->make(SignInAddresses::class);
+        $people = $this->app->make(PersonRepository::class);
+        $signIns = $this->app->make(SignInAddressRepository::class);
         $merger = $this->app->make(PersonMerger::class);
         $left = [];
         $gone = [];
@@ -96,7 +96,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             $kept = $this->asSystem(static fn (): Person => $people->create(new NewPerson($from->legal_name, $from->date_of_birth === null ? null : new \DateTimeImmutable($from->date_of_birth))));
 
             // The person kept is new, with the merged one's legal name and date of birth, so no part refuses the two.
-            $answer = $this->asSystem(static fn (): Person|Refusal => $merger->merge($kept, $from, $signIns->of($from) === null ? null : $from));
+            $answer = $this->asSystem(static fn (): Person|Refusal => $merger->merge($kept, $from, $signIns->findForPerson($from) === null ? null : $from));
 
             $this->assertInstanceOf(Person::class, $answer, 'Person '.$id.' is merged: '.($answer instanceof Refusal ? $answer->code->value.' '.$answer->devMessage : ''));
             foreach ($moved as $column) {
@@ -144,12 +144,12 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
                 // A write the world refuses, as one whose record is in another state, fills nothing.
             }
         }
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         $this->asSystem(function () use ($people): void {
             $giver = $people->create(new NewPerson('Free Month Giver'));
             $membership = (new Membership)->newQuery()->whereNull('canceled_at')->orderBy('id')->firstOrFail();
             $grants = $this->app->make(FreeMonthService::class);
-            $grant = $grants->give($membership, 1, 'Ran the open house.', ActedBy::person($giver), null);
+            $grant = $grants->grant($membership, 1, 'Ran the open house.', ActedBy::person($giver), null);
             $this->assertInstanceOf(FreeMonthGrant::class, $grant);
             $this->assertInstanceOf(FreeMonthGrant::class, $grants->takeBack($grant, ActedBy::person($giver)));
             $into = $people->create(new NewPerson('Merged Into'));
@@ -165,7 +165,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
      */
     private function giveEveryColumnARow(): void
     {
-        $person = $this->asSystem(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson('Census Holder')));
+        $person = $this->asSystem(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson('Census Holder')));
         // Written for the person, as a job a person scheduled is, so the audit trail names them as the one it was for.
         $this->asSystem(function () use ($person): void {
             $this->writeRowsFor($person);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -103,7 +103,7 @@ final readonly class ImportComparison
      * @param  ImportLinks  $links  The links.
      * @param  StandingService  $standings  Each membership's standing now.
      * @param  ClockInterface  $clock  The time now.
-     * @param  Households  $households  The household a gone person is still in.
+     * @param  HouseholdRepository  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      * @param  SourceRoll  $roll  What the source should show of each membership billed here.
      * @param  ImportedRegistrations  $registrations  What is counted here of the registrations of the events read.
@@ -112,7 +112,7 @@ final readonly class ImportComparison
         private ImportLinks $links,
         private StandingService $standings,
         private ClockInterface $clock,
-        private Households $households,
+        private HouseholdRepository $households,
         private MembershipPlans $plans,
         private SourceRoll $roll,
         private ImportedRegistrations $registrations,
@@ -462,7 +462,7 @@ final readonly class ImportComparison
     private function householdWords(int $pluginId, ImportLink $link): string
     {
         $person = Person::query()->whereKey($link->localId())->first();
-        $household = $person === null ? null : $this->households->of($person);
+        $household = $person === null ? null : $this->households->findForPerson($person);
         if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
             return '';
         }

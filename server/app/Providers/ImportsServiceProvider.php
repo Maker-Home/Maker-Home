@@ -8,7 +8,7 @@ use App\Contracts\Access\AccessImports;
 use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\PathRecordResolver;
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Integrations\Capability;
 use App\Jobs\Imports\AskImportedMembers;
@@ -100,7 +100,7 @@ final class ImportsServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(ContactDetailsCharge::class, ImportedDetailsCharge::class);
+        $this->app->singleton(ContactDetailsOwnership::class, ImportedDetailsCharge::class);
         $this->app->singleton(MembershipImportFreshness::class, ImportedMembershipFreshness::class);
         $this->app->singleton(AccessImports::class, ImportedAccessPeople::class);
         $this->app->singleton(ImportLinkColumns::class);

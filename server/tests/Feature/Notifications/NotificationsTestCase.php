@@ -12,7 +12,7 @@ use App\Contracts\Capabilities\DeliveryReports;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\NotificationReason;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -26,7 +26,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
 use App\Enums\Notifications\TiedBy;
 use App\Enums\Notifications\Timing;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Http\Requests\ChatAccounts\TieChatAccountRequest;
 use App\Http\Requests\Messages\ChangeNotificationRequest;
 use App\Http\Requests\Messages\PreviewNotificationRequest;
@@ -197,7 +197,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     protected function knownPerson(?string $name = null): Person
     {
         $person = $this->people->person(name: $name);
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $this->emailOf($person)));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $this->emailOf($person)));
 
         return $person;
     }
@@ -251,7 +251,7 @@ abstract class NotificationsTestCase extends ApiTestCase
     protected function tieChat(Person $person, InstalledPlugin $plugin): string
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($person, $plugin, $account, TiedBy::Hand));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $plugin, $account, TiedBy::Hand));
 
         return $account;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SearchedRecords;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -72,9 +72,9 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
     public function test_no_document_carries_anything_of_a_person_or_holds_a_reason_a_note_a_card_s_digits_or_a_secret(): void
     {
         $person = $this->people->personWithEveryDetail();
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $details = array_values(array_filter([
-            $records->email($person)?->value, $records->phone($person)?->value, $person->date_of_birth, $person->postal_line_1,
+            $records->getEmail($person)?->value, $records->getPhone($person)?->value, $person->date_of_birth, $person->postal_line_1,
             $person->postal_city, $person->postal_region, $person->emergency_contact_name, $person->emergency_contact_phone,
         ], static fn (?string $detail): bool => $detail !== null && $detail !== ''));
         $this->assertCount(8, $details, 'The person has every detail the census looks for.');

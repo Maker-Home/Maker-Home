@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PlanChangeState;
 use App\Enums\Notifications\Audience;
@@ -42,12 +42,12 @@ final readonly class PlanChangeNotices
 
     /**
      * @param  Notifier  $notifier  Sends it.
-     * @param  Households  $households  Who pays for a household.
+     * @param  HouseholdRepository  $households  Who pays for a household.
      * @param  SettingsReader  $settings  The organization's name.
      */
     public function __construct(
         private Notifier $notifier,
-        private Households $households,
+        private HouseholdRepository $households,
         private SettingsReader $settings,
     ) {}
 
@@ -98,7 +98,7 @@ final readonly class PlanChangeNotices
         }
         $membership = Membership::query()->whereKey($change->membership_id)->firstOrFail();
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+        $payer = $household instanceof Household ? $this->households->getPayer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
         $charge = $change->charge_id === null ? null : Charge::query()->whereKey($change->charge_id)->first();
         $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), [
             'name' => $payer->display_name,

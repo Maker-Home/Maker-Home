@@ -22,7 +22,7 @@ interface NotificationPreferences
      * @param  Person  $person  The person.
      * @param  NotificationEntry  $entry  The notification.
      */
-    public function wants(Person $person, NotificationEntry $entry): bool;
+    public function isWanted(Person $person, NotificationEntry $entry): bool;
 
     /**
      * The channels the person wants it on, in the order they want them tried: some of the
@@ -32,5 +32,5 @@ interface NotificationPreferences
      * @param  NotificationEntry  $entry  The notification.
      * @return list<Channel>
      */
-    public function channels(Person $person, NotificationEntry $entry): array;
+    public function getChannels(Person $person, NotificationEntry $entry): array;
 }

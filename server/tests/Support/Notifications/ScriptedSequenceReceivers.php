@@ -35,7 +35,7 @@ final class ScriptedSequenceReceivers implements SequenceReceivers
      * @throws \RuntimeException For a record the test says fails to be read.
      */
     #[\Override]
-    public function targets(NotificationSequence $sequence, PublicId $subjectId): array
+    public function getTargets(NotificationSequence $sequence, PublicId $subjectId): array
     {
         if (in_array($subjectId->value, $this->throwing, true)) {
             throw new \RuntimeException('The record could not be read.');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\Audit\AuditedConnection;
@@ -37,7 +37,7 @@ final class PayerLegalNameMigrationTest extends LedgerTestCase
 
     public function test_rows_written_before_keep_no_name_and_read_the_present_one(): void
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $payer = $records->setLegalName($this->people->person(), 'Before Name');
         $this->assertInstanceOf(Person::class, $payer);
         [, $as] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView]);

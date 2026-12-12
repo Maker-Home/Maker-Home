@@ -39,7 +39,7 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
      * @return list<NotificationTarget>
      */
     #[\Override]
-    public function targets(NotificationSequence $sequence, PublicId $subjectId): array
+    public function getTargets(NotificationSequence $sequence, PublicId $subjectId): array
     {
         $case = $this->caseOf($subjectId);
         if ($case === null) {

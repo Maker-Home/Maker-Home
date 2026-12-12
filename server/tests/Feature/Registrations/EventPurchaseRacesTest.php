@@ -7,8 +7,8 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\WaitlistMode;
 use App\Enums\Integrations\PaymentOutcome;
@@ -145,7 +145,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
         $event = $this->openClass(seats: 4);
         ['guardian' => $first, 'minor' => $child] = $this->people->guardianAndMinor();
         $second = $this->people->withSignIn(40);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($second, $child));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($second, $child));
         $checkouts = [];
         foreach ([$first, $second] as $guardian) {
             [, $as] = $this->signedIn(person: $guardian);
@@ -180,7 +180,7 @@ final class EventPurchaseRacesTest extends EventPurchasesTestCase
 
         $this->assertSame(['created', 'created'], $answers, 'Both answer the one outcome.');
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
-        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($buyer));
+        $this->assertNotNull($this->app->make(SignInAddressRepository::class)->findForPerson($buyer));
         $this->assertSame(1, $this->stored(SignInAddressChange::class)->where('person_id', $buyer->id)->count(), 'The address is given once.');
         $this->assertSame('created', $this->stored(EventPurchase::class)->where('purchase_id', $purchase->id)->sole()->address_outcome?->value);
     }

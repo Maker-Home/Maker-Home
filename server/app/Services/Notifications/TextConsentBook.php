@@ -6,7 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\TextConsents;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Notifications\NotificationTextConsentEnding;
@@ -58,7 +58,7 @@ final readonly class TextConsentBook implements TextConsents
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a write is made in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock a person's consent is written under.
-     * @param  PersonRecords  $people  The person's number for messages.
+     * @param  PersonRepository  $people  The person's number for messages.
      * @param  SettingsReader  $settings  The wording.
      * @param  ClockInterface  $clock  When it was given or withdrawn.
      * @param  LoggerInterface  $log  The log.
@@ -67,7 +67,7 @@ final readonly class TextConsentBook implements TextConsents
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -119,7 +119,7 @@ final readonly class TextConsentBook implements TextConsents
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function numberFor(Person $person): ?string
+    public function findNumber(Person $person): ?string
     {
         $consent = $this->standing($person);
         if ($consent === null || $consent->wording_version !== $this->wordingVersion()) {
@@ -141,7 +141,7 @@ final readonly class TextConsentBook implements TextConsents
      * @throws QueryException When the read fails for any reason but a pending migration.
      */
     #[\Override]
-    public function mayBeTexted(array $people, array $phones): array
+    public function canBeTextedByPerson(array $people, array $phones): array
     {
         $answers = [];
         foreach ($people as $person) {
@@ -310,7 +310,7 @@ final readonly class TextConsentBook implements TextConsents
      */
     private function confirmedNumber(Person $person): ?string
     {
-        return $this->confirmed($this->people->phone($person));
+        return $this->confirmed($this->people->getPhone($person));
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\Permissions\ScopeSubjects;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Support\Api\Caller;
 use App\Support\SignIn\SignInSessionTypes;
 use Illuminate\Database\Eloquent\Model;
@@ -28,11 +28,11 @@ final readonly class TokenScopeSubjects implements ScopeSubjects
     private \WeakMap $kept;
 
     /**
-     * @param  SignInSessions  $sessions  Finds the caller's live session.
+     * @param  SignInSessionRepository  $sessions  Finds the caller's live session.
      * @param  SignInSessionTypes  $types  What each type's tokens were issued for.
      */
     public function __construct(
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SignInSessionTypes $types,
     ) {
         $this->kept = new \WeakMap;
@@ -50,7 +50,7 @@ final readonly class TokenScopeSubjects implements ScopeSubjects
             return null;
         }
         if (! isset($this->kept[$caller])) {
-            $session = $this->sessions->live($caller->signInSessionId->value);
+            $session = $this->sessions->findLive($caller->signInSessionId->value);
             $this->kept[$caller] = [$session === null ? null : $this->types->ruleOf($session->type)?->subjectOf($session)];
         }
 

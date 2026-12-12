@@ -6,7 +6,7 @@ namespace Tests\Feature\Payments;
 
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -116,7 +116,7 @@ final class ChargerTest extends PaymentsTestCase
         $payer = $this->stored(Person::class)->whereKey($membership->payer_person_id)->sole();
         $this->savedFake($payer, $plugin);
         $invoice = $this->ledgerRows->invoice($payer, [4000], InvoiceLineType::MembershipTerm, forId: $membership->public_id);
-        DB::transaction(fn (): bool => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource));
+        DB::transaction(fn (): bool => $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::ImportSource));
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
         $order = new ChargeOrder($payer, $lines, PaymentsChargeOrigin::Renewal, 'Dues', false);
 

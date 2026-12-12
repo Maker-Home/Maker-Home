@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Agreements\AgreementRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\People\ChangePersonRequest;
 use App\Models\Agreements\AgreementSignature;
@@ -105,7 +105,7 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
     }
 
     /**
@@ -131,6 +131,6 @@ final class PersonSignatureRequestMinorTest extends PersonSignatureRequestsTestC
      */
     private function isCurrent(Person $person): bool
     {
-        return $this->app->make(Agreements::class)->isCurrent($person, $this->agreement, CarbonImmutable::now()->toDateTimeImmutable());
+        return $this->app->make(AgreementRepository::class)->isCurrent($person, $this->agreement, CarbonImmutable::now()->toDateTimeImmutable());
     }
 }

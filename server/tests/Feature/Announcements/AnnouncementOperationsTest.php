@@ -67,7 +67,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
         $this->announce($as, ['startsAt' => $this->moment($this->now()->addDays(3)), 'endsAt' => $this->moment($this->now()->addDays(2))])
             ->assertStatus(400)->assertJsonPath('error.fields.endsAt', 'The end must come after the start.');
         // The post itself holds the end to the start it writes, before any transport is asked for its places.
-        $this->outbox->postPlacesThrow = true;
+        $this->outbox->destinationsThrow = true;
         $book = $this->app->make(AnnouncementBook::class);
         $now = $this->now();
         $place = new SharedPlace($this->transport->id, 'sample-news');
@@ -76,7 +76,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
             ActedBy::system(),
             static fn (Broadcast $broadcast): ?Refusal => null,
         ));
-        $this->outbox->postPlacesThrow = false;
+        $this->outbox->destinationsThrow = false;
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame([RefusalCode::Malformed, ['endsAt' => 'The end must come after the start.']], [$refused->code, $refused->fields]);

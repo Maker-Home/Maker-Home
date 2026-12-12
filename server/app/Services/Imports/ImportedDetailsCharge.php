@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
@@ -27,7 +27,7 @@ use Illuminate\Database\Eloquent\Builder;
  * never a whole run that listed the person's records as gone or not placed. Runs are purged after a
  * time, so a person no run has read since reads as never brought.
  */
-final readonly class ImportedDetailsCharge implements ContactDetailsCharge
+final readonly class ImportedDetailsCharge implements ContactDetailsOwnership
 {
     /**
      * @param  Passwords  $passwords  Whether a person has chosen a password here: a temporary one an admin set does not count (SEC-69).
@@ -42,7 +42,7 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function isInChargeElsewhere(Person $person): bool
+    public function isManagedExternally(Person $person): bool
     {
         return ! $this->passwords->hasChosen($person) && $this->links($person)->exists();
     }
@@ -53,9 +53,9 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function lastBroughtAt(Person $person): ?\DateTimeImmutable
+    public function getLastImportedAt(Person $person): ?\DateTimeImmutable
     {
-        if (! $this->isInChargeElsewhere($person)) {
+        if (! $this->isManagedExternally($person)) {
             return null;
         }
         $links = $this->links($person)->get();
@@ -70,14 +70,14 @@ final readonly class ImportedDetailsCharge implements ContactDetailsCharge
 
     /**
      * Of some people, those a source is in charge of, each with when a source in charge of them last
-     * brought them, as {@see isInChargeElsewhere()} and {@see lastBroughtAt()} answer for one: whether each
+     * brought them, as {@see isManagedExternally()} and {@see getLastImportedAt()} answer for one: whether each
      * has a password, their links and when the links' sources last brought them, each read once for all.
      *
      * @param  list<Person>  $people  The people.
      * @return array<int, ?\DateTimeImmutable> By the row keys of those a source is in charge of.
      */
     #[\Override]
-    public function inChargeElsewhereOfEach(array $people): array
+    public function getManagedExternallyByPerson(array $people): array
     {
         if ($people === []) {
             return [];

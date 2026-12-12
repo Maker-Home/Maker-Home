@@ -123,7 +123,7 @@ final readonly class AdminMessages implements MessageOriginReader
      * @return array<string, MessageWriter> By origin; one that is no admin's message is left out.
      */
     #[\Override]
-    public function writersOf(array $origins): array
+    public function getWriters(array $origins): array
     {
         if ($origins === []) {
             return [];

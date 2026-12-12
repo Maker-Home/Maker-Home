@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\Items\UnitOccupancy;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Items\ItemWaitlistEntryEnd;
 use App\Enums\Items\ItemWaitlistEntryState;
 use App\Enums\Memberships\Standing;
@@ -39,13 +39,13 @@ final readonly class ItemWaitlistReader
 
     /**
      * @param  UnitOccupancy  $occupancy  Which units are held.
-     * @param  MembershipStandings  $standings  Whose person may take an item now.
+     * @param  MembershipStatuses  $standings  Whose person may take an item now.
      * @param  MembershipDays  $days  The time now.
      * @param  CursorPager  $pager  Pages a list.
      */
     public function __construct(
         private UnitOccupancy $occupancy,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private CursorPager $pager,
     ) {}
@@ -195,7 +195,7 @@ final readonly class ItemWaitlistReader
         /** @var list<Person> $people */
         $people = array_values(Person::query()->whereIn('id', $personKeys)->orderBy('id')->get()->all());
         $good = [];
-        foreach ($this->standings->peopleNow($people) as $personKey => $standing) {
+        foreach ($this->standings->getStatusesNow($people) as $personKey => $standing) {
             if ($standing === Standing::Good) {
                 $good[$personKey] = true;
             }

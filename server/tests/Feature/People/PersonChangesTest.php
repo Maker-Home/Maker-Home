@@ -6,9 +6,9 @@ namespace Tests\Feature\People;
 
 use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -180,7 +180,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_update_person_details_refuses_an_empty_change_an_undeclared_field_and_a_change_while_the_import_is_in_charge(): void
     {
         $person = $this->person();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
 
         $this->callOperation('PATCH', '/api/v1/people/'.$person->public_id, [], $this->withTagOf('/api/v1/people/'.$person->public_id, $as))->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -196,7 +196,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     public function test_while_the_import_is_in_charge_the_postal_address_and_the_emergency_contact_are_still_entered(): void
     {
         $person = $this->person();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$person->id]));
         $as = $this->signedIn($person);
         $address = ['lines' => ['2 Sample Street'], 'city' => 'Sample City', 'region' => 'Sample Region', 'postalCode' => '00000', 'country' => 'US'];
 
@@ -220,7 +220,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => ''], $this->withTagOf($path, $admin))->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['dateOfBirth']]]);
 
         $this->assertSame($person->date_of_birth, $this->fresh($person)->date_of_birth);
-        $this->assertNotNull($this->app->make(PersonRecords::class)->email($person));
+        $this->assertNotNull($this->app->make(PersonRepository::class)->getEmail($person));
     }
 
     public function test_a_date_of_birth_after_today_is_refused_and_today_is_taken(): void
@@ -254,7 +254,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
     {
         $person = $this->person();
         $charged = $this->person();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$charged->id]));
         $own = $this->signedIn($person);
         $admin = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $path = '/api/v1/people/'.$person->public_id;

@@ -51,7 +51,7 @@ final readonly class NoShowAcknowledgments
                 return $locked;
             }
             $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
-            $found = array_values(array_filter($this->noShows->of([$person])[$person->id] ?? [], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->id));
+            $found = array_values(array_filter($this->noShows->getByPerson([$person])[$person->id] ?? [], static fn (NoShow $noShow): bool => $noShow->registration->id === $locked->id));
             if (($found[0] ?? null)?->step !== 1) {
                 return new Refusal(RefusalCode::NotANoShow, 'You can\'t acknowledge this class. Only a first missed class is acknowledged.', 'The registration is not a no-show that counts at step 1.');
             }

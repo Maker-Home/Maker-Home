@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Imports\ImportLinkType;
@@ -86,12 +86,12 @@ final readonly class ImportedMembersAsked
      * @param  ConnectionResolverInterface  $connections  The transaction each notice sent is written in. Its default connection is asked at each call.
      * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept yet.
      * @param  ImportLinkColumns  $links  Which links still lead to their people.
-     * @param  MembershipStandings  $standings  Where each person stands now.
+     * @param  MembershipStatuses  $standings  Where each person stands now.
      * @param  AreaRequirements  $areas  What the areas at the top list.
      * @param  AgreementDocuments  $book  The current version of each agreement listed.
      * @param  AgreementSignatures  $signatures  Who still signs each agreement listed for each person.
      * @param  IdentityChecks  $identityChecks  Whose ID check is on record.
-     * @param  Guardianships  $guardianships  The guardians on record.
+     * @param  GuardianshipRepository  $guardianships  The guardians on record.
      * @param  Notifier  $notifier  Sends each notice.
      * @param  WorkingStore  $store  The notices sent.
      * @param  SettingsReader  $settings  Whether asking is on, the spacing and the count, the organization's name, the frontend's address and the doors' day.
@@ -103,12 +103,12 @@ final readonly class ImportedMembersAsked
         private ConnectionResolverInterface $connections,
         private ImportedMemberNoticesTable $table,
         private ImportLinkColumns $links,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private AreaRequirements $areas,
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private IdentityChecks $identityChecks,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private Notifier $notifier,
         private WorkingStore $store,
         private SettingsReader $settings,
@@ -164,7 +164,7 @@ final readonly class ImportedMembersAsked
      */
     private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked, AgreementReaders $readers): int
     {
-        $standings = $this->standings->peopleNow($people);
+        $standings = $this->standings->getStatusesNow($people);
         $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
         if ($members === []) {
             return 0;
@@ -305,7 +305,7 @@ final readonly class ImportedMembersAsked
 
             return true;
         }
-        $guardians = $this->guardianships->guardiansOf($member);
+        $guardians = $this->guardianships->getGuardians($member);
         $byThem = array_values(array_filter($missing, static fn (array $each): bool => in_array(AgreementSigner::Person, $each['stillToSign'], true)));
         if ($byThem !== []) {
             $this->notifier->send(ImportedMembersNotices::AGREEMENTS_ASKED_MINOR, new NotificationTarget(Recipient::person($member), [

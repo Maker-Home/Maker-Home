@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\SignInSessions;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SignInSessionRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
@@ -79,12 +79,12 @@ final class SinglePurposeLinksTest extends SignInTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         // The parts that own these types register their own; a person stands in for each record here.
         $this->swap(LinkSubjects::class, new LinkSubjects);
         $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
+        $this->app->forgetInstance(SinglePurposeLinkRepository::class);
         $subjects = $this->app->make(LinkSubjects::class);
         $types = $this->app->make(SinglePurposeLinkTypes::class);
         foreach ([SinglePurposeLinkSubject::RecoveryCase, SinglePurposeLinkSubject::SubscriptionRequest] as $subject) {
@@ -306,7 +306,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
 
         $this->callOperation('GET', '/api/v1/linkSubjects/'.$person->public_id, headers: $token)
             ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($this->linkSession())));
+        $this->assertFalse($this->app->make(SignInSessionRepository::class)->isLive($this->stored($this->linkSession())));
     }
 
     public function test_a_link_whose_record_changed_hands_since_it_was_sent_is_refused_and_its_token_stops(): void
@@ -358,7 +358,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
     {
         $person = $this->people->person();
         $secret = $this->issue(SinglePurposeLinkType::PayOverdue, $person);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
 
         $this->exchange($secret)->assertStatus(401)->assertJsonPath('error.code', 'linkRefused');
     }
@@ -403,7 +403,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/signInSessions/'.$link->public_id, headers: $signedIn['headers'])
             ->assertStatus(404);
 
-        $sessions = $this->app->make(SignInSessions::class);
+        $sessions = $this->app->make(SignInSessionRepository::class);
         $this->assertTrue($sessions->isLive($this->stored($link)));
         $this->travel($this->settings->integer(SinglePurposeLinkSettings::IDLE_SECONDS) + 1)->seconds();
         $this->assertFalse($sessions->isLive($this->stored($link)), 'A link\'s session ends when it sits idle.');
@@ -508,8 +508,8 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
+        $this->app->forgetInstance(SinglePurposeLinkRepository::class);
+        $this->app->forgetInstance(SinglePurposeLinkRepository::class);
         $person = $this->people->person();
 
         $secret = $this->issue(SinglePurposeLinkType::PayOverdue, $person);
@@ -530,7 +530,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
 
     public function test_a_link_is_issued_only_for_a_record_its_part_finds_and_that_stands(): void
     {
-        $links = $this->app->make(SinglePurposeLinks::class);
+        $links = $this->app->make(SinglePurposeLinkRepository::class);
         $person = $this->people->person();
         $before = DB::table('single_purpose_links')->count();
 
@@ -569,7 +569,7 @@ final class SinglePurposeLinksTest extends SignInTestCase
      */
     private function issue(SinglePurposeLinkType $type, Person $record): string
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue($type, $record->public_id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue($type, $record->public_id);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

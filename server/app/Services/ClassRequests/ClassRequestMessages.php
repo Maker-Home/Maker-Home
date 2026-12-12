@@ -197,7 +197,7 @@ final readonly class ClassRequestMessages implements MessageOriginReader
      * @return array<string, MessageWriter> By origin; one that is no message of such a thread is left out.
      */
     #[\Override]
-    public function writersOf(array $origins): array
+    public function getWriters(array $origins): array
     {
         if ($origins === []) {
             return [];

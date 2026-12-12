@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Search;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -39,14 +39,14 @@ final class PeopleTestSource implements SearchSource
     private array $offered = [];
 
     /**
-     * @param  PersonRecords  $people  Finds a person who stands.
+     * @param  PersonRepository  $people  Finds a person who stands.
      * @param  Authorizer  $permissions  The permission function.
      * @param  PersonListSight  $sight  Whether a caller searches email addresses.
      * @param  SuspensionService  $suspensions  Whether a person is suspended.
      * @param  bool  $withPhone  Whether its collection declares a field for a phone number too, as a new version's fields would.
      */
     public function __construct(
-        private readonly PersonRecords $people,
+        private readonly PersonRepository $people,
         private readonly Authorizer $permissions,
         private readonly PersonListSight $sight,
         private readonly SuspensionService $suspensions,

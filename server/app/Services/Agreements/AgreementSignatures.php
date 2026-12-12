@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -20,7 +20,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Services\People\StandingPeople;
 use App\Support\Agreements\AgreementReaders;
 use App\Support\Agreements\PersonAgreementState;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Audit\RecordGone;
 use App\Support\People\AgeOnRecord;
 use App\Support\PeopleSets\PeopleSets;
@@ -29,7 +29,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 
 /**
  * Signatures, and whether a person is current (docs/design.md AGR-2, AGR-3, AGR-5, AGR-8, AGE-7): the one
- * place a signature is recorded, and the one rule of currency, which {@see Agreements} states.
+ * place a signature is recorded, and the one rule of currency, which {@see AgreementRepository} states.
  *
  * A signature is recorded inside the caller's transaction, with the person it is for and the guardian
  * who signs held against a merge (MEM-14), under the shared lock on its agreement that publishing waits
@@ -45,7 +45,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * keeps a day: from that day, in the organization's days, a signature of an earlier version no longer
  * counts.
  */
-final readonly class AgreementSignatures implements Agreements
+final readonly class AgreementSignatures implements AgreementRepository
 {
     /** How a moment is handed to a query: with its microseconds and its offset, so no zone shifts it. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
@@ -53,7 +53,7 @@ final readonly class AgreementSignatures implements Agreements
     /**
      * @param  ConnectionResolverInterface  $connections  Whether the caller's transaction is open. Its default connection is asked at each call.
      * @param  AgreementDocuments  $book  The agreements, their versions and their lock.
-     * @param  Guardianships  $guardianships  Who answers for a child.
+     * @param  GuardianshipRepository  $guardianships  Who answers for a child.
      * @param  Minors  $minors  Whether a person is under 18 at a moment, the one place it is decided.
      * @param  MembershipDays  $days  The time now and the organization's days.
      * @param  HookAnnouncer  $hooks  Announces a signature.
@@ -66,7 +66,7 @@ final readonly class AgreementSignatures implements Agreements
     public function __construct(
         private ConnectionResolverInterface $connections,
         private AgreementDocuments $book,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private Minors $minors,
         private MembershipDays $days,
         private HookAnnouncer $hooks,
@@ -87,7 +87,7 @@ final readonly class AgreementSignatures implements Agreements
      * @return list<DocumentVersion>
      */
     #[\Override]
-    public function stillToSign(?Person $person, \DateTimeImmutable $at): array
+    public function listUnsigned(?Person $person, \DateTimeImmutable $at): array
     {
         $heldTo = $this->holds->heldTo($this->days->dayOf($at));
         /** @var list<Document> $held */
@@ -129,7 +129,7 @@ final readonly class AgreementSignatures implements Agreements
      * @return array<int, bool>
      */
     #[\Override]
-    public function currentOfEach(array $people, Document $agreement, \DateTimeImmutable $at): array
+    public function isCurrentByPerson(array $people, Document $agreement, \DateTimeImmutable $at): array
     {
         $current = [];
         foreach ($this->signaturesOfEach($people, $agreement, $at) as $personId => ['age' => $age, 'signatures' => $theirs]) {
@@ -147,7 +147,7 @@ final readonly class AgreementSignatures implements Agreements
      * @return array<int, array<int, bool>> By the person's row key, then the agreement's.
      */
     #[\Override]
-    public function askedOf(array $people, array $agreements): array
+    public function listRequired(array $people, array $agreements): array
     {
         return $this->asked->ofEach($people, $agreements);
     }
@@ -208,7 +208,7 @@ final readonly class AgreementSignatures implements Agreements
     public function signersOfEach(array $people, \DateTimeImmutable $at): array
     {
         $signers = [];
-        foreach ($this->minors->agesOnRecord($people) as $key => $age) {
+        foreach ($this->minors->getAgesOnRecordByPerson($people) as $key => $age) {
             $signers[$key] = $this->signersOf($age, $at);
         }
 
@@ -227,7 +227,7 @@ final readonly class AgreementSignatures implements Agreements
      */
     public function countingOf(Person $person, Document $agreement, \DateTimeImmutable $at): array
     {
-        $age = $this->minors->ageOnRecord($person);
+        $age = $this->minors->getAgeOnRecord($person);
 
         return $this->countingKeys($age, $agreement, $this->signaturesOf($person, [$agreement], $at), $at);
     }
@@ -286,7 +286,7 @@ final readonly class AgreementSignatures implements Agreements
     public function currentNowAndWhenSigned(Person $person, array $agreements, \DateTimeImmutable $at, array $given): array
     {
         $signatures = $this->signaturesOf($person, $agreements, $at);
-        $age = $this->minors->ageOnRecord($person);
+        $age = $this->minors->getAgeOnRecord($person);
         $byKey = [];
         foreach ($agreements as $agreement) {
             $byKey[$agreement->id] = $agreement;
@@ -308,7 +308,7 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Who of some people is asked to sign an agreement again by a day still to come, at a moment
-     * (AGR-3): each who is current in it then, as {@see currentOfEach()} judges them, and has a day to
+     * (AGR-3): each who is current in it then, as {@see isCurrentByPerson()} judges them, and has a day to
      * sign again by, as {@see statesOf()} answers it: being current, it is after the moment's day, in the
      * organization's days. A person under 18 is asked as anyone else is, by the earlier day of their own
      * part and their guardian's (AGR-8). Each asked is given the day and the number of the version that
@@ -350,7 +350,7 @@ final readonly class AgreementSignatures implements Agreements
 
     /**
      * Who of some people stops being current in an agreement by a day because a signature expires, at a
-     * moment (AGR-10): each who is current in it then, as {@see currentOfEach()} judges them, and is no
+     * moment (AGR-10): each who is current in it then, as {@see isCurrentByPerson()} judges them, and is no
      * longer current from a day after the moment's and on or before the last day, in the organization's
      * days, because a signature that counts for them reaches the end of the agreement's lifetime. For an
      * agreement whose signatures never expire it answers nobody. Each is given that day, the first on which
@@ -421,7 +421,7 @@ final readonly class AgreementSignatures implements Agreements
      * an admin records it against the version on the paper, whichever that is (AGR-7). Nor is one an import
      * brings, which names the version its source's day was in force on (MIG-2).
      *
-     * @param  SignatureToRecord  $signature  What is signed, for whom and by whom.
+     * @param  RecordSignatureRequest  $signature  What is signed, for whom and by whom.
      * @return AgreementSignature|Refusal A refusal: `unknownReference` naming `documentId` for a document
      *                                    that, under the lock, no longer must be signed or is retired;
      *                                    `versionNotCurrent` naming `versionNumber`;
@@ -435,7 +435,7 @@ final readonly class AgreementSignatures implements Agreements
      * @throws RecordGone When the person or the guardian was merged into another record.
      */
     #[\Override]
-    public function record(SignatureToRecord $signature): AgreementSignature|Refusal
+    public function recordSignature(RecordSignatureRequest $signature): AgreementSignature|Refusal
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A signature is recorded inside the transaction of the change it belongs to.');
@@ -510,13 +510,13 @@ final readonly class AgreementSignatures implements Agreements
      * signature is taken as before: one of a newer version, signed ahead of a day to sign again (AGR-3),
      * and a renewal of an agreement whose signatures expire, whenever it is made.
      *
-     * @param  SignatureToRecord  $signature  What is to be signed, now.
+     * @param  RecordSignatureRequest  $signature  What is to be signed, now.
      * @return ?Refusal A refusal with code `alreadySigned`, naming who signed the part only where the
      *                  caller may know it: the person, for their own part, or the guardian who is signing,
      *                  where they signed it themselves; otherwise a parent or guardian. Null where the
      *                  signature is taken.
      */
-    public function alreadySigned(SignatureToRecord $signature): ?Refusal
+    public function alreadySigned(RecordSignatureRequest $signature): ?Refusal
     {
         $agreement = $this->book->agreementOf($signature->version);
         if ($agreement->signing_lifetime_days !== null) {
@@ -525,7 +525,7 @@ final readonly class AgreementSignatures implements Agreements
         $now = $this->days->now();
         $part = $signature->guardian !== null || $signature->guardianNotOnRecord ? AgreementSigner::Guardian : AgreementSigner::Person;
         $signatures = $this->signaturesOf($signature->person, [$agreement], $now);
-        $age = $this->minors->ageOnRecord($signature->person);
+        $age = $this->minors->getAgeOnRecord($signature->person);
         foreach ($this->counting($age, $agreement, $signatures, $now, $this->isMinor($age, $now)) as $counted) {
             if ($counted->signer() !== $part || $counted->document_version_id !== $signature->version->id) {
                 continue;
@@ -561,7 +561,7 @@ final readonly class AgreementSignatures implements Agreements
         $current = $this->book->currentVersions($agreements);
         $signatures = $this->signaturesOf($person, $agreements, $at);
         $voided = $signatures['voided'];
-        $age = $this->minors->ageOnRecord($person);
+        $age = $this->minors->getAgeOnRecord($person);
         $stillToSign = $this->stillToSignOf($age, $agreements, $signatures, $at);
         $signers = $this->signersOf($age, $at);
         $states = [];
@@ -605,7 +605,7 @@ final readonly class AgreementSignatures implements Agreements
      */
     public function currentIn(Person $person, array $agreements, \DateTimeImmutable $at): array
     {
-        return $this->judged($this->minors->ageOnRecord($person), $agreements, $this->signaturesOf($person, $agreements, $at), $at);
+        return $this->judged($this->minors->getAgeOnRecord($person), $agreements, $this->signaturesOf($person, $agreements, $at), $at);
     }
 
     /**
@@ -827,7 +827,7 @@ final readonly class AgreementSignatures implements Agreements
                 }
             }
         }
-        $ages = $this->minors->agesOnRecord($people);
+        $ages = $this->minors->getAgesOnRecordByPerson($people);
         $each = [];
         foreach ($people as $person) {
             $each[$person->id] = ['age' => $ages[$person->id], 'signatures' => ['byAgreement' => $byPerson[$person->id] ?? [], 'numbers' => $numbers, 'voided' => [], 'againBy' => $againBy]];
@@ -985,12 +985,12 @@ final readonly class AgreementSignatures implements Agreements
      * name written there (AGR-6, AGR-7, AGR-8, MEM-22). Every other way of signing refuses it as a person
      * under 18 signing without a guardian on record is refused.
      *
-     * @param  SignatureToRecord  $signature  The signature, marked as by a guardian not on record.
+     * @param  RecordSignatureRequest  $signature  The signature, marked as by a guardian not on record.
      * @param  \DateTimeImmutable  $now  The moment of signing.
      */
-    private function notOnRecordRefusal(SignatureToRecord $signature, \DateTimeImmutable $now): ?Refusal
+    private function notOnRecordRefusal(RecordSignatureRequest $signature, \DateTimeImmutable $now): ?Refusal
     {
-        $taken = $this->isMinor($this->minors->ageOnRecord($signature->person), $now)
+        $taken = $this->isMinor($this->minors->getAgeOnRecord($signature->person), $now)
             && $signature->guardian === null
             && ((in_array($signature->place, [AgreementSigningPlace::CheckIn, AgreementSigningPlace::CheckInTablet, AgreementSigningPlace::Onboarding], true) && $signature->signatureRequestKey !== null) || $signature->place === AgreementSigningPlace::Paper)
             && $this->notOnRecord->isThere();
@@ -1006,18 +1006,18 @@ final readonly class AgreementSignatures implements Agreements
      * Why the signer may not sign this, if they may not: a person signs their own part at any age, on
      * paper too (AGR-7); and a guardian signs only for a person under 18 they are on record for.
      *
-     * @param  SignatureToRecord  $signature  The signature.
+     * @param  RecordSignatureRequest  $signature  The signature.
      * @param  \DateTimeImmutable  $now  The moment of signing.
      */
-    private function signerRefusal(SignatureToRecord $signature, \DateTimeImmutable $now): ?Refusal
+    private function signerRefusal(RecordSignatureRequest $signature, \DateTimeImmutable $now): ?Refusal
     {
-        $under18 = $this->isMinor($this->minors->ageOnRecord($signature->person), $now);
+        $under18 = $this->isMinor($this->minors->getAgeOnRecord($signature->person), $now);
         $guardian = $signature->guardian;
         if ($guardian === null) {
             return null;
         }
         if ($under18) {
-            foreach ($this->guardianships->guardiansOf($signature->person) as $onRecord) {
+            foreach ($this->guardianships->getGuardians($signature->person) as $onRecord) {
                 if ($onRecord->id === $guardian->id) {
                     return null;
                 }

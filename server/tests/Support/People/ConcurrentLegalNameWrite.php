@@ -6,13 +6,13 @@ namespace Tests\Support\People;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Models\People\Person;
 use App\Services\IdentityChecks\LegalNameAcceptance;
 use App\Support\ActedBy;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -70,7 +70,7 @@ final class ConcurrentLegalNameWrite
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $person = self::person($values[0]);
-        $people = $app->make(PersonRecords::class);
+        $people = $app->make(PersonRepository::class);
 
         if ($write === 'check') {
             $checker = self::person($values[1]);
@@ -91,7 +91,7 @@ final class ConcurrentLegalNameWrite
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         $answer = match ($write) {
-            'change' => $people->changeDetails($person, new DetailsChange(legalName: $values[1])),
+            'change' => $people->updateDetails($person, new UpdateDetailsRequest(legalName: $values[1])),
             'correct' => $people->correctLegalName($person, $values[1], $values[2], self::person($values[3])->publicId()),
             default => throw new \LogicException("No such write: {$write}."),
         };

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\People\Household;
@@ -70,7 +70,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
         $this->assertSame(201, $this->registerFor($payer, $adult, $event)->getStatusCode());
         $this->work();
         $registration = $this->registrationOf($event, $adult);
-        $this->assertTrue($this->app->make(Households::class)->remove($household, $adult));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $adult));
 
         $read = $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $this->signedIn(person: $payer)[1]);
         $this->assertSame(200, $read->getStatusCode(), 'Whoever registered and paid it reads it. '.$read->getContent());
@@ -87,7 +87,7 @@ final class FamilyCancelTest extends OnItsWayTestCase
         $linked = fn (Person $by): array => array_column((array) $this->callOperation('GET', '/api/v1/eventRegistrations/'.$first->public_id, headers: $this->signedIn(person: $by)[1])->assertStatus(200)->json('linked'), 'id');
 
         $this->assertSame([$later->public_id], $linked($payer), 'An adult of the household reads the chain.');
-        $this->assertTrue($this->app->make(Households::class)->remove($household, $adult));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $adult));
 
         $this->assertSame([], $linked($payer), 'Whoever only registered it reads that registration alone.');
         $this->assertSame([$later->public_id], $linked($adult), 'The person reads their own chain.');

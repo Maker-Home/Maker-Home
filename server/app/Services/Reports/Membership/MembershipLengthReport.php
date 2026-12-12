@@ -14,7 +14,7 @@ use App\Models\Memberships\Plan;
 use App\Services\Memberships\ContinuousStanding;
 use App\Services\Memberships\MembershipPlans;
 use App\Support\Memberships\Money;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -220,12 +220,12 @@ final readonly class MembershipLengthReport implements WholeReport
         $counts = [];
         $planKeysOf = [];
         $this->counts->at([$query->at], function (array $members) use ($day, $query, $cutoffs, &$counts, &$planKeysOf): void {
-            $atDay = array_filter($members[0], static fn (PersonStanding $standing): bool => $standing->membership !== null);
+            $atDay = array_filter($members[0], static fn (PersonStatus $standing): bool => $standing->membership !== null);
             if ($atDay === []) {
                 return;
             }
             $since = $this->standing->memberSince(array_keys($atDay), $day);
-            $planKeys = $this->plans->keysAt(array_values(array_map(static fn (PersonStanding $standing): Membership => $standing->membership ?? throw new \LogicException('A member\'s standing comes from a membership.'), $atDay)), $query->at);
+            $planKeys = $this->plans->keysAt(array_values(array_map(static fn (PersonStatus $standing): Membership => $standing->membership ?? throw new \LogicException('A member\'s standing comes from a membership.'), $atDay)), $query->at);
             foreach ($atDay as $personKey => $standing) {
                 $planKey = $standing->membership === null ? null : ($planKeys[$standing->membership->id] ?? null);
                 if ($planKey === null) {

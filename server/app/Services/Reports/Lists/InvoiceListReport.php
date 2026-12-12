@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ListReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -43,14 +43,14 @@ final readonly class InvoiceListReport implements ListReport
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PersonRecords  $people  The payer asked for.
+     * @param  PersonRepository  $people  The payer asked for.
      * @param  MembershipDays  $days  Today, and the day of a moment.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      * @param  PayerLegalNames  $legalNames  The payer's legal name each invoice keeps.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private MembershipDays $days,
         private ListFilters $filters,
         private PayerLegalNames $legalNames,

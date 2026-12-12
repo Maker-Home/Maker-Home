@@ -116,7 +116,7 @@ final class ImportCoursesTest extends ImportsTestCase
         $this->importFrom($source);
 
         $expected = [];
-        foreach ($this->app->make(PersonAges::class)->bands() as $band) {
+        foreach ($this->app->make(PersonAges::class)->listBands() as $band) {
             $expected[$band->from] = $band->until !== null && $band->from < 18 ? AgeLine::NotAtAll : AgeLine::Alone;
         }
         $this->assertSame(2, count(array_filter($expected, static fn (AgeLine $line): bool => $line === AgeLine::NotAtAll)), 'Two bands under 18 by the settings.');

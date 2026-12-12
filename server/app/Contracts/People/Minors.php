@@ -22,14 +22,14 @@ interface Minors
      * @param  list<Person>  $people  The people.
      * @return array<int, AgeOnRecord> By the people's row keys.
      */
-    public function agesOnRecord(array $people): array;
+    public function getAgesOnRecordByPerson(array $people): array;
 
     /**
      * What is on record of one person's age.
      *
      * @param  Person  $person  The person.
      */
-    public function ageOnRecord(Person $person): AgeOnRecord;
+    public function getAgeOnRecord(Person $person): AgeOnRecord;
 
     /**
      * Whether a person is under 18 at a moment, by what is on record of their age.
@@ -47,7 +47,7 @@ interface Minors
      * @param  Builder<Person>  $people  The query.
      * @return Builder<Person> The same query, narrowed.
      */
-    public function whereMaybeUnder18(Builder $people): Builder;
+    public function scopeMaybeUnder18(Builder $people): Builder;
 
     /**
      * Whether a person is under 18 now.

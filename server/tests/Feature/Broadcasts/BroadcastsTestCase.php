@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Broadcasts;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
@@ -34,7 +34,7 @@ use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\SharedPlace;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -220,7 +220,7 @@ abstract class BroadcastsTestCase extends MailingListsTestCase
     protected function textable(Person $person, bool $consents = true): string
     {
         $number = sprintf('+1555%03d%04d', random_int(100, 999), random_int(0, 9999));
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: $number));
         $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static function () use ($person): bool {
             $point = (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('type', 'phone')->where('for_messages', true)->firstOrFail();
             $point->confirmed_at = CarbonImmutable::now()->utc();

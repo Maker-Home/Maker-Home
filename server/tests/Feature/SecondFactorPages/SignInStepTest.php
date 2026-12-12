@@ -6,7 +6,7 @@ namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInFactor;
@@ -298,7 +298,7 @@ final class SignInStepTest extends SecondFactorPagesTestCase
             $this->signInWithPassword($this->addressOf($made['person']));
             $other = $this->people->withSignIn();
             match ($meanwhile) {
-                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($made['person'], 'Sample suspension.', ActedBy::person($this->people->person(50)))),
+                'suspended' => $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($made['person'], 'Sample suspension.', ActedBy::person($this->people->person(50)))),
                 'merged' => DB::transaction(fn (): mixed => $this->app->make(PersonMerger::class)->merge($other, $made['person'], $other)),
                 'reset' => $this->assertTrue($this->factors->reset($made['person'], ActedBy::person($other))),
             };
@@ -399,8 +399,8 @@ final class SignInStepTest extends SecondFactorPagesTestCase
         $step = $this->step();
         $now = CarbonImmutable::now();
 
-        $this->assertSame('/signIn/secondFactor', $step->forSignIn(new SignInInProgress($made['person']->publicId(), SignInFactor::Password, $now)));
-        $this->assertNull($step->forSignIn(new SignInInProgress($none->publicId(), SignInFactor::Password, $now)));
+        $this->assertSame('/signIn/secondFactor', $step->getSignInStep(new SignInInProgress($made['person']->publicId(), SignInFactor::Password, $now)));
+        $this->assertNull($step->getSignInStep(new SignInInProgress($none->publicId(), SignInFactor::Password, $now)));
         $this->expectException(\LogicException::class);
         $step->finishSignIn(new SignInInProgress($made['person']->publicId(), SignInFactor::Password, $now), SignInFactor::EmailedLink, CallerFixture::DEVICE, CallerFixture::ADDRESS);
     }

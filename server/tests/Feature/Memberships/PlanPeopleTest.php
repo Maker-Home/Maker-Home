@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PlanChildren;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\SignInPages\SendSetUpLink;
@@ -60,7 +60,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $place = $this->stored(HouseholdMember::class)->where('person_id', $child->id)->whereNull('last_day')->sole();
         $this->assertSame([$stored->household_id, 0, $payer->id], [$place->household_id, $place->added_as_age_band, $place->added_by_person_id]);
         $this->assertSame([$payer->id], $this->guardiansOf($child), 'The payer is the child\'s guardian, which counts once their date of birth is recorded.');
-        $address = $this->app->make(SignInAddresses::class)->of($child);
+        $address = $this->app->make(SignInAddressRepository::class)->findForPerson($child);
         $this->assertSame($email, $address?->value);
         $this->assertNull($address->confirmed_at);
         $this->assertContains($child->public_id, $this->setUpLinksQueued());
@@ -79,12 +79,12 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $child = $this->stored(Person::class)->where('public_id', $id)->sole();
         $children = $this->app->make(PlanChildren::class);
 
-        $this->assertTrue($children->awaitsSignIn($child));
+        $this->assertTrue($children->isPendingSignIn($child));
         $this->callers->signedIn($child);
-        $this->assertFalse($children->awaitsSignIn($child), 'Once they have signed in they are a member like any other.');
+        $this->assertFalse($children->isPendingSignIn($child), 'Once they have signed in they are a member like any other.');
 
         $brought = $this->fixture->family()['minor'];
-        $this->assertFalse($children->awaitsSignIn($brought), 'A person who came onto a plan otherwise, as from the old system, is not held to it.');
+        $this->assertFalse($children->isPendingSignIn($brought), 'A person who came onto a plan otherwise, as from the old system, is not held to it.');
         $read = $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200);
         $this->assertSame('signedIn', $read->json('people.0.state'));
     }
@@ -115,7 +115,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     public function test_what_is_refused_a_band_that_starts_none_an_adult_with_no_address_and_an_address_of_ones_own(): void
     {
         [$membership, $payer, $as] = $this->familyOfOne();
-        $own = (string) $this->app->make(SignInAddresses::class)->of($payer)?->value;
+        $own = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($payer)?->value;
 
         $this->add($membership, $this->person(5), $as)->assertStatus(422)->assertJsonPath('error.code', 'ageBandUnknown')->assertJsonPath('error.fields.ageBand', 'Choose one of the age groups.');
         $this->add($membership, $this->person(18), $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields.email', 'An adult is invited by their email address.');
@@ -150,7 +150,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     public function test_an_answer_is_alike_for_an_address_on_file_and_one_unknown(): void
     {
         $taken = $this->people->withSignIn();
-        $takenAddress = (string) $this->app->make(SignInAddresses::class)->of($taken)?->value;
+        $takenAddress = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($taken)?->value;
         $adds = [];
         $again = [];
         $links = [];
@@ -166,7 +166,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
             $adds[] = [$response->getStatusCode(), self::shapeOf((array) self::withoutTags($response->json())), $response->headers->get('Cache-Control'), $writes];
             $id = (string) $response->json('people.0.person.id');
             $child = $this->stored(Person::class)->where('public_id', $id)->sole();
-            $holds[] = $this->app->make(SignInAddresses::class)->of($child)?->value;
+            $holds[] = $this->app->make(SignInAddressRepository::class)->findForPerson($child)?->value;
             // The payer presses Send again with the email left empty, as the form says to.
             $sent = null;
             $writes = $this->writesOf(function () use ($membership, $id, $as, &$sent): void {
@@ -193,7 +193,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     {
         $notifier = new RecordingNotifier;
         $this->swap(Notifier::class, $notifier);
-        $taken = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $taken = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($this->people->withSignIn())?->value;
         $kept = [];
         foreach (['tested first', 'tested second'] as $order) {
             $seen = [];
@@ -218,7 +218,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                     array_map(static fn (array $hook): string => $hook[0]->value, array_slice($this->hooks->announced, $hooks)),
                     count(array_filter($notifier->sent, static fn (array $message): bool => $message['target']->recipient->email === $mailbox)),
                 ];
-                $kept[] = [$second, $this->app->make(SignInAddresses::class)->of($child)?->value];
+                $kept[] = [$second, $this->app->make(SignInAddressRepository::class)->findForPerson($child)?->value];
             }
 
             $this->assertSame($seen[0], $seen[1], "Answered, written, queued, announced and sent to the payer's mailbox alike, with the address {$order}.");
@@ -236,7 +236,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $adult = $family['adult'];
         [, $as] = $this->signedIn(person: $family['payer']);
         [, $asAdmin] = $this->signedIn(self::ADMIN);
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($adult), 'The adult, as one brought over from the old system, has never had a sign-in.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($adult), 'The adult, as one brought over from the old system, has never had a sign-in.');
         $points = $this->stored(ContactPoint::class)->where('person_id', $adult->id)->count();
         $path = $this->peoplePath($membership).'/'.$adult->public_id.'/sendSetUpLink';
 
@@ -245,11 +245,11 @@ final class PlanPeopleTest extends PlanPeopleTestCase
                 ->assertJsonPath('error.fields.email', 'Only a child added to the plan is given an email address here. An adult sets their own.');
         }
 
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($adult), 'Nobody on the plan gives an adult an address to sign in with.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($adult), 'Nobody on the plan gives an adult an address to sign in with.');
         $this->assertSame($points, $this->stored(ContactPoint::class)->where('person_id', $adult->id)->count());
         $this->assertFalse($this->stored(SignInAddressChange::class)->where('person_id', $adult->id)->exists());
         $this->assertNotContains($adult->public_id, $this->setUpLinksQueued(), 'No link is sent for them.');
-        $this->assertNull($this->app->make(Households::class)->placeOf($adult)?->link_asked_at);
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findMember($adult)?->link_asked_at);
     }
 
     public function test_a_person_taken_off_has_today_as_their_last_day_is_told_and_the_payer_stays(): void
@@ -285,12 +285,12 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(400)->assertJsonPath('error.fields.email', 'Give an email address to send the link to.');
         $email = $this->address();
         $this->callOperationFromRead('POST', $path, ['email' => $email], $as)->assertStatus(200)->assertJsonPath('people.0.state', 'linkSent');
-        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)?->value);
+        $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($child)?->value);
         $this->callOperationFromRead('POST', $path, ['email' => $this->address()], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.fields.email', 'An email address was given already. To use another, remove this person and add them again.');
-        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)->value, 'An address is given once.');
+        $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($child)->value, 'An address is given once.');
         $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200);
-        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($child)?->value);
+        $this->assertSame($email, $this->app->make(SignInAddressRepository::class)->findForPerson($child)?->value);
         $this->assertCount(2, array_filter($this->setUpLinksQueued(), static fn (string $person): bool => $person === $id), 'Send again goes to the address on record.');
 
         $this->callers->signedIn($child);
@@ -310,7 +310,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
 
         $this->assertNotNull($this->invitation($id)->canceled_at);
         $this->callOperation('GET', $this->invitationPath($id), headers: $link)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::MembershipInvitation, $id);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::MembershipInvitation, $id);
         $this->assertInstanceOf(Refusal::class, $secret, 'A canceled invitation is given no link.');
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('invitations', []);
         $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200);
@@ -335,7 +335,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->reauthentications->given = true;
 
         $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
-        $this->assertSame($admin->id, $this->app->make(Households::class)->placeOf($child)?->added_by_person_id);
+        $this->assertSame($admin->id, $this->app->make(HouseholdRepository::class)->findMember($child)?->added_by_person_id);
         $this->assertSame([$membership->person_id], $this->guardiansOf($child), 'The payer is the guardian, whoever added the child.');
     }
 

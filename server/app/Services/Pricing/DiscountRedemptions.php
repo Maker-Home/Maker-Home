@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Pricing\ClaimingOrderType;
 use App\Models\People\Person;
@@ -66,7 +66,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a claim must be made in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a claim is released.
-     * @param  PersonRecords  $people  Finds a payer who stands.
+     * @param  PersonRepository  $people  Finds a payer who stands.
      * @param  ClaimingOrders  $orders  Whether each claim's order is live.
      * @param  CursorPager  $pager  Pages a code's claims.
      * @param  Affiliations  $affiliations  Who holds an affiliation on a day, for a code limited to an affiliation.
@@ -74,7 +74,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     public function __construct(
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClaimingOrders $orders,
         private CursorPager $pager,
         private Affiliations $affiliations,
@@ -492,7 +492,7 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }

@@ -6,7 +6,7 @@ namespace App\Console\Commands\OneOff;
 
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\ItemPriceTerm;
 use App\Models\Items\ItemPrice;
@@ -61,7 +61,7 @@ final class BringRecurringItemsCommand extends OneOffCommand
     private const string TO_BRING = 'to bring';
 
     /**
-     * @param  PersonRecords  $people  The holders.
+     * @param  PersonRepository  $people  The holders.
      * @param  Items  $items  The items and their prices.
      * @param  ItemUnits  $units  The units.
      * @param  RecurringItemReader  $reader  Who holds a unit.
@@ -69,7 +69,7 @@ final class BringRecurringItemsCommand extends OneOffCommand
      * @param  BroughtRecurringItems  $brought  What an earlier run brought.
      */
     public function __construct(
-        private readonly PersonRecords $people,
+        private readonly PersonRepository $people,
         private readonly Items $items,
         private readonly ItemUnits $units,
         private readonly RecurringItemReader $reader,

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
@@ -94,7 +94,7 @@ final class ImportComparisonBilledHereTest extends ImportsTestCase
     {
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->where('source_reference', $outsideId)->sole();
         $membership = $this->stored(Membership::class)->whereKey($link->localId())->sole();
-        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::Here)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::Here)));
 
         return $this->stored(Membership::class)->whereKey($membership->id)->sole();
     }
@@ -106,7 +106,7 @@ final class ImportComparisonBilledHereTest extends ImportsTestCase
      */
     private function suspend(Membership $membership): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($this->stored(Person::class)->whereKey($membership->person_id)->sole(), 'A test of the roll.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($this->stored(Person::class)->whereKey($membership->person_id)->sole(), 'A test of the roll.', ActedBy::person($this->people->person())));
     }
 
     /**

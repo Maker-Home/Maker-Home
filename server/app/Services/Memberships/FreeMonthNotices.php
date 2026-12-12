@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -38,13 +38,13 @@ final readonly class FreeMonthNotices
 
     /**
      * @param  Notifier  $notifier  Sends it.
-     * @param  Households  $households  Who pays for a household.
+     * @param  HouseholdRepository  $households  Who pays for a household.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  MembershipPlans  $plans  The plan the membership is on today.
      */
     public function __construct(
         private Notifier $notifier,
-        private Households $households,
+        private HouseholdRepository $households,
         private SettingsReader $settings,
         private MembershipPlans $plans,
     ) {}
@@ -90,7 +90,7 @@ final readonly class FreeMonthNotices
         }
         $membership = Membership::query()->whereKey($grant->membership_id)->firstOrFail();
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+        $payer = $household instanceof Household ? $this->households->getPayer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
         $reason = $grant->reason;
         $this->notifier->send(self::GIVEN, new NotificationTarget(Recipient::person($payer), [
             'name' => $payer->display_name,

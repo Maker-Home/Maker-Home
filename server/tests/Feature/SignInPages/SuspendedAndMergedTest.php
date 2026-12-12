@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Services\SignInPages\SignInLinks;
@@ -85,6 +85,6 @@ final class SuspendedAndMergedTest extends SignInPagesTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'Sample suspension.', ActedBy::person($this->people->person(50))));
     }
 }

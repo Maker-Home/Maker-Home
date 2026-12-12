@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Agreements;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
@@ -25,12 +25,12 @@ final readonly class GuardiansOfSignatureExpiring implements NotificationReceive
     /**
      * @param  SignatureExpiringAsked  $asked  Whether the person's signature still runs out, and on which day.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
-     * @param  Guardianships  $guardianships  The guardians on record.
+     * @param  GuardianshipRepository  $guardianships  The guardians on record.
      */
     public function __construct(
         private SignatureExpiringAsked $asked,
         private NoticeValues $values,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class GuardiansOfSignatureExpiring implements NotificationReceive
      * @throws \LogicException When the hook names no person, agreement or day.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $asked = $this->asked->of($hook);
         if ($asked === null || ! $asked['under18'] || ! in_array(AgreementSigner::Guardian, $asked['toSign'], true)) {
@@ -51,7 +51,7 @@ final readonly class GuardiansOfSignatureExpiring implements NotificationReceive
         $child = $asked['person'];
         $link = $this->asked->link(GuardiansOfSignAgainDue::CHILD_PATH.$child->public_id.'/agreements/'.$asked['agreement']->public_id.'/versions/'.$asked['currentNumber']);
         $targets = [];
-        foreach ($this->guardianships->guardiansOf($child) as $guardian) {
+        foreach ($this->guardianships->getGuardians($child) as $guardian) {
             $targets[] = new NotificationTarget(Recipient::person($guardian), [
                 ...$this->values->of($guardian, $hook),
                 GuardiansOfSignAgainDue::CHILD => $child->display_name,

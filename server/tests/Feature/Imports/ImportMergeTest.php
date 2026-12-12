@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -57,7 +57,7 @@ final class ImportMergeTest extends ImportsTestCase
         $kept = $this->stored(Person::class)->whereKey($older->localId())->sole();
         $merged = $this->stored(Person::class)->whereKey($newer->localId())->sole();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged, $kept));
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
 
         $first = $this->importFrom($source);
         $after = $this->lastEntry();
@@ -68,8 +68,8 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame(0, DB::table('audit_entries')->where('id', '>', $after)->whereIn('record_type', ['person', 'contactPoint'])->count(), 'The second run writes nothing.');
         $person = $this->stored(Person::class)->whereKey($kept->id)->sole();
         $this->assertSame('Sorrel Sample', $person->display_name);
-        $this->assertSame("sorrel-{$tail}@example.org", $records->email($person)?->value);
-        $this->assertSame('+1 555 0100 0007', $records->phone($person)?->value);
+        $this->assertSame("sorrel-{$tail}@example.org", $records->getEmail($person)?->value);
+        $this->assertSame('+1 555 0100 0007', $records->getPhone($person)?->value);
     }
 
     public function test_a_refresh_of_a_person_merged_from_two_records_keeps_both_records_memberships(): void
@@ -151,14 +151,14 @@ final class ImportMergeTest extends ImportsTestCase
             self::membershipRecord('r8:fam', 'r8', 'fam', $this->day(-20), $this->day(40)),
         );
         $this->importFrom($source);
-        $households = $this->app->make(Households::class);
-        $household = $households->of($kept);
+        $households = $this->app->make(HouseholdRepository::class);
+        $household = $households->findForPerson($kept);
         $this->assertNotNull($household);
         $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'r8:fam')->sole();
 
         $this->importFrom($source, false, $kept);
 
-        $this->assertSame($household->id, $households->of($kept)?->id, 'The refresh reads both records, and the newer one names the household.');
+        $this->assertSame($household->id, $households->findForPerson($kept)?->id, 'The refresh reads both records, and the newer one names the household.');
         $this->assertSame([$membershipLink->membership_id, null], [$this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->membership_id, $this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at]);
         $this->assertSame($household->id, $this->stored(Membership::class)->whereKey($membershipLink->membership_id)->sole()->household_id);
     }
@@ -184,7 +184,7 @@ final class ImportMergeTest extends ImportsTestCase
 
         $this->importFrom($source);
 
-        $household = $this->app->make(Households::class)->of($kept);
+        $household = $this->app->make(HouseholdRepository::class)->findForPerson($kept);
         $this->assertNotNull($household, 'The newer record names a household, so the person joins it.');
         $this->assertSame($household->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
     }
@@ -228,22 +228,22 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), ...$given);
         $gone = $this->importFrom($source);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $standings = $this->app->make(StandingService::class);
-        $household = $households->of($kept);
+        $household = $households->findForPerson($kept);
         $this->assertNotNull($household);
         $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:fam')->sole();
-        $membership = $standings->personOn($kept, $this->day(1))->membership?->id;
+        $membership = $standings->getStatusOnDate($kept, $this->day(1))->membership?->id;
         $this->assertNotNull($membership);
         $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
         $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
 
         $this->callOperation('POST', '/api/v1/importRuns/settleGoneRecord', ['pluginId' => $source->id->value, 'type' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
 
-        $this->assertSame($household->id, $households->of($kept)?->id, 'Their place is as it was.');
-        $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->payer($household)->id);
+        $this->assertSame($household->id, $households->findForPerson($kept)?->id, 'Their place is as it was.');
+        $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->getPayer($household)->id);
         $this->assertNull($this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at, 'Their other record still leads to the household\'s membership.');
-        $this->assertSame($membership, $standings->personOn($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
+        $this->assertSame($membership, $standings->getStatusOnDate($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
     }
 
     /**

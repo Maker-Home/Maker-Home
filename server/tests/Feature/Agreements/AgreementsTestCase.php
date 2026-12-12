@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\HookAnnouncer;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Http\Requests\Agreements\RecordPaperSignatureRequest;
@@ -20,7 +20,7 @@ use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Documents\DocumentBook;
 use App\Support\Agreements\AgreementsSettings;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -53,7 +53,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
     {
         parent::setUp();
         $this->app->forgetInstance(HookAnnouncer::class);
-        foreach ([DocumentBook::class, AgreementSignatures::class, Agreements::class] as $holdsAnnouncer) {
+        foreach ([DocumentBook::class, AgreementSignatures::class, AgreementRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $this->book = $this->app->make(TestAgreements::class);
@@ -110,7 +110,7 @@ abstract class AgreementsTestCase extends MembershipsTestCase
      */
     protected function sign(Document $agreement, Person $person, ?Person $guardian = null): AgreementSignature
     {
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
         return $signed;

@@ -7,7 +7,7 @@ namespace Database\Fixtures;
 use App\Contracts\RandomSource;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
@@ -73,7 +73,7 @@ final class CallerFixture
 
     /**
      * @param  PersonFixture  $people  Makes the people.
-     * @param  SignInSessions  $sessions  Starts and proves sessions.
+     * @param  SignInSessionRepository  $sessions  Starts and proves sessions.
      * @param  ClientService  $clients  Registers clients.
      * @param  PersonalTokenService  $personalTokens  Makes personal tokens.
      * @param  SigningKeys  $keys  Makes the signing pair where none is in place.
@@ -87,7 +87,7 @@ final class CallerFixture
      */
     public function __construct(
         private readonly PersonFixture $people,
-        private readonly SignInSessions $sessions,
+        private readonly SignInSessionRepository $sessions,
         private readonly ClientService $clients,
         private readonly PersonalTokenService $personalTokens,
         private readonly SigningKeys $keys,

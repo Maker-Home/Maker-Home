@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\BillingSwitch;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\BillingSwitch\SourceRenewal;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Memberships\Membership;
@@ -44,7 +44,7 @@ final readonly class BillerSwitchReadiness
     public const int FRESH_SECONDS = 900;
 
     /**
-     * @param  MembershipStandings  $standings  Each membership's paid spans.
+     * @param  MembershipStatuses  $standings  Each membership's paid spans.
      * @param  SourceStandings  $sources  What the import source says of each.
      * @param  ChargeableMethods  $methods  Who holds a saved method that can be charged now.
      * @param  RenewalsByInvoice  $byInvoice  Which renew by invoice.
@@ -52,7 +52,7 @@ final readonly class BillerSwitchReadiness
      * @param  MembershipDays  $days  Now.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private SourceStandings $sources,
         private ChargeableMethods $methods,
         private RenewalsByInvoice $byInvoice,
@@ -83,7 +83,7 @@ final readonly class BillerSwitchReadiness
         foreach ($payerKeys as $membershipId => $payerKey) {
             $payers[$membershipId] = $people[$payerKey] ?? throw new \LogicException('A membership\'s payer is always on file.');
         }
-        $spans = $this->standings->factsOf($memberships);
+        $spans = $this->standings->getFactsByMembership($memberships);
         $sources = $this->sources->of($memberships, $payers);
         $saved = array_fill_keys(array_map(intval(...), $this->methods->holders()->whereIn('person_id', array_values(array_unique($payerKeys)))->pluck('person_id')->all()), true);
         $byInvoice = array_fill_keys($this->byInvoice->byInvoiceOf($memberships), true);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
@@ -25,15 +25,15 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $minor = $this->person(9);
         $path = '/api/v1/people/'.$minor->public_id.'/guardians/'.$guardian->public_id;
         $add = '/api/v1/people/'.$minor->public_id.'/guardians';
-        $guardianships = $this->app->make(Guardianships::class);
+        $guardianships = $this->app->make(GuardianshipRepository::class);
 
         $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
         $this->callOperation('POST', $add, ['guardianPersonId' => $guardian->public_id], $as)->assertStatus(204);
-        $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $guardianships->guardiansOf($minor)));
+        $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $guardianships->getGuardians($minor)));
 
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(204);
-        $this->assertSame([], $guardianships->guardiansOf($minor));
+        $this->assertSame([], $guardianships->getGuardians($minor));
     }
 
     public function test_a_guardian_is_refused_for_one_record_a_young_guardian_and_an_adult_child(): void
@@ -49,7 +49,7 @@ final class GuardianAndHouseholdOperationsTest extends PeopleOperationsTestCase
         $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians', ['guardianPersonId' => (string) $this->unknownId()], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('POST', '/api/v1/people/'.$minor->public_id.'/guardians?since=now', ['guardianPersonId' => $adult->public_id], $as)->assertStatus(400);
 
-        $this->assertSame([], $this->app->make(Guardianships::class)->guardiansOf($minor));
+        $this->assertSame([], $this->app->make(GuardianshipRepository::class)->getGuardians($minor));
     }
 
     public function test_a_guardian_s_relationship_gives_no_hand_in_guardians_and_another_id_answers_as_a_missing_one(): void

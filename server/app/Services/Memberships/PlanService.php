@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
 use App\Http\Middleware\ResolveInputIds;
@@ -59,7 +59,7 @@ final readonly class PlanService
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  Today, in the organization's days.
-     * @param  Households  $households  Who is in a household a plan covers.
+     * @param  HouseholdRepository  $households  Who is in a household a plan covers.
      * @param  StandingService  $standings  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
      * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
@@ -69,7 +69,7 @@ final readonly class PlanService
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
-        private Households $households,
+        private HouseholdRepository $households,
         private StandingService $standings,
         private MembershipPlans $plans,
         private PlanAccessLimits $limits,
@@ -297,7 +297,7 @@ final readonly class PlanService
         $memberships = array_values(Membership::query()->whereNotNull('household_id')
             ->where(fn (Builder $onPlan): Builder => $this->plans->whereOnPlanNow($onPlan, [$plan->id])->orWhereIn('id', $this->plans->movingTo($plan)))
             ->orderBy('id')->get()->all());
-        $standings = $this->standings->ownStandingsAt($memberships, $this->days->now());
+        $standings = $this->standings->getOwnStatusesAt($memberships, $this->days->now());
         $largest = 0;
         foreach ($memberships as $membership) {
             if ($standings[$membership->id] === Standing::Ended) {
@@ -305,7 +305,7 @@ final readonly class PlanService
             }
             $household = Household::query()->whereKey($membership->household_id)->first();
             if ($household !== null) {
-                $largest = max($largest, count($this->households->people($household)));
+                $largest = max($largest, count($this->households->getPeople($household)));
             }
         }
 

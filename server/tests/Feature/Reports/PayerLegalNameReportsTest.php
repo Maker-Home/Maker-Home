@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\WorkingTable;
 use App\Jobs\Reports\RunHeavyReport;
@@ -17,7 +17,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\System\SystemSettings;
 use Database\Fixtures\LedgerFixture;
 use Illuminate\Database\Query\Builder;
@@ -144,9 +144,9 @@ final class PayerLegalNameReportsTest extends ReportsTestCase
      */
     private function payerOfRecord(Person $person): Person
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $this->assertInstanceOf(Person::class, $records->setLegalName($person, self::LEGAL));
-        $payer = $records->changeDetails($person->refresh(), new DetailsChange(displayName: self::SHOWN));
+        $payer = $records->updateDetails($person->refresh(), new UpdateDetailsRequest(displayName: self::SHOWN));
         $this->assertInstanceOf(Person::class, $payer);
         $invoice = $this->ledgerRows->invoice($payer, [2000]);
         $payment = $this->ledgerRows->pay($invoice);

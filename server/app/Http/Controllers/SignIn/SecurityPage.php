@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\SignIn;
 
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Enums\SignInPages\SecurityChange;
@@ -72,7 +72,7 @@ final readonly class SecurityPage extends SignInPageController
      * @param  Passwords  $passwords  Judges new passwords.
      * @param  SecurityReauthentications  $reauthentications  Whether the browser has proven for a change.
      * @param  PasswordChanges  $changes  Sets a new password.
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address.
      * @param  SignInAddressRequests  $addressRequests  Asks a new address to confirm.
      * @param  SecondFactorStep  $secondFactor  The step for a person who has a second factor.
      * @param  ClientService  $clients  The client that sent the person here.
@@ -87,7 +87,7 @@ final readonly class SecurityPage extends SignInPageController
         private Passwords $passwords,
         private SecurityReauthentications $reauthentications,
         private PasswordChanges $changes,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private SignInAddressRequests $addressRequests,
         private SecondFactorStep $secondFactor,
         private ClientService $clients,
@@ -122,7 +122,7 @@ final readonly class SecurityPage extends SignInPageController
 
         return $this->page('signIn.security', [
             'name' => $person->display_name,
-            'signInAddress' => $this->signInAddresses->of($person)?->value,
+            'signInAddress' => $this->signInAddresses->findForPerson($person)?->value,
             'minPasswordLength' => $this->passwords->minPasswordLength($person),
             'suggestedPasswordLength' => $this->passwords->suggestedPasswordLength($person),
             'back' => $this->backOf($form->session()),
@@ -254,7 +254,7 @@ final readonly class SecurityPage extends SignInPageController
      */
     private function secondFactorRefusal(Request $request, SignInSession $session): ?RedirectResponse
     {
-        $step = $this->secondFactor->forChange($session, '/'.$request->path());
+        $step = $this->secondFactor->getChangeStep($session, '/'.$request->path());
 
         return $step === null ? null : $this->onTo($step);
     }

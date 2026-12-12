@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Messages;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Messages\ListMessagesRequest;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Services\Lists\DayRanges;
@@ -28,13 +28,13 @@ final readonly class ListMessages
     /**
      * @param  MessageQuery  $query  The messages.
      * @param  MessageAnswers  $answers  Their answers.
-     * @param  PersonRecords  $people  The person asked for.
+     * @param  PersonRepository  $people  The person asked for.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      */
     public function __construct(
         private MessageQuery $query,
         private MessageAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private DayRanges $ranges,
     ) {}
 

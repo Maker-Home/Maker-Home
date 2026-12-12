@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -38,8 +38,8 @@ use App\Support\Refusal;
 final readonly class ChangePerson
 {
     /**
-     * @param  PersonRecords  $people  Changes the details.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
+     * @param  PersonRepository  $people  Changes the details.
+     * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  RecordAuthorization  $reach  Whether the caller is the person or a guardian.
      * @param  Authorizer  $permissions  Whether anyone else may correct the person's record.
@@ -47,8 +47,8 @@ final readonly class ChangePerson
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
-        private PersonRecords $people,
-        private ContactDetailsCharge $charge,
+        private PersonRepository $people,
+        private ContactDetailsOwnership $charge,
         private PersonViews $views,
         private RecordAuthorization $reach,
         private Authorizer $permissions,
@@ -93,11 +93,11 @@ final readonly class ChangePerson
             }
         }
         $change = $request->change();
-        if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone || $change->changesStatedAge) && $this->charge->isInChargeElsewhere($personId)) {
+        if (($request->changesLegalName() || $change->changesEmail || $change->changesPhone || $change->changesStatedAge) && $this->charge->isManagedExternally($personId)) {
             return ImportCharge::refusal();
         }
 
-        $changed = $this->people->changeDetails($personId, $change);
+        $changed = $this->people->updateDetails($personId, $change);
         if ($changed instanceof Refusal) {
             return $changed;
         }

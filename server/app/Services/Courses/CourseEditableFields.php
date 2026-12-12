@@ -18,7 +18,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * A course's list of the fields its instructors may set for its students (docs/design.md EVT-1, MEM-13):
  * the one place it is written and read; what a caller may send is {@see CourseEditableFieldChecks}'s. It
  * is sent whole and replaces the list; a course starts with none. A field of the organization's that is
- * retired is taken off every list in the same change ({@see retired()}), each removal audited as any
+ * retired is taken off every list in the same change ({@see handleFieldRetired()}), each removal audited as any
  * change of the list. Each row goes through the audit path. Until the list's migration has run, every
  * course lists none and nothing is written.
  */
@@ -106,7 +106,7 @@ final class CourseEditableFields implements CourseFieldLists, RetiredProfileFiel
      * @param  ProfileField  $field  The field, retired.
      */
     #[\Override]
-    public function retired(ProfileField $field): void
+    public function handleFieldRetired(ProfileField $field): void
     {
         if (! $this->isThere()) {
             return;

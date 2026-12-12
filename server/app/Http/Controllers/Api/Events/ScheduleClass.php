@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Events;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -28,13 +28,13 @@ final readonly class ScheduleClass
 {
     /**
      * @param  ClassScheduling  $scheduling  Schedules it.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  PersonRepository  $people  The caller's person.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private ClassScheduling $scheduling,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private EventReadAnswers $answers,
         private Authorizer $permissions,
     ) {}

@@ -140,17 +140,17 @@ readonly class RecordingTransport implements MessageDestinations, MessageTranspo
     #[\Override]
     public function listDestinations(): array|Refusal
     {
-        $this->outbox->postPlacesAsked++;
-        $this->outbox->postPlacesLevels[] = DB::transactionLevel();
-        if ($this->outbox->postPlacesThrow) {
+        $this->outbox->destinationsAsked++;
+        $this->outbox->destinationsLevels[] = DB::transactionLevel();
+        if ($this->outbox->destinationsThrow) {
             throw new \RuntimeException('The recording transport failed to list its places.');
         }
 
-        if ($this->outbox->postPlacesAnswer !== null) {
-            return $this->outbox->postPlacesAnswer;
+        if ($this->outbox->destinationsAnswer !== null) {
+            return $this->outbox->destinationsAnswer;
         }
 
-        return $this->outbox->postPlaces[$this->context->name] ?? [];
+        return $this->outbox->destinations[$this->context->name] ?? [];
     }
 
     /**

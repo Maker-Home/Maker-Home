@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\StandingCondition;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\StatusCondition;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\BillingSwitch\SourceRollJudgedBy;
 use App\Enums\BillingSwitch\SourceRollWanted;
@@ -37,7 +37,7 @@ use App\Support\Imports\ImportedMembership;
 use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
-use App\Support\Memberships\StandingConditions;
+use App\Support\Memberships\StatusConditions;
 use App\Support\Refusal;
 use App\Support\Seams\WaitingSeams;
 use App\Support\Tasks\TaskFact;
@@ -98,8 +98,8 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         [$suspended, $ofSuspended] = $this->switched(MembershipTermDays::after($today, 10));
         [, $stillGood] = $this->switched(MembershipTermDays::after($today, 10));
         $admin = $this->people->person();
-        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): Membership|Refusal => $this->app->make(Memberships::class)->end($this->reread($ended), null, 'The member asked to leave.', ActedBy::person($admin))));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended, 'A test of the roll.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, DB::transaction(fn (): Membership|Refusal => $this->app->make(MembershipRepository::class)->end($this->reread($ended), null, 'The member asked to leave.', ActedBy::person($admin))));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended, 'A test of the roll.', ActedBy::person($admin)));
         $this->assertSame([SourceRollWanted::InForce, MembershipTermDays::after($today, -1), MembershipTermDays::after($today, -1)], $this->rollOf($lapsing), 'In grace, the source\'s day on the last day paid here has passed there too: it is behind.');
 
         // The plan's grace is seven days: the eighth day after the last paid day it lapses.
@@ -171,7 +171,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $today = $this->billingToday();
         [$held, $membership] = $this->switched(MembershipTermDays::after($today, 10));
         $this->assertNull($this->itemOf($membership), 'Good here and in force there.');
-        $this->app->make(StandingConditions::class)->add(static fn (): StandingCondition => new class($held->id) implements StandingCondition
+        $this->app->make(StatusConditions::class)->add(static fn (): StatusCondition => new class($held->id) implements StatusCondition
         {
             /**
              * @param  int  $personKey  The one person held, as an agreement not signed holds them.
@@ -185,7 +185,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
              * @return list<list<CoverStart>>
              */
             #[\Override]
-            public function heldPendingAt(array $asked): array
+            public function listPendingAt(array $asked): array
             {
                 return array_map(fn (array $one): array => array_values(array_filter($one['covers'], fn (CoverStart $cover): bool => $cover->personKey === $this->personKey)), $asked);
             }
@@ -202,7 +202,7 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $this->assertSame([], array_values(array_intersect([$payer->public_id, $adult->public_id, $minor->public_id], $this->itemIds())), 'Everyone good here and in force there.');
         $admin = $this->people->person();
         foreach ([$adult, $minor] as $person) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of the roll.', ActedBy::person($admin)));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test of the roll.', ActedBy::person($admin)));
         }
 
         $this->assertNull($this->itemOf($membership, $payer), 'The payer still stands good.');

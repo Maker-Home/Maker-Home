@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\NoShows\RegistrationBlockState;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -44,12 +44,12 @@ final readonly class RegistrationBlockNotices
     /**
      * @param  Notifier  $notifier  Sends them.
      * @param  EventDays  $days  The organization's day a block ends.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      */
     public function __construct(
         private Notifier $notifier,
         private EventDays $days,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
     ) {}
 
     /**
@@ -85,7 +85,7 @@ final readonly class RegistrationBlockNotices
         $parameters = $key === self::BLOCKED
             ? ['day' => $this->days->local($block->ends_at)->format('l j F')]
             : ['why' => $block->end_reason === null ? self::RAN_OUT : self::ENDED_EARLY];
-        foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $each) {
+        foreach ([$person, ...$this->guardianships->getGuardians($person)] as $each) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $parameters), $key.'.'.$block->public_id);
         }
 

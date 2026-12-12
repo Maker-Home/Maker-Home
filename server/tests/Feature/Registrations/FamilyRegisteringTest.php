@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\NoShows\RegistrationBlockState;
@@ -94,10 +94,10 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 9);
         $stranger = $this->member();
         $left = $this->people->person(40);
-        $this->assertTrue($this->app->make(Households::class)->add($household, $left));
-        $this->assertTrue($this->app->make(Households::class)->remove($household, $left));
-        $undated = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Undated '.bin2hex(random_bytes(3)), email: 'undated-'.bin2hex(random_bytes(3)).'@example.org'));
-        $this->assertTrue($this->app->make(Households::class)->add($household, $undated));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $left));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($household, $left));
+        $undated = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Undated '.bin2hex(random_bytes(3)), email: 'undated-'.bin2hex(random_bytes(3)).'@example.org'));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $undated));
         $this->savedFake($undated, $this->plugin, 'succeeded');
 
         $cases = [
@@ -233,7 +233,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         ['household' => $household, 'payer' => $payer, 'adult' => $adult] = $this->family();
         $event = $this->openClass(seats: 5);
         $other = $this->people->person(45);
-        $this->assertTrue($this->app->make(Households::class)->add($household, $other));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $other));
         $this->savedFake($other, $this->plugin, 'succeeded');
         $this->answered($this->registerFor($adult, $other, $event, []), 201, 'an adult registers another');
         $this->work();
@@ -241,7 +241,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $this->assertInstanceOf(Registration::class, $registration);
 
         $third = $this->people->person(38);
-        $this->assertTrue($this->app->make(Households::class)->add($household, $third));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $third));
 
         $byPayer = $this->cancelAs($registration, $payer);
         $this->assertSame([403, 'permissionMissing'], [$byPayer->getStatusCode(), $byPayer->json('error.code')], 'The household\'s payer did not register it.');
@@ -323,7 +323,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $shown = $this->quoted($payer, [$payer, $adult], $event);
         $alone = $this->quoted($payer, [$adult], $event);
-        $this->app->make(Suspensions::class)->suspend($adult, 'Sample private reason.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($adult, 'Sample private reason.', ActedBy::person($this->people->withSignIn()));
 
         foreach (['by attendeeIds' => [$payer, [$adult], $shown, 'attendeeIds.0'], 'by the path' => [$adult, [], $alone, 'personId']] as $way => [$path, $others, $total, $field]) {
             $refused = $this->registerFor($payer, $path, $event, $others, ['expectedTotal' => $total]);
@@ -350,7 +350,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 5);
         $total = $this->quoted($guardian, [$child], $event);
         $until = CarbonImmutable::now()->addDays(5);
-        $this->app->make(Suspensions::class)->suspend($child, 'Sample private reason.', ActedBy::person($this->people->withSignIn()), $until);
+        $this->app->make(SuspensionRepository::class)->suspend($child, 'Sample private reason.', ActedBy::person($this->people->withSignIn()), $until);
 
         $read = (array) $this->callOperation('GET', '/api/v1/people/'.$child->public_id, headers: $this->signedIn(person: $guardian)[1])->assertStatus(200)->json();
         $this->assertArrayNotHasKey('standing', $read, 'The guardian has no place in the child\'s household, so is not told their standing.');
@@ -403,7 +403,7 @@ final class FamilyRegisteringTest extends EventWalkInsTestCase
 
         $few = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 2), $events);
         foreach ([$this->people->person(41), $this->people->person(37), $this->people->person(12)] as $more) {
-            $this->assertTrue($this->app->make(Households::class)->add($household, $more));
+            $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $more));
         }
         $many = array_map(fn (Event $event): int => $this->othersStatements($event, $as, 5), $events);
 

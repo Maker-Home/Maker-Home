@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
@@ -29,17 +29,17 @@ final readonly class PortalGroundScreensFixture
      * @param  SignInPagesFixture  $signIns  People who sign in with a password.
      * @param  PersonFixture  $people  A child who signs in.
      * @param  MembershipFixture  $memberships  A membership in good standing.
-     * @param  Guardianships  $guardianships  Ties the guardian to the child.
+     * @param  GuardianshipRepository  $guardianships  Ties the guardian to the child.
      * @param  Passwords  $passwords  Gives the child a password.
-     * @param  SignInAddresses  $signInAddresses  The child's sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The child's sign-in address.
      */
     public function __construct(
         private SignInPagesFixture $signIns,
         private PersonFixture $people,
         private MembershipFixture $memberships,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private Passwords $passwords,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class PortalGroundScreensFixture
         $guardian = $this->signIns->withPassword($password);
         $child = $this->people->withSignIn(self::CHILD_AGE);
         $this->passwords->set($child, $password);
-        $childAddress = $this->signInAddresses->of($child)->value ?? throw new \LogicException('The fixture\'s child has a sign-in address.');
+        $childAddress = $this->signInAddresses->findForPerson($child)->value ?? throw new \LogicException('The fixture\'s child has a sign-in address.');
         $tied = $this->guardianships->add($guardian['person'], $child);
         if ($tied instanceof Refusal) {
             throw new \LogicException('The fixture\'s guardianship was refused: '.$tied->devMessage);

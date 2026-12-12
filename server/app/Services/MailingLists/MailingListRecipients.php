@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
-use App\Contracts\Notifications\DoNotSend;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Notifications\SuppressionList;
+use App\Contracts\People\PersonRepository;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\People\ContactPointType;
 use App\Models\MailingLists\MailingList;
@@ -34,17 +34,17 @@ final readonly class MailingListRecipients
     /**
      * @param  ListSubscriptions  $subscriptions  Who is subscribed and unsubscribed.
      * @param  PeopleSets  $sets  Who is in a computed list's set.
-     * @param  PersonRecords  $people  The address each person's messages go to.
+     * @param  PersonRepository  $people  The address each person's messages go to.
      * @param  Destinations  $destinations  The address known to be a person's otherwise.
-     * @param  DoNotSend  $doNotSend  The addresses nothing goes to.
+     * @param  SuppressionList  $doNotSend  The addresses nothing goes to.
      * @param  ClockInterface  $clock  The moment a set is asked about.
      */
     public function __construct(
         private ListSubscriptions $subscriptions,
         private PeopleSets $sets,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Destinations $destinations,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private ClockInterface $clock,
     ) {}
 
@@ -57,7 +57,7 @@ final readonly class MailingListRecipients
     public function of(array $lists): array
     {
         $recipients = $this->onLists($lists);
-        $listed = $this->doNotSend->listedAmong(array_keys($recipients));
+        $listed = $this->doNotSend->listSuppressed(array_keys($recipients));
 
         return array_values(array_filter($recipients, static fn (ListRecipient $recipient): bool => ! in_array($recipient->address, $listed, true)));
     }
@@ -121,7 +121,7 @@ final readonly class MailingListRecipients
                 $everyAddress[$recipient->address] = true;
             }
         }
-        $listed = array_flip($this->doNotSend->listedAmong(array_keys($everyAddress)));
+        $listed = array_flip($this->doNotSend->listSuppressed(array_keys($everyAddress)));
         foreach ($byList as $listKey => $recipients) {
             $sizes[$listKey] = count(array_filter($recipients, static fn (ListRecipient $recipient): bool => ! isset($listed[$recipient->address])));
         }
@@ -148,7 +148,7 @@ final readonly class MailingListRecipients
     public function addressesOf(array $people): array
     {
         $addresses = [];
-        $points = $this->people->emailsOf($people);
+        $points = $this->people->getEmailsByPerson($people);
         // Those whose messages go to an address not known to be theirs have every way to reach them read once for them all.
         $unknown = array_values(array_filter($people, static fn (Person $person): bool => ! (isset($points[$person->id]) && ($points[$person->id]->for_sign_in || $points[$person->id]->confirmed_at !== null))));
         $others = $this->destinations->knownEmailsOf($unknown);

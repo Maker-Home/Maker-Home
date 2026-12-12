@@ -6,7 +6,7 @@ namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\SubscriptionReport;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\PlanTerm;
@@ -61,7 +61,7 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
         $today = $this->billingToday();
         $person = $this->payer(null);
         $email = 'legacy-'.$this->ids->next()->value.'@example.org';
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($person, $email)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($person, $email)));
         $membership = $this->paidMembership($person, $this->planOf(PlanTerm::Monthly, $price), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
 
         return ['person' => $person, 'membership' => $membership, 'email' => $email, 'today' => $today];
@@ -130,7 +130,7 @@ abstract class LegacySubscriptionsTestCase extends BillingTestCase
      */
     protected function paidThrough(Membership $membership): ?string
     {
-        return $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        return $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
     }
 
     /**

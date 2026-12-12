@@ -6,9 +6,9 @@ namespace App\Services\Memberships;
 
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipWriter;
@@ -60,7 +60,7 @@ final readonly class FirstTermStarts
      * @param  ConnectionResolverInterface  $connections  The transaction each start runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The membership's lock.
      * @param  FirstTerms  $terms  Which first terms wait.
-     * @param  Memberships  $memberships  Writes the correction and the cancel.
+     * @param  MembershipRepository  $memberships  Writes the correction and the cancel.
      * @param  BillingDays  $billingDays  Begins the account's billing day.
      * @param  CourseStudents  $students  Who has completed a course.
      * @param  HookAnnouncer  $hooks  Announces the start.
@@ -69,13 +69,13 @@ final readonly class FirstTermStarts
      * @param  MembershipPlans  $plans  The plan a term is on.
      * @param  FirstTermGiveBacks  $giveBacks  Gives the first term's payment back whole at a cancel while it waits.
      * @param  MembershipAnnouncements  $announcements  Announces the membership's start, once, with its term's.
-     * @param  Households  $households  The people with a place on a household's plan, each told of the start.
+     * @param  HouseholdRepository  $households  The people with a place on a household's plan, each told of the start.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private FirstTerms $terms,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private BillingDays $billingDays,
         private CourseStudents $students,
         private HookAnnouncer $hooks,
@@ -84,7 +84,7 @@ final readonly class FirstTermStarts
         private MembershipPlans $plans,
         private FirstTermGiveBacks $giveBacks,
         private MembershipAnnouncements $announcements,
-        private Households $households,
+        private HouseholdRepository $households,
     ) {}
 
     /**
@@ -229,9 +229,9 @@ final readonly class FirstTermStarts
      *
      * @param  Membership  $membership  The membership; it is given the stored values after the change.
      * @param  ActedBy  $by  Who cancels it.
-     * @return Membership|CanceledBeforeStart|Refusal As {@see Memberships::cancel()} answers; for one that waits, the
+     * @return Membership|CanceledBeforeStart|Refusal As {@see MembershipRepository::cancel()} answers; for one that waits, the
      *                                                membership ended with what went back and what became credit, or as
-     *                                                {@see Memberships::cancelBeforeStart()} refuses; `refundUnderWay` while a refund of its first term is going
+     *                                                {@see MembershipRepository::cancelBeforeStart()} refuses; `refundUnderWay` while a refund of its first term is going
      *                                                through; `paymentDisputed`, or `unavailable` for a payment company that can't be
      *                                                reached now, as the give-back refuses; `unavailable` when a start of its first
      *                                                term holds it past the wait, or for one that waits with no line on the ledger.
@@ -407,8 +407,8 @@ final readonly class FirstTermStarts
         }
         // So does it for each other person with a place on its plan, each once for their place.
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        foreach ($household === null ? [] : $this->households->peopleOn($household, $this->days->today()) as $person) {
-            $place = $person->id === $membership->person_id ? null : $this->households->placeOf($person);
+        foreach ($household === null ? [] : $this->households->getPeopleOnDate($household, $this->days->today()) as $person) {
+            $place = $person->id === $membership->person_id ? null : $this->households->findMember($person);
             if ($place !== null) {
                 $this->announcements->announceOnce($membership, HookName::MembershipStarted, $startsOn, 'place:'.$place->public_id, $person);
             }

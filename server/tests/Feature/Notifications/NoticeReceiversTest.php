@@ -6,9 +6,9 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -17,7 +17,7 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Enums\People\NotWorkingReason;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
@@ -41,7 +41,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
 use App\Support\Notifications\SharedPlace;
 use App\Support\Notifications\Wording;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -67,10 +67,10 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $signIn = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $intruders = 'elsewhere-'.bin2hex(random_bytes(4)).'@example.org';
-        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $intruders)));
-        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $intruders), 'Until its link is pressed the address takes nothing but that link (MEM-21).');
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $intruders)));
+        $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($person, $intruders), 'Until its link is pressed the address takes nothing but that link (MEM-21).');
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 
@@ -83,26 +83,26 @@ final class NoticeReceiversTest extends NotificationsTestCase
     public function test_a_first_sign_in_address_of_a_new_account_tells_nobody_and_one_given_after_an_id_check_or_a_change_tells_as_before(): void
     {
         $this->transport();
-        $signIns = $this->app->make(SignInAddresses::class);
+        $signIns = $this->app->make(SignInAddressRepository::class);
         $joined = $this->people->person();
         $first = 'first-'.bin2hex(random_bytes(4)).'@example.org';
-        $this->assertSame(SignInAddressOutcome::Changed, $signIns->giveFirst($joined, $first));
+        $this->assertSame(SignInAddressResult::Changed, $signIns->setFirstAddress($joined, $first));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
         $this->assertSame([], $this->outbox->carried, 'A new account given its first address is not told that it changed.');
 
         $given = $this->people->person();
         $checked = 'checked-'.bin2hex(random_bytes(4)).'@example.org';
-        $check = $signIns->recordIdSeen($given, 'Passport', ActedBy::person($this->people->person()), $checked, false);
+        $check = $signIns->recordIdCheck($given, 'Passport', ActedBy::person($this->people->person()), $checked, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
-        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeForAnother($given, $checked, $check));
+        $this->assertSame(SignInAddressResult::Changed, $signIns->changeAddressForAnother($given, $checked, $check));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
         $this->assertCount(1, $this->outbox->to($checked), 'A first address an admin gives after an ID check is told.');
         $this->assertCount(1, $this->outbox->to($this->emailOf($given)));
 
         $member = $this->people->withSignIn();
-        $old = (string) $signIns->of($member)?->value;
+        $old = (string) $signIns->findForPerson($member)?->value;
         $moved = 'moved-'.bin2hex(random_bytes(4)).'@example.org';
-        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeOwn($member, $moved));
+        $this->assertSame(SignInAddressResult::Changed, $signIns->changeOwnAddress($member, $moved));
         $this->listen($this->lastHook(HookName::SignInAddressChanged));
         $this->assertCount(1, $this->outbox->to($old), 'A change of an address someone signs in with tells the old address.');
         $this->assertSame('Your sign-in address was changed', $this->outbox->to($moved)[0]->subject);
@@ -112,7 +112,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->confirmed($this->people->withSignIn());
-        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $signIn = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id], ['phone']));
         $this->assertSame([], $this->outbox->carried, 'A change that is not the email address tells nobody.');
@@ -156,8 +156,8 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $kept = $this->confirmed($this->people->withSignIn());
         $merged = $this->people->withSignIn();
-        $signIns = $this->app->make(SignInAddresses::class);
-        [$keptsOwn, $mergedsOwn] = [(string) $signIns->of($kept)?->value, (string) $signIns->of($merged)?->value];
+        $signIns = $this->app->make(SignInAddressRepository::class);
+        [$keptsOwn, $mergedsOwn] = [(string) $signIns->findForPerson($kept)?->value, (string) $signIns->findForPerson($merged)?->value];
 
         $this->listen($this->hook(HookName::PersonMerged, $this->merge($kept, $merged, $merged)));
 
@@ -171,7 +171,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->transport();
         $kept = $this->people->person();
         $merged = $this->people->withSignIn();
-        $handedOver = (string) $this->app->make(SignInAddresses::class)->of($merged)?->value;
+        $handedOver = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($merged)?->value;
 
         $this->listen($this->hook(HookName::PersonMerged, $this->merge($kept, $merged, $merged)));
 
@@ -430,7 +430,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $second = $this->hook(HookName::PluginChanged, ['pluginId' => $this->ids->next()->value, 'keysChanged' => true], causedBy: $this->people->person());
 
         $this->withOnly($admin, [], function () use ($admin, $entry, $first, $second): void {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A sample reason', ActedBy::person($this->people->person())));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($admin, 'A sample reason', ActedBy::person($this->people->person())));
 
             $this->assertSame([], $this->toldOf($entry, $first), 'The one system admin is suspended, and nobody else can be told.');
             $this->assertSame([], $this->toldOf($entry, $second));
@@ -538,7 +538,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
      */
     private function confirmed(Person $person): Person
     {
-        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $this->emailOf($person)));
+        $this->assertTrue($this->app->make(PersonRepository::class)->confirmEmail($person, $this->emailOf($person)));
 
         return $person;
     }
@@ -608,7 +608,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
      */
     private function toldOf(NotificationEntry $entry, HookAnnouncement $hook): array
     {
-        return array_map(static fn (NotificationTarget $target): string => (string) $target->recipient->person?->public_id, $this->app->make(RoleHoldersOfEntry::class)->targets($entry, $hook));
+        return array_map(static fn (NotificationTarget $target): string => (string) $target->recipient->person?->public_id, $this->app->make(RoleHoldersOfEntry::class)->getTargets($entry, $hook));
     }
 
     /**

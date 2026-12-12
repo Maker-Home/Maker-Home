@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -55,7 +55,7 @@ final readonly class ClassPassNotices
      * @param  ClassPasses  $passes  Issues the new pass and replaces the old.
      * @param  RegistrationLinks  $links  The link of the page that shows it.
      * @param  Purchases  $purchases  Whether a buyer nobody signed in bought the seat.
-     * @param  PersonRecords  $people  The address the confirmation went to.
+     * @param  PersonRepository  $people  The address the confirmation went to.
      * @param  LoggerInterface  $log  Notes what was not sent, by the registration's id alone.
      */
     public function __construct(
@@ -65,7 +65,7 @@ final readonly class ClassPassNotices
         private ClassPasses $passes,
         private RegistrationLinks $links,
         private Purchases $purchases,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private LoggerInterface $log,
     ) {}
 
@@ -109,7 +109,7 @@ final readonly class ClassPassNotices
         $purchase = $this->purchases->byKey($registration->purchase_id);
         if ($purchase !== null && $purchase->started_by_person_id === null) {
             $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
-            $address = $buyer === null ? null : $this->people->email($buyer)?->value;
+            $address = $buyer === null ? null : $this->people->getEmail($buyer)?->value;
 
             return $address === null ? null : Recipient::address($address);
         }
@@ -132,7 +132,7 @@ final readonly class ClassPassNotices
      */
     public function addressOf(Recipient $recipient): ?string
     {
-        return $recipient->email ?? ($recipient->person === null ? null : $this->people->email($recipient->person)?->value);
+        return $recipient->email ?? ($recipient->person === null ? null : $this->people->getEmail($recipient->person)?->value);
     }
 
     /**

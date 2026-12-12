@@ -28,7 +28,7 @@ final class ChosenPreferences implements NotificationPreferences
      * @param  NotificationEntry  $entry  The notification.
      */
     #[\Override]
-    public function wants(Person $person, NotificationEntry $entry): bool
+    public function isWanted(Person $person, NotificationEntry $entry): bool
     {
         return ! in_array($entry->key, $this->off, true);
     }
@@ -40,7 +40,7 @@ final class ChosenPreferences implements NotificationPreferences
      * @param  NotificationEntry  $entry  The notification.
      */
     #[\Override]
-    public function channels(Person $person, NotificationEntry $entry): array
+    public function getChannels(Person $person, NotificationEntry $entry): array
     {
         return $this->channels[$entry->key] ?? $entry->channels;
     }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Listeners\SignIn;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Support\Hooks\HookAnnouncement;
@@ -28,12 +28,12 @@ final readonly class EndSessionsOnSuspension implements HookListener
     public const HookName HOOK = HookName::MembershipSuspended;
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
-     * @param  SignInSessions  $sessions  Ends the sessions.
+     * @param  PersonRepository  $people  Finds the person.
+     * @param  SignInSessionRepository  $sessions  Ends the sessions.
      */
     public function __construct(
-        private PersonRecords $people,
-        private SignInSessions $sessions,
+        private PersonRepository $people,
+        private SignInSessionRepository $sessions,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final readonly class EndSessionsOnSuspension implements HookListener
         $personId = $hook->ids['personId'] ?? null;
         $person = $personId === null ? null : $this->people->find($personId);
         if ($person !== null) {
-            $this->sessions->endEverySessionOf($person, SignInSessionEnd::Suspended, $hook->happenedAt);
+            $this->sessions->endPersonSessions($person, SignInSessionEnd::Suspended, $hook->happenedAt);
         }
     }
 }

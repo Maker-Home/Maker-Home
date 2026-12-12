@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\Agreements\AgreementSignature;
@@ -63,8 +63,8 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame($peopleBefore + 1, $this->stored(Person::class)->count(), 'One person is made.');
         $buyer = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $this->assertSame($body['name'], $buyer->display_name);
-        $this->assertSame($body['email'], $this->app->make(PersonRecords::class)->email($buyer)?->value);
-        $this->assertNull($this->app->make(PersonRecords::class)->email($buyer)?->confirmed_at, 'The address typed is not confirmed.');
+        $this->assertSame($body['email'], $this->app->make(PersonRepository::class)->getEmail($buyer)?->value);
+        $this->assertNull($this->app->make(PersonRepository::class)->getEmail($buyer)?->confirmed_at, 'The address typed is not confirmed.');
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->sole();
         $this->assertSame($buyer->id, $registration->person_id);
         $this->assertSame($buyer->id, $registration->registered_by_person_id);
@@ -182,7 +182,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $parent = $this->stored(Person::class)->whereKey($purchase->buyer_person_id)->sole();
         $child = $this->stored(Person::class)->whereKey($registrations[1]->person_id)->sole();
         $this->assertSame('Sample Child', $child->display_name);
-        $this->assertSame([$parent->id], array_map(static fn (Person $guardian): int => $guardian->id, $this->app->make(Guardianships::class)->guardiansOf($child)), 'The parent is the child\'s guardian on record.');
+        $this->assertSame([$parent->id], array_map(static fn (Person $guardian): int => $guardian->id, $this->app->make(GuardianshipRepository::class)->getGuardians($child)), 'The parent is the child\'s guardian on record.');
         $this->assertSame($parent->id, $registrations[1]->registered_by_person_id);
         $this->assertSame(1, $this->stored(Invoice::class)->where('payer_person_id', $parent->id)->count(), 'One invoice.');
         $this->assertSame(2, $this->stored(Registration::class)->where('purchase_id', $purchase->id)->whereNotNull('confirmed_at')->count());

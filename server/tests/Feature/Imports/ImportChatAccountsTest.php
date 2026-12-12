@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Notifications\ChatAccounts;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
@@ -68,7 +68,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('u1', 'Umber Sample', [ImportFields::CHAT_ACCOUNT => $account]));
         $this->importFrom($source);
         $person = $this->person($source, 'u1');
-        $this->actors->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(fn (): bool => $this->app->make(ChatAccounts::class)->untie($person, $chat)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): bool => DB::transaction(fn (): bool => $this->app->make(ChatAccounts::class)->unlink($person, $chat)));
 
         $again = $this->importFrom($source);
 
@@ -88,7 +88,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $source = $this->source();
         $this->chatTransport($source);
         $person = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->held->hold($source->name(), self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $email, ImportFields::CHAT_ACCOUNT => self::account()]));
 
         $run = $this->importFrom($source);
@@ -104,7 +104,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $account = self::account();
         $holder = $this->people->person();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($holder, $chat, $account, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, TiedBy::Hand)));
         $this->held->hold($source->name(), self::personRecord('s2', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
@@ -125,7 +125,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $first]), self::personRecord('s4', 'Senna Sample'));
         $this->importFrom($source);
         $byHand = self::account();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->person($source, 's4'), $chat, $byHand, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's4'), $chat, $byHand, TiedBy::Hand)));
         $moved = self::account();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s3', 'Savory Sample', [ImportFields::CHAT_ACCOUNT => $moved]), self::personRecord('s4', 'Senna Sample', [ImportFields::CHAT_ACCOUNT => self::account()]));
@@ -143,7 +143,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample'));
         $this->importFrom($source);
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($this->person($source, 's5'), $chat, self::account(), TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($this->person($source, 's5'), $chat, self::account(), TiedBy::Match)));
         $brought = self::account();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s5', 'Sorrel Sample', [ImportFields::CHAT_ACCOUNT => $brought]));
@@ -161,7 +161,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $chat = $this->chatTransport($source);
         $account = self::account();
         $holder = $this->people->person();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($holder, $chat, $account, TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($holder, $chat, $account, TiedBy::Match)));
         $this->held->hold($source->name(), self::personRecord('t1', 'Tansy Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
         $run = $this->importFrom($source);
@@ -180,7 +180,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->importFrom($source);
         $person = $this->person($source, 't2');
         $account = self::account();
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $chat, $account, TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, TiedBy::Match)));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('t2', 'Teasel Sample', [ImportFields::CHAT_ACCOUNT => $account]));
 
@@ -203,7 +203,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('t3', 'Thyme Sample', [ImportFields::EMAIL => $first]));
         $this->importFrom($source);
         $person = $this->person($source, 't3');
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $chat, self::account(), TiedBy::Match)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, self::account(), TiedBy::Match)));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('t3', 'Thyme Sample', [ImportFields::EMAIL => 'second-'.bin2hex(random_bytes(4)).'@example.org']));
 
@@ -226,7 +226,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $wrong))));
 
         $this->assertNull($this->tiedTo($wrong), 'The account the undone record tied is untied from the wrong person.');
-        $this->assertFalse($this->app->make(ChatAccounts::class)->wasUntiedByHand($wrong, (int) $chat->recordId, $account), 'Nothing is kept as untied by hand.');
+        $this->assertFalse($this->app->make(ChatAccounts::class)->wasUnlinkedManually($wrong, (int) $chat->recordId, $account), 'Nothing is kept as untied by hand.');
         $this->assertInstanceOf(ImportLink::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->linkPerson($source, 'v1', $right))));
         $run = $this->importFrom($source);
 
@@ -244,7 +244,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('v2', 'Violet Sample', [ImportFields::CHAT_ACCOUNT => $account]));
         $this->importFrom($source);
         $person = $this->person($source, 'v2');
-        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $chat, $account, TiedBy::Hand)));
+        $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, $account, TiedBy::Hand)));
         $links = $this->app->make(HandLinks::class);
 
         $this->assertInstanceOf(UndoneLinks::class, $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $links->unlinkPerson($source, $person))));

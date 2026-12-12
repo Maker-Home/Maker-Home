@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Http\Requests\SignIn\RequestReauthenticationRequest;
 use App\Http\Resources\SignIn\ReauthenticationRequest;
 use App\Support\Refusal;
@@ -25,9 +25,9 @@ use App\Support\SignIn\CurrentAccessToken;
 final readonly class RequestReauthentication
 {
     /**
-     * @param  Reauthentications  $reauthentications  The reauthentications.
+     * @param  ReauthenticationRepository  $reauthentications  The reauthentications.
      */
-    public function __construct(private Reauthentications $reauthentications) {}
+    public function __construct(private ReauthenticationRepository $reauthentications) {}
 
     /**
      * Ask for it.
@@ -45,6 +45,6 @@ final readonly class RequestReauthentication
             return $reauthentication;
         }
 
-        return new ReauthenticationRequest($reauthentication->publicId(), $this->reauthentications->reauthenticationAddress($reauthentication), $reauthentication->expires_at);
+        return new ReauthenticationRequest($reauthentication->publicId(), $this->reauthentications->getReauthenticationUrl($reauthentication), $reauthentication->expires_at);
     }
 }

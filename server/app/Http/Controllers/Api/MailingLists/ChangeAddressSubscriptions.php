@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MailingLists;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
@@ -29,13 +29,13 @@ final readonly class ChangeAddressSubscriptions
     /**
      * @param  SubscriptionAnswers  $answers  The address and its lists.
      * @param  SubscriptionChoices  $choices  Makes the choices.
-     * @param  SinglePurposeLinks  $links  The link the token was exchanged from.
+     * @param  SinglePurposeLinkRepository  $links  The link the token was exchanged from.
      * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left names (MSG-4).
      */
     public function __construct(
         private SubscriptionAnswers $answers,
         private SubscriptionChoices $choices,
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private BroadcastRecipients $recipients,
     ) {}
 
@@ -56,7 +56,7 @@ final readonly class ChangeAddressSubscriptions
             return StandardRefusals::notFound();
         }
         $caller = Caller::of($request);
-        $linkId = $caller->signInSessionId === null ? null : $this->links->linkIdOf($caller->signInSessionId);
+        $linkId = $caller->signInSessionId === null ? null : $this->links->findLinkId($caller->signInSessionId);
         $broadcastId = $linkId === null ? null : $this->recipients->broadcastOfLink($linkId->value);
         $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link, null, $broadcastId);
 

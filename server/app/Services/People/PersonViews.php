@@ -5,20 +5,20 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\RegistrationBlocks;
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\ChatAccounts;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonPhotoFiles;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\StudentAuthorization;
@@ -40,7 +40,7 @@ use App\Services\Permissions\PersonMentions;
 use App\Services\Permissions\PersonReads;
 use App\Support\Api\Caller;
 use App\Support\Files\PictureAddresses;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\People\AgeOnRecord;
 use App\Support\People\GivenPhoto;
 use App\Support\People\GuardianView;
@@ -78,7 +78,7 @@ use Psr\Clock\ClockInterface;
  * is derived from the checks on record (MEM-13), and a page reads it in one statement too. When and by
  * whom each private photo was taken is read for a page in two statements: the photos, and the people
  * who took them. The picture a person is shown by is read for a page in one statement
- * ({@see PersonPhotoFiles::givenPhotos()}) and given as the address of its read ({@see PictureAddresses});
+ * ({@see PersonPhotoFiles::getGivenPhotos()}) and given as the address of its read ({@see PictureAddresses});
  * who is told it is the answer writer's, by the class the photo's purpose declares.
  *
  * A person's referral code, the counts of the referrals they made and the referral they joined by are of
@@ -104,17 +104,17 @@ use Psr\Clock\ClockInterface;
 final readonly class PersonViews
 {
     /**
-     * @param  PersonRecords  $people  The contact points.
-     * @param  SignInAddresses  $signIns  The sign-in address.
-     * @param  Guardianships  $guardianships  Guardians and the children they answer for.
-     * @param  Households  $households  The household.
-     * @param  Suspensions  $suspensions  The suspension that holds.
+     * @param  PersonRepository  $people  The contact points.
+     * @param  SignInAddressRepository  $signIns  The sign-in address.
+     * @param  GuardianshipRepository  $guardianships  Guardians and the children they answer for.
+     * @param  HouseholdRepository  $households  The household.
+     * @param  SuspensionRepository  $suspensions  The suspension that holds.
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge, and when it last brought the person.
+     * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge, and when it last brought the person.
      * @param  Authorizer  $permissions  Which classes of a person's fields the caller sees.
-     * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
-     * @param  MembershipStandings  $standings  Where the person stands now.
+     * @param  SuppressionList  $doNotSend  Whether the email address may be sent to.
+     * @param  MembershipStatuses  $standings  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
      * @param  PersonWholeFields  $wholeFields  What a person's own read says beyond a row.
      * @param  VisibleClassesOfMany  $many  Which classes of each person's fields the caller sees, of a page at once.
@@ -136,17 +136,17 @@ final readonly class PersonViews
      * @param  MentionPhotos  $pictures  Whom the caller is given each picture of, as readPersonPhoto answers.
      */
     public function __construct(
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
-        private Guardianships $guardianships,
-        private Households $households,
-        private Suspensions $suspensions,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
+        private GuardianshipRepository $guardianships,
+        private HouseholdRepository $households,
+        private SuspensionRepository $suspensions,
         private ChatAccounts $chatAccounts,
         private SecondFactorStates $secondFactors,
-        private ContactDetailsCharge $charge,
+        private ContactDetailsOwnership $charge,
         private Authorizer $permissions,
-        private DoNotSend $doNotSend,
-        private MembershipStandings $standings,
+        private SuppressionList $doNotSend,
+        private MembershipStatuses $standings,
         private TextConsents $consents,
         private PersonWholeFields $wholeFields,
         private VisibleClassesOfMany $many,
@@ -177,9 +177,9 @@ final readonly class PersonViews
      */
     public function of(Person $person, Caller $caller): PersonView
     {
-        $standing = $this->standings->personNow($person);
+        $standing = $this->standings->getStatusNow($person);
 
-        $under18 = $this->under18($this->minors->ageOnRecord($person));
+        $under18 = $this->under18($this->minors->getAgeOnRecord($person));
         $facts = $this->facts([$person], $under18 === true ? [$person] : [], $caller)[$person->id];
         $phone = $facts->phone;
 
@@ -217,7 +217,7 @@ final readonly class PersonViews
         // The photo's address is given exactly where readPersonPhoto gives the picture.
         $withheld = $this->pictures->picturesGiven($caller, [$person], [$person->public_id => $visible]) === [] ? ['photoUrl'] : [];
 
-        return $this->built($person, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $facts, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $under18, $this->photos->givenPhotos([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->factsOf([$person->id])[$person->id] ?? null, $withheld);
+        return $this->built($person, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $facts, $this->consents->canBeTextedByPerson([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $under18, $this->photos->getGivenPhotos([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->getSummariesByPerson([$person->id])[$person->id] ?? null, $withheld);
     }
 
     /**
@@ -232,7 +232,7 @@ final readonly class PersonViews
      */
     public function many(array $people, Caller $caller, ?\DateTimeImmutable $at = null): array
     {
-        $standings = $at === null ? $this->standings->peopleStandingsNow($people) : $this->standings->peopleStandingsAt($people, $at);
+        $standings = $at === null ? $this->standings->getPersonStatusesNow($people) : $this->standings->getPersonStatusesAt($people, $at);
         $memberships = [];
         foreach ($standings as $standing) {
             if ($standing->membership !== null) {
@@ -246,25 +246,25 @@ final readonly class PersonViews
         // A person the caller sees nothing private of, as an instructor sees a student, is read no further.
         $nameOnly = static fn (Person $person): bool => ($seen[$person->public_id] ?? []) === [];
         // What a row says beyond the name is read for the page at once, of the people it is read of.
-        $ages = $this->minors->agesOnRecord($people);
+        $ages = $this->minors->getAgesOnRecordByPerson($people);
         $read = array_values(array_filter($people, static fn (Person $person): bool => ! $nameOnly($person)));
         $facts = $this->facts($read, array_values(array_filter($read, fn (Person $person): bool => $this->under18($ages[$person->id]) === true)), $caller);
         $phones = [];
         foreach ($people as $person) {
             $phones[$person->id] = ($facts[$person->id] ?? null)?->phone;
         }
-        $textable = $this->consents->mayBeTexted($people, $phones);
+        $textable = $this->consents->canBeTextedByPerson($people, $phones);
         $blocked = $this->blockedUntil($people);
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $locked = $this->locks->lockedOf($keys);
         $photos = $this->privatePhotos->viewsOf($keys);
-        $given = $this->photos->givenPhotos($keys);
+        $given = $this->photos->getGivenPhotos($keys);
         $students = $people === [] ? [] : array_flip($this->students->listStudentsAmong($caller, $people));
-        $referrals = $this->referrals->factsOf($keys);
+        $referrals = $this->referrals->getSummariesByPerson($keys);
         $pictured = $this->pictures->picturesGiven($caller, $people, $seen);
 
         return array_map(function (Person $person) use ($standings, $plans, $facts, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals, $pictured): PersonView {
-            $standing = $standings[$person->id] ?? new PersonStanding(null, null);
+            $standing = $standings[$person->id] ?? new PersonStatus(null, null);
             $membershipKey = $standing->membership?->id;
             $beyond = isset($students[$person->id]) ? ['photoUrl'] : [];
             $withheld = isset($pictured[$person->id]) ? [] : ['photoUrl'];
@@ -297,7 +297,7 @@ final readonly class PersonViews
     private function blockedUntil(array $people): array
     {
         $until = [];
-        foreach ($this->blocks->holdingOf(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()) as $key => $block) {
+        foreach ($this->blocks->getActiveAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()) as $key => $block) {
             if ($block->ends_at !== null) {
                 $until[$key] = $block->ends_at->toDateTimeImmutable();
             }
@@ -322,14 +322,14 @@ final readonly class PersonViews
         if ($people === []) {
             return [];
         }
-        $messageEmails = $this->people->messageEmailsOf($people);
-        $sentTo = $this->people->emailsOf($people);
-        $phones = $this->people->phonesOf($people);
-        $reasons = $this->doNotSend->reasonsFor(array_values(array_map(static fn (ContactPoint $point): string => $point->value, $sentTo)));
-        $chatAccounts = $this->chatAccounts->ofEach($people);
-        $untied = $this->chatAccounts->untiedOfEach($people);
-        $guardians = $this->guardianships->guardiansOfEach($minors);
-        $children = $this->guardianships->childrenOfEach($people);
+        $messageEmails = $this->people->getMessageEmailsByPerson($people);
+        $sentTo = $this->people->getEmailsByPerson($people);
+        $phones = $this->people->getPhonesByPerson($people);
+        $reasons = $this->doNotSend->getReasons(array_values(array_map(static fn (ContactPoint $point): string => $point->value, $sentTo)));
+        $chatAccounts = $this->chatAccounts->getAccountsByPerson($people);
+        $untied = $this->chatAccounts->getUnlinkedAccountsByPerson($people);
+        $guardians = $this->guardianships->getGuardiansByPerson($minors);
+        $children = $this->guardianships->getChildrenByGuardian($people);
         $related = [];
         foreach ([...array_merge([], ...array_values($guardians)), ...array_merge([], ...array_values($children))] as $one) {
             $related[$one->id] = $one;
@@ -337,13 +337,13 @@ final readonly class PersonViews
         $given = array_flip(array_map(static fn (Person $one): int => $one->id, $this->mentions->givenAmong(array_values($related), $caller)));
         $named = static fn (array $some): array => array_values(array_filter($some, static fn (Person $one): bool => isset($given[$one->id])));
         $shownRelated = array_values(array_filter($related, static fn (Person $one): bool => isset($given[$one->id])));
-        $guardianEmails = $this->people->emailsOf($shownRelated);
-        $guardianPhones = $this->people->phonesOf($shownRelated);
-        $charge = $this->charge->inChargeElsewhereOfEach($people);
-        $signIns = $this->signIns->ofEach($people);
-        $secondFactors = $this->secondFactors->setUpAmong($people);
-        $households = $this->households->ofEach($people);
-        $suspensions = $this->suspensions->currentOfEach($people);
+        $guardianEmails = $this->people->getEmailsByPerson($shownRelated);
+        $guardianPhones = $this->people->getPhonesByPerson($shownRelated);
+        $charge = $this->charge->getManagedExternallyByPerson($people);
+        $signIns = $this->signIns->getByPerson($people);
+        $secondFactors = $this->secondFactors->listSetUp($people);
+        $households = $this->households->getByPerson($people);
+        $suspensions = $this->suspensions->getCurrentByPerson($people);
         $suspenderKeys = array_values(array_unique(array_filter(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_person_id, $suspensions), static fn (?int $key): bool => $key !== null)));
         $suspenders = $suspenderKeys === [] ? [] : Person::query()->whereKey($suspenderKeys)->get()->keyBy('id')->all();
         $keys = $this->keys->referencesOf(array_values(array_map(static fn (Suspension $suspension): ?int => $suspension->suspended_by_integration_key_id, $suspensions)));
@@ -379,7 +379,7 @@ final readonly class PersonViews
      * Everything about one person, for a caller, with their standing as derived.
      *
      * @param  Person  $person  The person.
-     * @param  PersonStanding  $standing  Where they stand now, with the membership it comes from.
+     * @param  PersonStatus  $standing  Where they stand now, with the membership it comes from.
      * @param  ?Plan  $plan  That membership's plan; null where none covers them.
      * @param  PersonRowFacts  $facts  What the answer says of them beyond their standing, read with the page.
      * @param  bool  $mayBeTexted  Whether they may be texted now.
@@ -394,7 +394,7 @@ final readonly class PersonViews
      * @param  ?PersonReferralFacts  $referrals  What their record says of their referrals; null where it was not read.
      * @param  list<string>  $withheldInClass  The fields of a class the caller sees that are left out for them all the same.
      */
-    private function built(Person $person, PersonStanding $standing, ?Plan $plan, PersonRowFacts $facts, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals, array $withheldInClass = []): PersonView
+    private function built(Person $person, PersonStatus $standing, ?Plan $plan, PersonRowFacts $facts, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals, array $withheldInClass = []): PersonView
     {
         $email = $facts->messageEmail;
 

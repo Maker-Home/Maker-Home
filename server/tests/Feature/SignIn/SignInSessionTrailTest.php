@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\SignIn\SignInFactor;
 use Tests\Support\Audit\PersonFieldTrail;
@@ -26,7 +26,7 @@ final class SignInSessionTrailTest extends SignInTestCase
         $device = 'Firefox on a laptop '.bin2hex(random_bytes(6));
         $address = '198.51.100.'.random_int(1, 254);
 
-        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, $device, $address);
+        $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, $device, $address);
 
         $this->assertFalse(TableText::anyHolds(['audit_entries'], $device));
         $this->assertPersonFieldsKeptApart('signInSession', $session->public_id, $person->public_id, [

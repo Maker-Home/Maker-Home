@@ -100,9 +100,9 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         $this->announce($as, ['sharedPlaces' => [['pluginId' => $this->unknownId()->value, 'place' => 'sample-news']]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->announce($as, ['channels' => ['text'], 'body' => str_repeat('a', 1600)])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['body']]]);
         $this->announce($as, ['channels' => ['chatChannel']])->assertStatus(400);
-        $this->outbox->postPlacesThrow = true;
+        $this->outbox->destinationsThrow = true;
         $this->announce($as, ['sharedPlaces' => [$this->placeAt('sample-news')]])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
-        $this->outbox->postPlacesThrow = false;
+        $this->outbox->destinationsThrow = false;
         $this->announce($as, ['channels' => ['email']])->assertStatus(422)->assertJsonPath('error.code', 'channelUnsupported');
 
         $this->assertSame($before, $counted(), 'No announcement, broadcast, list or audit entry is left.');

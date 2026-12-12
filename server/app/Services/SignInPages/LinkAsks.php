@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSignInLink;
 use App\Support\SignInPages\SignInPagesQueue;
@@ -32,7 +32,7 @@ final readonly class LinkAsks
      * @param  Dispatcher  $jobs  Pushes the job that sends the link.
      * @param  SignInPagesQueue  $queue  The queue it goes on.
      * @param  KnownBrowsers  $known  Whether the asking browser has signed in with the address.
-     * @param  DoNotSend  $doNotSend  Whether the address is on the do-not-send list.
+     * @param  SuppressionList  $doNotSend  Whether the address is on the do-not-send list.
      * @param  RateLimiter  $limiter  Counts a listed address's links from strangers.
      * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
      */
@@ -40,7 +40,7 @@ final readonly class LinkAsks
         private Dispatcher $jobs,
         private SignInPagesQueue $queue,
         private KnownBrowsers $known,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private RateLimiter $limiter,
         private AddressFingerprints $fingerprints,
     ) {}
@@ -68,7 +68,7 @@ final readonly class LinkAsks
      */
     public function mayGoTo(string $address, bool $fromKnownBrowser): bool
     {
-        if ($fromKnownBrowser || $this->doNotSend->reasonFor($address) === null) {
+        if ($fromKnownBrowser || $this->doNotSend->getReason($address) === null) {
             return true;
         }
 

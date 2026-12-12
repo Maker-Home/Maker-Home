@@ -85,7 +85,7 @@ final class PersistentPlaceGuardTest extends DirectorySyncsTestCase
         $answer = $this->transported($poster)->listDestinations();
 
         $this->assertIsArray($listed);
-        $this->assertSame([FakeMessageTransportPlugin::PERSISTENT_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed));
+        $this->assertSame([FakeMessageTransportPlugin::DESCRIPTION_MOST], array_map(static fn (MessageDestination $each): ?int => $each->descriptionMaxLength, $listed));
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame(RefusalCode::Unavailable, $answer->code);
         $this->assertSame(1, DB::table('plugin_faults')->where('action', 'messageTransportInterface.listDestinations')->where('plugin_id', $poster->recordId)->count());

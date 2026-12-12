@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Ledger\InvoiceLineType;
@@ -88,7 +88,7 @@ final class DonationMessagesTest extends RecurringItemsTestCase
     {
         $giver = $this->member();
         $membership = $this->stored(Membership::class)->where('person_id', $giver->id)->sole();
-        $paid = $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(120), MembershipWriter::Payment);
+        $paid = $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(120), MembershipWriter::Payment);
         $this->assertNotInstanceOf(Refusal::class, $paid);
         $this->given($giver);
         $holding = $this->stored(RecurringItem::class)->where('holder_person_id', $giver->id)->sole();

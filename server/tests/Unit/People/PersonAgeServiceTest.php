@@ -44,16 +44,16 @@ final class PersonAgeServiceTest extends TestCase
         $born = $this->fifteenth->subYears(30);
         $person = $this->born($born);
 
-        $this->assertSame(17, $this->ages->ageOn($person, $born->addYears(18)->subSecond()));
-        $this->assertSame(18, $this->ages->ageOn($person, $born->addYears(18)));
+        $this->assertSame(17, $this->ages->getAgeOnDate($person, $born->addYears(18)->subSecond()));
+        $this->assertSame(18, $this->ages->getAgeOnDate($person, $born->addYears(18)));
     }
 
     public function test_a_person_with_no_date_of_birth_has_no_age_and_no_band(): void
     {
         $person = new Person(['name' => 'Unknown Age']);
 
-        $this->assertNull($this->ages->age($person));
-        $this->assertNull($this->ages->band($person));
+        $this->assertNull($this->ages->getAge($person));
+        $this->assertNull($this->ages->getBand($person));
         $this->assertFalse($this->ages->isKnownAdult($person));
         $this->assertFalse($this->ages->isKnownUnder18($person));
     }
@@ -64,14 +64,14 @@ final class PersonAgeServiceTest extends TestCase
         $person = $this->born($born);
 
         $this->now($born->addYears(16)->subSecond());
-        $this->assertEquals(new AgeBand(0, 16), $this->ages->band($person));
+        $this->assertEquals(new AgeBand(0, 16), $this->ages->getBand($person));
         $this->assertTrue($this->ages->isKnownUnder18($person));
 
         $this->now($born->addYears(16)->addSecond());
-        $this->assertEquals(new AgeBand(16, 18), $this->ages->band($person));
+        $this->assertEquals(new AgeBand(16, 18), $this->ages->getBand($person));
 
         $this->now($born->addYears(18)->addSecond());
-        $this->assertEquals(new AgeBand(18, null), $this->ages->band($person));
+        $this->assertEquals(new AgeBand(18, null), $this->ages->getBand($person));
         $this->assertTrue($this->ages->isKnownAdult($person));
         $this->assertFalse($this->ages->isKnownUnder18($person));
     }
@@ -82,8 +82,8 @@ final class PersonAgeServiceTest extends TestCase
         $person = $this->born($this->fifteenth->subYears(16));
         $this->now($this->fifteenth->setTime(12, 0));
 
-        $this->assertEquals([new AgeBand(0, 13), new AgeBand(13, 16), new AgeBand(16, 21), new AgeBand(21, null)], $this->ages->bands());
-        $this->assertEquals(new AgeBand(16, 21), $this->ages->band($person));
+        $this->assertEquals([new AgeBand(0, 13), new AgeBand(13, 16), new AgeBand(16, 21), new AgeBand(21, null)], $this->ages->listBands());
+        $this->assertEquals(new AgeBand(16, 21), $this->ages->getBand($person));
         $this->assertFalse($this->ages->isKnownAdult($person));
     }
 
@@ -92,7 +92,7 @@ final class PersonAgeServiceTest extends TestCase
         foreach ([[], [5, 18], [0, 18, 16], [0, '16'], [1 => 0, 2 => 16]] as $bands) {
             $this->settings->set('ageBands', $bands);
             try {
-                $this->ages->bands();
+                $this->ages->listBands();
                 $this->fail('The bands '.json_encode($bands).' were taken.');
             } catch (\LogicException) {
                 $this->addToAssertionCount(1);
@@ -106,9 +106,9 @@ final class PersonAgeServiceTest extends TestCase
         $person = $this->born($born);
         $evening = $born->addYears(18)->subDay()->setTime(20, 0);
 
-        $this->assertSame(17, $this->ages->ageOn($person, $evening));
+        $this->assertSame(17, $this->ages->getAgeOnDate($person, $evening));
         $this->settings->set('organizationTimeZone', 'Pacific/Kiritimati');
-        $this->assertSame(18, $this->ages->ageOn($person, $evening));
+        $this->assertSame(18, $this->ages->getAgeOnDate($person, $evening));
     }
 
     public function test_the_day_is_not_counted_without_the_organizations_time_zone(): void
@@ -116,7 +116,7 @@ final class PersonAgeServiceTest extends TestCase
         $ages = new PersonAgeService(new CarbonClock, new StaticSettings([PeopleSettings::AGE_BANDS => [0, 16, 18]]));
 
         $this->expectException(\LogicException::class);
-        $ages->age($this->born($this->fifteenth->subYears(30)));
+        $ages->getAge($this->born($this->fifteenth->subYears(30)));
     }
 
     public function test_today_is_midnight_where_the_organization_is(): void
@@ -148,8 +148,8 @@ final class PersonAgeServiceTest extends TestCase
         $person = new Person(['name' => 'Leap Day', 'date_of_birth' => sprintf('%04d-02-29', $year)]);
         $eighteenth = $year + 18;
 
-        $this->assertSame(17, $this->ages->ageOn($person, new \DateTimeImmutable(sprintf('%04d-02-28 12:00:00', $eighteenth), new \DateTimeZone('UTC'))));
-        $this->assertSame(18, $this->ages->ageOn($person, new \DateTimeImmutable(sprintf('%04d-03-01 12:00:00', $eighteenth), new \DateTimeZone('UTC'))));
+        $this->assertSame(17, $this->ages->getAgeOnDate($person, new \DateTimeImmutable(sprintf('%04d-02-28 12:00:00', $eighteenth), new \DateTimeZone('UTC'))));
+        $this->assertSame(18, $this->ages->getAgeOnDate($person, new \DateTimeImmutable(sprintf('%04d-03-01 12:00:00', $eighteenth), new \DateTimeZone('UTC'))));
     }
 
     /**

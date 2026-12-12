@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\People\MaskedEmail;
@@ -20,14 +20,14 @@ use App\Support\People\MaskedEmail;
 final readonly class EmailHints
 {
     /**
-     * @param  PersonRecords  $people  The address each person's messages go to.
+     * @param  PersonRepository  $people  The address each person's messages go to.
      * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
-     * @param  Guardianships  $guardianships  The parents and guardians on record of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The parents and guardians on record of a person under 18.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Minors $minors,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
     ) {}
 
     /**
@@ -42,7 +42,7 @@ final readonly class EmailHints
             return [];
         }
 
-        return array_map(static fn (ContactPoint $point): string => MaskedEmail::of($point->value), $this->people->emailsOf($people));
+        return array_map(static fn (ContactPoint $point): string => MaskedEmail::of($point->value), $this->people->getEmailsByPerson($people));
     }
 
     /**
@@ -57,14 +57,14 @@ final readonly class EmailHints
         $of = [];
         foreach ($people as $person) {
             if ($this->minors->isUnder18($person)) {
-                $of[$person->id] = $this->guardianships->guardiansOf($person);
+                $of[$person->id] = $this->guardianships->getGuardians($person);
                 array_push($guardians, ...$of[$person->id]);
             }
         }
         if ($guardians === []) {
             return [];
         }
-        $reachable = $this->people->emailsOf($guardians);
+        $reachable = $this->people->getEmailsByPerson($guardians);
         $with = [];
         foreach ($of as $personKey => $theirs) {
             foreach ($theirs as $guardian) {

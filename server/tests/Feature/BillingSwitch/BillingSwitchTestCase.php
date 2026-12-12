@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
@@ -145,8 +145,8 @@ abstract class BillingSwitchTestCase extends BillingTestCase
         $outsideId = 'member-'.$this->ids->next()->value;
         $personReference = 'contact-'.$payer->public_id;
         $membership = $this->asImport(function () use ($payer, $plan, $household, $startsOn, $paidThrough, $outsideId, $personReference, $renews): Membership {
-            $memberships = $this->app->make(Memberships::class);
-            $membership = $memberships->open(new NewMembership($payer, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
+            $memberships = $this->app->make(MembershipRepository::class);
+            $membership = $memberships->create(new NewMembership($payer, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             if ($paidThrough !== null) {
                 $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($membership, $startsOn, $paidThrough, MembershipWriter::Import));

@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -26,7 +26,7 @@ use App\Services\Memberships\MembershipService;
 use App\Services\People\HouseholdService;
 use App\Services\Permissions\PermissionFunction;
 use App\Support\Api\Caller;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -199,7 +199,7 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
         $this->changedBySomeoneElse($holder, '+15550121'.random_int(10, 99));
         // What the person changes on their own record is done to them and done by them: two branches of the history reach it.
         foreach (['Own Name One', 'Own Name Two'] as $name) {
-            $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($holder->public_id), fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($holder, new DetailsChange(displayName: $name)));
+            $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($holder->public_id), fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($holder, new UpdateDetailsRequest(displayName: $name)));
         }
         $reader = $this->staff(self::everyPermissionOf([Area::Members]));
         $this->give($reader, $this->auditReader());
@@ -347,9 +347,9 @@ final class ListAuditEntriesPeopleTest extends PeopleOperationsTestCase
      */
     private function changedBySomeoneElse(Person $person, string $phone): void
     {
-        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails(
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person($this->ids->next()->value), fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails(
             $person,
-            new DetailsChange(changesPhone: true, phone: $phone),
+            new UpdateDetailsRequest(changesPhone: true, phone: $phone),
         ));
     }
 

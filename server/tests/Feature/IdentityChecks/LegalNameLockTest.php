@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IdentityChecks;
 
-use App\Contracts\People\ContactDetailsCharge;
+use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Http\Controllers\Api\People\SetPersonLegalName;
@@ -53,7 +53,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $this->assertTrue($locked($person));
 
         $this->checkOf($merged, $this->person(), IdentityDocumentType::IdCard);
-        $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->setLegalName($kept, $merged->legal_name));
+        $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->setLegalName($kept, $merged->legal_name));
         $this->assertFalse($locked($kept));
         $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($kept, $merged)));
         $this->assertTrue($locked($kept), 'The merged person\'s check locks the kept record.');
@@ -129,7 +129,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
     {
         $person = $this->person();
         $charged = $this->person();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$charged->id]));
         $checker = $this->staff(self::CHECKER);
         $as = $this->signedIn($checker);
 
@@ -166,7 +166,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
                 DB::statement('ALTER TABLE people DROP COLUMN legal_name_change_reason');
             });
             $this->swap(LegalNameChangeReasonColumn::class, new LegalNameChangeReasonColumn($this->app->make(ConnectionResolverInterface::class)));
-            $this->app->forgetInstance(PersonRecords::class);
+            $this->app->forgetInstance(PersonRepository::class);
             $this->app->forgetInstance(SetPersonLegalName::class);
 
             $pending = 'You can\'t change a legal name accepted at an ID check until the update finishes.';
@@ -192,7 +192,7 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $this->assertNull($this->fresh($merged)->merged_into_person_id);
 
         $same = $this->person();
-        $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->setLegalName($same, $this->fresh($merged)->legal_name));
+        $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->setLegalName($same, $this->fresh($merged)->legal_name));
         $merge($same, $merged)->assertStatus(200);
         $this->assertTrue($this->callOperation('GET', '/api/v1/people/'.$same->public_id, headers: $as)->json('legalNameLocked'), 'The same name: the checks move and lock the kept record.');
 

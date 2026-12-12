@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\EnvironmentName;
@@ -99,7 +99,7 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
         $this->assertSame(StartingRoles::keyOf(StartingRoles::MEMBERSHIP), $held[0]->role->starting_key);
         $this->assertNull($held[0]->grant->ends_at);
         $this->assertNull($held[0]->grant->limit_type);
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($person)->standing);
         $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
         $this->assertTrue($this->app->make(AgreementSignatures::class)->isCurrent($person, $placeAgreement, new \DateTimeImmutable));
         $this->assertNotNull($person->date_of_birth);

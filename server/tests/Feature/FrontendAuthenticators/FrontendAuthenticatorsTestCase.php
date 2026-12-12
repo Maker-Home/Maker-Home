@@ -10,7 +10,7 @@ use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
@@ -85,7 +85,7 @@ abstract class FrontendAuthenticatorsTestCase extends FirstPartyTestCase
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
             SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class,
-            SignInSessions::class, RoleGrantService::class, SystemAdmins::class, RoleService::class,
+            SignInSessionRepository::class, RoleGrantService::class, SystemAdmins::class, RoleService::class,
         ] as $holds) {
             $this->app->forgetInstance($holds);
         }

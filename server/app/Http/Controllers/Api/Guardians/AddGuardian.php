@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Guardians;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Http\Requests\Guardians\AddGuardianRequest;
 use App\Models\People\Person;
 use App\Support\Api\InputRecords;
@@ -20,10 +20,10 @@ use App\Support\Refusal;
 final readonly class AddGuardian
 {
     /**
-     * @param  Guardianships  $guardianships  Ties them.
+     * @param  GuardianshipRepository  $guardianships  Ties them.
      */
     public function __construct(
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
     ) {}
 
     /**

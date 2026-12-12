@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\SubscriptionReport;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Ledger\InvoiceLineType;
@@ -173,7 +173,7 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
     public function test_a_person_with_no_membership_in_force_is_not_linked_and_the_payment_is_held(): void
     {
         $person = $this->people->withSignIn();
-        $email = (string) $this->app->make(SignInAddressService::class)->of($person)?->value;
+        $email = (string) $this->app->make(SignInAddressService::class)->findForPerson($person)?->value;
 
         // References of this test's own: another test of the run keeps a subscription under the plain ones.
         $tail = bin2hex(random_bytes(4));
@@ -203,7 +203,7 @@ final class LegacySubscriptionPaymentTest extends LegacySubscriptionsTestCase
     public function test_a_membership_the_import_source_bills_is_left_with_the_report_in_its_history(): void
     {
         ['person' => $person, 'membership' => $membership, 'email' => $email] = $this->member();
-        $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::ImportSource);
 
         $this->send($this->paymentReport('I-SUB-SOURCE', 'PAY-SOURCE', 2500, $email));
 

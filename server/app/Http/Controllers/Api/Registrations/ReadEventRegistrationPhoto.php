@@ -66,8 +66,8 @@ final readonly class ReadEventRegistrationPhoto
         $caller = Caller::of($request);
         $key = $eventRegistrationId->person_id;
         $person = $this->reach->personOf($eventRegistrationId);
-        $privatePhoto = isset($this->photos->privatePhotoHolders([$key])[$key]) && $this->reach->privatePhotosGiven($caller, $event, [$person]) !== [];
+        $privatePhoto = isset($this->photos->getPrivatePhotoHolders([$key])[$key]) && $this->reach->privatePhotosGiven($caller, $event, [$person]) !== [];
 
-        return $privatePhoto ? $this->photos->rosterDownload($key) : $this->photos->givenDownload($person);
+        return $privatePhoto ? $this->photos->downloadRosterPhoto($key) : $this->photos->downloadGivenPhoto($person);
     }
 }

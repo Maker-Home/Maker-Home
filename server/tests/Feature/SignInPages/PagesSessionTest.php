@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\People\Person;
@@ -43,7 +43,7 @@ final class PagesSessionTest extends SignInPagesTestCase
         $signedIn = $this->browserSignedIn();
         foreach (range(1, 3) as $renewal) {
             $this->travel(20)->days();
-            $this->app->make(SignInSessions::class)->touch($signedIn['session']);
+            $this->app->make(SignInSessionRepository::class)->touch($signedIn['session']);
         }
         $reauthenticationId = $this->reauthenticationAskedFor($this->browserToken($signedIn['session']));
         $before = $this->cookie;

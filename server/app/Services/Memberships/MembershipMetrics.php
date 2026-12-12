@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Metrics\MetricSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\Standing;
@@ -18,7 +18,7 @@ use App\Support\Metrics\MetricValue;
  * many are in their grace period, both counted in one pass and asked with `members.membership.view`.
  *
  * A person counts as the list of people kept to that standing would keep them: standing is decided for
- * each by the one answer to where people stand ({@see MembershipStandings}), and a merged record counts
+ * each by the one answer to where people stand ({@see MembershipStatuses}), and a merged record counts
  * for nobody. Only the people a membership could make good or in grace are read, as
  * {@see StandingCandidates::people()} gives them, the query the list reads too. Their standing is decided a
  * batch at a time, and the counting stops at a ceiling: past it, both values say they are more.
@@ -38,12 +38,12 @@ final readonly class MembershipMetrics implements MetricSource
     private const int SETUP_STATEMENTS = 1;
 
     /**
-     * @param  MembershipStandings  $standings  Where each person stands.
+     * @param  MembershipStatuses  $standings  Where each person stands.
      * @param  StandingCandidates  $candidates  The people a membership could make good or in grace.
      * @param  int  $ceiling  The most people one call reads.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private StandingCandidates $candidates,
         private int $ceiling = self::CEILING,
     ) {}
@@ -96,7 +96,7 @@ final readonly class MembershipMetrics implements MetricSource
             if ($people === []) {
                 break;
             }
-            foreach ($this->standings->peopleAt($people, $now) as $standing) {
+            foreach ($this->standings->getStatusesAt($people, $now) as $standing) {
                 if ($standing !== null && isset($counted[$standing->value])) {
                     $counted[$standing->value]++;
                 }

@@ -9,10 +9,10 @@ use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRelationships;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\AgreementManagedRecord;
 use App\Contracts\Permissions\AudienceRecord;
 use App\Contracts\Permissions\AudienceWhileRenewableRecord;
@@ -131,7 +131,7 @@ use Psr\Clock\ClockInterface;
  *   limit the caller holds the permission under, so two limits together can cover it; a record no limit
  *   covers is refused at the records, as an id of no record is.
  * - A permission marked as held in good standing (DIR-2) is held by every person whose standing is good
- *   or in grace now ({@see MembershipStandings}), with a token that carries the person's roles, a personal
+ *   or in grace now ({@see MembershipStatuses}), with a token that carries the person's roles, a personal
  *   token's among them: never by a key alone or a link's. It needs no role, and so no second factor.
  * - `audience` reaches a record that is for a set of people ({@see AudienceRecord}) for a caller in the
  *   set ({@see PeopleSets}); a caller outside it is refused with `audienceExcludes`, which names the set,
@@ -242,15 +242,15 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
     private const string SECOND_FACTOR_FOR_STUDENTS = 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.';
 
     /**
-     * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
+     * @param  PersonRepository  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
-     * @param  Households  $households  A household's people.
+     * @param  HouseholdRepository  $households  A household's people.
      * @param  RoleHoldings  $holdings  What a person's roles and certifications give now.
      * @param  HoldingsMemo  $memo  Keeps a caller's holdings for that caller's life.
      * @param  KeyPermissions  $keys  What a key was given.
      * @param  RolePowers  $powers  Whether a role's powers are live for a caller.
      * @param  HoldingUses  $uses  Stamps a holding each time its role or its certification allows something.
-     * @param  MembershipStandings  $standings  Whether a person is in good standing, for a permission held so.
+     * @param  MembershipStatuses  $standings  Whether a person is in good standing, for a permission held so.
      * @param  PeopleSets  $sets  Whether a person is in the set a record is for.
      * @param  ScopeSubjects  $subjects  The record a scoped token was issued for.
      * @param  RecordsUnderSubjects  $underSubjects  What a later part says is under one of its subjects.
@@ -270,15 +270,15 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonRelationships $relationships,
-        private Households $households,
+        private HouseholdRepository $households,
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
         private KeyPermissions $keys,
         private RolePowers $powers,
         private HoldingUses $uses,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private PeopleSets $sets,
         private ScopeSubjects $subjects,
         private RecordsUnderSubjects $underSubjects,
@@ -1260,7 +1260,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
      */
     private function isMemberNow(Person $person): bool
     {
-        return $this->standings->personNow($person)->standing?->isMember() ?? false;
+        return $this->standings->getStatusNow($person)->standing?->isMember() ?? false;
     }
 
     /**
@@ -1430,7 +1430,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
             $everyone[$class->value] = $this->holdsUnstamped($caller, $class->seenWith()) === true;
         }
         $asked = $caller->personId !== null && in_array(false, $everyone, true);
-        $through = $asked ? $this->relationships->betweenMany($caller->personId, $people) : [];
+        $through = $asked ? $this->relationships->getRelationshipsByPerson($caller->personId, $people) : [];
         $students = $asked ? array_flip($this->listStudentsAmong($caller, $people)) : [];
         $answers = [];
         foreach ($people as $person) {
@@ -1472,7 +1472,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if ($twin === [] || $caller->personId === null || ! self::cameWithToken($caller)) {
             return [];
         }
-        $through = $this->relationships->betweenMany($caller->personId, $people);
+        $through = $this->relationships->getRelationshipsByPerson($caller->personId, $people);
         $students = in_array(Relationship::Student->value, $twin, true) ? array_flip($this->listStudentsAmong($caller, $people)) : [];
         $held = [];
         foreach ($people as $person) {
@@ -1896,7 +1896,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
     {
         $person = $this->callerPerson($caller);
 
-        return $person === null ? [] : $this->relationships->between($person, $subject);
+        return $person === null ? [] : $this->relationships->getRelationships($person, $subject);
     }
 
     /**
@@ -1989,7 +1989,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         if ($membership->household_id !== null && $household === null) {
             return [];
         }
-        $holder = $household === null ? $this->personByKey($caller, $membership->person_id) : $this->households->payer($household);
+        $holder = $household === null ? $this->personByKey($caller, $membership->person_id) : $this->households->getPayer($household);
         $payer = $household === null ? $this->personByKey($caller, $membership->payer_person_id) : $holder;
         $found = $holder === null ? [] : $this->betweenCaller($caller, $holder);
         if ($payer?->public_id === $personId->value && ! in_array(Relationship::Payer, $found, true)) {
@@ -2069,7 +2069,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
         $found = [];
         $isMember = false;
         $onAccount = false;
-        foreach ($this->households->people($household) as $member) {
+        foreach ($this->households->getPeople($household) as $member) {
             if ($member->public_id === $personId->value) {
                 $isMember = true;
 
@@ -2082,7 +2082,7 @@ final readonly class PermissionFunction implements Authorizer, CourseFieldDecide
                 $onAccount = $onAccount || $relationship === Relationship::HouseholdUnder18;
             }
         }
-        $isPayer = $this->households->payer($household)->public_id === $personId->value;
+        $isPayer = $this->households->getPayer($household)->public_id === $personId->value;
         if ($isPayer && ! in_array(Relationship::Payer, $found, true)) {
             $found[] = Relationship::Payer;
         }

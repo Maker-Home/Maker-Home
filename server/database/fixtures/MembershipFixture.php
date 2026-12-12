@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\RandomSource;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
@@ -37,14 +37,14 @@ final readonly class MembershipFixture
 
     /**
      * @param  PlanService  $plans  Makes plans.
-     * @param  Memberships  $memberships  Opens memberships and records their spans.
+     * @param  MembershipRepository  $memberships  Opens memberships and records their spans.
      * @param  PersonFixture  $people  Makes the people who hold them.
      * @param  MembershipDays  $days  Today.
      * @param  RandomSource  $random  The tail of every name.
      */
     public function __construct(
         private PlanService $plans,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private PersonFixture $people,
         private MembershipDays $days,
         private RandomSource $random,
@@ -99,7 +99,7 @@ final readonly class MembershipFixture
      */
     public function firstTermWaiting(?Plan $plan = null, ?Person $holder = null): Membership
     {
-        $membership = $this->accepted($this->memberships->open(new NewMembership($holder ?? $this->people->person(), $plan ?? $this->plan())));
+        $membership = $this->accepted($this->memberships->create(new NewMembership($holder ?? $this->people->person(), $plan ?? $this->plan())));
         $this->accepted($this->memberships->recordPeriod($membership, $this->day(-5), null, MembershipWriter::Payment));
 
         return $membership;
@@ -124,7 +124,7 @@ final readonly class MembershipFixture
     {
         $household = $this->people->household();
         $plan = $this->plan(4);
-        $membership = $this->accepted($this->memberships->open(new NewMembership($household['payer'], $plan, household: $household['household'])));
+        $membership = $this->accepted($this->memberships->create(new NewMembership($household['payer'], $plan, household: $household['household'])));
         $this->accepted($this->memberships->recordPeriod($membership, $this->day(-10), $this->day(20), MembershipWriter::Payment));
 
         return ['membership' => $membership, ...$household];
@@ -178,7 +178,7 @@ final readonly class MembershipFixture
      */
     private function paid(Plan $plan, Person $holder, int $from, int $through): Membership
     {
-        $membership = $this->accepted($this->memberships->open(new NewMembership($holder, $plan)));
+        $membership = $this->accepted($this->memberships->create(new NewMembership($holder, $plan)));
         $this->accepted($this->memberships->recordPeriod($membership, $this->day($from), $this->day($through), MembershipWriter::Payment));
 
         return $membership;

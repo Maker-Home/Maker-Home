@@ -107,7 +107,7 @@ final readonly class ReadOrganization
             $aboutTeaching === '' ? null : $aboutTeaching,
             $address === '' ? [] : array_map(trim(...), explode("\n", $address)),
             array_values(array_filter($details, static fn (OrganizationDetail $detail): bool => ! in_array($detail->setting(), $stored, true))),
-            array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands()),
+            array_map(static fn (AgeBand $band): int => $band->from, $this->ages->listBands()),
             $this->waitlistModes->default(),
             $this->feedAddresses->publicFeed(),
             $this->accessCardReaders->any(),

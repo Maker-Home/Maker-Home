@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -55,7 +55,7 @@ final readonly class EventPurchaseNotices
      * @param  RegistrationReader  $reader  The registrations it made.
      * @param  RegistrationNotices  $notices  The event's facts, as every notice of a registration says them.
      * @param  RegistrationLinks  $links  Makes the links.
-     * @param  PersonRecords  $people  The address the buyer's messages go to.
+     * @param  PersonRepository  $people  The address the buyer's messages go to.
      * @param  ClassPassSentences  $passes  The class pass of each seat.
      * @param  LoggerInterface  $log  Notes what was not sent, by the purchase's id alone.
      */
@@ -66,7 +66,7 @@ final readonly class EventPurchaseNotices
         private RegistrationReader $reader,
         private RegistrationNotices $notices,
         private RegistrationLinks $links,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClassPassSentences $passes,
         private LoggerInterface $log,
     ) {}
@@ -114,7 +114,7 @@ final readonly class EventPurchaseNotices
         }
         $live = array_values(array_filter($this->reader->ofPurchase($purchase->id), static fn (Registration $registration): bool => $registration->canceled_at === null));
         $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
-        $address = $buyer === null ? null : $this->people->email($buyer)?->value;
+        $address = $buyer === null ? null : $this->people->getEmail($buyer)?->value;
         if ($live === [] || $address === null) {
             $this->log->info('No confirmation of seats sent: nothing stands, or no address', ['purchaseId' => $purchase->public_id]);
 

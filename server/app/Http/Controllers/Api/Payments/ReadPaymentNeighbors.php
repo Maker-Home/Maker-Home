@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Payments;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Payments\ReadPaymentNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
 use App\Http\Resources\Lists\ListNeighbors;
@@ -33,12 +33,12 @@ final readonly class ReadPaymentNeighbors
 {
     /**
      * @param  LedgerReader  $reader  The list.
-     * @param  PersonRecords  $people  The payer asked for.
+     * @param  PersonRepository  $people  The payer asked for.
      * @param  PayerListSight  $sight  Whether the caller may be given every payer's payments.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PayerListSight $sight,
     ) {}
 

@@ -18,7 +18,7 @@ use App\Services\Areas\Areas;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\AreaFixture;
@@ -191,7 +191,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
     private function signed(Document $agreement, Person $person): void
     {
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Signed '.$person->display_name, AgreementSigningPlace::Portal)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Signed '.$person->display_name, AgreementSigningPlace::Portal)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }
 

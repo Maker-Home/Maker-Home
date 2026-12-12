@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipActivity;
@@ -101,7 +101,7 @@ final class MembershipActivityTest extends MembershipsTestCase
     {
         $covered = $this->people->person();
         $membership = $this->paid($covered, $this->fixture->plan(), -60, -30);
-        $this->accepted($this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-20), $this->fixture->day(10), MembershipWriter::Payment));
+        $this->accepted($this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-20), $this->fixture->day(10), MembershipWriter::Payment));
         $inGrace = $this->people->person();
         $this->paid($inGrace, $this->fixture->plan(), -33, -3);
 
@@ -119,7 +119,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $membership = $this->paid($person, $this->fixture->plan(), -60, -10);
         $this->assertSame([MembershipActivity::Started], $this->whats($this->lines($person)));
 
-        $this->accepted($this->app->make(Memberships::class)->correctPeriod($this->period($membership), $this->fixture->day(-30), MembershipWriter::Payment));
+        $this->accepted($this->app->make(MembershipRepository::class)->correctPeriod($this->period($membership), $this->fixture->day(-30), MembershipWriter::Payment));
 
         $lines = $this->lines($person);
         $this->assertSame([MembershipActivity::Lapsed, MembershipActivity::Started], $this->whats($lines));
@@ -131,7 +131,7 @@ final class MembershipActivityTest extends MembershipsTestCase
     {
         $person = $this->people->person();
         $membership = $this->paid($person, $this->fixture->plan(), -10, 2);
-        $this->accepted($this->app->make(Memberships::class)->cancel($membership, ActedBy::person($person)));
+        $this->accepted($this->app->make(MembershipRepository::class)->cancel($membership, ActedBy::person($person)));
         $canceledAt = $this->stored(Membership::class)->whereKey($membership->id)->sole()->canceled_at;
 
         $lines = $this->lines($person);
@@ -150,7 +150,7 @@ final class MembershipActivityTest extends MembershipsTestCase
         $person = $this->people->person();
         $admin = $this->people->person();
         $membership = $this->paid($person, $this->fixture->plan(), -10, 20);
-        $this->accepted($this->app->make(Memberships::class)->end($membership, $this->fixture->day(0), 'Ended for the activity.', ActedBy::person($admin)));
+        $this->accepted($this->app->make(MembershipRepository::class)->end($membership, $this->fixture->day(0), 'Ended for the activity.', ActedBy::person($admin)));
 
         $this->assertSame([MembershipActivity::Started], $this->whats($this->lines($person)), 'Its last day is today.');
         $this->travelTo(CarbonImmutable::now()->addDay());
@@ -195,7 +195,7 @@ final class MembershipActivityTest extends MembershipsTestCase
     public function test_a_suspension_and_its_reinstatement(): void
     {
         $person = $this->people->person();
-        $suspension = $this->app->make(Suspensions::class)->suspend($person, 'Suspended for the activity.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addHour()->toDateTimeImmutable());
+        $suspension = $this->app->make(SuspensionRepository::class)->suspend($person, 'Suspended for the activity.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addHour()->toDateTimeImmutable());
         $this->assertInstanceOf(Suspension::class, $suspension);
 
         $lines = $this->lines($person);
@@ -273,9 +273,9 @@ final class MembershipActivityTest extends MembershipsTestCase
         $many = $this->people->person();
         foreach ([[-90, -70], [-60, -40], [-30, 10]] as [$from, $through]) {
             $membership = $this->paid($many, $this->fixture->plan(), $from, $through);
-            $this->accepted($this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day($through + 1), $this->fixture->day($through + 5), MembershipWriter::Payment));
+            $this->accepted($this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day($through + 1), $this->fixture->day($through + 5), MembershipWriter::Payment));
         }
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addMinute()->toDateTimeImmutable()));
         $this->travelTo(CarbonImmutable::now()->addMinutes(2));
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', ActedBy::person($this->people->person())));
@@ -364,8 +364,8 @@ final class MembershipActivityTest extends MembershipsTestCase
      */
     private function paid(Person $holder, Plan $plan, int $from, int $through): Membership
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $this->accepted($memberships->open(new NewMembership($holder, $plan)));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $this->accepted($memberships->create(new NewMembership($holder, $plan)));
         $this->accepted($memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
 
         return $membership;

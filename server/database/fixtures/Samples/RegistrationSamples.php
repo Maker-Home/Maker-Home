@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Agreements\Agreements;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Agreements\AgreementRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventRegistration;
@@ -29,7 +29,7 @@ use App\Services\Registrations\Registrations;
 use App\Services\Registrations\WaitlistReader;
 use App\Services\Registrations\Waitlists;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Ledger\NewPayment;
@@ -93,10 +93,10 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     /**
      * @param  Registrations  $registrations  Registers and cancels.
      * @param  SampleEventsFound  $found  The events there already.
-     * @param  PersonRecords  $people  Makes the registrants.
+     * @param  PersonRepository  $people  Makes the registrants.
      * @param  PersonListing  $listing  Finds the registrants made before.
      * @param  AgreementDocuments  $agreementBook  The waiver.
-     * @param  Agreements  $agreements  Records each registrant's signature.
+     * @param  AgreementRepository  $agreements  Records each registrant's signature.
      * @param  Ledger  $ledger  Pays each seat, and gives back a cancel's.
      * @param  LedgerReader  $reader  What an invoice owes, and its lines.
      * @param  ClockInterface  $clock  The moment, as the walk moves it.
@@ -108,10 +108,10 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
     public function __construct(
         private Registrations $registrations,
         private SampleEventsFound $found,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonListing $listing,
         private AgreementDocuments $agreementBook,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private Ledger $ledger,
         private LedgerReader $reader,
         private ClockInterface $clock,
@@ -154,7 +154,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         foreach ($listed as $person) {
             $byKey[$person->id] = $person;
         }
-        foreach ($this->people->emailsOf($listed) as $key => $point) {
+        foreach ($this->people->getEmailsByPerson($listed) as $key => $point) {
             $found[strtolower($point->value)] = $byKey[$key];
         }
         $placeAgreement = $context->agreements[SampleAgreements::WAIVER] ?? null;
@@ -170,7 +170,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
                 ));
                 if ($placeAgreement !== null) {
                     $version = $this->agreementBook->currentVersions([$placeAgreement])[$placeAgreement->id];
-                    self::accepted($this->agreements->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
+                    self::accepted($this->agreements->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
                 }
                 $made++;
             }

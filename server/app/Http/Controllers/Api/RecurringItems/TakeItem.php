@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\RecurringItems;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -59,7 +59,7 @@ final readonly class TakeItem
      * @param  Items  $items  The term.
      * @param  RecurringItems  $holdings  Takes it.
      * @param  RecurringItemAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The caller.
+     * @param  PersonRepository  $people  The caller.
      * @param  Authorizer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
      * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
      */
@@ -67,7 +67,7 @@ final readonly class TakeItem
         private Items $items,
         private RecurringItems $holdings,
         private RecurringItemAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private ChargeMatters $matters,
     ) {}

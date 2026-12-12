@@ -9,7 +9,7 @@ use App\Contracts\NamedLock;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorType;
@@ -117,7 +117,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @param  DeletePasskey  $deletePasskey  The library's removal of a passkey.
      * @param  PasskeyCeremonies  $ceremonies  The registrations this server began.
      * @param  HookAnnouncer  $hooks  Announces each change.
-     * @param  SignInSessions  $sessions  Ends a reset person's sessions.
+     * @param  SignInSessionRepository  $sessions  Ends a reset person's sessions.
      * @param  SettingsReader  $settings  The organization's name, which an app shows beside the account.
      * @param  WrongAnswers  $wrong  Counts a wrong code against the person.
      * @param  ClockInterface  $clock  The time now.
@@ -137,7 +137,7 @@ final readonly class SecondFactorService implements SecondFactorStates
         private DeletePasskey $deletePasskey,
         private PasskeyCeremonies $ceremonies,
         private HookAnnouncer $hooks,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SettingsReader $settings,
         private WrongAnswers $wrong,
         private ClockInterface $clock,
@@ -169,7 +169,7 @@ final readonly class SecondFactorService implements SecondFactorStates
      * @return array<int, true> By the row keys of those who have one.
      */
     #[\Override]
-    public function setUpAmong(array $people): array
+    public function listSetUp(array $people): array
     {
         if ($people === []) {
             return [];
@@ -330,7 +330,7 @@ final readonly class SecondFactorService implements SecondFactorStates
             ]);
             $authenticator->save();
             if ($provenIn !== null) {
-                $this->sessions->prove($provenIn, SignInFactor::AuthenticatorCode);
+                $this->sessions->verifyFactor($provenIn, SignInFactor::AuthenticatorCode);
             }
 
             return $this->setUp($person, SecondFactorType::AuthenticatorCode, $authenticator->publicId());
@@ -390,7 +390,7 @@ final readonly class SecondFactorService implements SecondFactorStates
                     throw new \LogicException('The passkeys library stores a passkey as this part\'s own model.');
                 }
                 if ($provenIn !== null) {
-                    $this->sessions->prove($provenIn, SignInFactor::PasskeyOrSecurityKey);
+                    $this->sessions->verifyFactor($provenIn, SignInFactor::PasskeyOrSecurityKey);
                 }
 
                 return $this->setUp($person, SecondFactorType::PasskeyOrSecurityKey, $passkey->publicId());
@@ -568,7 +568,7 @@ final readonly class SecondFactorService implements SecondFactorStates
             ($this->deletePasskey)($owner, $passkey);
         }
         $this->removeRecoveryCodes($person->id);
-        $ended = $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::SecondFactorReset);
+        $ended = $this->sessions->endPersonBrowserSessions($person, SignInSessionEnd::SecondFactorReset);
         $this->hooks->announce(HookName::SecondFactorReset, ['personId' => $person->public_id]);
         $this->log->info('Second factor reset', ['personId' => $person->public_id, 'sessionsEnded' => $ended]);
     }

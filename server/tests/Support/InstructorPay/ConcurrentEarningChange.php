@@ -6,7 +6,7 @@ namespace Tests\Support\InstructorPay;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\InstructorPay\PersonEarnings;
@@ -82,7 +82,7 @@ final class ConcurrentEarningChange
             $act = static fn (): int => $earnings->workOutAgain($eventId);
         } else {
             $earning = $app->make(PersonEarningReader::class)->find((string) $earningId) ?? throw new \RuntimeException('No such line.');
-            $by = $app->make(PersonRecords::class)->find((string) $personId) ?? throw new \RuntimeException('No such person.');
+            $by = $app->make(PersonRepository::class)->find((string) $personId) ?? throw new \RuntimeException('No such person.');
             $act = static fn (): object => $earnings->correct($earning, new Money((int) $figure, $earning->currency), 'Set at the same moment.', ActedBy::person($by));
         }
         $locks = $app->make(NamedLock::class);

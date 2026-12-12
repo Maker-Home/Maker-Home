@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InvoiceAdjustments;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\InvoiceAdjustments\CreateInvoiceAdjustmentRequest;
@@ -66,7 +66,7 @@ final class CreateInvoiceAdjustmentTest extends LedgerTestCase
     private function holding(array $permissions): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], $permissions);
 
         return [$made['person'], $made['headers']];

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Notifications\TextConsents;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
@@ -29,18 +29,18 @@ use App\Support\Notifications\Recipient;
 final readonly class Destinations
 {
     /**
-     * @param  PersonRecords  $people  A person's email address.
+     * @param  PersonRepository  $people  A person's email address.
      * @param  ChatAccountService  $chatAccounts  A person's chat accounts.
      * @param  MessageTransports  $transports  Which transports are in use.
      * @param  TextConsents  $textConsents  The number a person may be texted at.
-     * @param  SignInAddresses  $signInAddresses  A person's latest change of sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  A person's latest change of sign-in address.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ChatAccountService $chatAccounts,
         private MessageTransports $transports,
         private TextConsents $textConsents,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
     ) {}
 
     /**
@@ -66,7 +66,7 @@ final readonly class Destinations
             return $channel === Channel::Text ? new Destination($recipient->phone, null, null, false) : null;
         }
         if ($channel === Channel::Email) {
-            $address = $recipient->email ?? $this->people->email($person)?->value;
+            $address = $recipient->email ?? $this->people->getEmail($person)?->value;
 
             return $address === null ? null : new Destination($address, null, null, $this->isKnown($person, $address));
         }
@@ -75,11 +75,11 @@ final readonly class Destinations
             return null;
         }
         if ($channel === Channel::Text) {
-            $number = $this->textConsents->numberFor($person);
+            $number = $this->textConsents->findNumber($person);
 
             return $number === null ? null : new Destination($number, null, null);
         }
-        foreach ($this->chatAccounts->of($person) as $account) {
+        foreach ($this->chatAccounts->getAccounts($person) as $account) {
             if ($this->transports->onByRecord($account->plugin_id, $channel) !== null) {
                 return new Destination($account->account, null, $account->plugin_id);
             }
@@ -100,7 +100,7 @@ final readonly class Destinations
     {
         $addresses = [];
         if ($channel === Channel::Email) {
-            foreach ($this->people->emailsOf($people) as $personKey => $point) {
+            foreach ($this->people->getEmailsByPerson($people) as $personKey => $point) {
                 $addresses[$personKey] = $point->value;
             }
         } elseif ($channel === Channel::ChatDirectMessage) {
@@ -140,7 +140,7 @@ final readonly class Destinations
     public function knownEmailsOf(array $people): array
     {
         $emails = [];
-        foreach ($this->people->contactPointsOfEach($people) as $personId => $points) {
+        foreach ($this->people->getContactPointsByPerson($people) as $personId => $points) {
             $known = [];
             foreach ($points as $point) {
                 if ($point->type === ContactPointType::Email && ($point->for_sign_in || $point->confirmed_at !== null)) {
@@ -167,12 +167,12 @@ final readonly class Destinations
      */
     private function isKnown(Person $person, string $address): bool
     {
-        foreach ($this->people->contactPoints($person) as $point) {
+        foreach ($this->people->getContactPoints($person) as $point) {
             if ($point->type === ContactPointType::Email && mb_strtolower($point->value) === mb_strtolower($address) && ($point->for_sign_in || $point->confirmed_at !== null)) {
                 return true;
             }
         }
-        $change = $this->signInAddresses->latestChange($person);
+        $change = $this->signInAddresses->findLatestChange($person);
 
         return $change !== null && in_array(mb_strtolower($address), [mb_strtolower((string) $change->previous_address), mb_strtolower($change->address)], true);
     }

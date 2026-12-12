@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Registrations\EventWalkInCode;
@@ -29,12 +29,12 @@ final readonly class CreateEventWalkInCode
     /**
      * @param  EventWalkInCodes  $codes  Makes the code.
      * @param  EventWalkInCodeAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who presses.
+     * @param  PersonRepository  $people  Who presses.
      */
     public function __construct(
         private EventWalkInCodes $codes,
         private EventWalkInCodeAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

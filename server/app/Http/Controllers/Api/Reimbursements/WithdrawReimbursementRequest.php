@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Reimbursements;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Resources\Reimbursements\ReimbursementRequest;
 use App\Models\Reimbursements\ReimbursementRequest as ReimbursementRequestRecord;
 use App\Services\Reimbursements\ReimbursementRequestAnswers;
@@ -25,12 +25,12 @@ final readonly class WithdrawReimbursementRequest
 {
     /**
      * @param  ReimbursementRequests  $requests  Withdraws it.
-     * @param  PersonRecords  $people  Who withdraws it.
+     * @param  PersonRepository  $people  Who withdraws it.
      * @param  ReimbursementRequestAnswers  $answers  The answer.
      */
     public function __construct(
         private ReimbursementRequests $requests,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ReimbursementRequestAnswers $answers,
     ) {}
 

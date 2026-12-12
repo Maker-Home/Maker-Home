@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Services\SignInPages\LinkMessages;
 use App\Support\Notifications\NotificationCatalogue;
@@ -37,7 +37,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
 
         $this->asJob(function () use ($person): void {
             $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
@@ -61,7 +61,7 @@ final class LinkMessageRecordTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(10));
 
         $this->asJob(function () use ($person): void {

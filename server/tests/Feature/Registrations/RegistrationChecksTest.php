@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventAudience;
@@ -150,14 +150,14 @@ final class RegistrationChecksTest extends RegistrationsTestCase
     public function test_a_member_whose_first_term_waits_registers_as_a_member_and_no_other_member_set_holds_them(): void
     {
         $waiting = $this->holderOf($this->fixture->firstTermWaiting());
-        $opened = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan()));
+        $opened = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $opened);
         $unpaid = $this->holderOf($opened);
         foreach ([$waiting, $unpaid] as $person) {
             $this->savedFake($person, $this->plugin);
             $this->signAgreement($person);
         }
-        $standing = $this->app->make(MembershipStandings::class)->personNow($waiting);
+        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($waiting);
         $this->assertSame([Standing::Pending, true], [$standing->standing, $standing->firstTermWaits]);
 
         $membersOnly = $this->registrations->registered($this->membersClass(price: 2500), $waiting);

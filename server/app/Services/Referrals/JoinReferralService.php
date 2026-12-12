@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Referrals;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\SettingsReader;
 use App\Models\Memberships\Membership;
@@ -37,8 +37,8 @@ final readonly class JoinReferralService implements JoinReferrals
     /**
      * @param  ReferralCodes  $codes  The code typed, as a code on file.
      * @param  SettingsReader  $settings  Whether referrals are offered, who counts as new, and whether one household may refer itself.
-     * @param  MembershipStandings  $standings  Whether the holder is in good standing or grace, and the last day each earlier membership covered the joiner.
-     * @param  Households  $households  The household each is in.
+     * @param  MembershipStatuses  $standings  Whether the holder is in good standing or grace, and the last day each earlier membership covered the joiner.
+     * @param  HouseholdRepository  $households  The household each is in.
      * @param  MembershipCoverage  $coverage  Whether the holder gains from a membership that covers the joiner.
      * @param  MembershipDays  $days  Today.
      * @param  LoggerInterface  $log  The log.
@@ -46,8 +46,8 @@ final readonly class JoinReferralService implements JoinReferrals
     public function __construct(
         private ReferralCodes $codes,
         private SettingsReader $settings,
-        private MembershipStandings $standings,
-        private Households $households,
+        private MembershipStatuses $standings,
+        private HouseholdRepository $households,
         private MembershipCoverage $coverage,
         private MembershipDays $days,
         private LoggerInterface $log,
@@ -63,7 +63,7 @@ final readonly class JoinReferralService implements JoinReferrals
      * @param  string  $purchaseId  The purchase's public id.
      */
     #[\Override]
-    public function recordJoin(Person $joiner, Membership $membership, ?string $code, bool $newPerson, string $purchaseId): void
+    public function recordReferral(Person $joiner, Membership $membership, ?string $code, bool $newPerson, string $purchaseId): void
     {
         if ($code === null) {
             return;
@@ -85,7 +85,7 @@ final readonly class JoinReferralService implements JoinReferrals
 
             return;
         }
-        if (! ($this->standings->personNow($holder)->standing?->isMember() ?? false)) {
+        if (! ($this->standings->getStatusNow($holder)->standing?->isMember() ?? false)) {
             $this->notRecorded($purchaseId, 'the code\'s holder is not in good standing or grace');
 
             return;
@@ -142,7 +142,7 @@ final readonly class JoinReferralService implements JoinReferrals
     {
         $today = $this->days->today();
         $last = null;
-        foreach ($earlier === [] ? [] : $this->standings->factsOf($earlier) as $facts) {
+        foreach ($earlier === [] ? [] : $this->standings->getFactsByMembership($earlier) as $facts) {
             if ($facts->spans === []) {
                 continue;
             }
@@ -170,8 +170,8 @@ final readonly class JoinReferralService implements JoinReferrals
      */
     private function shareHousehold(Person $joiner, Person $holder, array $joinersMemberships): bool
     {
-        $joinersHousehold = $this->households->of($joiner);
-        if ($joinersHousehold !== null && $joinersHousehold->id === $this->households->of($holder)?->id) {
+        $joinersHousehold = $this->households->findForPerson($joiner);
+        if ($joinersHousehold !== null && $joinersHousehold->id === $this->households->findForPerson($holder)?->id) {
             return true;
         }
         $today = $this->days->today();

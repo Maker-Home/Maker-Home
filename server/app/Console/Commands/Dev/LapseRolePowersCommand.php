@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Dev;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Database\RuntimeEnvironment;
 use Illuminate\Console\Attributes\Description;
@@ -20,7 +20,7 @@ use Illuminate\Console\Command;
  * waiting out the timers.
  *
  * The person is named by the address they sign in with. It goes through the sign-in sessions' own
- * service ({@see SignInSessions::lapseRolePowersOf()}) and changes a working stamp only: no record, no
+ * service ({@see SignInSessionRepository::expireRolePowers()}) and changes a working stamp only: no record, no
  * audit entry, no sign-in session ended. It is refused in production, where nothing but time lapses a
  * role's powers.
  *
@@ -36,9 +36,9 @@ final class LapseRolePowersCommand extends Command
      *
      * @param  RuntimeEnvironment  $environment  Where this runs: a developer's machine or a test run only.
      * @param  SignInAccounts  $accounts  Finds the person the address names.
-     * @param  SignInSessions  $sessions  Lapses the powers in their sessions.
+     * @param  SignInSessionRepository  $sessions  Lapses the powers in their sessions.
      */
-    public function handle(RuntimeEnvironment $environment, SignInAccounts $accounts, SignInSessions $sessions): int
+    public function handle(RuntimeEnvironment $environment, SignInAccounts $accounts, SignInSessionRepository $sessions): int
     {
         if (! $environment->isDevelopment()) {
             $this->error("mh dev lapse-role-powers is refused outside a developer's machine and the tests ({$environment->name->value}). Nothing was changed.");
@@ -51,7 +51,7 @@ final class LapseRolePowersCommand extends Command
 
             return self::FAILURE;
         }
-        $lapsed = $sessions->lapseRolePowersOf($person);
+        $lapsed = $sessions->expireRolePowers($person);
         $this->info("Lapsed the role powers in {$lapsed} live sign-in session".($lapsed === 1 ? '' : 's').'.');
 
         return self::SUCCESS;

@@ -23,7 +23,7 @@ final readonly class NoGraceExtensions implements GraceExtensions, SeamDefault
      * @return array<int, string>
      */
     #[\Override]
-    public function graceEndsOn(array $memberships, \DateTimeImmutable $at): array
+    public function getGraceEndDates(array $memberships, \DateTimeImmutable $at): array
     {
         return [];
     }
@@ -35,7 +35,7 @@ final readonly class NoGraceExtensions implements GraceExtensions, SeamDefault
      * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>>
      */
     #[\Override]
-    public function historiesOf(array $memberships): array
+    public function getHistoriesByMembership(array $memberships): array
     {
         return [];
     }
@@ -46,7 +46,7 @@ final readonly class NoGraceExtensions implements GraceExtensions, SeamDefault
      * @param  list<int>  $membershipKeys  The memberships' row keys.
      */
     #[\Override]
-    public function historyBeside(array $membershipKeys): ?Builder
+    public function getHistoryQuery(array $membershipKeys): ?Builder
     {
         return null;
     }
@@ -60,7 +60,7 @@ final readonly class NoGraceExtensions implements GraceExtensions, SeamDefault
      * @throws \LogicException Always: this default reads no rows.
      */
     #[\Override]
-    public function historyFrom(object $row): array
+    public function readHistoryRow(object $row): array
     {
         throw new \LogicException('No grace was moved, so no row of it is read.');
     }

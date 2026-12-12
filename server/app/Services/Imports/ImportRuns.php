@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
@@ -99,7 +99,7 @@ final readonly class ImportRuns
      * @param  PublicIdGenerator  $ids  Makes each run's id.
      * @param  SettingsReader  $settings  A run's time limit.
      * @param  ClockInterface  $clock  When a run starts and ends.
-     * @param  PersonRecords  $people  The person kept for one who started a run and was merged since.
+     * @param  PersonRepository  $people  The person kept for one who started a run and was merged since.
      * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
      * @param  KeyColumns  $keyColumns  Whether a run keeps the integration key that started it yet.
      * @param  IntegrationKeyService  $keys  The public id of the integration key that started a run.
@@ -114,7 +114,7 @@ final readonly class ImportRuns
         private PublicIdGenerator $ids,
         private SettingsReader $settings,
         private ClockInterface $clock,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ImportLinkColumns $columns,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
@@ -793,7 +793,7 @@ final readonly class ImportRuns
 
         $starters = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?string => $run->startedByPerson, $runs), static fn (?string $id): bool => $id !== null));
         $starterKeys = $this->keys->referencesOf(array_map(static fn (ImportRunRecord $run): ?int => $run->startedByIntegrationKey, $runs));
-        $keptFor = $this->people->keptFor(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
+        $keptFor = $this->people->resolveMergedIds(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
 
         $views = [];
         foreach ($runs as $run) {

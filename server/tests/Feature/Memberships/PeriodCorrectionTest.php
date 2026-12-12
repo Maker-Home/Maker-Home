@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipSort;
@@ -31,30 +31,30 @@ use App\Support\System\SystemSettings;
  */
 final class PeriodCorrectionTest extends MembershipsTestCase
 {
-    private Memberships $memberships;
+    private MembershipRepository $memberships;
 
-    private MembershipStandings $standings;
+    private MembershipStatuses $standings;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->memberships = $this->app->make(Memberships::class);
-        $this->standings = $this->app->make(MembershipStandings::class);
+        $this->memberships = $this->app->make(MembershipRepository::class);
+        $this->standings = $this->app->make(MembershipStatuses::class);
     }
 
     public function test_standing_for_a_day_after_the_corrected_end_is_no_longer_good_and_the_span_is_kept(): void
     {
         [$membership, $period] = $this->billedElsewhere(-10, 30);
-        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(20)));
+        $this->assertSame(Standing::Good, $this->standings->getMembershipStatusAt($membership, $this->noonOn(20)));
 
         $correction = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(10), MembershipWriter::Import));
 
         $this->assertInstanceOf(MembershipPeriodCorrection::class, $correction);
         $this->assertSame(PeriodSource::Import, $correction->recorded_by);
-        $this->assertSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(10)), 'The corrected last day is still paid.');
-        $this->assertNotSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(20)), 'A day after the corrected end is no longer good.');
-        $this->assertSame($this->fixture->day(10), $this->memberships->paidThrough($period));
+        $this->assertSame(Standing::Good, $this->standings->getMembershipStatusAt($membership, $this->noonOn(10)), 'The corrected last day is still paid.');
+        $this->assertNotSame(Standing::Good, $this->standings->getMembershipStatusAt($membership, $this->noonOn(20)), 'A day after the corrected end is no longer good.');
+        $this->assertSame($this->fixture->day(10), $this->memberships->getPaidThrough($period));
         $this->assertSame($this->fixture->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span itself is never changed.');
     }
 
@@ -87,8 +87,8 @@ final class PeriodCorrectionTest extends MembershipsTestCase
             $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Import));
         });
 
-        $this->assertSame($this->fixture->day(5), $this->memberships->paidThrough($period));
-        $this->assertNotSame(Standing::Good, $this->standings->membershipAt($membership, $this->noonOn(15)));
+        $this->assertSame($this->fixture->day(5), $this->memberships->getPaidThrough($period));
+        $this->assertNotSame(Standing::Good, $this->standings->getMembershipStatusAt($membership, $this->noonOn(15)));
         $this->assertSame(2, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count(), 'Each correction is kept.');
     }
 
@@ -132,7 +132,7 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         $plan ??= $this->fixture->plan();
 
         return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $from, $through): array {
-            $membership = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $period = $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Import);
             $this->assertInstanceOf(MembershipPeriod::class, $period);

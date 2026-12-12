@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SignInFactor;
@@ -125,7 +125,7 @@ final class FrontendCodesTest extends SignInTestCase
         $session = $this->browserSignedIn($this->people->withSignIn());
         $client = $this->callers->client();
         [, $challenge] = $this->pkce();
-        $this->app->make(SignInSessions::class)->end($session, SignInSessionEnd::SignedOut);
+        $this->app->make(SignInSessionRepository::class)->end($session, SignInSessionEnd::SignedOut);
         // The browser's next request finds the sign-in it keeps afresh.
         $this->app->make(AuthManager::class)->forgetGuards();
 
@@ -143,7 +143,7 @@ final class FrontendCodesTest extends SignInTestCase
         [, $challenge] = $this->pkce();
         $this->assertInstanceOf(SignInSession::class, $this->app->make(SignIns::class)->current(), 'The guard holds the session it found for this request.');
 
-        $this->app->make(Suspensions::class)->suspend($person, 'For the test.', ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->suspend($person, 'For the test.', ActedBy::person($this->people->person()));
         $issued = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
 
         $this->assertRefused(RefusalCode::SignInNeeded, $issued);
@@ -214,7 +214,7 @@ final class FrontendCodesTest extends SignInTestCase
      */
     private function browserSignedIn(Person $person, ?SignInSession $session = null): SignInSession
     {
-        $session ??= $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $session ??= $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $request = Request::create('/signIn/password', 'POST', server: ['REMOTE_ADDR' => CallerFixture::ADDRESS]);
         $request->setLaravelSession($this->app->make(SessionManager::class)->driver());
         $this->app->make(SignIns::class)->signIn($request, $session);

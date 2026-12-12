@@ -8,7 +8,7 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\Tasks\TaskListReader;
 use App\Contracts\Tasks\TaskListSummary;
 use App\Enums\Catalogue\TaskListKey;
@@ -77,7 +77,7 @@ use Illuminate\Support\ServiceProvider;
  * cases of failed payments, their retries, holds and closings, and their sequences of messages with the
  * link of each case. The admins' work on cases is added to the part later.
  *
- * It fulfils the seam {@see RecoveryCases}, by which the follow-up of a failed charge opens a case. It
+ * It fulfils the seam {@see RecoveryCaseRepository}, by which the follow-up of a failed charge opens a case. It
  * declares its settings, its notices and its sequences; resolves `recoveryCaseId`; owns the type of link
  * `payOverdue` and finds the case a link is for, whose invoices and charges are under it for the link's
  * token; registers what follows a retry's outcome and what follows a method saved, which retries every
@@ -92,7 +92,7 @@ final class RecoveryServiceProvider extends ServiceProvider
     #[\Override]
     public function register(): void
     {
-        $this->app->singleton(RecoveryCases::class, RecoveryCaseService::class);
+        $this->app->singleton(RecoveryCaseRepository::class, RecoveryCaseService::class);
         $this->app->singleton(PaymentsToRecover::class);
         $this->app->singleton(RecoveryAnnouncements::class);
         $this->app->singleton(RecoveryByStepReport::class);

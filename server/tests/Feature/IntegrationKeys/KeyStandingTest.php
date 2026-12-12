@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Services\Audit\MigrationWindow;
@@ -85,12 +85,12 @@ final class KeyStandingTest extends IntegrationKeysTestCase
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
         $other = $this->admin();
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
 
         $this->assertKeyReaches($made['key']);
         $this->read($other['headers'], $made['id'])->assertJsonPath('state', 'working')->assertJsonPath('permissionsHeld', ['system.integrationKey.view'])->assertJsonPath('outlivesMaker', true);
         $this->assertMarked($made['id'], true);
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($maker['person'], ActedBy::person($other['person'])));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($maker['person'], ActedBy::person($other['person'])));
         $this->assertMarked($made['id'], false);
     }
 

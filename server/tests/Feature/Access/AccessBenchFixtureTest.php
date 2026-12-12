@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\ToolSessionMode;
 use App\Enums\Catalogue\HardwareLayout;
 use App\Enums\Catalogue\HardwareType;
@@ -26,7 +26,7 @@ use App\Services\Settings\StoredSettings;
 use App\Services\Tools\Tools;
 use App\Support\Access\ToolSessionState;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessBenchFixture;
@@ -95,14 +95,14 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
     public function test_a_load_after_one_that_gave_made_up_addresses_makes_nobody_again_and_assigns_no_card_twice(): void
     {
         $bench = $this->app->make(AccessBenchFixture::class);
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $bench->bench();
         $found = [];
         foreach (array_keys(AccessBenchFixture::PEOPLE) as $key) {
             $person = $bench->personOf($key);
             $this->assertInstanceOf(Person::class, $person);
             $found[$key] = $person->id;
-            $this->assertNotInstanceOf(Refusal::class, $records->changeDetails($person, new DetailsChange(changesEmail: true, email: 'person-'.bin2hex(random_bytes(4)).'@example.org', emailConfirmed: true)));
+            $this->assertNotInstanceOf(Refusal::class, $records->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: 'person-'.bin2hex(random_bytes(4)).'@example.org', emailConfirmed: true)));
         }
         $people = $this->stored(Person::class)->count();
         $cards = $this->stored(AccessCard::class)->count();
@@ -113,14 +113,14 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         foreach ($found as $key => $id) {
             $person = $bench->personOf($key);
             $this->assertSame($id, $person?->id, "The person of {$key} is found again.");
-            $this->assertSame(AccessBenchFixture::addressOf($key), $records->email($person)?->value, "The person of {$key} is given their sample address.");
+            $this->assertSame(AccessBenchFixture::addressOf($key), $records->getEmail($person)?->value, "The person of {$key} is given their sample address.");
         }
     }
 
     public function test_each_sample_card_resolves_to_a_person_who_stands_as_the_lines_say_now_and_years_on(): void
     {
         $this->runCommand('mh:db:load-samples');
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $bench = $this->app->make(AccessBenchFixture::class);
 
         foreach ([0, 5 * 365] as $daysOn) {
@@ -130,7 +130,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
                 $this->assertNotNull($holder, "The card of {$key} resolves.");
                 $person = $this->stored(Person::class)->where('public_id', $holder)->sole();
                 $this->assertSame([AccessBenchFixture::PEOPLE[$key][0], $bench->personOf($key)?->id], [$person->display_name, $person->id]);
-                $this->assertSame($standing, $standings->personAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
+                $this->assertSame($standing, $standings->getStatusAt($person, now()->toDateTimeImmutable())->standing, AccessBenchFixture::PEOPLE[$key][1]." stands so {$daysOn} days on.");
             }
             $this->travelBack();
         }

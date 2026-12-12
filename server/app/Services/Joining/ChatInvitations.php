@@ -92,7 +92,7 @@ final readonly class ChatInvitations
 
             return $matched === null ? null : 0;
         }
-        $held = array_map(static fn (ChatAccount $account): int => $account->plugin_id, $this->accounts->of($person));
+        $held = array_map(static fn (ChatAccount $account): int => $account->plugin_id, $this->accounts->getAccounts($person));
         $asked = 0;
         $waits = $matched === null;
         foreach ($transports as $plugin) {

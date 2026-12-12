@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Registrations\SignatureRequest;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -123,7 +123,7 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(13);
         $at = $this->arrivedWaiting($minor);
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
-        $bought = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Registering, $guardian)));
+        $bought = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $minor, $guardian->display_name, AgreementSigningPlace::Registering, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $bought);
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('stillToSign', ['person']);

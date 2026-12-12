@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\ChildrenPendingSignIn;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportType;
 use App\Models\AccessCards\AccessCard;
@@ -57,12 +57,12 @@ final readonly class ImportedAccessCards
     /**
      * @param  AccessCards  $cards  Assigns and unassigns a card, and finds what is assigned.
      * @param  AccessCardNumbers  $numbers  The digest that tells two numbers of one card apart from two cards.
-     * @param  ChildrenAwaitingSignIn  $children  Whether a person is a child who has never signed in.
+     * @param  ChildrenPendingSignIn  $children  Whether a person is a child who has never signed in.
      */
     public function __construct(
         private AccessCards $cards,
         private AccessCardNumbers $numbers,
-        private ChildrenAwaitingSignIn $children,
+        private ChildrenPendingSignIn $children,
     ) {}
 
     /**
@@ -183,7 +183,7 @@ final readonly class ImportedAccessCards
             $namedBefore => "Its {$which} access card is named by another record at the source too, so it is not assigned to this one: two records there name one card.",
             $assigned !== null => "Its {$which} access card is assigned to another person here, so it is not assigned to this one.",
             $this->cards->wasUnassignedFrom($person, $number) => "Its {$which} access card was unassigned from this person here, so it is not assigned again.",
-            $this->children->awaitsSignIn($person) => self::childWords($which),
+            $this->children->isPendingSignIn($person) => self::childWords($which),
             default => null,
         };
         if ($why === null && $dryRun) {

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Authorizer;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyOperationAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
@@ -42,7 +42,7 @@ use App\Services\Events\EventDays;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -90,10 +90,10 @@ final readonly class SignatureRequests
      * @param  ConnectionResolverInterface  $connections  The transaction a request is made and signed in. Its default connection is asked at each call.
      * @param  Teaching  $teaching  Whether its maker teaches the class.
      * @param  RoleHoldings  $holdings  Whether its maker checks people in to every class by a role.
-     * @param  Suspensions  $suspensions  Whether its maker is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether its maker is suspended.
      * @param  RegistrationChecks  $checks  What an event asks to be signed, and who is current in it.
      * @param  AgreementDocuments  $book  The agreements and their versions.
-     * @param  Agreements  $agreements  Records the signature.
+     * @param  AgreementRepository  $agreements  Records the signature.
      * @param  RandomSource  $random  The secret.
      * @param  SettingsReader  $settings  How long a code is good for.
      * @param  FailureLimit  $failures  Records a wrong secret.
@@ -112,10 +112,10 @@ final readonly class SignatureRequests
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private RoleHoldings $holdings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private RegistrationChecks $checks,
         private AgreementDocuments $book,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private RandomSource $random,
         private SettingsReader $settings,
         private FailureLimit $failures,
@@ -414,7 +414,7 @@ final readonly class SignatureRequests
         if ($this->agreements->isCurrent($stored, $agreement, $now)) {
             return new Refusal(RefusalCode::AlreadySigned, "{$stored->display_name} has signed this already.", 'The person is current in the agreement.');
         }
-        if (! $this->minors->ageOnRecord($stored)->isKnown()) {
+        if (! $this->minors->getAgeOnRecord($stored)->isKnown()) {
             return new Refusal(RefusalCode::AgeNeeded, "Say whether {$stored->display_name} is 18 or older, or under 18, first.", 'The person has no date of birth and no age saved, so whether a parent or guardian signs with them is not known; changePerson saves statedAge.');
         }
 
@@ -558,7 +558,7 @@ final readonly class SignatureRequests
         if (! $minor && $signer === AgreementSigner::Guardian) {
             return new Refusal(RefusalCode::NotUnder18, "{$person->display_name} signs this themselves.", 'The person is not under 18, so only their own part is signed.', ['signer' => 'An adult signs only their own part.']);
         }
-        $part = new SignatureToRecord($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian, credentialType: $credentialType, pointedByPersonKey: $pointedByPersonKey);
+        $part = new RecordSignatureRequest($version, $person, $nameAsSigned, $place, signatureRequestKey: $locked->id, guardianNotOnRecord: $signer === AgreementSigner::Guardian, credentialType: $credentialType, pointedByPersonKey: $pointedByPersonKey);
         $own = $signer === AgreementSigner::Guardian ? AgreementSigner::Guardian : AgreementSigner::Person;
         foreach (AgreementSignature::query()->where('signature_request_id', $locked->id)->whereDoesntHave('void')->get() as $given) {
             if ($given->signer() === $own) {
@@ -572,7 +572,7 @@ final readonly class SignatureRequests
             return $already;
         }
 
-        return $this->agreements->record($part);
+        return $this->agreements->recordSignature($part);
     }
 
     /**
@@ -934,7 +934,7 @@ final readonly class SignatureRequests
      */
     private function makersWhoMayTake(array $makerKeys, array $eventKeys, CarbonImmutable $now): array
     {
-        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $may = [];
         foreach ($makerKeys as $makerKey) {
             if (isset($suspended[$makerKey])) {
@@ -960,7 +960,7 @@ final readonly class SignatureRequests
      */
     private function makersWhoMayRecord(array $makerKeys, CarbonImmutable $now): array
     {
-        $suspended = array_fill_keys($this->suspensions->suspendedAt($makerKeys, $now), true);
+        $suspended = array_fill_keys($this->suspensions->listSuspendedAt($makerKeys, $now), true);
         $everywhere = [];
         foreach ($this->holdings->holders(Permission::MembersSignatureRequestCreate) as $holding) {
             if ($holding->limitedTo === []) {

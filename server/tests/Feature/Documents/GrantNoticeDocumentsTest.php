@@ -39,8 +39,8 @@ final class GrantNoticeDocumentsTest extends AttachedDocumentsTestCase
         $this->assertInstanceOf(NotificationEntry::class, $granted);
         $receivers = $this->app->make(HolderOfCertificationHook::class);
 
-        $lines = $receivers->targets($granted, $this->hook($person, $this->holdingOf($person, $certification->id)))[0]->parameters[HolderOfCertificationHook::DOCUMENTS];
-        $none = $receivers->targets($granted, $this->hook($person, $this->holdingOf($person, $bare->id)))[0]->parameters[HolderOfCertificationHook::DOCUMENTS];
+        $lines = $receivers->getTargets($granted, $this->hook($person, $this->holdingOf($person, $certification->id)))[0]->parameters[HolderOfCertificationHook::DOCUMENTS];
+        $none = $receivers->getTargets($granted, $this->hook($person, $this->holdingOf($person, $bare->id)))[0]->parameters[HolderOfCertificationHook::DOCUMENTS];
 
         $this->assertSame(implode("\n", [
             $this->current($forHolders)->title.': https://members.example.org/portal/documents/'.$forHolders->public_id,

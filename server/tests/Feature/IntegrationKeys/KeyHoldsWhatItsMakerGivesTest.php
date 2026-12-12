@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IntegrationKeys;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -78,7 +78,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->callOperation('PUT', $setting, ['value' => 'Still held'], $this->withTagOf($setting, $key))->assertStatus(200);
 
         $other = $this->admin();
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
         $this->callOperation('PUT', $setting, ['value' => 'While suspended'], $this->withTagOf($setting, $key))->assertStatus(200);
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);

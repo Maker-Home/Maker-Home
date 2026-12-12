@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\DirectorySyncs;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Jobs\JobQueue\QueuedJob;
@@ -51,7 +51,7 @@ final class SendDirectorySyncNotice extends QueuedJob
      *
      * @param  Notifier  $notifier  Sends each message.
      * @param  NotificationCatalogue  $catalogue  The notice.
-     * @param  PersonRecords  $people  The person it is about.
+     * @param  PersonRepository  $people  The person it is about.
      * @param  NotificationRoles  $roles  Who holds the role, and the system admins.
      * @param  ChannelChoice  $channels  Whether a holder can be reached.
      * @param  SettingsReader  $settings  The frontend's address.
@@ -60,10 +60,10 @@ final class SendDirectorySyncNotice extends QueuedJob
      * @throws \LogicException When the notice is not in the catalogue.
      * @throws MessageNotYetSent When a message cannot be handed over now: the job is tried again.
      */
-    public function handle(Notifier $notifier, NotificationCatalogue $catalogue, PersonRecords $people, NotificationRoles $roles, ChannelChoice $channels, SettingsReader $settings, LoggerInterface $log): void
+    public function handle(Notifier $notifier, NotificationCatalogue $catalogue, PersonRepository $people, NotificationRoles $roles, ChannelChoice $channels, SettingsReader $settings, LoggerInterface $log): void
     {
         $entry = $catalogue->find($this->key) ?? throw new \LogicException("No notice has the key {$this->key}.");
-        $kept = $people->keptFor([$this->personId])[$this->personId] ?? $this->personId;
+        $kept = $people->resolveMergedIds([$this->personId])[$this->personId] ?? $this->personId;
         $person = $people->find($kept);
         if ($person === null) {
             $log->warning('A directory sync\'s notice names nobody on record; nothing is sent', ['notificationKey' => $this->key]);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\Authorizer;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\SignIn\SignInFactor;
@@ -173,7 +173,7 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

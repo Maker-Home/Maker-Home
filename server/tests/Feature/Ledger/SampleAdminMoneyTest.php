@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Ledger\Invoice;
 use Database\Fixtures\SampleAdminFixture;
@@ -22,7 +22,7 @@ final class SampleAdminMoneyTest extends LedgerTestCase
     {
         $admin = $this->app->make(SampleAdminFixture::class)->signingInWith('sample-admin-'.$this->unknownId()->value.'@example.org');
         $made = $this->callers->signedIn($admin);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $as = $made['headers'];
         $name = 'Plan by the system admin '.$this->unknownId()->value;
 

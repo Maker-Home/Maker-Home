@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Enums\People\NotWorkingReason;
 use App\Models\Notifications\DoNotSendAddress;
 use App\Models\Notifications\Message;
@@ -17,7 +17,7 @@ use Illuminate\Database\Query\Expression;
  * sign-in pages, or a code typed back that was texted to a number, takes it off; both write through the
  * audit path.
  */
-final readonly class DoNotSendList implements DoNotSend
+final readonly class DoNotSendList implements SuppressionList
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a listing is written in. Its default connection is asked at each call.
@@ -30,7 +30,7 @@ final readonly class DoNotSendList implements DoNotSend
      * @param  string  $address  The address.
      */
     #[\Override]
-    public function reasonFor(string $address): ?NotWorkingReason
+    public function getReason(string $address): ?NotWorkingReason
     {
         return DoNotSendAddress::query()->whereRaw('lower(address) = lower(?)', [$address])->first()?->reason;
     }
@@ -42,7 +42,7 @@ final readonly class DoNotSendList implements DoNotSend
      * @return array<string, NotWorkingReason>
      */
     #[\Override]
-    public function reasonsFor(array $addresses): array
+    public function getReasons(array $addresses): array
     {
         $lower = array_values(array_unique(array_map(mb_strtolower(...), $addresses)));
         if ($lower === []) {
@@ -63,7 +63,7 @@ final readonly class DoNotSendList implements DoNotSend
      * @return list<string>
      */
     #[\Override]
-    public function listedAmong(array $addresses): array
+    public function listSuppressed(array $addresses): array
     {
         $lower = array_values(array_unique(array_map(mb_strtolower(...), $addresses)));
         if ($lower === []) {
@@ -92,7 +92,7 @@ final readonly class DoNotSendList implements DoNotSend
         if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('An address is put on the do-not-send list inside the transaction of the report that put it there.');
         }
-        if ($this->reasonFor($address) !== null) {
+        if ($this->getReason($address) !== null) {
             return false;
         }
         (new DoNotSendAddress(['address' => $address, 'reason' => $reason, 'message_id' => $message?->id]))->save();
@@ -108,7 +108,7 @@ final readonly class DoNotSendList implements DoNotSend
      * @throws \LogicException When no transaction is open.
      */
     #[\Override]
-    public function liftForUsedLink(string $address): bool
+    public function clearForUsedLink(string $address): bool
     {
         if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('An address is taken off the do-not-send list inside the transaction that uses the link.');
@@ -125,7 +125,7 @@ final readonly class DoNotSendList implements DoNotSend
      * @throws \LogicException When no transaction is open.
      */
     #[\Override]
-    public function liftForConfirmedNumber(string $number): bool
+    public function clearForConfirmedNumber(string $number): bool
     {
         if ($this->connections->connection()->transactionLevel() < 1) {
             throw new \LogicException('A number is taken off the do-not-send list inside the transaction that confirms it.');

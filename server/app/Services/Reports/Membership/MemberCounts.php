@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\Reports\MemberTally;
 use Carbon\CarbonImmutable;
 
@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  * moment, and who joined and who departed between two moments, so that the board summary and every report
  * of membership give the same figures for the same moments. A member is a person on file, not merged into
  * another, whose standing is good or grace, as the one decider of standing gives it
- * ({@see MembershipStandings}). A join is a person who was not a member at one moment and is at the next;
+ * ({@see MembershipStatuses}). A join is a person who was not a member at one moment and is at the next;
  * a departure is one who was and is not. A person who joined and departed between the two is in neither
  * count, so the members at the first moment, with the joins and less the departures, are the members at
  * the second.
@@ -32,11 +32,11 @@ final readonly class MemberCounts
     private const int BATCH = 500;
 
     /**
-     * @param  MembershipStandings  $standings  Where each person stood at a moment.
+     * @param  MembershipStatuses  $standings  Where each person stood at a moment.
      * @param  MembershipDays  $days  The moment a day ends at.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
     ) {}
 
@@ -47,7 +47,7 @@ final readonly class MemberCounts
      * as they were read, so it reads none of them again.
      *
      * @param  list<\DateTimeImmutable>  $moments  The moments, the earliest first.
-     * @param  ?\Closure(list<array<int, PersonStanding>>, array<int, Person>): void  $members  Given each batch's members, and the batch's people by row key; null where no more is read.
+     * @param  ?\Closure(list<array<int, PersonStatus>>, array<int, Person>): void  $members  Given each batch's members, and the batch's people by row key; null where no more is read.
      */
     public function at(array $moments, ?\Closure $members = null): MemberTally
     {
@@ -59,7 +59,7 @@ final readonly class MemberCounts
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $atMoments = array_map(fn (\DateTimeImmutable $moment): array => $this->standings->peopleStandingsAt($batch, $moment), $moments);
+            $atMoments = array_map(fn (\DateTimeImmutable $moment): array => $this->standings->getPersonStatusesAt($batch, $moment), $moments);
             $membersAt = array_fill(0, count($moments), []);
             foreach ($batch as $person) {
                 $was = null;
@@ -102,9 +102,9 @@ final readonly class MemberCounts
     /**
      * Whether a standing is a member's: good standing or grace.
      *
-     * @param  ?PersonStanding  $standing  The standing; null for none.
+     * @param  ?PersonStatus  $standing  The standing; null for none.
      */
-    public static function isMember(?PersonStanding $standing): bool
+    public static function isMember(?PersonStatus $standing): bool
     {
         return in_array($standing?->standing, [Standing::Good, Standing::Grace], true);
     }

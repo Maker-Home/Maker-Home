@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\HookName;
@@ -863,7 +863,7 @@ final class ChangeMembershipPlanTest extends BillingTestCase
         $from = $this->planOf(PlanTerm::Monthly, 2500);
         $to = $this->planOf(PlanTerm::Monthly, 4000);
         $last = MembershipTermDays::lastOf($billingDay, $start);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
         $term = $paid === 0 ? $this->freeTerm($payer, $membership, $start, $last) : $this->firstTerm($payer, $membership, $start, $last, $paid ?? 2500);
         $today = MembershipTermDays::after($start, 10);

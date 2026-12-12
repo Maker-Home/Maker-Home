@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Support\Billing\BillingDay;
@@ -25,7 +25,7 @@ final class EndingTermTest extends BillingTestCase
         $billingDay = new BillingDay($today);
         $due = $billingDay->monthsAfter($today, 1);
         $endsOn = MembershipTermDays::after($due, 9);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->planOf(), endsOn: $endsOn));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->planOf(), endsOn: $endsOn));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->firstTerm($payer, $membership, $today, MembershipTermDays::lastOf($billingDay, $today), 2500);
 

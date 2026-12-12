@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Memberships\MembershipBiller;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\BillerReasonColumn;
@@ -36,9 +36,9 @@ final class BillerReasonColumnTest extends BillingSwitchTestCase
             });
             $this->swap(BillerReasonColumn::class, new BillerReasonColumn($this->app->make(ConnectionResolverInterface::class)));
             $this->app->forgetInstance(MembershipService::class);
-            $this->app->forgetInstance(Memberships::class);
+            $this->app->forgetInstance(MembershipRepository::class);
 
-            $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::Here, 'Not kept yet.');
+            $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::Here, 'Not kept yet.');
 
             $this->assertSame(MembershipBiller::Here->value, DB::table('memberships')->where('id', $membership->id)->value('billed_by'), 'The biller changes as before.');
             $this->app->make(MigrationWindow::class)->during(static function (): void {

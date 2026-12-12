@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventAudience;
@@ -143,7 +143,7 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $this->assertTokensReadAsTheirPerson($document, $came);
 
         $this->assertReads($document, $file, $courses, ['a guardian before the tie is removed' => [$formerGuardian, true]], 'With the tie');
-        $this->assertTrue($this->app->make(Guardianships::class)->remove($formerGuardian, $younger));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->remove($formerGuardian, $younger));
         $this->assertReads($document, $file, $courses, ['a guardian whose tie was removed' => [$formerGuardian, false], 'their child' => [$younger, true]], 'Once the tie is removed');
 
         $this->travelTo($this->today->addDays(370)->setTime(12, 0));

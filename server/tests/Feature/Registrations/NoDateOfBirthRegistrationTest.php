@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\EventGround\AgeLine;
 use App\Models\People\Person;
 use App\Support\People\NewPerson;
@@ -58,7 +58,7 @@ final class NoDateOfBirthRegistrationTest extends RegistrationsTestCase
         $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 18, 'line' => AgeLine::Alone]], $this->at(10));
         ['household' => $household, 'payer' => $payer] = $this->people->household();
         $undated = $this->undated();
-        $this->assertTrue($this->app->make(Households::class)->add($household, $undated));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $undated));
 
         $others = (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $payer)[1])->assertStatus(200)->json('yours.others');
         $made = $this->registrations->registered($event, $undated, [], $payer);
@@ -90,7 +90,7 @@ final class NoDateOfBirthRegistrationTest extends RegistrationsTestCase
     private function undated(?string $statedAge = null): Person
     {
         $tail = bin2hex(random_bytes(4));
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
+        $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
         if ($statedAge !== null) {
             DB::transaction(static function () use ($person, $statedAge): void {
                 $person->setAttribute('stated_age', $statedAge);

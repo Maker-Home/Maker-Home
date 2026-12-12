@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Jobs\Memberships\SendPlanPeopleNotice;
@@ -35,7 +35,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
     {
         parent::setUp();
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([PersonRecords::class, PersonRecordService::class] as $holdsAnnouncer) {
+        foreach ([PersonRepository::class, PersonRecordService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
     }
@@ -136,7 +136,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
      */
     protected function linkToken(string $invitationId): array
     {
-        $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::MembershipInvitation, $invitationId);
+        $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::MembershipInvitation, $invitationId);
         if ($secret instanceof Refusal) {
             $this->fail('The link was refused: '.$secret->devMessage);
         }

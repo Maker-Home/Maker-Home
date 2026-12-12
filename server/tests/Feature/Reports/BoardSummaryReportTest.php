@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
@@ -180,8 +180,8 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
      */
     private function paidFrom(Plan $plan, int $from, int $through): void
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($this->people->person(), $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($this->people->person(), $plan));
         $this->assertNotInstanceOf(Refusal::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
     }
@@ -197,8 +197,8 @@ final class BoardSummaryReportTest extends ClassDemandTestCase
         $invoice = $this->ledgerRows->invoice($this->people->person(), [$amount], InvoiceLineType::Donation, forId: $this->unknownId()->value);
         $ledger = $this->app->make(LedgerReader::class);
         $lines = $ledger->linesOf($invoice);
-        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null);
-        $this->assertIsString(DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCases::class)->open($opening)));
+        $opening = new OpenRecoveryCaseRequest($lines[0]->type, $lines[0]->for_record, $ledger->view($invoice)->payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null);
+        $this->assertIsString(DB::transaction(fn (): string|Refusal => $this->app->make(RecoveryCaseRepository::class)->open($opening)));
     }
 
     /**

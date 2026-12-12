@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
@@ -86,7 +86,7 @@ final class MembershipTagsTest extends BillingTestCase
         $from = $this->planOf(PlanTerm::Monthly, 2500);
         $to = $this->planOf(PlanTerm::Monthly, 4000);
         $last = MembershipTermDays::lastOf(new BillingDay($start), $start);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->firstTerm($payer, $membership, $start, $last, 2500);
         $today = MembershipTermDays::after($start, 10);
@@ -121,7 +121,7 @@ final class MembershipTagsTest extends BillingTestCase
             $holder->display_name = 'Renamed '.bin2hex(random_bytes(3));
             $holder->save();
         });
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Payment));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(21), $this->fixture->day(50), MembershipWriter::Payment));
 
         $after = $this->callOperation('GET', $read, headers: $as)->assertStatus(200);
         $this->assertNotSame($before->json('paidThrough'), $after->json('paidThrough'), 'A payment moved the days paid.');
@@ -136,12 +136,12 @@ final class MembershipTagsTest extends BillingTestCase
      */
     private function writes(Person $admin): array
     {
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $paid = fn (): string => '/api/v1/memberships/'.$this->fixture->inGoodStanding()->public_id;
         $inGrace = function (): string {
-            $membership = $this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan()));
+            $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan()));
             $this->assertInstanceOf(Membership::class, $membership);
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
 
             return '/api/v1/memberships/'.$membership->public_id;
         };

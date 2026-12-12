@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Items;
 
 use App\Contracts\Certifications\GrantedCertifications;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Memberships\TermPlans;
 use App\Enums\Items\IncludedUnitType;
 use App\Enums\Memberships\Standing;
@@ -92,7 +92,7 @@ final readonly class IncludedUnits
     private const string INCLUDED_BEFORE = '((select min(first.created_at) from recurring_item_periods first where first.recurring_item_id = recurring_items.id and first.item_included_unit_id = ?), recurring_items.id) < (?::timestamptz, ?::bigint)';
 
     /**
-     * @param  MembershipStandings  $standings  The membership that covers a person on a day, and their standing.
+     * @param  MembershipStatuses  $standings  The membership that covers a person on a day, and their standing.
      * @param  TermPlans  $plans  The plan a membership is on, on a day.
      * @param  IncludedUnitsTable  $table  Whether the included units are there yet.
      * @param  RoleHoldings  $roles  The roles a person holds now.
@@ -100,7 +100,7 @@ final readonly class IncludedUnits
      * @param  MembershipDays  $days  The organization's day of a moment a role's holding ends at.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private TermPlans $plans,
         private IncludedUnitsTable $table,
         private RoleHoldings $roles,
@@ -279,11 +279,11 @@ final readonly class IncludedUnits
         if (! $view->item->numbered || ! $this->table->isThere() || $graceEndsOn === null || $day >= $graceEndsOn) {
             return false;
         }
-        $standing = $this->standings->personOn($view->holder, $day);
+        $standing = $this->standings->getStatusOnDate($view->holder, $day);
         if ($standing->standing !== Standing::Grace || $standing->membership === null) {
             return false;
         }
-        $plan = $this->plans->planFor($standing->membership, $day);
+        $plan = $this->plans->getPlan($standing->membership, $day);
         $row = ItemIncludedUnit::query()->where('item_id', $view->item->id)->where('plan_id', $plan->id)->where('offered', true)->first();
 
         return $row !== null && $row->units - $this->heldUnderRow($view->item, $row, $standing->membership, null, $day, $view->holding) > 0;
@@ -299,11 +299,11 @@ final readonly class IncludedUnits
      */
     private function planCover(Item $item, Person $holder, string $day): ?IncludedCover
     {
-        $standing = $this->standings->personOn($holder, $day);
+        $standing = $this->standings->getStatusOnDate($holder, $day);
         if ($standing->standing !== Standing::Good || $standing->membership === null) {
             return null;
         }
-        $plan = $this->plans->planFor($standing->membership, $day);
+        $plan = $this->plans->getPlan($standing->membership, $day);
         $row = ItemIncludedUnit::query()->where('item_id', $item->id)->where('plan_id', $plan->id)->where('offered', true)->first();
         if ($row === null || ($standing->paidThrough !== null && $standing->paidThrough < $day)) {
             return null;

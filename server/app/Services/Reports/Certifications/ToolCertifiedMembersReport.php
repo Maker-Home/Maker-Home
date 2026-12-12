@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Certifications;
 
 use App\Contracts\Access\AccessCertifications;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -46,12 +46,12 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
     /**
      * @param  AccessDecision  $decision  The rule of the certification step.
      * @param  AccessCertifications  $certifications  What each tool asks, as the access check reads it.
-     * @param  MembershipStandings  $standings  Where each person stood at the moment.
+     * @param  MembershipStatuses  $standings  Where each person stood at the moment.
      */
     public function __construct(
         private AccessDecision $decision,
         private AccessCertifications $certifications,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
     ) {}
 
     /**
@@ -223,7 +223,7 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->peopleAt($batch, $query->at);
+            $standings = $this->standings->getStatusesAt($batch, $query->at);
             $members = array_values(array_filter($batch, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
             if ($members === []) {
                 continue;

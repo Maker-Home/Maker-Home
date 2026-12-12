@@ -6,7 +6,7 @@ namespace Tests\Support\Checkouts;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Purchases\PurchaseType;
 use App\Services\Checkouts\Checkouts;
@@ -79,7 +79,7 @@ final class ConcurrentCompletion
         $app->forgetInstance(PluginRegistry::class);
         $app->instance(PaymentsQueue::class, new PaymentsQueue($queue));
         $types = new PurchaseTypes;
-        $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType($app->make(PersonRecords::class), $app->make(NamedLock::class)));
+        $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType($app->make(PersonRepository::class), $app->make(NamedLock::class)));
         $app->instance(PurchaseTypes::class, $types);
         $checkouts = $app->make(Checkouts::class);
         $checkout = $checkouts->find($checkoutId) ?? throw new \RuntimeException('No such checkout.');

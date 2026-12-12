@@ -27,7 +27,7 @@ final readonly class ExpiringAffiliationReason implements NotificationReason
      * @param  NotificationTarget  $target  Its values, the affiliation's id among them.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $affiliation = $this->affiliations->find($target->parameters['subjectId'] ?? '');
 

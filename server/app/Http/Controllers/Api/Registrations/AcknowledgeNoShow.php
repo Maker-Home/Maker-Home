@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Resources\Registrations\Registration;
 use App\Models\Registrations\Registration as RegistrationRecord;
 use App\Services\NoShows\NoShowAcknowledgments;
@@ -25,12 +25,12 @@ final readonly class AcknowledgeNoShow
     /**
      * @param  NoShowAcknowledgments  $acknowledgments  Writes it.
      * @param  RegistrationAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The caller.
+     * @param  PersonRepository  $people  The caller.
      */
     public function __construct(
         private NoShowAcknowledgments $acknowledgments,
         private RegistrationAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

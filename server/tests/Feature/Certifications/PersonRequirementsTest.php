@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -27,7 +27,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
@@ -304,7 +304,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf('Employee'))->orderBy('id')->first();
         $this->assertInstanceOf(Role::class, $role);
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($employee['person'], $role, null, ActedBy::system()));
-        $this->app->make(SignInSessions::class)->prove($employee['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($employee['session'], SignInFactor::AuthenticatorCode);
 
         $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: $employee['headers'])->assertStatus(200);
 
@@ -428,7 +428,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
     private function sign(Document $agreement, Person $person, ?Person $guardian = null): void
     {
         $version = $this->app->make(DocumentBook::class)->current($agreement);
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->recordSignature(new RecordSignatureRequest($version, $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }
 

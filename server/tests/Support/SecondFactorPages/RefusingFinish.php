@@ -32,9 +32,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in in progress.
      */
     #[\Override]
-    public function forSignIn(SignInInProgress $signIn): ?string
+    public function getSignInStep(SignInInProgress $signIn): ?string
     {
-        return $this->real->forSignIn($signIn);
+        return $this->real->getSignInStep($signIn);
     }
 
     /**
@@ -43,9 +43,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     #[\Override]
-    public function forReauthentication(Reauthentication $reauthentication): ?string
+    public function getReauthenticationStep(Reauthentication $reauthentication): ?string
     {
-        return $this->real->forReauthentication($reauthentication);
+        return $this->real->getReauthenticationStep($reauthentication);
     }
 
     /**
@@ -55,9 +55,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  string  $change  The change.
      */
     #[\Override]
-    public function forChange(SignInSession $session, string $change): ?string
+    public function getChangeStep(SignInSession $session, string $change): ?string
     {
-        return $this->real->forChange($session, $change);
+        return $this->real->getChangeStep($session, $change);
     }
 
     /**
@@ -66,9 +66,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function forLink(SignInLink $link): ?string
+    public function getLinkStep(SignInLink $link): ?string
     {
-        return $this->real->forLink($link);
+        return $this->real->getLinkStep($link);
     }
 
     /**
@@ -77,9 +77,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function linkReauthentication(SignInLink $link): ?SignInFactor
+    public function pullLinkReauthentication(SignInLink $link): ?SignInFactor
     {
-        return $this->real->linkReauthentication($link);
+        return $this->real->pullLinkReauthentication($link);
     }
 
     /**
@@ -88,9 +88,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function forSetUp(Person $person): ?string
+    public function getSetUpStep(Person $person): ?string
     {
-        return $this->real->forSetUp($person);
+        return $this->real->getSetUpStep($person);
     }
 
     /**
@@ -100,9 +100,9 @@ final readonly class RefusingFinish implements SecondFactorStep
      * @param  string  $address  The address.
      */
     #[\Override]
-    public function keepSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $address): void
     {
-        $this->real->keepSetUpReturn($session, $address);
+        $this->real->storeSetUpReturn($session, $address);
     }
 
     /**

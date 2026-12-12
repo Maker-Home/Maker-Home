@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
 use App\Enums\Items\RecurringItemState;
@@ -52,7 +52,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
 
         $ahead = MembershipFacts::addDays($second, -5);
         $this->travelTo(CarbonImmutable::parse($ahead.' 12:00:00', 'UTC'));
-        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStandings::class)->personOn($member, $ahead)->standing, 'The membership has lapsed before the second day due.');
+        $this->assertSame(Standing::Lapsed, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $ahead)->standing, 'The membership has lapsed before the second day due.');
         $this->announce();
         foreach ([$tote, $donation] as $holding) {
             $this->assertSame(0, $this->hooksOfHolding('recurringItem.expiring', $holding->public_id), 'A holding that will renew is not told it is expiring.');
@@ -77,13 +77,13 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         [$tote, $donation] = $this->toteAndDonation($member);
         $membership = $this->stored(Membership::class)->where('person_id', $member->id)->sole();
         $this->assertInstanceOf(Membership::class, $membership);
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $this->assertNotInstanceOf(Refusal::class, $memberships->cancel($membership, ActedBy::person($member)));
         $this->assertNotInstanceOf(Refusal::class, $memberships->end($membership, $this->fixture->day(0), 'Moved away.', ActedBy::person($this->people->person())));
         $next = $this->nextDue($tote);
 
         $this->travelTo(CarbonImmutable::parse($next.' 12:00:00', 'UTC'));
-        $this->assertSame(Standing::Ended, $this->app->make(MembershipStandings::class)->personOn($member, $next)->standing);
+        $this->assertSame(Standing::Ended, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $next)->standing);
         $this->runBilling($member, $next);
 
         foreach ([$tote, $donation] as $holding) {
@@ -114,7 +114,7 @@ final class ItemStandsAloneTest extends RecurringItemsTestCase
         $after = MembershipFacts::addDays($next, $grace + 1);
         $this->travelTo(CarbonImmutable::parse($after.' 12:00:00', 'UTC'));
 
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personOn($member, $after)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusOnDate($member, $after)->standing);
         foreach ([$tote, $donation] as $holding) {
             $this->assertSame(RecurringItemState::Expired, $this->app->make(RecurringItemReader::class)->view($holding)->stateOn($after));
         }

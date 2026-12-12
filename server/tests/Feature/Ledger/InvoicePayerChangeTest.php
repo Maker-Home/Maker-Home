@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -22,7 +22,7 @@ use App\Support\ActedBy;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -80,7 +80,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
         $kept = $this->invoiceOf($family);
         $this->ledgerRows->pay($kept);
         $this->changePayer($family['household'], $family['new']);
-        $this->assertTrue($this->app->make(Households::class)->remove($family['household'], $family['former']));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->remove($family['household'], $family['former']));
         [, $asFormer] = $this->signedIn(person: $family['former']);
 
         $this->callOperation('GET', '/api/v1/invoices/'.$moved->public_id, headers: $asFormer)->assertStatus(403);
@@ -311,10 +311,10 @@ final class InvoicePayerChangeTest extends LedgerTestCase
     {
         $family = $this->fixture->family();
         $other = $this->people->person(41);
-        $this->assertTrue($this->app->make(Households::class)->add($family['household'], $other));
-        $records = $this->app->make(PersonRecords::class);
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($family['household'], $other));
+        $records = $this->app->make(PersonRepository::class);
         $this->assertInstanceOf(Person::class, $records->setLegalName($family['payer'], 'Former Payer Kept Legal Name'));
-        $former = $records->changeDetails($family['payer']->refresh(), new DetailsChange(displayName: 'Former Payer Shown'));
+        $former = $records->updateDetails($family['payer']->refresh(), new UpdateDetailsRequest(displayName: 'Former Payer Shown'));
         $this->assertInstanceOf(Person::class, $former);
 
         return ['household' => $family['household'], 'membership' => $family['membership'], 'former' => $former->refresh(), 'new' => $family['adult'], 'other' => $other];
@@ -341,7 +341,7 @@ final class InvoicePayerChangeTest extends LedgerTestCase
      */
     private function changePayer(Household $household, Person $payer): void
     {
-        $this->assertTrue($this->app->make(Households::class)->changePayer($household, $payer));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($household, $payer));
     }
 
     /**

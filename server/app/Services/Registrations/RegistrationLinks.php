@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -44,13 +44,13 @@ final readonly class RegistrationLinks
     public const string PASS_PATH = '/registrations/pass';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the links.
+     * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  RegistrationReader  $reader  The registrations.
      * @param  EventBook  $events  Whether an event has ended.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private RegistrationReader $reader,
         private EventBook $events,
         private SettingsReader $settings,

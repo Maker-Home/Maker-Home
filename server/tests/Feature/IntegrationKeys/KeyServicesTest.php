@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -40,7 +40,7 @@ final class KeyServicesTest extends IntegrationKeysTestCase
         $plain = $this->admin(self::everyPermissionOf([Area::System], [Permission::SystemIntegrationKeyCreate]));
         $maker = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $suspended = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($suspended['person'], 'A test of suspension', ActedBy::person($maker['person'])));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($suspended['person'], 'A test of suspension', ActedBy::person($maker['person'])));
         $rules = $this->app->make(KeyGrantRules::class);
 
         $this->assertSame(IntegrationKeyType::Frontend, $rules->typeForNamedMaker($maker['person'], [Permission::SystemCallerAddressState]));

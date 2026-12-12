@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace App\Services\SecondFactorPages;
 
 use App\Contracts\Events\Teaching;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SecondFactor\SecondFactorType;
 use App\Enums\SignIn\SignInFactor;
@@ -62,13 +62,13 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a sign-in is finished in. Its default connection is asked at each call.
-     * @param  PersonRecords  $people  Finds the person of a sign-in in progress.
+     * @param  PersonRepository  $people  Finds the person of a sign-in in progress.
      * @param  SignInAccounts  $accounts  Whether they may sign in.
      * @param  SecondFactorStates  $factors  Whether a person has a second factor set up.
      * @param  SecondFactorService  $factorChanges  Takes the person's lock on their factors at the finish.
      * @param  SecondFactorChecks  $checks  Checks an answer.
-     * @param  SignInSessions  $sessions  Starts and proves the sign-in session.
-     * @param  Reauthentications  $reauthentications  Gives a reauthentication.
+     * @param  SignInSessionRepository  $sessions  Starts and proves the sign-in session.
+     * @param  ReauthenticationRepository  $reauthentications  Gives a reauthentication.
      * @param  RoleHoldings  $holdings  Whether a person holds a role.
      * @param  Teaching  $teaching  Whether a person teaches a class.
      * @param  SessionManager  $browser  The browser's session on the sign-in pages, where a reauthentication for a change is kept.
@@ -77,13 +77,13 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private SignInAccounts $accounts,
         private SecondFactorStates $factors,
         private SecondFactorService $factorChanges,
         private SecondFactorChecks $checks,
-        private SignInSessions $sessions,
-        private Reauthentications $reauthentications,
+        private SignInSessionRepository $sessions,
+        private ReauthenticationRepository $reauthentications,
         private RoleHoldings $holdings,
         private Teaching $teaching,
         private SessionManager $browser,
@@ -98,7 +98,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in in progress.
      */
     #[\Override]
-    public function forSignIn(SignInInProgress $signIn): ?string
+    public function getSignInStep(SignInInProgress $signIn): ?string
     {
         if ($this->development->standsInForSecondFactor()) {
             return null;
@@ -115,7 +115,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  Reauthentication  $reauthentication  The reauthentication asked for.
      */
     #[\Override]
-    public function forReauthentication(Reauthentication $reauthentication): ?string
+    public function getReauthenticationStep(Reauthentication $reauthentication): ?string
     {
         if ($this->development->standsInForSecondFactor()) {
             return null;
@@ -136,7 +136,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  string  $change  The address of the form that makes the change.
      */
     #[\Override]
-    public function forChange(SignInSession $session, string $change): ?string
+    public function getChangeStep(SignInSession $session, string $change): ?string
     {
         $person = $session->signedInPerson();
         if ($this->development->standsInForSecondFactor() || (! $person->isMerged() && ! $this->factors->isSetUp($person))) {
@@ -159,7 +159,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInLink  $link  The link the browser opened.
      */
     #[\Override]
-    public function forLink(SignInLink $link): ?string
+    public function getLinkStep(SignInLink $link): ?string
     {
         if ($this->development->standsInForSecondFactor()) {
             return null;
@@ -178,7 +178,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  SignInLink  $link  The link the browser opened.
      */
     #[\Override]
-    public function linkReauthentication(SignInLink $link): ?SignInFactor
+    public function pullLinkReauthentication(SignInLink $link): ?SignInFactor
     {
         return LinkReauthentication::take($this->browser->driver(), $link, $this->now());
     }
@@ -212,7 +212,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function forSetUp(Person $person): ?string
+    public function getSetUpStep(Person $person): ?string
     {
         return ! $this->development->standsInForSecondFactor() && ! $this->factors->isSetUp($person) && ($this->holdings->of($person->id)->holdsAnySource() || $this->teaching->teaches($person)) ? SecondFactorPagesAddresses::FACTORS : null;
     }
@@ -224,7 +224,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
      * @param  string  $address  An address on the sign-in pages, with its query.
      */
     #[\Override]
-    public function keepSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $address): void
     {
         SetUpReturn::keep($this->browser->driver(), $session, $address, $this->now());
     }
@@ -261,7 +261,7 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
                 return self::ranOut();
             }
 
-            return $this->sessions->prove($this->sessions->start($person, $signIn->firstFactor, $device, $address), $secondFactor);
+            return $this->sessions->verifyFactor($this->sessions->start($person, $signIn->firstFactor, $device, $address), $secondFactor);
         });
     }
 
@@ -283,12 +283,12 @@ final readonly class SecondFactorPagesStep implements SecondFactorStep
         if (! $secondFactor->isSecondFactor()) {
             throw new \LogicException('A reauthentication is finished here with a second factor.');
         }
-        $session = $this->sessions->live($browser->public_id);
+        $session = $this->sessions->findLive($browser->public_id);
         if ($session === null || $session->id !== $reauthentication->sign_in_session_id) {
             return self::notWaiting();
         }
 
-        return $this->reauthentications->give($reauthentication, $session, $secondFactor);
+        return $this->reauthentications->grant($reauthentication, $session, $secondFactor);
     }
 
     /**

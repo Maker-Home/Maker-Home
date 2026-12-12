@@ -158,7 +158,7 @@ final readonly class StepFlows
         }
         $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepType::SignIn->value, $person);
         if ($offer->ways === []) {
-            if ($this->step->forSignIn($signIn) === null) {
+            if ($this->step->getSignInStep($signIn) === null) {
                 return $this->ranOut($request);
             }
             SignInInProgress::forget($request->session());
@@ -180,7 +180,7 @@ final readonly class StepFlows
         if ($link === null || $person === null) {
             return self::linkGone();
         }
-        if ($this->step->forLink($link) === null) {
+        if ($this->step->getLinkStep($link) === null) {
             return StepOutcome::passed(FrontendSignInState::NewPasswordNeeded, SignInPagesAddresses::NEW_PASSWORD);
         }
         $offer = StepOffer::make($this->checks, $request->session(), SecondFactorStepType::Link->value, $person);

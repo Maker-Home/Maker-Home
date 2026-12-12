@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactorPages;
 
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkType;
 use App\Models\SignIn\SignInSession;
@@ -28,7 +28,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
     {
         $made = $this->withAuthenticator();
         $person = $made['person'];
-        $other = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $other = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $issued = $this->app->make(SignInLinks::class)->issue($person, LinkType::Reset);
         $this->cookie = null;
 
@@ -73,7 +73,7 @@ final class LinkStepTest extends SecondFactorPagesTestCase
         $this->assertSame('/signIn/secondFactor/link', $this->pathOf($this->browse('POST', '/signIn/newPassword', ['password' => 'another password entirely', 'passwordAgain' => 'another password entirely'])));
         $this->assertTrue($this->app->make(Passwords::class)->matches($made['person'], self::PASSWORD));
         $member = $this->people->withSignIn();
-        $this->assertNull($this->step()->forLink($links->issue($member, LinkType::Reset)->link));
+        $this->assertNull($this->step()->getLinkStep($links->issue($member, LinkType::Reset)->link));
     }
 
     public function test_a_finish_the_step_refuses_after_the_factor_was_given_sets_no_password_and_leaves_the_link_unused(): void

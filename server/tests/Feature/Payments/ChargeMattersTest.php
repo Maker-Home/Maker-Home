@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Payments;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -228,7 +228,7 @@ final class ChargeMattersTest extends PaymentsTestCase
     private function admin(string ...$names): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         foreach ($names as $name) {
             $starting = $this->startingRole($name);
             $role = $this->app->make(RoleService::class)->create(new RoleDefinition($name.' '.$this->ids->next()->value, $starting->permissions));

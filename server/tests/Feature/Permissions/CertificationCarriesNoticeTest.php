@@ -86,7 +86,7 @@ final class CertificationCarriesNoticeTest extends CertificationSourcesTestCase
     {
         $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->orderByDesc('id')->firstOrFail();
         $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), $name, HookAnnouncement::VERSION, new \DateTimeImmutable, ['personId' => $holder->public_id, 'certificationHoldingId' => $holding->public_id, 'certificationGrantId' => $grant->public_id], [], [], null, null, null);
-        $targets = $this->app->make(HolderOfCertificationMoment::class)->targets($entry, $hook);
+        $targets = $this->app->make(HolderOfCertificationMoment::class)->getTargets($entry, $hook);
         $this->assertCount(1, $targets);
 
         return $targets[0]->parameters;

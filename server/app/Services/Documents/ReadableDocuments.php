@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -27,14 +27,14 @@ final readonly class ReadableDocuments
      * @param  Authorizer  $permissions  Whether a caller reads every document, or reaches one for a set.
      * @param  DocumentVersions  $versions  Who each document is for.
      * @param  PeopleSets  $sets  Which documents of a page for a set read with its document a person is in the set of.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  PersonRepository  $people  The caller's person.
      * @param  ClockInterface  $clock  The moment a person's place in a set is read at.
      */
     public function __construct(
         private Authorizer $permissions,
         private DocumentVersions $versions,
         private PeopleSets $sets,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClockInterface $clock,
     ) {}
 

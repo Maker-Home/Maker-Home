@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NoShows\NoShows;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -40,8 +40,8 @@ final readonly class PersonWholeFields
     /**
      * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
      * @param  ProfileFields  $fields  The values of the organization's fields.
-     * @param  Households  $households  The household and its people.
-     * @param  MembershipStandings  $standings  The plan the household's account is on.
+     * @param  HouseholdRepository  $households  The household and its people.
+     * @param  MembershipStatuses  $standings  The plan the household's account is on.
      * @param  MembershipService  $memberships  The memberships not ended.
      * @param  RoleGrantService  $grants  The roles held now.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
@@ -54,8 +54,8 @@ final readonly class PersonWholeFields
     public function __construct(
         private Authorizer $permissions,
         private ProfileFields $fields,
-        private Households $households,
-        private MembershipStandings $standings,
+        private HouseholdRepository $households,
+        private MembershipStatuses $standings,
         private MembershipService $memberships,
         private RoleGrantService $grants,
         private PersonMentions $mentions,
@@ -84,11 +84,11 @@ final readonly class PersonWholeFields
         $people = [];
         $plan = null;
         if ($sees(VisibilityClass::Account)) {
-            $household = $this->households->of($person);
+            $household = $this->households->findForPerson($person);
             if ($household !== null) {
-                $payer = $this->households->payer($household);
-                $people = array_values(array_filter($this->households->people($household), $mentionGiven));
-                $plan = $this->standings->householdPlanNow($household);
+                $payer = $this->households->getPayer($household);
+                $people = array_values(array_filter($this->households->getPeople($household), $mentionGiven));
+                $plan = $this->standings->getHouseholdPlanNow($household);
             }
         }
         $worked = array_values(array_filter([...self::PROFILE_CLASSES, VisibilityClass::Account, VisibilityClass::Roles, VisibilityClass::Money, VisibilityClass::Violations], $sees));
@@ -119,7 +119,7 @@ final readonly class PersonWholeFields
      */
     private function warningOf(Person $person): ?NoShowWarningView
     {
-        $warning = $this->noShows->warningOf($person);
+        $warning = $this->noShows->findWarning($person);
         if ($warning === null) {
             return null;
         }

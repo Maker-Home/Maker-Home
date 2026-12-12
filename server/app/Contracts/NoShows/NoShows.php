@@ -21,12 +21,12 @@ interface NoShows
      *                                  the order their classes ended, two that ended together by the
      *                                  registration's key.
      */
-    public function of(array $people): array;
+    public function getByPerson(array $people): array;
 
     /**
      * The person's warning: their latest counted no-show at step 1 that is not acknowledged; null for none.
      *
      * @param  Person  $person  The person.
      */
-    public function warningOf(Person $person): ?NoShow;
+    public function findWarning(Person $person): ?NoShow;
 }

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
 use App\Models\People\Person;
 use App\Support\Hooks\HookAnnouncement;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use App\Support\SignInPages\SignInPagesNotices;
@@ -50,7 +50,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')), 'A second press says it is done.');
 
-        $this->assertNotNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at);
+        $this->assertNotNull($this->app->make(PersonRepository::class)->getMessageEmail($person)?->confirmed_at);
         $this->announceEmailChanged($person);
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed), 'A confirmed address is sent no link again.');
     }
@@ -62,12 +62,12 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->announceEmailChanged($person);
         $link = $this->linkSentTo(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed);
         $other = $this->people->withSignIn();
-        DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($other, $typed));
+        DB::transaction(fn (): mixed => $this->app->make(SignInAddressRepository::class)->changeOwnAddress($other, $typed));
 
         $this->cookie = null;
         $this->browse('GET', $link);
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
-        $this->assertNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at, 'Nothing is confirmed for the typist.');
+        $this->assertNull($this->app->make(PersonRepository::class)->getMessageEmail($person)?->confirmed_at, 'Nothing is confirmed for the typist.');
     }
 
     public function test_an_address_changed_after_its_link_went_is_not_confirmed_by_it(): void
@@ -81,7 +81,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->browse('GET', $link);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
-        $this->assertNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at);
+        $this->assertNull($this->app->make(PersonRepository::class)->getMessageEmail($person)?->confirmed_at);
     }
 
     public function test_no_link_goes_where_the_email_did_not_change_or_to_a_sign_in_address(): void
@@ -91,7 +91,7 @@ final class MessageAddressTest extends SignInPagesTestCase
 
         $this->listener()->handle($this->hook(HookName::PersonUpdated, $person, ['phone']));
         $withSignIn = $this->people->withSignIn();
-        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($withSignIn, new DetailsChange(changesEmail: true, email: $this->addressOf($withSignIn))));
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($withSignIn, new UpdateDetailsRequest(changesEmail: true, email: $this->addressOf($withSignIn))));
         $this->announceEmailChanged($withSignIn);
 
         $this->assertSame([], $this->notifier->sent);
@@ -99,27 +99,27 @@ final class MessageAddressTest extends SignInPagesTestCase
 
     public function test_an_address_the_import_brought_counts_as_confirmed_and_one_typed_does_not(): void
     {
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         $brought = DB::transaction(static fn (): Person => $people->create(new NewPerson('Brought In', email: 'brought-'.Str::lower(Str::random(10)).'@example.org', emailConfirmed: true)));
         $typed = DB::transaction(static fn (): Person => $people->create(new NewPerson('Typed In', email: 'typed-'.Str::lower(Str::random(10)).'@example.org')));
 
-        $this->assertNotNull($people->email($brought)?->confirmed_at);
-        $this->assertNull($people->email($typed)?->confirmed_at);
-        DB::transaction(static fn (): Person|Refusal => $people->changeDetails($brought, new DetailsChange(changesEmail: true, email: 'moved-'.Str::lower(Str::random(10)).'@example.org', emailConfirmed: true)));
-        $this->assertNotNull($people->email($brought)->confirmed_at, 'A new address the import brought is confirmed too.');
+        $this->assertNotNull($people->getEmail($brought)?->confirmed_at);
+        $this->assertNull($people->getEmail($typed)?->confirmed_at);
+        DB::transaction(static fn (): Person|Refusal => $people->updateDetails($brought, new UpdateDetailsRequest(changesEmail: true, email: 'moved-'.Str::lower(Str::random(10)).'@example.org', emailConfirmed: true)));
+        $this->assertNotNull($people->getEmail($brought)->confirmed_at, 'A new address the import brought is confirmed too.');
     }
 
     public function test_an_address_typed_here_that_the_import_then_brings_is_confirmed_with_nothing_announced(): void
     {
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         $person = $this->people->withSignIn();
         $typed = $this->typedFor($person);
-        $this->assertNull($people->messageEmail($person)?->confirmed_at);
+        $this->assertNull($people->getMessageEmail($person)?->confirmed_at);
         $announced = count($this->hooks->announced);
 
-        DB::transaction(static fn (): Person|Refusal => $people->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed, emailConfirmed: true)));
+        DB::transaction(static fn (): Person|Refusal => $people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $typed, emailConfirmed: true)));
 
-        $this->assertNotNull($people->messageEmail($person)?->confirmed_at, 'The source vouches for the address it gives.');
+        $this->assertNotNull($people->getMessageEmail($person)?->confirmed_at, 'The source vouches for the address it gives.');
         $this->assertSame($announced, count($this->hooks->announced), 'An address that did not change announces nothing.');
     }
 
@@ -151,7 +151,7 @@ final class MessageAddressTest extends SignInPagesTestCase
     private function typedFor(Person $person): string
     {
         $typed = 'typed-'.Str::lower(Str::random(10)).'@example.org';
-        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed)));
+        DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $typed)));
 
         return $typed;
     }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Recovery;
 
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Enums\Notifications\TiedBy;
@@ -32,7 +32,7 @@ use App\Services\Recovery\RecoveryNotices;
 use App\Support\ActedBy;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\TextSettings;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Recovery\RecoverySettings;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -399,7 +399,7 @@ final class FinalNoticeByTextTest extends RecoveryTestCase
     private function phone(Person $person, ?string $number = null): string
     {
         $number ??= sprintf('+1 555 %03d %04d', random_int(100, 999), random_int(0, 9999));
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesPhone: true, phone: $number));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: $number));
         $this->changePhonePoint($person, static function (ContactPoint $point): void {
             $point->confirmed_at = CarbonImmutable::now()->utc();
         });
@@ -457,7 +457,7 @@ final class FinalNoticeByTextTest extends RecoveryTestCase
     private function tieChat(Person $person): void
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->tie($person, $this->transport, $account, TiedBy::Hand));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(ChatAccounts::class)->link($person, $this->transport, $account, TiedBy::Hand));
     }
 
     /**

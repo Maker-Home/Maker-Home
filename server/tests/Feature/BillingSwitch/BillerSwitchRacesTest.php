@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -134,7 +134,7 @@ final class BillerSwitchRacesTest extends BillingSwitchTestCase
 
         DB::beginTransaction();
         try {
-            $this->assertInstanceOf(MembershipPeriod::class, $this->asImport(fn (): mixed => $this->app->make(Memberships::class)->recordPeriod($membership, $today, MembershipTermDays::after($today, 29), MembershipWriter::Import)));
+            $this->assertInstanceOf(MembershipPeriod::class, $this->asImport(fn (): mixed => $this->app->make(MembershipRepository::class)->recordPeriod($membership, $today, MembershipTermDays::after($today, 29), MembershipWriter::Import)));
             $other = $this->start(ConcurrentSwitch::command($membership->public_id, MembershipBiller::Here, '', self::CURRENCY, $this->folders->root));
             $this->assertTrue($this->seenWaiting($other['pid']), 'The switch waits for the import.');
         } finally {

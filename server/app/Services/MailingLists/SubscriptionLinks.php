@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\MailingLists;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\MailingLists\ListSubscriptionRequest;
 use App\Models\MailingLists\MessageAddress;
@@ -39,12 +39,12 @@ final readonly class SubscriptionLinks
     public const string ONE_CLICK_PATH = '/api/v1/addressSubscriptions/unsubscribe';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the links.
+     * @param  SinglePurposeLinkRepository  $links  Issues the links.
      * @param  ListSubscriptions  $subscriptions  The requests and the addresses.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private ListSubscriptions $subscriptions,
         private SettingsReader $settings,
     ) {}

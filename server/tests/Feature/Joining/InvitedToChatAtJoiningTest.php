@@ -159,6 +159,6 @@ final class InvitedToChatAtJoiningTest extends NotificationsTestCase
      */
     private function tiesOf(Person $person): array
     {
-        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->of($person));
+        return array_map(static fn (ChatAccount $tie): array => [$tie->plugin_id, $tie->account, $tie->tied_by], $this->app->make(ChatAccounts::class)->getAccounts($person));
     }
 }

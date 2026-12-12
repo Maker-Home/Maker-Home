@@ -7,7 +7,7 @@ namespace Tests\Feature\SignIn;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\ReauthenticationVerifier;
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -234,32 +234,32 @@ final class ReauthenticationTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $other = $this->callers->signedIn();
         $this->settings->set('reauthenticationRequestSeconds', 600);
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $late = $this->ask($signedIn, 'registerClient', []);
         $ended = $this->ask($other, 'registerClient', []);
         $this->callOperation('DELETE', '/api/v1/people/'.$other['person']->public_id.'/signInSessions', headers: $other['headers'])->assertStatus(204);
 
-        $this->assertNotNull($reauthentications->awaiting((string) $late->json('id'), $signedIn['session']), 'A reauthentication on a live session waits within its time.');
-        $this->assertNull($reauthentications->awaiting((string) $ended->json('id'), $other['session']), 'A reauthentication on an ended session waits no more, within its time.');
+        $this->assertNotNull($reauthentications->findPendingForBrowser((string) $late->json('id'), $signedIn['session']), 'A reauthentication on a live session waits within its time.');
+        $this->assertNull($reauthentications->findPendingForBrowser((string) $ended->json('id'), $other['session']), 'A reauthentication on an ended session waits no more, within its time.');
         $this->travel(601)->seconds();
 
-        $this->assertNull($reauthentications->awaiting((string) $late->json('id'), $signedIn['session']));
-        $this->assertNull($reauthentications->awaiting((string) $ended->json('id'), $other['session']));
+        $this->assertNull($reauthentications->findPendingForBrowser((string) $late->json('id'), $signedIn['session']));
+        $this->assertNull($reauthentications->findPendingForBrowser((string) $ended->json('id'), $other['session']));
     }
 
     public function test_a_reauthentication_is_given_only_by_the_browser_of_its_own_session_and_only_while_it_waits(): void
     {
         $signedIn = $this->callers->signedIn();
         $other = $this->callers->signedIn();
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $asked = $this->ask($signedIn, 'registerClient', []);
-        $reauthentication = $reauthentications->awaiting((string) $asked->json('id'), $signedIn['session']);
+        $reauthentication = $reauthentications->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']);
         $this->assertNotNull($reauthentication);
 
-        $this->assertNull($reauthentications->awaiting((string) $asked->json('id'), $other['session']), 'Another session\'s browser does not see it.');
-        $byAnother = $reauthentications->give($reauthentication, $other['session'], SignInFactor::AuthenticatorCode);
-        $given = $reauthentications->give($reauthentication, $signedIn['session'], SignInFactor::AuthenticatorCode);
-        $again = $reauthentications->give($reauthentications->awaiting((string) $asked->json('id'), $signedIn['session']) ?? $reauthentication, $signedIn['session'], SignInFactor::AuthenticatorCode);
+        $this->assertNull($reauthentications->findPendingForBrowser((string) $asked->json('id'), $other['session']), 'Another session\'s browser does not see it.');
+        $byAnother = $reauthentications->grant($reauthentication, $other['session'], SignInFactor::AuthenticatorCode);
+        $given = $reauthentications->grant($reauthentication, $signedIn['session'], SignInFactor::AuthenticatorCode);
+        $again = $reauthentications->grant($reauthentications->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']) ?? $reauthentication, $signedIn['session'], SignInFactor::AuthenticatorCode);
 
         $this->assertInstanceOf(Refusal::class, $byAnother);
         $this->assertSame('notFound', $byAnother->code->value);
@@ -291,23 +291,23 @@ final class ReauthenticationTest extends SignInTestCase
              * @return array<int, true>
              */
             #[\Override]
-            public function setUpAmong(array $people): array
+            public function listSetUp(array $people): array
             {
                 return array_fill_keys(array_map(static fn (Person $person): int => $person->id, $people), true);
             }
         });
-        foreach ([ReauthenticationService::class, Reauthentications::class, ReauthenticationVerifier::class] as $holdsSecondFactors) {
+        foreach ([ReauthenticationService::class, ReauthenticationRepository::class, ReauthenticationVerifier::class] as $holdsSecondFactors) {
             $this->app->forgetInstance($holdsSecondFactors);
         }
         $signedIn = $this->callers->signedIn();
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $asked = $this->ask($signedIn, 'registerClient', []);
-        $reauthentication = $reauthentications->awaiting((string) $asked->json('id'), $signedIn['session']);
+        $reauthentication = $reauthentications->findPendingForBrowser((string) $asked->json('id'), $signedIn['session']);
         $this->assertNotNull($reauthentication);
 
-        $withPassword = $reauthentications->give($reauthentication, $signedIn['session'], SignInFactor::Password);
-        $withLink = $reauthentications->give($reauthentication, $signedIn['session'], SignInFactor::EmailedLink);
-        $withPasskey = $reauthentications->give($reauthentication, $signedIn['session'], SignInFactor::PasskeyOrSecurityKey);
+        $withPassword = $reauthentications->grant($reauthentication, $signedIn['session'], SignInFactor::Password);
+        $withLink = $reauthentications->grant($reauthentication, $signedIn['session'], SignInFactor::EmailedLink);
+        $withPasskey = $reauthentications->grant($reauthentication, $signedIn['session'], SignInFactor::PasskeyOrSecurityKey);
 
         $this->assertInstanceOf(Refusal::class, $withPassword);
         $this->assertSame('secondFactorNeeded', $withPassword->code->value);
@@ -375,11 +375,11 @@ final class ReauthenticationTest extends SignInTestCase
     private function give(TestResponse $asked): void
     {
         $asked->assertStatus(201);
-        $reauthentications = $this->app->make(Reauthentications::class);
+        $reauthentications = $this->app->make(ReauthenticationRepository::class);
         $reauthentication = (new ReauthenticationRecord)->newQuery()->where('public_id', $asked->json('id'))->firstOrFail();
         $session = (new SignInSession)->newQuery()->whereKey($reauthentication->sign_in_session_id)->firstOrFail();
-        $this->assertNotNull($reauthentications->awaiting($reauthentication->public_id, $session));
-        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
+        $this->assertNotNull($reauthentications->findPendingForBrowser($reauthentication->public_id, $session));
+        $this->assertInstanceOf(ReauthenticationRecord::class, $reauthentications->grant($reauthentication, $session, SignInFactor::AuthenticatorCode));
     }
 
     /**

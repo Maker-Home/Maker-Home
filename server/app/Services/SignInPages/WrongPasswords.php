@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignInPages\HeldGuesses;
+use App\Contracts\SignInPages\GuessHolds;
 use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\AddressFacts;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -63,7 +63,7 @@ final readonly class WrongPasswords
      * @param  Repository  $cache  The cache every server process shares, which keeps each wait.
      * @param  SettingsReader  $settings  How many guesses cost nothing, the longest wait and the day's ceiling.
      * @param  KnownBrowsers  $known  Whether the browser has signed in with the address before, and its mark.
-     * @param  HeldGuesses  $heldGuesses  Writes a guess held.
+     * @param  GuessHolds  $heldGuesses  Writes a guess held.
      * @param  ClockInterface  $clock  The time now.
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open. Its default connection is asked at each call.
      * @param  AddressFingerprints  $fingerprints  The one form an address is counted by.
@@ -73,7 +73,7 @@ final readonly class WrongPasswords
         private Repository $cache,
         private SettingsReader $settings,
         private KnownBrowsers $known,
-        private HeldGuesses $heldGuesses,
+        private GuessHolds $heldGuesses,
         private ClockInterface $clock,
         private ConnectionResolverInterface $connections,
         private AddressFingerprints $fingerprints,
@@ -191,7 +191,7 @@ final readonly class WrongPasswords
      */
     private function held(string $subject, int $endsAt): bool
     {
-        $this->heldGuesses->held('wrongPasswords:'.hash('sha256', $subject), CarbonImmutable::createFromTimestampUTC($endsAt));
+        $this->heldGuesses->hold('wrongPasswords:'.hash('sha256', $subject), CarbonImmutable::createFromTimestampUTC($endsAt));
 
         return false;
     }

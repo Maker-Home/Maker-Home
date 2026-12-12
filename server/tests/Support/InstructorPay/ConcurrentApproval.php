@@ -6,7 +6,7 @@ namespace Tests\Support\InstructorPay;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\InstructorPay\PersonEarningReader;
 use App\Services\InstructorPay\PersonEarnings;
@@ -60,7 +60,7 @@ final class ConcurrentApproval
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $earning = $app->make(PersonEarningReader::class)->find($earningId) ?? throw new \RuntimeException('No such line.');
-        $by = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+        $by = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         $earnings = $app->make(PersonEarnings::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

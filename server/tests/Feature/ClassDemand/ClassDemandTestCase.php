@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassDemand;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\ClassRequests\RequestClassRequest;
@@ -134,7 +134,7 @@ abstract class ClassDemandTestCase extends WaitlistTestCase
         $person = $this->people->withSignIn();
         $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $course, $person));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return [$person, $made['headers']];
     }

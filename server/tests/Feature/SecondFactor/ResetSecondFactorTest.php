@@ -48,7 +48,7 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([['personId' => $person->public_id]], $this->announced(HookName::SecondFactorReset));
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $authenticatorId)->where('action', 'deleted')->count());
-        $this->assertSame([], $this->checks->waysFor($person));
+        $this->assertSame([], $this->checks->listFactors($person));
         $this->assertNowhere([$target['secret'], ...$target['recoveryCodes']], [(string) $response->getContent()]);
     }
 

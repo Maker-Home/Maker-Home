@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
@@ -83,7 +83,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      * @param  PaymentMethods  $methods  Whether a member holds a saved card.
      * @param  PaymentReports  $payments  Takes the reports of the disputes.
      * @param  SubscriptionReports  $subscriptions  Takes the report of the payment that matched nobody.
-     * @param  MembershipStandings  $standings  Each member's membership and last paid day.
+     * @param  MembershipStatuses  $standings  Each member's membership and last paid day.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  ConnectionInterface  $database  The transaction of each write.
      */
@@ -96,7 +96,7 @@ final class ReportedPaymentSamples implements SampleChapterOutside
         private readonly PaymentMethods $methods,
         private readonly PaymentReports $payments,
         private readonly SubscriptionReports $subscriptions,
-        private readonly MembershipStandings $standings,
+        private readonly MembershipStatuses $standings,
         private readonly SettingsReader $settings,
         private readonly ConnectionInterface $database,
     ) {}
@@ -268,8 +268,8 @@ final class ReportedPaymentSamples implements SampleChapterOutside
      */
     private function nextTerm(SampleContext $context, Person $person): ?DueItem
     {
-        $membership = $this->standings->personNow($person)->membership;
-        $through = $membership === null ? null : $this->standings->factsOf([$membership])[$membership->id]->paidThrough();
+        $membership = $this->standings->getStatusNow($person)->membership;
+        $through = $membership === null ? null : $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         $plan = null;
         foreach ($context->plans as $one) {
             if ($one->id === $membership?->plan_id) {

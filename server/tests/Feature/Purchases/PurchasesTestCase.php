@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Purchases;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Purchases\PurchaseType;
 use App\Http\Requests\Purchases\CancelPurchaseRequest;
 use App\Http\Requests\Purchases\ClearPurchaseDiscountCodeRequest;
@@ -47,7 +47,7 @@ abstract class PurchasesTestCase extends CheckoutsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->type = new TestPurchaseType($this->app->make(PersonRecords::class), $this->app->make(NamedLock::class));
+        $this->type = new TestPurchaseType($this->app->make(PersonRepository::class), $this->app->make(NamedLock::class));
         $types = new PurchaseTypes;
         $types->add(PurchaseType::EventRegistration, fn (): TestPurchaseType => $this->type);
         $this->swap(PurchaseTypes::class, $types);

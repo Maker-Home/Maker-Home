@@ -11,9 +11,9 @@ use App\Models\People\Person;
  * that ends by 18 is a child on the plan, and until they have signed in once they are given no access card
  * and come in with their parent. What binding a card refuses for them is asked here. The rule is for nobody
  * else without a sign-in, a person the move from the old system brought included. It is the answer the
- * access cards part asks of {@see ChildrenAwaitingSignIn}.
+ * access cards part asks of {@see ChildrenPendingSignIn}.
  */
-interface PlanChildren extends ChildrenAwaitingSignIn
+interface PlanChildren extends ChildrenPendingSignIn
 {
     /**
      * Whether a person is a child a payer added to a plan who has never signed in.
@@ -21,7 +21,7 @@ interface PlanChildren extends ChildrenAwaitingSignIn
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function awaitsSignIn(Person $person): bool;
+    public function isPendingSignIn(Person $person): bool;
 
     /**
      * Whether an age band, named by the age it starts at as the bands are set now, makes a child on a plan:
@@ -39,12 +39,12 @@ interface PlanChildren extends ChildrenAwaitingSignIn
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
      */
-    public function outsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool;
+    public function isOutsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool;
 
     /**
      * Whether the place a person holds now was added in a child's age band (MEM-2): one that ends by 18.
      *
      * @param  Person  $person  The person.
      */
-    public function addedAsChild(Person $person): bool;
+    public function isAddedAsChild(Person $person): bool;
 }

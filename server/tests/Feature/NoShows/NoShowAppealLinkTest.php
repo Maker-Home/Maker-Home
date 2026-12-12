@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\NoShows;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\NoShows\NoShowAppeal;
 use App\Models\People\Person;
@@ -101,7 +101,7 @@ final class NoShowAppealLinkTest extends NoShowAppealsTestCase
     {
         [$person, $missed] = $this->missedOne();
         $token = $this->exchanged($this->issued($missed));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test.', ActedBy::person($this->people->person())));
         $this->appeal($missed, $token)->assertStatus(401);
 
         [$merged, $other] = $this->missedOne();

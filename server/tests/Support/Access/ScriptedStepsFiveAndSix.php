@@ -12,7 +12,7 @@ use App\Contracts\Access\AccessPlans;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\AccessRules;
 use App\Contracts\Access\AccessUnlocks;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\SettingsReader;
 use App\Services\Memberships\MembershipDays;
@@ -36,7 +36,7 @@ final readonly class ScriptedStepsFiveAndSix
 
     public ScriptedPersonAges $ages;
 
-    public ScriptedGuardianships $guardians;
+    public ScriptedGuardianshipRepository $guardians;
 
     public ScriptedAccessPresence $presence;
 
@@ -62,7 +62,7 @@ final readonly class ScriptedStepsFiveAndSix
         $this->agreements = new ScriptedAccessAgreements;
         $this->ageLines = new ScriptedAccessAgeLines;
         $this->ages = new ScriptedPersonAges;
-        $this->guardians = new ScriptedGuardianships;
+        $this->guardians = new ScriptedGuardianshipRepository;
         $this->presence = new ScriptedAccessPresence;
         $this->settings = new StaticSettings([
             AccessSettings::GUARDIAN_PRESENCE_SECONDS => AccessSettings::DEFAULT_GUARDIAN_PRESENCE_SECONDS,
@@ -81,7 +81,7 @@ final readonly class ScriptedStepsFiveAndSix
     /**
      * The decider's last arguments, in its order.
      *
-     * @return array{0: AccessAgreements, 1: AccessAgeLines, 2: PersonAges, 3: Guardianships, 4: AccessPresence, 5: SettingsReader, 6: AccessImports, 7: MembershipDays, 8: AccessPlans, 9: AccessHours, 10: AccessRules, 11: AccessUnlocks}
+     * @return array{0: AccessAgreements, 1: AccessAgeLines, 2: PersonAges, 3: GuardianshipRepository, 4: AccessPresence, 5: SettingsReader, 6: AccessImports, 7: MembershipDays, 8: AccessPlans, 9: AccessHours, 10: AccessRules, 11: AccessUnlocks}
      */
     public function parts(): array
     {

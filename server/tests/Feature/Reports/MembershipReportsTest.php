@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Jobs\Reports\RunHeavyReport;
@@ -177,8 +177,8 @@ final class MembershipReportsTest extends ReportsTestCase
     {
         $holder = $holderKey === null ? $this->people->person() : $this->stored(Person::class)->whereKey($holderKey)->firstOrFail();
         $this->assertInstanceOf(Person::class, $holder);
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($holder, $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($holder, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($membership, $from, $through, MembershipWriter::Payment));
 

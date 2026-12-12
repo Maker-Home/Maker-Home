@@ -45,7 +45,7 @@ final readonly class UnitToClearReceivers implements SequenceReceivers
      * @return list<NotificationTarget>
      */
     #[\Override]
-    public function targets(NotificationSequence $sequence, PublicId $subjectId): array
+    public function getTargets(NotificationSequence $sequence, PublicId $subjectId): array
     {
         $claim = $this->moments->toClearClaim($subjectId->value);
         $holding = $claim === null ? null : $this->reader->holdingsOfKeys([$claim['recurringItemKey']])[0] ?? null;

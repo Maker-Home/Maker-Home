@@ -31,8 +31,8 @@ final readonly class MessageAddressChangeReceivers implements NotificationReceiv
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
-        return in_array(self::EMAIL, $hook->changedFields, true) ? $this->person->targets($entry, $hook) : [];
+        return in_array(self::EMAIL, $hook->changedFields, true) ? $this->person->getTargets($entry, $hook) : [];
     }
 }

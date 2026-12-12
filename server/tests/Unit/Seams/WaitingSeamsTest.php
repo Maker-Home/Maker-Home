@@ -43,8 +43,8 @@ use App\Support\Seams\NoGraceExtensions;
 use App\Support\Seams\PausedCheckoutGuard;
 use App\Support\Seams\RefusingDonationOffers;
 use App\Support\Seams\RefusingPriceQuotes;
-use App\Support\Seams\RefusingRecoveryCases;
-use App\Support\Seams\RefusingSinglePurposeLinks;
+use App\Support\Seams\RefusingRecoveryCaseRepository;
+use App\Support\Seams\RefusingSinglePurposeLinkRepository;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\SeamDefaultsMade;
 use App\Support\Seams\SinglePurposeLinkTypes;
@@ -63,8 +63,8 @@ use Tests\Support\Seams\FakeCheckoutGuard;
 use Tests\Support\Seams\FakeDonationOffers;
 use Tests\Support\Seams\FakeGraceExtensions;
 use Tests\Support\Seams\FakePriceQuotes;
-use Tests\Support\Seams\FakeRecoveryCases;
-use Tests\Support\Seams\FakeSinglePurposeLinks;
+use Tests\Support\Seams\FakeRecoveryCaseRepository;
+use Tests\Support\Seams\FakeSinglePurposeLinkRepository;
 use Tests\Support\Seams\FakeTermPlans;
 use Tests\Support\Seams\SampleDueItemSource;
 use Tests\Support\Search\SampleSearchSource;
@@ -286,9 +286,9 @@ final class WaitingSeamsTest extends TestCase
 
         $this->assertNotContains('The seam App\Contracts\Pricing\PriceQuotes is still answered by its default, App\Support\Seams\RefusingPriceQuotes.', $waiting, 'The pricing part fulfils the price quote.');
         $this->assertNotContains('The seam App\Contracts\Payments\CheckoutGuard is still answered by its default, App\Support\Seams\PausedCheckoutGuard.', $waiting, 'The checkout guard part fulfils the checkout guard.');
-        $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinks is still answered by its default, App\Support\Seams\RefusingSinglePurposeLinks.', $waiting, 'The links part fulfils the single-purpose links.');
+        $this->assertNotContains('The seam App\Contracts\SignIn\SinglePurposeLinkRepository is still answered by its default, App\Support\Seams\RefusingSinglePurposeLinkRepository.', $waiting, 'The links part fulfils the single-purpose links.');
         $this->assertNotContains('The seam App\Contracts\Permissions\ScopeSubjects is still answered by its default, App\Support\Permissions\NoScopeSubjects.', $waiting, 'The links part fulfils the subjects of a scope.');
-        $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCases is still answered by its default, App\Support\Seams\RefusingRecoveryCases.', $waiting, 'The recovery part fulfils the cases of failed payments.');
+        $this->assertNotContains('The seam App\Contracts\Recovery\RecoveryCaseRepository is still answered by its default, App\Support\Seams\RefusingRecoveryCaseRepository.', $waiting, 'The recovery part fulfils the cases of failed payments.');
         $this->assertNotContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Seams\NoGraceExtensions.', $waiting, 'The memberships part fulfils the extensions of grace.');
         $this->assertContains('The seam App\Contracts\Memberships\GraceExtensions is still answered by its default, App\Support\Seams\NoGraceExtensions.', $this->atDefaults()->waiting(), 'The line looked for is the one the reader writes.');
         $this->assertNotContains('The seam App\Contracts\Capabilities\PaymentReports is still answered by its default, App\Support\Integrations\RefusingPaymentReports.', $waiting, 'The payment reports part takes what payment plugins report.');
@@ -327,7 +327,7 @@ final class WaitingSeamsTest extends TestCase
     private function atDefaults(bool $whole = false): WaitingSeams
     {
         return new WaitingSeams(
-            new PausedCheckoutGuard, new RefusingSinglePurposeLinks, new RefusingPriceQuotes, new RefusingRecoveryCases, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
+            new PausedCheckoutGuard, new RefusingSinglePurposeLinkRepository, new RefusingPriceQuotes, new RefusingRecoveryCaseRepository, new NoGraceExtensions, new PlanOnRecordTermPlans, new RefusingDonationOffers,
             new RefusingPaymentReports, new RefusingSubscriptionReports, new NoScopeSubjects, new NoUnitsHeld,
             new DueItemSources, new RenewalHolds, new SinglePurposeLinkTypes, new TaskListDeclarations, new ClaimingOrders, new HoldingLimitRecords,
             new LinkSubjects, new NotificationCatalogue, new SearchSources, new PurchaseTypes, new SeamDefaultsMade, $whole,
@@ -370,7 +370,7 @@ final class WaitingSeamsTest extends TestCase
         }
 
         return new WaitingSeams(
-            new FakeCheckoutGuard, new FakeSinglePurposeLinks, $prices ?? new FakePriceQuotes, new FakeRecoveryCases, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
+            new FakeCheckoutGuard, new FakeSinglePurposeLinkRepository, $prices ?? new FakePriceQuotes, new FakeRecoveryCaseRepository, new FakeGraceExtensions, $termPlans ?? $this->termPlans(), new FakeDonationOffers,
             $paymentReports ?? new RecordingPaymentReports, $subscriptionReports ?? new RecordingSubscriptionReports, new FixedScopeSubjects, new FakeUnitOccupancy,
             $dueItems, $holds ?? $this->holds(), $this->linkTypes(), $taskLists ?? $this->taskLists(), $this->claimingOrders(), $this->limitRecords(),
             $linkSubjects ?? $this->linkSubjects(), $notifications ?? $this->notifications([Channel::Email, Channel::Text]), $searchSources ?? $this->searchSources(), $purchaseTypes ?? $this->purchaseTypes(), $made ?? new SeamDefaultsMade,
@@ -438,7 +438,7 @@ final class WaitingSeamsTest extends TestCase
              * @param  string  $termStartsOn  The day.
              */
             #[\Override]
-            public function planFor(Membership $membership, string $termStartsOn): Plan
+            public function getPlan(Membership $membership, string $termStartsOn): Plan
             {
                 return new Plan;
             }
@@ -450,7 +450,7 @@ final class WaitingSeamsTest extends TestCase
              * @return \Closure(Membership, string): Plan
              */
             #[\Override]
-            public function plansFor(array $memberships): \Closure
+            public function getPlanResolver(array $memberships): \Closure
             {
                 return static fn (Membership $membership, string $termStartsOn): Plan => new Plan;
             }

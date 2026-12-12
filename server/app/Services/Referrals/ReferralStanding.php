@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Referrals;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
@@ -64,7 +64,7 @@ final readonly class ReferralStanding
     /**
      * @param  ConnectionResolverInterface  $connections  The database read. Its default connection is asked at each call.
      * @param  LedgerReader  $ledger  When each line was paid.
-     * @param  MembershipStandings  $standings  Whether each membership lapsed or ended.
+     * @param  MembershipStatuses  $standings  Whether each membership lapsed or ended.
      * @param  MembershipDays  $days  Today, the moment now and the day of a moment.
      * @param  SettingsReader  $settings  How long a new member stays before a referral qualifies.
      * @param  TermLineDays  $lineDays  The days an open first term paid for.
@@ -74,7 +74,7 @@ final readonly class ReferralStanding
     public function __construct(
         private ConnectionResolverInterface $connections,
         private LedgerReader $ledger,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private SettingsReader $settings,
         private TermLineDays $lineDays,
@@ -181,7 +181,7 @@ final readonly class ReferralStanding
         $paidAt = $this->ledger->settledAt($paidKeys);
         $now = $this->days->now();
         $today = $this->days->dayOf($now);
-        $facts = $memberships === [] ? [] : $this->standings->factsOf(array_values($memberships));
+        $facts = $memberships === [] ? [] : $this->standings->getFactsByMembership(array_values($memberships));
         $judged = [];
         foreach ($referrals as $referral) {
             $membership = $memberships[$referral->membership_id] ?? null;

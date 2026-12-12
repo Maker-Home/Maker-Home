@@ -6,7 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Contracts\Authorizer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Services\People\PersonListing;
 use App\Services\Permissions\PersonMentions;
@@ -80,7 +80,7 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
      */
     private function contactable(): Person
     {
-        return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(
+        return $this->asSomeone(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson(
             legalName: 'Sample Kept '.$this->ids->next()->value,
             email: 'kept-'.$this->ids->next()->value.'@example.org',
             phone: '+1 727 555 '.str_pad((string) $this->phones++, 4, '0', STR_PAD_LEFT),
@@ -111,7 +111,7 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
      */
     private function pointsOf(Person $person): int
     {
-        return count($this->app->make(PersonRecords::class)->contactPoints($person));
+        return count($this->app->make(PersonRepository::class)->getContactPoints($person));
     }
 
     /**

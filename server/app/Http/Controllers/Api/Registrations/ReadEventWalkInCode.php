@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Registrations\ReadEventWalkInCodeRequest;
 use App\Http\Resources\Registrations\EventWalkInCode as EventWalkInCodeAnswer;
 use App\Models\Registrations\EventWalkInCode;
@@ -32,12 +32,12 @@ final readonly class ReadEventWalkInCode
     /**
      * @param  EventWalkInCodes  $codes  The secret's check.
      * @param  EventWalkInCodeAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The caller signed in.
+     * @param  PersonRepository  $people  The caller signed in.
      */
     public function __construct(
         private EventWalkInCodes $codes,
         private EventWalkInCodeAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

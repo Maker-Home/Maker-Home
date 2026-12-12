@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\Access\AccessPresence;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Imports\ImportLinkType;
@@ -418,7 +418,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
 
         $this->travel(1)->hours();
         $this->scan($this->badgeOf($guardian), $atBuilding)->assertJsonPath('allowed', true);
-        $guardianships = $this->app->make(Guardianships::class);
+        $guardianships = $this->app->make(GuardianshipRepository::class);
         $this->assertTrue(DB::transaction(static fn (): bool => $guardianships->remove($guardian, $child)));
         $this->assertSame(['guardianRequired', 'Guardian needed', 'Ask an admin'], $this->lines($this->scan($this->badgeOf($child), $atBuilding)), 'The tie ended: no guardian on record.');
     }
@@ -551,9 +551,9 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     private function member(?\DateTimeImmutable $born, bool $signs = true, ?Person $guardian = null, bool $member = true): Person
     {
         $id = $this->ids->next()->value;
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson('Sample Person '.$id, $born, "person-{$id}@example.org"));
+        $person = $this->app->make(PersonRepository::class)->create(new NewPerson('Sample Person '.$id, $born, "person-{$id}@example.org"));
         if ($guardian !== null) {
-            $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $person));
+            $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $person));
         }
         if ($member) {
             $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);

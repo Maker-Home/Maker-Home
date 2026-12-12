@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Items;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Items\ReadItemRequest;
 use App\Http\Resources\Items\Item;
@@ -34,12 +34,12 @@ final readonly class ReadItem
 {
     /**
      * @param  ItemAnswers  $answers  The answer, and whether the caller is answered whole.
-     * @param  PersonRecords  $people  The person signed in, whom each price's checkout is answered for.
+     * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private ItemAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IncludeReader $includes,
     ) {}
 

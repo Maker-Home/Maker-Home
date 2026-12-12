@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\Authorizer;
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
@@ -40,7 +40,7 @@ final class ReauthenticationRunAgainTest extends SignInTestCase
         ], $signedIn['headers'])->assertStatus(201);
         $reauthentication = (new ReauthenticationRecord)->newQuery()->where('public_id', $asked->json('id'))->firstOrFail();
         $session = (new SignInSession)->newQuery()->whereKey($reauthentication->sign_in_session_id)->firstOrFail();
-        $this->assertInstanceOf(ReauthenticationRecord::class, $this->app->make(Reauthentications::class)->give($reauthentication, $session, SignInFactor::AuthenticatorCode));
+        $this->assertInstanceOf(ReauthenticationRecord::class, $this->app->make(ReauthenticationRepository::class)->grant($reauthentication, $session, SignInFactor::AuthenticatorCode));
         $script->failures = [1 => '40P01'];
 
         $this->callOperation('POST', RunAgainOperations::PATH.$thingId, ['name' => 'renamed-once'], [...$signedIn['headers'], 'Idempotency-Key' => 'run-again-'.bin2hex(random_bytes(6))])

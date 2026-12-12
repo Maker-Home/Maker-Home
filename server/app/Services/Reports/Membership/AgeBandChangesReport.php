@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Membership;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\ReportDefinition;
@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Builder;
  * member on the day whose birthday that starts another band falls after it and within the days asked,
  * with the day, the age they turn and the band it starts. The birthday is the one the notice ahead of it
  * reads ({@see AgeBandNotices::birthday()}), a birthday on 29 February coming on 1 March in a year
- * without one, and the bands are those set when it is run ({@see PersonAges::bands()}); neither is worked
+ * without one, and the bands are those set when it is run ({@see PersonAges::listBands()}); neither is worked
  * out a second way. A member is who the one place the reports count members says
  * ({@see MemberCounts::isMember()}), in good standing or in grace at the end of the day.
  *
@@ -52,13 +52,13 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
     /**
      * @param  PersonAges  $ages  The bands.
      * @param  AgeBandNotices  $notices  The day a person turns an age.
-     * @param  MembershipStandings  $standings  Where each person stood at the end of the day.
+     * @param  MembershipStatuses  $standings  Where each person stood at the end of the day.
      * @param  SettingsReader  $settings  The days the notice is sent ahead.
      */
     public function __construct(
         private PersonAges $ages,
         private AgeBandNotices $notices,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private SettingsReader $settings,
     ) {}
 
@@ -228,7 +228,7 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
         }
         $after = $query->to;
         $through = CarbonImmutable::parse($after)->addDays((int) $asked)->format('Y-m-d');
-        $starting = array_values(array_filter($this->ages->bands(), static fn (AgeBand $band): bool => $band->from > 0));
+        $starting = array_values(array_filter($this->ages->listBands(), static fn (AgeBand $band): bool => $band->from > 0));
         if ($starting === []) {
             return [];
         }
@@ -245,7 +245,7 @@ final readonly class AgeBandChangesReport implements PeopleRows, ReportDefinitio
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $standings = $this->standings->peopleStandingsAt($batch, $query->at);
+            $standings = $this->standings->getPersonStatusesAt($batch, $query->at);
             foreach ($batch as $person) {
                 if (! MemberCounts::isMember($standings[$person->id] ?? null)) {
                     continue;

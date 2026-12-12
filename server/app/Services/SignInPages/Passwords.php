@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignInPages\BreachedPasswords;
 use App\Contracts\SignInPages\RecoveryStamps;
@@ -66,7 +66,7 @@ final readonly class Passwords
      * @param  Hasher  $hasher  Laravel's hasher.
      * @param  SettingsReader  $settings  The least lengths.
      * @param  SecondFactorStates  $secondFactors  Whether the person has a second factor.
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address, for the sample admins.
+     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address, for the sample admins.
      * @param  SampleAdmin  $sampleAdmin  Whether a short password is a sample admin's on a developer's machine, and whether a sample password is refused here.
      * @param  BreachedPasswords  $breached  Whether a password chosen is known to have been breached.
      * @param  ClockInterface  $clock  Whether a temporary password has ended.
@@ -76,7 +76,7 @@ final readonly class Passwords
         private Hasher $hasher,
         private SettingsReader $settings,
         private SecondFactorStates $secondFactors,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private SampleAdmin $sampleAdmin,
         private BreachedPasswords $breached,
         private ClockInterface $clock,
@@ -105,7 +105,7 @@ final readonly class Passwords
         if ($stored->temporary_until !== null) {
             return $takesTemporary && $stored->temporary_until->isAfter($this->clock->now()) ? PasswordCheck::Temporary : PasswordCheck::Wrong;
         }
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($this->sampleAdmin->refusesSamplePassword($address, $password)
             || (mb_strlen($password) < $this->minPasswordLength($person) && ! $this->sampleAdmin->mayKeepShortPassword($address))) {
             return PasswordCheck::TooShort;

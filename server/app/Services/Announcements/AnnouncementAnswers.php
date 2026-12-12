@@ -103,7 +103,7 @@ final readonly class AnnouncementAnswers
             $broadcastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->broadcast_id, $announcements)));
             $broadcasts = $broadcastKeys === [] ? [] : Broadcast::query()->whereIn('id', $broadcastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->mentions->givenTo($caller);
-            $persistent = $this->persistentPlaces->of($announcements, $now);
+            $persistent = $this->persistentPlaces->getByAnnouncement($announcements, $now);
         }
         $answers = [];
         foreach ($announcements as $announcement) {

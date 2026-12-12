@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorApplications;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\InstructorApplications\WithdrawInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
 use App\Models\InstructorApplications\InstructorApplication as InstructorApplicationRecord;
@@ -23,13 +23,13 @@ final readonly class WithdrawInstructorApplication
     /**
      * @param  InstructorApplications  $applications  Withdraws it.
      * @param  InstructorApplicationAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who withdraws it.
+     * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's application as one that does not exist.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RecordPermissions $records,
     ) {}
 

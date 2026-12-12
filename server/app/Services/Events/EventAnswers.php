@@ -352,7 +352,7 @@ final readonly class EventAnswers
         $granted = $this->certifications->grantedOf($courseKeys);
         $reserved = $this->registrations->reservedForWaitlistUntil($events);
         $taught = $this->instructors->of($events);
-        $withPhoto = $this->photos->givenPhotos(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
+        $withPhoto = $this->photos->getGivenPhotos(array_values(array_unique(array_map(static fn (Person $person): int => $person->id, array_merge([], ...array_values($taught))))));
         [$takers, $readers, $changeReaders, $askers, $messagers, $setters, $submitters] = $rights;
         // Counted only for the events whose roster the caller may read, and not at all where there is none.
         $readable = array_values(array_filter($events, static fn (Event $event): bool => in_array($event->id, $readers, true)));

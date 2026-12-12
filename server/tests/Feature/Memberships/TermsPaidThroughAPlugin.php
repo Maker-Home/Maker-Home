@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerOutsideMethod;
@@ -94,7 +94,7 @@ trait TermsPaidThroughAPlugin
         $from = $this->planForFour(2500);
         $to = $this->planForFour(1500);
         $last = MembershipTermDays::lastOf(new BillingDay($start), $start);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($present, $from, $former, $household));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($present, $from, $former, $household));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($former, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($start, $last))),
@@ -103,7 +103,7 @@ trait TermsPaidThroughAPlugin
         $charge = $this->payments->charge($invoice);
         $this->work();
         $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($household, $present)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($household, $present)));
 
         return [...$this->onTenthDay($present, $membership, $from, $to, $start, $last, $invoice, $this->stored(Payment::class)->where('reference', $charge->public_id)->sole()), 'former' => $former];
     }
@@ -143,7 +143,7 @@ trait TermsPaidThroughAPlugin
         $from = $this->planOf(PlanTerm::Monthly, 2500);
         $toPlan = $this->planOf(PlanTerm::Monthly, $to);
         $last = MembershipTermDays::lastOf(new BillingDay($start), $start);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $from));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $from));
         $this->assertInstanceOf(Membership::class, $membership);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($start, $last)), [], $taxes),

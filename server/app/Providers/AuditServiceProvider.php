@@ -8,7 +8,7 @@ use App\Console\Front\SystemHostFacts;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\ActorContext;
 use App\Contracts\OperatorFacts;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Activity\ActivityType;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditChainVerifier;
@@ -126,7 +126,7 @@ final class AuditServiceProvider extends ServiceProvider
     {
         $this->app->make(ActivitySources::class)->add(ActivityType::Change, fn (): ActivitySource => new ChangeActivitySource(
             $this->app->make(ConnectionResolverInterface::class),
-            $this->app->make(PersonRecords::class),
+            $this->app->make(PersonRepository::class),
         ));
 
         // Once every part has booted, so the settings' own store stays the first the command walks.

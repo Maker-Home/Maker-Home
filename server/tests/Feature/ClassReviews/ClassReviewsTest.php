@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassReviews;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
@@ -79,7 +79,7 @@ final class ClassReviewsTest extends ClassReviewsTestCase
 
         $this->answered($this->callOperation('GET', $path, headers: $this->asPersonOf($registration)), 200, 'The person')->assertJsonPath('classReview.id', $this->reviewOf($registration)->public_id);
         $made = $this->callers->signedIn($instructor);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $roster = $this->answered($this->callOperation('GET', '/api/v1/events/'.$class->public_id.'/registrations', headers: $made['headers']), 200, 'The instructor');
         $this->assertSame($registration->public_id, $roster->json('items.0.id'), 'The instructor reads the registration on the roster.');
         $roster->assertJsonMissingPath('items.0.classReview');

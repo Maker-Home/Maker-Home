@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\ReauthenticationVerifier;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Catalogue\TokenScope;
@@ -149,7 +149,7 @@ final class MineReadersTest extends RegistrationsTestCase
     private function holdingRole(array $permissions): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return [$made['person'], $made['headers'], $permissions === [] ? null : $this->givePermissions($made['person'], $permissions)];
     }

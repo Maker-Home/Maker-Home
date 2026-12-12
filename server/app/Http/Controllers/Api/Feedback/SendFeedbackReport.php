@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Feedback;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Feedback\SendFeedbackReportRequest;
 use App\Http\Resources\Feedback\FeedbackReport;
 use App\Services\Feedback\FeedbackReportAnswers;
@@ -26,12 +26,12 @@ use App\Support\Refusal;
 final readonly class SendFeedbackReport
 {
     /**
-     * @param  PersonRecords  $people  The person who sends it.
+     * @param  PersonRepository  $people  The person who sends it.
      * @param  FeedbackReports  $reports  Stores it.
      * @param  FeedbackReportAnswers  $answers  The answer.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private FeedbackReports $reports,
         private FeedbackReportAnswers $answers,
     ) {}

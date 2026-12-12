@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Memberships;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Services\Memberships\FirstTermStarts;
 use App\Services\Memberships\MembershipDays;
@@ -25,12 +25,12 @@ final readonly class StartFirstTermOnCourseCompleted implements HookListener
     public const HookName HOOK = HookName::CertificationGranted;
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  FirstTermStarts  $starts  Starts each term.
      * @param  MembershipDays  $days  The day of the grant.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private FirstTermStarts $starts,
         private MembershipDays $days,
     ) {}

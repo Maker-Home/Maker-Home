@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Ledger\InvoiceLineType;
@@ -29,7 +29,7 @@ use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PricedLine;
 use App\Support\Ledger\RefundPart;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
@@ -63,7 +63,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $this->assertSame('Checked Legal Name', $payer->refresh()->legal_name, 'The ID check locked a new name.');
         $later = $this->ledgerRows->invoice($payer, [300]);
         $laterPayment = $this->ledgerRows->pay($invoice, 500);
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonRecords::class)->correctLegalName($payer->refresh(), 'Corrected Legal Name', 'The ID was misread.', null));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonRepository::class)->correctLegalName($payer->refresh(), 'Corrected Legal Name', 'The ID was misread.', null));
 
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('raisedFor.legalName', 'First Legal Name');
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $admin)->assertStatus(200)->assertJsonPath('payerLegalName', 'First Legal Name');
@@ -82,7 +82,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         foreach ($writers as $writer) {
             $payer = $this->payer('Writer '.$writer.' Name');
             $row = $this->write($writer, $payer);
-            $this->assertInstanceOf(Person::class, $this->app->make(PersonRecords::class)->correctLegalName($payer->refresh(), 'Changed After '.$writer, null, null));
+            $this->assertInstanceOf(Person::class, $this->app->make(PersonRepository::class)->correctLegalName($payer->refresh(), 'Changed After '.$writer, null, null));
 
             $this->assertSame('Writer '.$writer.' Name', $this->storedName($row), "{$writer} stores the name the payer had when it wrote the row.");
         }
@@ -112,7 +112,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $line = new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $family['membership']->public_id, 'A term', $this->ledgerRows->money(600)));
         $invoice = $this->ledger()->raise(new NewInvoice($former, LedgerInvoiceType::Renewal, [$line], $this->ledgerRows->day(0)));
         $this->assertInstanceOf(Invoice::class, $invoice);
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($family['household'], $new)));
 
         $payment = $this->ledger()->recordPayment(new NewPayment($new, $this->ledgerRows->money(600), LedgerPaymentMethod::Plugin, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($invoice), pluginId: $this->unknownId()->value));
         $this->assertInstanceOf(Payment::class, $payment);
@@ -132,7 +132,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         [, $asFormer] = $this->signedIn(person: $former);
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, headers: $asFormer)->assertStatus(200)->assertJsonPath('raisedFor.legalName', $formerName);
 
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($family['household'], $new)));
 
         // The new payer as an admin who reads every invoice and runs reports, and who may see their own profile alone.
         [, $asNew] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MoneyInvoiceView], person: $new);
@@ -171,7 +171,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
         $line = new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $family['membership']->public_id, 'A term', $this->ledgerRows->money(600)));
         $household = $this->ledger()->raise(new NewInvoice($former, LedgerInvoiceType::Renewal, [$line], $this->ledgerRows->day(0)));
         $this->assertInstanceOf(Invoice::class, $household);
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($family['household'], $new)));
         $newPayment = $this->ledger()->recordPayment(new NewPayment($new, $this->ledgerRows->money(600), LedgerPaymentMethod::Plugin, 'charge.'.$this->unknownId()->value, $this->ledgerRows->day(0), $this->linesOf($household), pluginId: $this->unknownId()->value));
         $this->assertInstanceOf(Payment::class, $newPayment);
         foreach ([[$formerPayment, $own], [$newPayment, $household]] as [$payment, $invoice]) {
@@ -197,11 +197,11 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
     public function test_a_household_adult_who_reads_the_payers_money_is_given_neither_name(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->people->household();
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonRecords::class)->changeDetails($payer, new DetailsChange(displayName: 'Household Shown')));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonRepository::class)->updateDetails($payer, new UpdateDetailsRequest(displayName: 'Household Shown')));
         $invoice = $this->ledgerRows->invoice($payer, [500]);
         $payment = $this->ledgerRows->pay($invoice);
         $first = $payer->refresh()->legal_name;
-        $this->assertInstanceOf(Person::class, $this->app->make(PersonRecords::class)->correctLegalName($payer, 'Household Later Name', null, null));
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonRepository::class)->correctLegalName($payer, 'Household Later Name', null, null));
         [, $asAdult] = $this->signedIn(person: $adult);
 
         foreach (['/api/v1/invoices/'.$invoice->public_id, '/api/v1/payments/'.$payment->public_id] as $read) {
@@ -322,7 +322,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
      */
     private function payer(string $legalName): Person
     {
-        $person = $this->app->make(PersonRecords::class)->setLegalName($this->people->person(), $legalName);
+        $person = $this->app->make(PersonRepository::class)->setLegalName($this->people->person(), $legalName);
         $this->assertInstanceOf(Person::class, $person);
 
         return $person->refresh();

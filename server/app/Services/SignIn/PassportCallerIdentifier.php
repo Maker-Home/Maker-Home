@@ -6,7 +6,7 @@ namespace App\Services\SignIn;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\WorkingTable;
 use App\Models\SignIn\SignInSession;
@@ -53,7 +53,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
     /**
      * @param  AuthFactory  $auth  Laravel's guards.
      * @param  IntegrationKeyVerifier  $keys  Checks a key.
-     * @param  SignInSessions  $sessions  Stamps the session.
+     * @param  SignInSessionRepository  $sessions  Stamps the session.
      * @param  WorkingStore  $working  Reads Passport's record of the token.
      * @param  SignInSessionTypes  $types  What each type of session's tokens are and carry.
      * @param  CallerKeyBehindFrontend  $carried  The caller of a frontend's call that carries another key for a browser.
@@ -61,7 +61,7 @@ final readonly class PassportCallerIdentifier implements CallerIdentifier
     public function __construct(
         private AuthFactory $auth,
         private IntegrationKeyVerifier $keys,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private WorkingStore $working,
         private SignInSessionTypes $types,
         private CallerKeyBehindFrontend $carried,

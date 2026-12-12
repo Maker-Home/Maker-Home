@@ -28,14 +28,14 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $this->tieChat($person, $chat);
 
         $switched = $this->changeState($chat, PluginState::Off);
-        $whileOff = $this->app->make(ChatAccounts::class)->of($person);
+        $whileOff = $this->app->make(ChatAccounts::class)->getAccounts($person);
         $again = $this->changeState($this->plugin($chat->name()), PluginState::InUse);
 
         $this->assertInstanceOf(InstalledPlugin::class, $switched);
         $this->assertSame(PluginState::Off, $switched->state);
         $this->assertCount(1, $whileOff, 'The tie stays while the transport is off.');
         $this->assertInstanceOf(InstalledPlugin::class, $again);
-        $this->assertCount(1, $this->app->make(ChatAccounts::class)->of($person), 'The tie works again once it is on.');
+        $this->assertCount(1, $this->app->make(ChatAccounts::class)->getAccounts($person), 'The tie works again once it is on.');
     }
 
     public function test_a_chat_transport_that_was_on_and_is_now_off_takes_no_new_account(): void
@@ -44,11 +44,11 @@ final class ChatTransportDependentsTest extends NotificationsTestCase
         $this->assertInstanceOf(InstalledPlugin::class, $this->changeState($chat, PluginState::Off));
         $person = $this->people->person();
 
-        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->plugin($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        $refused = DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->plugin($chat->name()), 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame(RefusalCode::ChatTransportOff, $refused->code);
-        $this->assertSame([], $this->app->make(ChatAccounts::class)->of($person));
+        $this->assertSame([], $this->app->make(ChatAccounts::class)->getAccounts($person));
     }
 
     /**

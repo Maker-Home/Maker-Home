@@ -6,7 +6,7 @@ namespace Tests\Feature\FrontendSecondFactorAgain;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -90,8 +90,8 @@ final class SampleAdminTest extends AgainTestCase
      */
     private function signedInWithTheSamplePassword(Person $admin): array
     {
-        $sessions = $this->app->make(SignInSessions::class);
-        $session = $sessions->prove($sessions->start($admin, SignInFactor::Password, 'Sample browser', '203.0.113.40'), SignInFactor::DevelopmentSignIn);
+        $sessions = $this->app->make(SignInSessionRepository::class);
+        $session = $sessions->verifyFactor($sessions->start($admin, SignInFactor::Password, 'Sample browser', '203.0.113.40'), SignInFactor::DevelopmentSignIn);
         $client = $this->callers->client();
         $tokens = $this->callers->exchange($client, $this->callers->authorize($session, $client));
 
@@ -111,7 +111,7 @@ final class SampleAdminTest extends AgainTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessionRepository::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }
@@ -126,7 +126,7 @@ final class SampleAdminTest extends AgainTestCase
     {
         DB::transaction(function () use ($person): void {
             foreach ($this->openSessionsOf($person) as $session) {
-                $this->app->make(SignInSessions::class)->end($session, SignInSessionEnd::SignedOut);
+                $this->app->make(SignInSessionRepository::class)->end($session, SignInSessionEnd::SignedOut);
             }
         });
     }

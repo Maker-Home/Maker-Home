@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PossibleDuplicates;
 use App\Http\Requests\People\CreatePersonRequest;
 use App\Http\Resources\People\CreatedPerson;
@@ -22,12 +22,12 @@ use App\Support\People\PossibleDuplicate;
 final readonly class CreatePerson
 {
     /**
-     * @param  PersonRecords  $people  Makes the person.
+     * @param  PersonRepository  $people  Makes the person.
      * @param  PossibleDuplicates  $duplicates  Whom they look like.
      * @param  PersonViews  $views  Reads what the answer says.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PossibleDuplicates $duplicates,
         private PersonViews $views,
     ) {}
@@ -41,7 +41,7 @@ final readonly class CreatePerson
     {
         $caller = Caller::of($request);
         $person = $this->people->create($request->newPerson());
-        $alike = array_map(static fn (PossibleDuplicate $duplicate): PersonRecord => $duplicate->person, $this->duplicates->of($person));
+        $alike = array_map(static fn (PossibleDuplicate $duplicate): PersonRecord => $duplicate->person, $this->duplicates->list($person));
 
         return new CreatedPerson(
             Person::of($this->views->of($person, $caller)),

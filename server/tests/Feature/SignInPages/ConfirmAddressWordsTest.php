@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
-use App\Enums\People\SignInAddressOutcome;
+use App\Contracts\People\SignInAddressRepository;
+use App\Enums\People\SignInAddressResult;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
 use App\Support\ActedBy;
@@ -42,7 +42,7 @@ final class ConfirmAddressWordsTest extends SignInPagesTestCase
     public function test_the_page_says_nothing_of_messages_under_the_imports_charge(): void
     {
         $person = $this->withOneEmail();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$person->id]));
 
         $this->opened($person, $this->address())->assertDontSee(self::MESSAGES_MOVE);
     }
@@ -65,9 +65,9 @@ final class ConfirmAddressWordsTest extends SignInPagesTestCase
     private function opened(Person $person, string $address): TestResponse
     {
         DB::transaction(function () use ($person, $address): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $address, false);
+            $check = $this->app->make(SignInAddressRepository::class)->recordIdCheck($person, 'driver license', ActedBy::person($this->people->person()), $address, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
-            $this->app->make(SignInAddressConfirmations::class)->ask($person, $address, $check);
+            $this->app->make(SignInAddressConfirmations::class)->requestConfirmation($person, $address, $check);
         });
         $this->workQueue();
         $this->cookie = null;
@@ -81,8 +81,8 @@ final class ConfirmAddressWordsTest extends SignInPagesTestCase
     private function withOneEmail(): Person
     {
         $person = $this->people->person();
-        $own = (string) $this->app->make(PersonRecords::class)->messageEmail($person)?->value;
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, $own));
+        $own = (string) $this->app->make(PersonRepository::class)->getMessageEmail($person)?->value;
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $own));
 
         return $person;
     }

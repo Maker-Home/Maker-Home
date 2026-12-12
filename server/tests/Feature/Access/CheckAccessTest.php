@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
@@ -15,7 +15,7 @@ use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessQuestion;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Database\Events\QueryExecuted;
@@ -83,7 +83,7 @@ final class CheckAccessTest extends AccessTestCase
     {
         $reader = $this->reader();
         $person = $this->states->inGoodStanding('Legalfirst Legallast');
-        $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(displayName: 'Shown Name'));
+        $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(displayName: 'Shown Name'));
 
         $response = $this->check($this->codeOf($person), $reader)->assertStatus(200);
 

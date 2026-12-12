@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Referrals;
 
 use App\Contracts\Memberships\FreeMonths;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -56,7 +56,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
         $this->annualTerm($referral);
         $this->travelTo($start->addDays(10));
         [$admin] = $this->signedIn();
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->end($this->stored(Membership::class)->whereKey($referral->membership_id)->sole(), null, 'Moved away.', ActedBy::person($admin)));
+        $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->end($this->stored(Membership::class)->whereKey($referral->membership_id)->sole(), null, 'Moved away.', ActedBy::person($admin)));
 
         $this->travelTo($start->addDays(30));
         $this->settle();
@@ -229,7 +229,7 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
              * Refuse every grant, as a giver refuses for a reason that settles nothing.
              */
             #[\Override]
-            public function give(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): Refusal
+            public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): Refusal
             {
                 return new Refusal(RefusalCode::OwnRecord, 'Refused.', 'Refused by the test.');
             }
@@ -241,9 +241,9 @@ final class ReferralQualifyingTest extends ReferralSettlingTestCase
              * @return array<int, int>
              */
             #[\Override]
-            public function leftOf(array $memberships): array
+            public function getMonthsLeftByMembership(array $memberships): array
             {
-                return $this->real->leftOf($memberships);
+                return $this->real->getMonthsLeftByMembership($memberships);
             }
         });
 

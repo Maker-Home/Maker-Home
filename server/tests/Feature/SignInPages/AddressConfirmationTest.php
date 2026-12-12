@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressCheck;
@@ -75,7 +75,7 @@ final class AddressConfirmationTest extends SignInPagesTestCase
     public function test_a_persons_own_ask_is_kept_in_a_transaction_of_its_own_and_is_part_of_one_it_is_asked_in(): void
     {
         $person = $this->people->withSignIn();
-        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $requests = $this->app->make(SignInAddressRequests::class);
         $begun = 0;
         Event::listen(TransactionBeginning::class, static function () use (&$begun): void {
@@ -140,9 +140,9 @@ final class AddressConfirmationTest extends SignInPagesTestCase
     private function askFor(Person $person, string $address): void
     {
         DB::transaction(function () use ($person, $address): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $address, false);
+            $check = $this->app->make(SignInAddressRepository::class)->recordIdCheck($person, 'driver license', ActedBy::person($this->people->person()), $address, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
-            $this->app->make(SignInAddressConfirmations::class)->ask($person, $address, $check);
+            $this->app->make(SignInAddressConfirmations::class)->requestConfirmation($person, $address, $check);
         });
     }
 }

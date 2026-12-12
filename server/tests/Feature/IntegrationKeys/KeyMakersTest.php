@@ -6,7 +6,7 @@ namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -175,7 +175,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
         $grants = $this->app->make(RoleGrantService::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $by = $this->callers->admin()['person'];
 
         $this->assertKeyReaches($made['key'], true);
@@ -210,7 +210,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $id = $this->app->make(IntegrationKeyService::class)->find($made['id'])?->publicId();
         $this->assertInstanceOf(PublicId::class, $id);
         $holds = $this->app->make(KeyPermissions::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $by = $this->callers->admin()['person'];
 
         $this->assertNotContains($made['id'], $this->outliving(), 'Its maker holds what it was given.');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Requests\Registrations\CreateSignatureRequestRequest;
@@ -246,7 +246,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function addressOf(Person $person): string
     {
-        $address = $this->app->make(PersonRecords::class)->email($person)?->value;
+        $address = $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertNotNull($address, 'The person has an address on record.');
 
         return $address;

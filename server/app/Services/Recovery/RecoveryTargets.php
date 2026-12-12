@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Recovery;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
@@ -32,14 +32,14 @@ final readonly class RecoveryTargets
 {
     /**
      * @param  RecoveryReader  $reader  The case as it stands.
-     * @param  SinglePurposeLinks  $links  Makes the case's link.
+     * @param  SinglePurposeLinkRepository  $links  Makes the case's link.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      * @param  LoggerInterface  $log  The log.
      * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
         private RecoveryReader $reader,
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private SettingsReader $settings,
         private LoggerInterface $log,
         private PersonOfHook $person,

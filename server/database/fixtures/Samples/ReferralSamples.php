@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -78,9 +78,9 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
      * @param  Container  $app  Makes the referrals part's services with the load's settings.
      * @param  ConnectionResolverInterface  $connections  The transaction of each join. Its default connection is asked at each call.
      * @param  SettingsReader  $settings  The organization's settings, which the load's settings wrap.
-     * @param  PersonRecords  $people  Makes each person who joins.
-     * @param  Memberships  $memberships  Opens their memberships.
-     * @param  Households  $households  The referrer's household.
+     * @param  PersonRepository  $people  Makes each person who joins.
+     * @param  MembershipRepository  $memberships  Opens their memberships.
+     * @param  HouseholdRepository  $households  The referrer's household.
      * @param  Ledger  $ledger  Raises and pays each term.
      * @param  LedgerReader  $reader  What each invoice owes.
      */
@@ -88,9 +88,9 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
         private Container $app,
         private ConnectionResolverInterface $connections,
         private SettingsReader $settings,
-        private PersonRecords $people,
-        private Memberships $memberships,
-        private Households $households,
+        private PersonRepository $people,
+        private MembershipRepository $memberships,
+        private HouseholdRepository $households,
         private Ledger $ledger,
         private LedgerReader $reader,
     ) {}
@@ -205,7 +205,7 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
     {
         $name = $joiner['firstName'].' '.SampleSetWords::FAMILY_NAME;
         $person = $this->people->create(new NewPerson(legalName: $name, dateOfBirth: $context->now->modify('-30 years'), email: strtolower($joiner['firstName'].'.'.SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN));
-        $membership = self::accepted($this->memberships->open(new NewMembership($person, $plan)));
+        $membership = self::accepted($this->memberships->create(new NewMembership($person, $plan)));
         $today = $context->today();
         $day = new BillingDay($today);
         $payments = [];
@@ -213,13 +213,13 @@ final readonly class ReferralSamples implements SampleChapterOfManyPayers
             $start = $day->monthsAfter($today, $month);
             $payments[] = $this->paidTerm($person, $membership, $plan, $start, MembershipFacts::addDays($day->monthsAfter($today, $month + 1), -1), $month === 0 ? LedgerInvoiceType::Joining : LedgerInvoiceType::Renewal);
         }
-        $joins->recordJoin($person, $membership, $code, true, 'sample-join-'.$person->public_id);
+        $joins->recordReferral($person, $membership, $code, true, 'sample-join-'.$person->public_id);
         if ($joiner['refunded']) {
             [$payment, $invoice] = $payments[1];
             self::accepted($this->ledger->refund(new NewRefund($payment, 'sample-refund-'.$payment->public_id, self::REFUND_REASON, [new RefundPart($this->reader->linesOf($invoice)[0], $payment->amount)])));
         }
         if ($joiner['household']) {
-            $household = $this->households->of($referrer);
+            $household = $this->households->findForPerson($referrer);
             if ($household !== null) {
                 self::accepted($this->households->add($household, $person));
             }

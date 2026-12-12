@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SecondFactor;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Permissions\RoleHoldings;
@@ -23,12 +23,12 @@ use App\Support\Notifications\Recipient;
 final readonly class ResetToSystemAdmins implements NotificationReceivers
 {
     /**
-     * @param  PersonRecords  $people  Finds the person whose factor was reset.
+     * @param  PersonRepository  $people  Finds the person whose factor was reset.
      * @param  RoleHoldings  $holdings  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RoleHoldings $holdings,
         private NoticeValues $values,
     ) {}
@@ -40,7 +40,7 @@ final readonly class ResetToSystemAdmins implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? null;
         $person = $personId === null ? null : $this->people->find($personId);

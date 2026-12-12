@@ -32,7 +32,7 @@ final class SecondFactorPagesFixtureTest extends SecondFactorPagesTestCase
 
         $this->assertStringStartsWith('/signIn/links?secret=', $made['link']);
         $this->assertSame(LinkType::SetUp, (new SignInLink)->newQuery()->where('person_id', $made['person']->id)->firstOrFail()->type);
-        $this->assertSame('/signIn/security/secondFactor', $this->step()->forSetUp($made['person']));
+        $this->assertSame('/signIn/security/secondFactor', $this->step()->getSetUpStep($made['person']));
         $this->assertFalse($fixture->rolePowersLive($made['address']));
     }
 }

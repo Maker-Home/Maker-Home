@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\FrontendSecurity;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Http\Resources\FrontendSecurity\SignInSecurity;
 use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
@@ -20,12 +20,12 @@ use App\Services\SignInPages\SignInAddressUndos;
 final readonly class ReadSignInSecurity
 {
     /**
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address.
      * @param  Passwords  $passwords  Whether they have a password, and its lengths.
      * @param  SignInAddressUndos  $undos  Until when their own change of address waits.
      */
     public function __construct(
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private Passwords $passwords,
         private SignInAddressUndos $undos,
     ) {}
@@ -40,7 +40,7 @@ final readonly class ReadSignInSecurity
     public function __invoke(Person $personId): SignInSecurity
     {
         return new SignInSecurity(
-            $this->signInAddresses->of($personId)?->value,
+            $this->signInAddresses->findForPerson($personId)?->value,
             $this->passwords->has($personId),
             $this->passwords->minPasswordLength($personId),
             $this->passwords->suggestedPasswordLength($personId),

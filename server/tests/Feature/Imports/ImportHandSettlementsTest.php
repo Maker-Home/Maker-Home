@@ -6,11 +6,11 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -95,14 +95,14 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['one' => $plan]);
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $shared = 'shared-'.$this->tail().'@example.org';
         $records->create(new NewPerson(legalName: 'First Holder', email: $shared));
         $records->create(new NewPerson(legalName: 'Second Holder', email: $shared));
         $third = $this->typedPerson('Third Sample');
         $signsIn = $this->signsInHere();
         $signInAddress = $this->emailOf($signsIn);
-        $signInPhone = $records->phone($signsIn)?->value;
+        $signInPhone = $records->getPhone($signsIn)?->value;
         $born = $this->day(-12000);
         $this->held->hold(
             $source->name(),
@@ -120,15 +120,15 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
 
         $linked = $this->stored(Person::class)->whereKey($third->id)->sole();
-        $this->assertSame(['Linked Sample', $born, $shared, '+1 555 0100 0042'], [$linked->display_name, $linked->date_of_birth, $this->emailOf($linked), $records->phone($linked)?->value], 'The run overwrites the details of the person linked by hand.');
-        $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($linked), 'And puts the source in charge of them.');
-        $household = $this->app->make(Households::class)->of($linked);
+        $this->assertSame(['Linked Sample', $born, $shared, '+1 555 0100 0042'], [$linked->display_name, $linked->date_of_birth, $this->emailOf($linked), $records->getPhone($linked)?->value], 'The run overwrites the details of the person linked by hand.');
+        $this->assertTrue($this->app->make(ContactDetailsOwnership::class)->isManagedExternally($linked), 'And puts the source in charge of them.');
+        $household = $this->app->make(HouseholdRepository::class)->findForPerson($linked);
         $this->assertNotNull($household);
         $this->assertSame([$household->id, $linked->id], [$this->link($source, 'hk', ImportLinkType::Household)->localId(), $household->payer_person_id]);
         $membership = $this->stored(Membership::class)->whereKey($this->link($source, 'k1:one', ImportLinkType::Membership)->localId())->sole();
         $this->assertSame([$linked->id, [[$this->day(-30), $this->day(30)]]], [$membership->person_id, $this->spansOf($membership)]);
         $kept = $this->stored(Person::class)->whereKey($signsIn->id)->sole();
-        $this->assertSame([$signsIn->display_name, $signInAddress, $signInPhone], [$kept->display_name, $this->emailOf($kept), $records->phone($kept)?->value], 'One who signs in keeps their own name, address and phone.');
+        $this->assertSame([$signsIn->display_name, $signInAddress, $signInPhone], [$kept->display_name, $this->emailOf($kept), $records->getPhone($kept)?->value], 'One who signs in keeps their own name, address and phone.');
     }
 
     public function test_a_link_undone_leaves_the_details_and_the_record_waits_to_be_linked_again(): void
@@ -153,7 +153,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $link = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'u1')->sole();
         $this->assertSame(ImportLinkEnd::Undone, $link->end_type);
         $this->assertSame('Undone Sample', $this->stored(Person::class)->whereKey($person->id)->sole()->display_name, 'The details stay as they stand.');
-        $this->assertFalse($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($person), 'The source is in charge of them no more.');
+        $this->assertFalse($this->app->make(ContactDetailsOwnership::class)->isManagedExternally($person), 'The source is in charge of them no more.');
         $this->callOperation('DELETE', $path, headers: $as)->assertStatus(404);
         $next = $this->importFrom($source);
         $this->assertSame([0, 1], [$next->madeCount, $next->unplacedCount], 'The record matches nobody and makes nobody.');
@@ -177,7 +177,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'x1')->localId())->sole();
         $wrongMembership = $this->stored(Membership::class)->whereKey($this->link($source, 'x1:one', ImportLinkType::Membership)->localId())->sole();
-        $household = $this->app->make(Households::class)->of($wrong);
+        $household = $this->app->make(HouseholdRepository::class)->findForPerson($wrong);
         $this->assertNotNull($household);
         $right = $this->people->person();
         $this->permissions->reach($adminId, $wrong->public_id, $right->public_id);
@@ -221,27 +221,27 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->importFrom($source);
         $payer = $this->stored(Person::class)->whereKey($this->link($source, 'y0')->localId())->sole();
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'y1')->localId())->sole();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $standings = $this->app->make(StandingService::class);
-        $household = $households->of($wrong);
+        $household = $households->findForPerson($wrong);
         $this->assertNotNull($household);
-        $this->assertNotNull($standings->personOn($wrong, $this->day(1))->membership);
+        $this->assertNotNull($standings->getStatusOnDate($wrong, $this->day(1))->membership);
         $right = $this->people->person();
         $this->permissions->reach($adminId, $wrong->public_id, $right->public_id);
 
         $undone = $this->callOperation('DELETE', '/api/v1/people/'.$wrong->public_id.'/importLinks/'.$source->id->value, headers: $as);
 
         $undone->assertStatus(200)->assertJsonPath('leftHouseholdId', $household->public_id)->assertJsonPath('householdId', null);
-        $this->assertNull($households->of($wrong), 'The wrong person\'s place in the household the source brought is closed.');
-        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership, 'And tomorrow they stand through its membership no more.');
+        $this->assertNull($households->findForPerson($wrong), 'The wrong person\'s place in the household the source brought is closed.');
+        $this->assertNull($standings->getStatusOnDate($wrong, $this->day(1))->membership, 'And tomorrow they stand through its membership no more.');
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'y1'], $as)->assertStatus(201);
         $this->importFrom($source);
 
-        $this->assertSame($household->id, $households->of($right)?->id, 'The right person takes the place.');
-        $this->assertSame($payer->id, $households->payer($household)->id);
-        $this->assertNull($households->of($wrong));
-        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership);
-        $this->assertSame($this->link($source, 'y0:fam', ImportLinkType::Membership)->localId(), $standings->personOn($right, $this->day(1))->membership?->id);
+        $this->assertSame($household->id, $households->findForPerson($right)?->id, 'The right person takes the place.');
+        $this->assertSame($payer->id, $households->getPayer($household)->id);
+        $this->assertNull($households->findForPerson($wrong));
+        $this->assertNull($standings->getStatusOnDate($wrong, $this->day(1))->membership);
+        $this->assertSame($this->link($source, 'y0:fam', ImportLinkType::Membership)->localId(), $standings->getStatusOnDate($right, $this->day(1))->membership?->id);
     }
 
     public function test_an_undone_payers_link_leaves_them_paying_until_the_next_run_gives_the_household_to_the_right_person_and_takes_them_out(): void
@@ -260,9 +260,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $wrong = $this->stored(Person::class)->whereKey($this->link($source, 'z1')->localId())->sole();
         $member = $this->stored(Person::class)->whereKey($this->link($source, 'z2')->localId())->sole();
         $shared = $this->link($source, 'z1:fam', ImportLinkType::Membership)->localId();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $standings = $this->app->make(StandingService::class);
-        $household = $households->of($wrong);
+        $household = $households->findForPerson($wrong);
         $this->assertNotNull($household);
         $right = $this->people->person();
         $this->permissions->reach($adminId, $wrong->public_id, $right->public_id);
@@ -270,14 +270,14 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $undone = $this->callOperation('DELETE', '/api/v1/people/'.$wrong->public_id.'/importLinks/'.$source->id->value, headers: $as);
 
         $undone->assertStatus(200)->assertJsonPath('householdId', $household->public_id)->assertJsonPath('leftHouseholdId', null);
-        $this->assertSame($wrong->id, $households->payer($household)->id, 'The payer stays until someone else pays for it.');
+        $this->assertSame($wrong->id, $households->getPayer($household)->id, 'The payer stays until someone else pays for it.');
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'z1'], $as)->assertStatus(201);
         $this->importFrom($source);
 
-        $this->assertSame([$household->id, $right->id], [$households->of($right)?->id, $households->of($right)?->payer_person_id], 'The run gives the household to the right person.');
-        $this->assertNull($households->of($wrong), 'And takes out the payer it replaced, whom no record leads to.');
-        $this->assertNull($standings->personOn($wrong, $this->day(1))->membership, 'Tomorrow they stand through its membership no more.');
-        $this->assertSame([$shared, $shared], [$standings->personOn($right, $this->day(1))->membership?->id, $standings->personOn($member, $this->day(1))->membership?->id]);
+        $this->assertSame([$household->id, $right->id], [$households->findForPerson($right)?->id, $households->findForPerson($right)?->payer_person_id], 'The run gives the household to the right person.');
+        $this->assertNull($households->findForPerson($wrong), 'And takes out the payer it replaced, whom no record leads to.');
+        $this->assertNull($standings->getStatusOnDate($wrong, $this->day(1))->membership, 'Tomorrow they stand through its membership no more.');
+        $this->assertSame([$shared, $shared], [$standings->getStatusOnDate($right, $this->day(1))->membership?->id, $standings->getStatusOnDate($member, $this->day(1))->membership?->id]);
     }
 
     public function test_a_person_merged_from_two_records_unlinked_takes_both_records_back(): void
@@ -342,7 +342,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame('no-store', $settled->headers->get('Cache-Control'));
         $this->assertSame(ImportLinkEnd::Settled, $this->stored(ImportLink::class)->whereKey($membership->id)->sole()->end_type);
         $spans = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->localId())->get();
-        $this->assertSame([$this->day(-1)], array_values(array_map(fn (MembershipPeriod $period): ?string => $this->app->make(Memberships::class)->paidThrough($period), $spans->all())));
+        $this->assertSame([$this->day(-1)], array_values(array_map(fn (MembershipPeriod $period): ?string => $this->app->make(MembershipRepository::class)->getPaidThrough($period), $spans->all())));
         $this->callOperation('POST', '/api/v1/importRuns/settleGoneRecord', $body, $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)->assertJsonPath('items.0.gone', true)->assertJsonPath('items.0.settled', true);
         $next = $this->importFrom($source);
@@ -370,7 +370,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         );
         $this->importFrom($source);
         $billedHere = $this->stored(Membership::class)->whereKey($this->link($source, 't2:one', ImportLinkType::Membership)->localId())->sole();
-        $this->app->make(Memberships::class)->changeBiller($billedHere, MembershipBiller::Here);
+        $this->app->make(MembershipRepository::class)->changeBiller($billedHere, MembershipBiller::Here);
         $shared = $this->stored(Membership::class)->whereKey($this->link($source, 'p1:fam', ImportLinkType::Membership)->localId())->sole();
         $p2 = $this->stored(Person::class)->whereKey($this->link($source, 'p2')->localId())->sole();
         $this->held->clear($source->name());
@@ -411,9 +411,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
             $this->assertSame(ImportLinkEnd::Settled, $this->link($source, $reference, $type)->end_type, $reference);
         }
         $standings = $this->app->make(StandingService::class);
-        $this->assertSame(Standing::Grace, $standings->membershipAt($shared, $this->app->make(MembershipDays::class)->momentOf($this->day(0))), 'Ended yesterday, a membership the source bills reads grace for its plan\'s grace days, as the field says.');
-        $this->assertNull($this->app->make(Households::class)->of($p2), 'The person settled is out of the household.');
-        $this->assertNull($standings->personOn($p2, $this->day(1))->membership, 'And stands through its membership no more the next day.');
+        $this->assertSame(Standing::Grace, $standings->getMembershipStatusAt($shared, $this->app->make(MembershipDays::class)->momentOf($this->day(0))), 'Ended yesterday, a membership the source bills reads grace for its plan\'s grace days, as the field says.');
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findForPerson($p2), 'The person settled is out of the household.');
+        $this->assertNull($standings->getStatusOnDate($p2, $this->day(1))->membership, 'And stands through its membership no more the next day.');
     }
 
     public function test_a_persons_own_refresh_is_read_back_and_another_persons_run_is_not_found(): void
@@ -478,7 +478,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
     {
         $source = $this->source();
         $person = $this->typedPerson('Confirmed Sample');
-        $point = $this->app->make(PersonRecords::class)->email($person);
+        $point = $this->app->make(PersonRepository::class)->getEmail($person);
         $this->assertNotNull($point);
         $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static function () use ($point): bool {
             $point->confirmed_at = now()->toImmutable();
@@ -527,7 +527,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      */
     private function typedPerson(string $name): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
     }
 
     /**
@@ -537,7 +537,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      */
     private function emailOf(Person $person): string
     {
-        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
+        return (string) $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 
     /**
@@ -560,9 +560,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      */
     private function spansOf(Membership $membership): array
     {
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
 
-        return array_values(array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all()));
+        return array_values(array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->getPaidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all()));
     }
 
     /**

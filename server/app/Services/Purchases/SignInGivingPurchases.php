@@ -68,7 +68,7 @@ final readonly class SignInGivingPurchases
     public function refusalCode(PurchaseFacts $purchase): ?RefusalCode
     {
         $email = $purchase->details?->email;
-        if ($email !== null && $this->onFile->recordsOf($email) !== []) {
+        if ($email !== null && $this->onFile->listByEmail($email) !== []) {
             return RefusalCode::AccountExists;
         }
 

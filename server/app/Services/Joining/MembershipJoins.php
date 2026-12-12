@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Joining;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\RateLimits\TargetLimit;
@@ -60,7 +60,7 @@ final readonly class MembershipJoins
      * @param  ConnectionResolverInterface  $connections  The join's own transaction. Its default connection is asked at each call.
      * @param  Purchases  $purchases  Opens the purchase, and lets an earlier one go.
      * @param  MembershipPurchaseType  $type  What joining refuses.
-     * @param  Agreements  $agreements  What joining asks to be signed.
+     * @param  AgreementRepository  $agreements  What joining asks to be signed.
      * @param  AgreementDocuments  $book  The agreements' keys.
      * @param  PersonAges  $ages  Today, as ages count it.
      * @param  TargetLimit  $targets  Counts the email typed.
@@ -74,7 +74,7 @@ final readonly class MembershipJoins
         private ConnectionResolverInterface $connections,
         private Purchases $purchases,
         private MembershipPurchaseType $type,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private AgreementDocuments $book,
         private PersonAges $ages,
         private TargetLimit $targets,
@@ -279,6 +279,6 @@ final readonly class MembershipJoins
      */
     private function idsToSign(?Person $buyer, \DateTimeImmutable $now): array
     {
-        return array_map(fn (DocumentVersion $version): string => $this->book->agreementOf($version)->public_id, $this->agreements->stillToSign($buyer, $now));
+        return array_map(fn (DocumentVersion $version): string => $this->book->agreementOf($version)->public_id, $this->agreements->listUnsigned($buyer, $now));
     }
 }

@@ -53,7 +53,7 @@ interface SecondFactorChecks
      * @param  Person  $person  The person.
      * @return list<SecondFactorType>
      */
-    public function waysFor(Person $person): array;
+    public function listFactors(Person $person): array;
 
     /**
      * Whether the person has a passkey and none that belongs to the request's address: their passkey
@@ -61,7 +61,7 @@ interface SecondFactorChecks
      *
      * @param  Person  $person  The person.
      */
-    public function passkeysElsewhere(Person $person): bool;
+    public function hasPasskeysElsewhere(Person $person): bool;
 
     /**
      * Make the challenge the person's passkey answers, which allows their passkeys of the request's

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Registrations\SignatureRequestDelivery;
@@ -74,8 +74,8 @@ final readonly class SignatureRequestEmails
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the requests are made in. Its default connection is asked at each call.
      * @param  SignatureRequests  $requests  The check that the person still waits, under the event's lock.
-     * @param  PersonRecords  $people  The address each person's messages go to.
-     * @param  Guardianships  $guardianships  The parents and guardians on record of a person under 18.
+     * @param  PersonRepository  $people  The address each person's messages go to.
+     * @param  GuardianshipRepository  $guardianships  The parents and guardians on record of a person under 18.
      * @param  Minors  $minors  Whether a person is under 18, as the one place that decides it says.
      * @param  SettingsReader  $settings  The limits and the link's lifetime.
      * @param  EventDays  $days  The moment now, and the organization's time of a moment.
@@ -87,8 +87,8 @@ final readonly class SignatureRequestEmails
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SignatureRequests $requests,
-        private PersonRecords $people,
-        private Guardianships $guardianships,
+        private PersonRepository $people,
+        private GuardianshipRepository $guardianships,
         private Minors $minors,
         private SettingsReader $settings,
         private EventDays $days,
@@ -191,7 +191,7 @@ final readonly class SignatureRequestEmails
             if ($refused !== null) {
                 return $refused;
             }
-            $address = $typed ?? $this->people->email($person)?->value;
+            $address = $typed ?? $this->people->getEmail($person)?->value;
             if ($address === null) {
                 return new Refusal(RefusalCode::EmailNeeded, "You can't send {$person->display_name} the link without an email address. Type one.", 'No address was typed, and the person has none.', ['email' => 'An email address is needed.']);
             }
@@ -278,8 +278,8 @@ final readonly class SignatureRequestEmails
     {
         $targets = [];
         if ($this->minors->isUnder18($person)) {
-            foreach ($this->guardianships->guardiansOf($person) as $guardian) {
-                $address = $this->people->email($guardian)?->value;
+            foreach ($this->guardianships->getGuardians($person) as $guardian) {
+                $address = $this->people->getEmail($guardian)?->value;
                 if ($address !== null) {
                     $targets[] = [$guardian, $address];
                 }
@@ -288,7 +288,7 @@ final readonly class SignatureRequestEmails
         if ($typed !== null) {
             $targets[] = [null, $typed];
         } else {
-            $own = $this->people->email($person)?->value;
+            $own = $this->people->getEmail($person)?->value;
             if ($own !== null) {
                 $targets[] = [$person, $own];
             }

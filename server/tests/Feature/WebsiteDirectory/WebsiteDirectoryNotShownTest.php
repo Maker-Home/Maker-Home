@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\WebsiteDirectory;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Support\People\NewPerson;
 use App\Support\WebsiteDirectory\ListingChoices;
@@ -39,7 +39,7 @@ final class WebsiteDirectoryNotShownTest extends PersonProfileTestCase
         [$choseNot] = $this->member();
         $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->firstOrFail();
         [$young] = $this->member(age: 16);
-        $undated = $this->app->make(PersonRecords::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
+        $undated = $this->app->make(PersonRepository::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
         $this->fixture->inGoodStanding(holder: $undated);
         foreach ([$neverChose, $choseNot, $lapsed, $young, $undated] as $person) {
             $this->setValue($person, $field, 'Welding '.$person->public_id);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\People\SetPersonLegalNameRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
@@ -28,15 +28,15 @@ use App\Support\Refusal;
 final readonly class SetPersonLegalName
 {
     /**
-     * @param  PersonRecords  $people  Writes the record.
-     * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
+     * @param  PersonRepository  $people  Writes the record.
+     * @param  ContactDetailsOwnership  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
     public function __construct(
-        private PersonRecords $people,
-        private ContactDetailsCharge $charge,
+        private PersonRepository $people,
+        private ContactDetailsOwnership $charge,
         private PersonViews $views,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
@@ -54,7 +54,7 @@ final readonly class SetPersonLegalName
      */
     public function __invoke(SetPersonLegalNameRequest $request, PersonRecord $personId): Person|Refusal
     {
-        if ($this->charge->isInChargeElsewhere($personId)) {
+        if ($this->charge->isManagedExternally($personId)) {
             return ImportCharge::refusal();
         }
         $caller = Caller::of($request);

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Purchases\PurchaseType;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Models\Items\Item;
 use App\Models\Items\ItemPrice;
@@ -55,16 +55,16 @@ final readonly class ItemPurchaseType implements PurchaseType
 
     /**
      * @param  RecurringItems  $recurringItems  Makes the recurring item.
-     * @param  PersonRecords  $people  Puts a visitor on record.
-     * @param  SignInAddresses  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
+     * @param  PersonRepository  $people  Puts a visitor on record.
+     * @param  SignInAddressRepository  $signInAddresses  Gives a visitor who gives a recurring donation a first sign-in address.
      * @param  SetUpLinks  $setUpLinks  That visitor's set-up link.
      * @param  SignInGivingPurchases  $signInGiving  The lock and the check of a purchase that gives a sign-in.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
         private RecurringItems $recurringItems,
-        private PersonRecords $people,
-        private SignInAddresses $signInAddresses,
+        private PersonRepository $people,
+        private SignInAddressRepository $signInAddresses,
         private SetUpLinks $setUpLinks,
         private SignInGivingPurchases $signInGiving,
         private LoggerInterface $log,
@@ -248,7 +248,7 @@ final readonly class ItemPurchaseType implements PurchaseType
 
             return;
         }
-        if ($this->signInAddresses->giveFirst($person, $email) === SignInAddressOutcome::Taken) {
+        if ($this->signInAddresses->setFirstAddress($person, $email) === SignInAddressResult::Taken) {
             $this->log->info('A recurring buyer\'s address signs another record in, so it is theirs for messages alone and no set-up link is sent', ['purchaseId' => $purchase->purchase->public_id, 'personId' => $person->public_id]);
 
             return;

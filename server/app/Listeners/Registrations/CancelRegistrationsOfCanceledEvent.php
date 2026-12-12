@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Registrations;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Events\EventBook;
@@ -39,14 +39,14 @@ final readonly class CancelRegistrationsOfCanceledEvent implements HookListener
     /**
      * @param  EventBook  $events  Finds the event.
      * @param  Registrations  $registrations  Cancels each registration.
-     * @param  PersonRecords  $people  The admin who canceled the event.
+     * @param  PersonRepository  $people  The admin who canceled the event.
      * @param  LoggerInterface  $log  The log.
      * @param  IntegrationKeyService  $keys  The integration key that canceled the event.
      */
     public function __construct(
         private EventBook $events,
         private Registrations $registrations,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private LoggerInterface $log,
         private IntegrationKeyService $keys,
     ) {}

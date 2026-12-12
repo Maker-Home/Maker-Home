@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Notifications\Receivers;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationEntry;
@@ -24,13 +24,13 @@ use App\Support\Notifications\Recipient;
 final readonly class MergeReceivers implements NotificationReceivers
 {
     /**
-     * @param  PersonRecords  $people  Finds the person kept and their address.
-     * @param  SignInAddresses  $signIns  Finds the change and the address kept.
+     * @param  PersonRepository  $people  Finds the person kept and their address.
+     * @param  SignInAddressRepository  $signIns  Finds the change and the address kept.
      * @param  NoticeValues  $values  The values of the notice.
      */
     public function __construct(
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
         private NoticeValues $values,
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class MergeReceivers implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? null;
         $kept = $personId === null ? null : $this->people->find($personId);
@@ -52,9 +52,9 @@ final readonly class MergeReceivers implements NotificationReceivers
         $changeId = $hook->ids['signInAddressChangeId'] ?? null;
         $change = $changeId === null ? null : $this->signIns->findChange($changeId);
         $targets = [];
-        $told = [mb_strtolower((string) $this->people->email($kept)?->value)];
+        $told = [mb_strtolower((string) $this->people->getEmail($kept)?->value)];
         // A sign-in handed over with no change moves nothing, so the address on record is told too, confirmed or not (MEM-21).
-        foreach ([$change?->previous_address, $change?->address, $this->signIns->of($kept)?->value, $change === null ? $this->people->messageEmail($kept)?->value : null] as $address) {
+        foreach ([$change?->previous_address, $change?->address, $this->signIns->findForPerson($kept)?->value, $change === null ? $this->people->getMessageEmail($kept)?->value : null] as $address) {
             if ($address !== null && ! in_array(mb_strtolower($address), $told, true)) {
                 $targets[] = new NotificationTarget(Recipient::personAt($kept, $address), $values);
                 $told[] = mb_strtolower($address);

@@ -13,7 +13,7 @@ use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -83,7 +83,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
 
     protected SecondFactorChecks $checks;
 
-    protected SignInSessions $sessions;
+    protected SignInSessionRepository $sessions;
 
     protected Google2FA $codes;
 
@@ -132,7 +132,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
             SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class,
-            SignInSessions::class, RoleGrantService::class, SystemAdmins::class, RoleService::class,
+            SignInSessionRepository::class, RoleGrantService::class, SystemAdmins::class, RoleService::class,
         ] as $holds) {
             $this->app->forgetInstance($holds);
         }
@@ -144,7 +144,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
         $this->people = $this->app->make(PersonFixture::class);
         $this->factors = $this->app->make(SecondFactorService::class);
         $this->checks = $this->app->make(SecondFactorChecks::class);
-        $this->sessions = $this->app->make(SignInSessions::class);
+        $this->sessions = $this->app->make(SignInSessionRepository::class);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $n = self::$addresses++;
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:23:'.dechex($n + 1).'::1']);

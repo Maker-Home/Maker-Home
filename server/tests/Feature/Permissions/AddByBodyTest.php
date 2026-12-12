@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Certifications\CertificationHolding;
@@ -37,7 +37,7 @@ final class AddByBodyTest extends RegistrationsTestCase
         $this->callOperation('POST', $path, ['guardianPersonId' => $this->people->person(41)->public_id], [...$as, ...$key])->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
         $this->callOperation('POST', $path, ['guardianPersonId' => $guardian->public_id], [...$as, 'Idempotency-Key' => 'guardian-'.bin2hex(random_bytes(6))])->assertStatus(204);
 
-        $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $this->app->make(Guardianships::class)->guardiansOf($minor)));
+        $this->assertSame([$guardian->id], array_map(static fn (Person $one): int => $one->id, $this->app->make(GuardianshipRepository::class)->getGuardians($minor)));
         $this->assertSame(1, $this->entries('addGuardian') - $entries, 'Written once: the repeat and the second add write nothing.');
     }
 
@@ -82,7 +82,7 @@ final class AddByBodyTest extends RegistrationsTestCase
     {
         $this->reauthentications->given = true;
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], $permissions);
 
         return [$made['person'], $made['headers']];

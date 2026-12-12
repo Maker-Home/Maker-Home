@@ -17,7 +17,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\PersonReads;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Refusal;
@@ -89,11 +89,11 @@ final readonly class RecordPaperSignature
         $parts = [];
         $ownName = $request->nameAsSigned();
         if ($ownName !== null) {
-            $parts[] = new SignatureToRecord($version, $personId, $ownName, AgreementSigningPlace::Paper, null, $signedAt);
+            $parts[] = new RecordSignatureRequest($version, $personId, $ownName, AgreementSigningPlace::Paper, null, $signedAt);
         }
         $guardianName = $request->guardianNameAsSigned();
         if ($guardianName !== null) {
-            $parts[] = new SignatureToRecord($version, $personId, $guardianName, AgreementSigningPlace::Paper, $guardian, $signedAt, null, $guardian === null);
+            $parts[] = new RecordSignatureRequest($version, $personId, $guardianName, AgreementSigningPlace::Paper, $guardian, $signedAt, null, $guardian === null);
         }
         // A part that counts already is refused for a person under 18 alone: an adult's paper is taken as it always was.
         if ($this->minors->isUnder18($personId)) {
@@ -106,7 +106,7 @@ final readonly class RecordPaperSignature
         }
         $recorded = [];
         foreach ($parts as $part) {
-            $signature = $this->signatures->record($part);
+            $signature = $this->signatures->recordSignature($part);
             if ($signature instanceof Refusal) {
                 return $signature;
             }

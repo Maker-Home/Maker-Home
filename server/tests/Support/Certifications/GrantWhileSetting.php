@@ -6,7 +6,7 @@ namespace Tests\Support\Certifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Certifications\GrantMethod;
 use App\Services\Certifications\CertificationHoldings;
@@ -64,7 +64,7 @@ final class GrantWhileSetting
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $people = $app->make(PersonRecords::class);
+        $people = $app->make(PersonRepository::class);
         $person = $people->find($personId) ?? throw new \RuntimeException('The person is not there.');
         $granter = $people->find($granterId) ?? throw new \RuntimeException('The granter is not there.');
         $certification = $app->make(Certifications::class)->record($certificationId) ?? throw new \RuntimeException('The certification is not there.');

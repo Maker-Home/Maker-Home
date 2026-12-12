@@ -23,7 +23,7 @@ interface PersonPhotoFiles
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true> By the row keys of those who have.
      */
-    public function givenHolders(array $personKeys): array;
+    public function getGivenPhotoHolders(array $personKeys): array;
 
     /**
      * The picture each of some people is shown by, the photo they gave or their Gravatar in its place, and
@@ -32,7 +32,7 @@ interface PersonPhotoFiles
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, GivenPhoto> By the row keys of those who have one.
      */
-    public function givenPhotos(array $personKeys): array;
+    public function getGivenPhotos(array $personKeys): array;
 
     /**
      * The photo a person gave, as an attachment that must not be stored.
@@ -41,7 +41,7 @@ interface PersonPhotoFiles
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where they gave none;
      *                                    `unavailable` when it cannot be given now.
      */
-    public function givenDownload(Person $person): StoredFileDownload|Refusal;
+    public function downloadGivenPhoto(Person $person): StoredFileDownload|Refusal;
 
     /**
      * Which of some people have a photo a roster shows: a private photo or one they gave.
@@ -49,7 +49,7 @@ interface PersonPhotoFiles
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true> By the row keys of those who have.
      */
-    public function rosterHolders(array $personKeys): array;
+    public function getRosterPhotoHolders(array $personKeys): array;
 
     /**
      * Which of some people have a private photo.
@@ -57,7 +57,7 @@ interface PersonPhotoFiles
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true> By the row keys of those who have.
      */
-    public function privatePhotoHolders(array $personKeys): array;
+    public function getPrivatePhotoHolders(array $personKeys): array;
 
     /**
      * When the private photo on record now of each of some people was kept: a replaced photo is kept anew.
@@ -65,7 +65,7 @@ interface PersonPhotoFiles
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
      */
-    public function privatePhotosKeptAt(array $personKeys): array;
+    public function getPrivatePhotosUpdatedAt(array $personKeys): array;
 
     /**
      * The photo a roster shows of a person, as an attachment that must not be stored: their private
@@ -75,5 +75,5 @@ interface PersonPhotoFiles
      * @return StoredFileDownload|Refusal A refusal with code `notFound` where they have neither, or are
      *                                    not on file; `unavailable` when it cannot be given now.
      */
-    public function rosterDownload(int $personKey): StoredFileDownload|Refusal;
+    public function downloadRosterPhoto(int $personKey): StoredFileDownload|Refusal;
 }

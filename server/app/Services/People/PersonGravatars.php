@@ -232,7 +232,7 @@ final readonly class PersonGravatars
         $asked = 0;
         foreach ($due as $row) {
             $hash = (string) $row->address_hash;
-            $answer = $this->lookup->picture($hash);
+            $answer = $this->lookup->getPicture($hash);
             if ($answer instanceof Refusal) {
                 $this->log->warning('Gravatar gave no answer that can be kept, so this run asks nobody more', ['code' => $answer->code->value]);
 

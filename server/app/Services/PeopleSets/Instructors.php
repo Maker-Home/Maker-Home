@@ -51,7 +51,7 @@ final readonly class Instructors implements PeopleSet
      * @param  ?string  $recordId  The record id sent; none is taken.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         return $recordId === null;
     }
@@ -63,7 +63,7 @@ final readonly class Instructors implements PeopleSet
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         return array_values(Person::query()->whereIn('id', $this->instructors->onAnyListNow())->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
     }
@@ -75,7 +75,7 @@ final readonly class Instructors implements PeopleSet
      * @return array<string, string>
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return [];
     }

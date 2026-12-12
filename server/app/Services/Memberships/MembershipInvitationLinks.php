@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\Memberships\MembershipInvitation;
 use App\Support\Refusal;
@@ -30,12 +30,12 @@ final readonly class MembershipInvitationLinks
     public const string QUERY = 'link';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the link.
+     * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  PlanPeopleReader  $reader  Whether an invitation still waits.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private PlanPeopleReader $reader,
         private SettingsReader $settings,
     ) {}

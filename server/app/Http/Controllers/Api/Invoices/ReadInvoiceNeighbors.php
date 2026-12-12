@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Invoices;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Http\Requests\Invoices\ReadInvoiceNeighborsRequest;
 use App\Http\Resources\Lists\ListNeighbor;
@@ -33,7 +33,7 @@ final readonly class ReadInvoiceNeighbors
 {
     /**
      * @param  LedgerReader  $reader  The ledger.
-     * @param  PersonRecords  $people  The payer asked for.
+     * @param  PersonRepository  $people  The payer asked for.
      * @param  PayerSight  $sight  Whether the caller may see every payer's money and name.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
@@ -41,7 +41,7 @@ final readonly class ReadInvoiceNeighbors
      */
     public function __construct(
         private LedgerReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PayerSight $sight,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Models\Agreements\AgreementSignature;
@@ -33,7 +33,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $guardian, 'minor' => $guardianFirst] = $this->people->guardianAndMinor(15);
         $ownFirst = $this->people->person(15);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Guardianships::class)->add($guardian, $ownFirst));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(GuardianshipRepository::class)->add($guardian, $ownFirst));
 
         $this->assertSame([false, [AgreementSigner::Person, AgreementSigner::Guardian]], $this->partsOf($guardianFirst, $agreement), 'Neither.');
 
@@ -47,7 +47,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
 
         $this->assertSame([true, []], $this->partsOf($guardianFirst, $agreement));
         $this->assertSame([true, []], $this->partsOf($ownFirst, $agreement));
-        $this->assertSame([$guardianFirst->id => true, $ownFirst->id => true], $this->signatures->currentOfEach([$guardianFirst, $ownFirst], $agreement, $this->now()));
+        $this->assertSame([$guardianFirst->id => true, $ownFirst->id => true], $this->signatures->isCurrentByPerson([$guardianFirst, $ownFirst], $agreement, $this->now()));
     }
 
     public function test_the_two_parts_may_be_of_different_versions_and_a_part_of_a_version_a_day_to_sign_again_has_passed_counts_no_more(): void
@@ -94,7 +94,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $adult = $this->people->person();
-        $unknown = $this->app->make(PersonRecords::class)->correctDateOfBirth($this->people->person(), null);
+        $unknown = $this->app->make(PersonRepository::class)->correctDateOfBirth($this->people->person(), null);
         $this->assertSame([false, [AgreementSigner::Person]], $this->partsOf($adult, $agreement));
 
         $this->sign($agreement, $adult);
@@ -156,7 +156,7 @@ final class MinorSignsBothTest extends AgreementsTestCase
         $agreement = $this->agreement();
         ['guardian' => $former, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $other = $this->people->person(40);
-        $guardianships = $this->app->make(Guardianships::class);
+        $guardianships = $this->app->make(GuardianshipRepository::class);
         $this->assertNotInstanceOf(Refusal::class, $guardianships->add($other, $minor));
         $this->sign($agreement, $minor, $former);
         $this->assertTrue($guardianships->remove($former, $minor));

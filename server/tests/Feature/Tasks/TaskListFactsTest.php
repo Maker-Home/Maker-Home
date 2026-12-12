@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Tasks;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Notifications\ChatAccounts;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunType;
@@ -210,7 +210,7 @@ final class TaskListFactsTest extends TasksTestCase
         $before = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
         $listed = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
-        DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
+        DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
         $tied = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
 
         $this->assertArrayNotHasKey($person->public_id, $before);
@@ -224,12 +224,12 @@ final class TaskListFactsTest extends TasksTestCase
         $manager = $this->manager();
         $worker = $this->worker();
         $this->giveTaskList(TaskListKey::Unreachable, [$worker['role']], $manager['headers']);
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $listedSecond = $this->people->withSignIn();
         $listedSignIn = $this->people->withSignIn();
         $list = $this->app->make(DoNotSendList::class);
-        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $records->messageEmail($listedSecond)?->value, NotWorkingReason::Bounced, null)));
-        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $this->app->make(SignInAddresses::class)->of($listedSignIn)?->value, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $records->getMessageEmail($listedSecond)?->value, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $this->app->make(SignInAddressRepository::class)->findForPerson($listedSignIn)?->value, NotWorkingReason::Bounced, null)));
 
         $items = $this->itemsOf(TaskListKey::Unreachable, $worker['headers']);
 
@@ -265,7 +265,7 @@ final class TaskListFactsTest extends TasksTestCase
         $guardian = $this->addGuardian($minor);
         $left = $this->itemsOf(TaskListKey::GuardianMissing, $worker['headers']);
         $this->travel(1)->minutes();
-        $this->assertTrue($this->app->make(Guardianships::class)->remove($guardian, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->remove($guardian, $minor));
         $back = $this->itemsOf(TaskListKey::GuardianMissing, $worker['headers']);
 
         $this->assertArrayNotHasKey($minor->public_id, $left);
@@ -310,10 +310,10 @@ final class TaskListFactsTest extends TasksTestCase
         $memberships = $this->app->make(MembershipFixture::class);
         $nonmember = $this->people->person(12);
         $ended = $this->people->person(13);
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assign($ended, $memberships->plan(), 'Sample assignment.', $memberships->day(1), ActedBy::person($this->people->person(50))));
+        $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->assign($ended, $memberships->plan(), 'Sample assignment.', $memberships->day(1), ActedBy::person($this->people->person(50))));
         $member = $this->minorWithoutGuardian(14);
         $family = $memberships->family();
-        $this->assertTrue($this->app->make(Guardianships::class)->remove($family['payer'], $family['minor']));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->remove($family['payer'], $family['minor']));
 
         $this->travel(3)->days();
         $listed = array_map(static fn (TaskFact $fact): string => $fact->recordId->value, $reader->items());
@@ -335,7 +335,7 @@ final class TaskListFactsTest extends TasksTestCase
         $this->travel(3)->days();
         $placed = CarbonImmutable::now();
 
-        $this->assertTrue($this->app->make(Households::class)->add($family['household'], $child));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->add($family['household'], $child));
 
         $fact = $reader->find($child->publicId());
         $this->assertNotNull($fact, 'A child on a household\'s membership is a member.');

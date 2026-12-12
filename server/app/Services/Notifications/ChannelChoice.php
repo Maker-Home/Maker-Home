@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\NotificationPreferences;
+use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\TextNotice;
@@ -51,7 +51,7 @@ final readonly class ChannelChoice
     /**
      * @param  NotificationPreferences  $preferences  What the person chose.
      * @param  Destinations  $destinations  The recipient's addresses.
-     * @param  DoNotSend  $doNotSend  The do-not-send list.
+     * @param  SuppressionList  $doNotSend  The do-not-send list.
      * @param  MessageRecords  $records  What the person and the address were sent today.
      * @param  NotificationCatalogue  $catalogue  Which notifications are optional.
      * @param  SettingsReader  $settings  The caps.
@@ -61,7 +61,7 @@ final readonly class ChannelChoice
     public function __construct(
         private NotificationPreferences $preferences,
         private Destinations $destinations,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private MessageRecords $records,
         private NotificationCatalogue $catalogue,
         private SettingsReader $settings,
@@ -142,7 +142,7 @@ final readonly class ChannelChoice
         if ($address === null) {
             return true;
         }
-        $listed = $this->doNotSend->reasonFor($address);
+        $listed = $this->doNotSend->getReason($address);
         if ($listed !== null && ! $entry->askedFor && ! ($entry->everywhere && $entry->security && $listed === NotWorkingReason::Complained)) {
             return false;
         }
@@ -166,7 +166,7 @@ final readonly class ChannelChoice
     {
         $destination = $this->destinations->for($channel, $recipient);
 
-        return $destination !== null && ($destination->address === null || $this->doNotSend->reasonFor($destination->address) === null);
+        return $destination !== null && ($destination->address === null || $this->doNotSend->getReason($destination->address) === null);
     }
 
     /**
@@ -180,7 +180,7 @@ final readonly class ChannelChoice
     public function reachesEach(Channel $channel, array $people): array
     {
         $addresses = $this->destinations->addressesOf($channel, $people);
-        $listed = $this->doNotSend->listedAmong(array_values($addresses));
+        $listed = $this->doNotSend->listSuppressed(array_values($addresses));
         $reached = [];
         foreach ($people as $person) {
             $address = $addresses[$person->id] ?? null;
@@ -228,10 +228,10 @@ final readonly class ChannelChoice
 
             return ['together' => $channels, 'order' => $channels];
         }
-        if ($entry->canBeTurnedOff && ! $this->preferences->wants($person, $entry)) {
+        if ($entry->canBeTurnedOff && ! $this->preferences->isWanted($person, $entry)) {
             return ['together' => [], 'order' => []];
         }
-        $chosen = $this->preferences->channels($person, $entry);
+        $chosen = $this->preferences->getChannels($person, $entry);
         $chosenInStep = array_values(array_filter($chosen, $inStep));
         $sent = array_values(array_filter($chosenInStep, $works));
         if ($entry->canBeTurnedOff) {

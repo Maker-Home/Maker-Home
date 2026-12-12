@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Feedback;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\SignIn\SignInFactor;
@@ -166,7 +166,7 @@ final class FeedbackClosingTest extends FeedbackTestCase
         $person = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $settings = $this->app->make(TaskListSettings::class);
         $declaration = $this->app->make(TaskListDeclarations::class)->find(TaskListKey::Feedback);
         $this->assertNotNull($declaration);

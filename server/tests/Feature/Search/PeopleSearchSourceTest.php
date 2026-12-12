@@ -6,7 +6,7 @@ namespace Tests\Feature\Search;
 
 use App\Contracts\Authorizer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Models\People\Person;
@@ -14,7 +14,7 @@ use App\Services\People\PeopleSearchSource;
 use App\Services\People\PersonListSight;
 use App\Support\Notifications\PhoneNumbers;
 use App\Support\Notifications\TextSettings;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\PublicId;
 use Tests\ApiTestCase;
 use Tests\Support\Search\ContactDetailsHidden;
@@ -214,7 +214,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
      */
     private function renamed(Person $person, string $name): Person
     {
-        $renamed = $this->app->make(PersonRecords::class)->setLegalName($person, $name);
+        $renamed = $this->app->make(PersonRepository::class)->setLegalName($person, $name);
         $this->assertInstanceOf(Person::class, $renamed);
 
         return $renamed;
@@ -228,7 +228,7 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
      */
     private function shown(Person $person, string $name): Person
     {
-        $shown = $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(displayName: $name));
+        $shown = $this->app->make(PersonRepository::class)->updateDetails($person, new UpdateDetailsRequest(displayName: $name));
         $this->assertInstanceOf(Person::class, $shown);
 
         return $shown;

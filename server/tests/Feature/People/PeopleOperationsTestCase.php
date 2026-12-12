@@ -7,12 +7,12 @@ namespace Tests\Feature\People;
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
@@ -102,7 +102,7 @@ abstract class PeopleOperationsTestCase extends ApiTestCase
         $this->hooks = new RecordingHookAnnouncer($this->app->make(ConnectionInterface::class));
         $this->swap(HookAnnouncer::class, $this->hooks);
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, Guardianships::class, Households::class] as $holdsAnnouncer) {
+        foreach ([SuspensionRepository::class, PersonRepository::class, SignInAddressRepository::class, PersonMerger::class, GuardianshipRepository::class, HouseholdRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $values = [];

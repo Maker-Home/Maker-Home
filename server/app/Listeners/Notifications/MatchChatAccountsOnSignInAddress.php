@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Listeners\Notifications;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Services\Notifications\ChatAccountMatches;
 use App\Support\Hooks\HookAnnouncement;
@@ -28,14 +28,14 @@ final readonly class MatchChatAccountsOnSignInAddress implements HookListener
     public const HookName HOOK = HookName::SignInAddressChanged;
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  ChatAccountMatches  $matches  Asks the transports.
-     * @param  SignInAddresses  $addresses  Finds the change the hook names.
+     * @param  SignInAddressRepository  $addresses  Finds the change the hook names.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ChatAccountMatches $matches,
-        private SignInAddresses $addresses,
+        private SignInAddressRepository $addresses,
     ) {}
 
     /**

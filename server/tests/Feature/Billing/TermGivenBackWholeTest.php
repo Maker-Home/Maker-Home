@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -198,7 +198,7 @@ final class TermGivenBackWholeTest extends BillingTestCase
      */
     private function paidThrough(Membership $membership): ?string
     {
-        return $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        return $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
     }
 
     /**

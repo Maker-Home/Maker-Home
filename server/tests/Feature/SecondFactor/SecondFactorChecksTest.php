@@ -108,7 +108,7 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertSame($device->credentialId(), $passkey->credential_id);
         $this->assertSame($person->id, $passkey->person_id);
         $this->assertSame([['personId' => $person->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorSetUp));
-        $this->assertSame([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode], $this->checks->waysFor($person));
+        $this->assertSame([SecondFactorType::PasskeyOrSecurityKey, SecondFactorType::RecoveryCode], $this->checks->listFactors($person));
         $again = $this->factors->registerPasskey($person, 'Twice', $registration->kept, (new SoftwareAuthenticator($this->origin()))->register($registration->forBrowser));
         $this->assertInstanceOf(Refusal::class, $again, 'Options are good for one answer, even from another key.');
 
@@ -256,7 +256,7 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $person = $this->people->withSignIn();
         $session = $this->browserSession($person);
 
-        $this->assertSame([], $this->checks->waysFor($person));
+        $this->assertSame([], $this->checks->listFactors($person));
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($session, '123456'));
         $this->assertInstanceOf(Refusal::class, $this->checks->checkRecoveryCode($session, 'aaaaa-aaaaa-aaaaa-aaaaa'));
         $this->assertNull($this->stored($session)->authenticator_code_proven_at);

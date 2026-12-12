@@ -126,7 +126,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
     protected function place(array $members = [FakeMessageTransportPlugin::OWN_ACCOUNT]): string
     {
         $id = 'C'.strtoupper(bin2hex(random_bytes(5)));
-        $this->fake->places[$id] = ['name' => 'channel-'.strtolower($id), 'private' => false, 'members' => $members];
+        $this->fake->chatChannels[$id] = ['name' => 'channel-'.strtolower($id), 'private' => false, 'members' => $members];
 
         return $id;
     }
@@ -139,7 +139,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
      */
     protected function membersOf(string $place): array
     {
-        $members = $this->fake->places[$place]['members'];
+        $members = $this->fake->chatChannels[$place]['members'];
         sort($members);
 
         return $members;

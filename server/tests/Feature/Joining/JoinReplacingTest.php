@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Joining;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Purchases\PurchaseState;
 use App\Models\People\Person;
@@ -120,7 +120,7 @@ final class JoinReplacingTest extends JoiningTestCase
 
     public function test_a_person_on_record_with_no_date_of_birth_gives_one_and_it_is_written_once_paid(): void
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $unborn = DB::transaction(static fn (): Person => $records->create(new NewPerson('Sample Undated', email: 'undated-'.bin2hex(random_bytes(5)).'@example.org')));
         [, $headers] = $this->signedIn(person: $unborn);
         [, $datedHeaders] = $this->signedIn();

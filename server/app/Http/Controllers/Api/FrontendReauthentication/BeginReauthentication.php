@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\FrontendReauthentication;
 
 use App\Contracts\SecondFactor\SecondFactorChecks;
-use App\Contracts\SignIn\Reauthentications;
+use App\Contracts\SignIn\ReauthenticationRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\SecondFactor\SecondFactorType;
@@ -41,7 +41,7 @@ use App\Support\SignIn\CurrentAccessToken;
 final readonly class BeginReauthentication
 {
     /**
-     * @param  Reauthentications  $reauthentications  Asks for the reauthentication.
+     * @param  ReauthenticationRepository  $reauthentications  Asks for the reauthentication.
      * @param  ReauthenticationWords  $words  What it is for.
      * @param  SignInAccounts  $accounts  The person who proves, while they may sign in.
      * @param  SecondFactorStep  $secondFactor  Whether the person proves with a second factor.
@@ -49,7 +49,7 @@ final readonly class BeginReauthentication
      * @param  Reauthenticating  $giving  The ways of a person who has no second factor, and whether the reauthentication also asks the password in use.
      */
     public function __construct(
-        private Reauthentications $reauthentications,
+        private ReauthenticationRepository $reauthentications,
         private ReauthenticationWords $words,
         private SignInAccounts $accounts,
         private SecondFactorStep $secondFactor,
@@ -81,7 +81,7 @@ final readonly class BeginReauthentication
         $ways = [];
         $options = null;
         $elsewhere = false;
-        if ($this->secondFactor->forReauthentication($reauthentication) !== null) {
+        if ($this->secondFactor->getReauthenticationStep($reauthentication) !== null) {
             $offer = StepOffer::make($this->checks, $request->session(), Reauthenticating::STEP, $person);
             $ways = array_map(static fn (SecondFactorType $way): AuthenticationWay => AuthenticationWay::from($way->value), $offer->ways);
             $options = $offer->passkeyOptions === null ? null : self::byName($offer->passkeyOptions);

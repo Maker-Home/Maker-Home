@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\SignIn;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\CountedBy;
@@ -19,7 +19,7 @@ use App\Support\Audit\Actor;
 use App\Support\PublicId;
 use App\Support\SettingDeclarations;
 use Illuminate\Http\Request;
-use Tests\Support\Seams\FakeSinglePurposeLinks;
+use Tests\Support\Seams\FakeSinglePurposeLinkRepository;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
 
@@ -67,10 +67,10 @@ final class LinkCallerTest extends TestCase
             $values[$name] = $declaration->default;
         }
         $this->swap(SettingsReader::class, new StaticSettings($values));
-        $links = new FakeSinglePurposeLinks;
+        $links = new FakeSinglePurposeLinkRepository;
         $link = $this->id(9);
         $links->exchanged = [$this->id(2)->value => $link, $this->id(4)->value => $link];
-        $this->swap(SinglePurposeLinks::class, $links);
+        $this->swap(SinglePurposeLinkRepository::class, $links);
 
         foreach ([[null, $this->id(2)], [$this->id(1), $this->id(4)]] as [$person, $session]) {
             $this->assertSame([[CountedBy::Token, $link->value, 120]], $this->countsFor(RateLimitClass::SignedInMember, new Caller(CredentialType::Link, $person, $session, [TokenScope::PayLink])));

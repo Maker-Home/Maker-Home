@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\LegacySubscriptions;
 
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PaymentAbility;
@@ -312,7 +312,7 @@ final class LegacySubscriptionComparisonTest extends LegacySubscriptionsTestCase
     public function test_the_payments_the_listener_would_have_recorded_are_set_beside_the_companys_on_three_lines(): void
     {
         ['membership' => $membership, 'email' => $email] = $this->member();
-        $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::ImportSource);
         $key = 'I-SHADOW000001';
         $this->send($this->paymentReport($key, 'PAY-SHADOW-1', 2500, $email, $this->now()->modify('-1 hour')));
         $subscription = $this->subscription($key);

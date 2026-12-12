@@ -6,7 +6,7 @@ namespace Tests\Feature\MoneyReports;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\PlanTerm;
@@ -220,13 +220,13 @@ final class RenewalsExpectedReportTest extends BillingTestCase
     {
         $this->onDay($today);
         $email = 'held-'.$this->ids->next()->value.'@example.org';
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($payer, $email)));
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
 
         return [$membership, MembershipTermDays::after($paidThrough, 1)];
     }

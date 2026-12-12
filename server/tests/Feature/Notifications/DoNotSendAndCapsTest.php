@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\Notifications\SuppressionList;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\People\NotWorkingReason;
 use App\Enums\SignInPages\LinkType;
@@ -59,19 +59,19 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $signIn = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->listed($signIn, NotWorkingReason::Bounced);
 
         $this->asJob(function () use ($person): void {
             $this->app->make(LinkMessages::class)->sendToSignInAddress($person, LinkType::SignIn);
         });
         $this->assertCount(1, $this->outbox->to($signIn), 'The link the person asked for is sent though the address is listed.');
-        $this->assertSame(NotWorkingReason::Bounced, $this->app->make(DoNotSend::class)->reasonFor($signIn), 'Sending it lifts nothing.');
+        $this->assertSame(NotWorkingReason::Bounced, $this->app->make(SuppressionList::class)->getReason($signIn), 'Sending it lifts nothing.');
 
         $link = (new SignInLink)->newQuery()->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(SignInLinks::class)->claim($link)));
 
-        $this->assertNull($this->app->make(DoNotSend::class)->reasonFor($signIn), 'Using the link takes the address off the list.');
+        $this->assertNull($this->app->make(SuppressionList::class)->getReason($signIn), 'Using the link takes the address off the list.');
         $this->assertGreaterThan(0, DB::table('audit_entries')->where('record_type', 'doNotSendAddress')->where('action', 'deleted')->count(), 'The listing ended through the audit path.');
     }
 

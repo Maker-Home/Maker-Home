@@ -7,7 +7,7 @@ namespace Tests\Feature\Scheduling;
 use App\Console\Commands\Scheduling\RunScheduledJobCommand;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\DeferredStepState;
 use App\Enums\Scheduling\Schedule as ScheduleName;
@@ -362,7 +362,7 @@ final class ScheduledJobsTest extends TestCase
     private function scheduleRow(string $job, ScheduleName $schedule, ?\DateTimeImmutable $runAt = null, array $parameters = []): ScheduledJob
     {
         $actor = $this->app->make(ActorContext::class)->current();
-        $person = $actor?->personId === null ? null : $this->app->make(PersonRecords::class)->find($actor->personId);
+        $person = $actor?->personId === null ? null : $this->app->make(PersonRepository::class)->find($actor->personId);
         $row = DB::transaction(fn (): ScheduledJob|Refusal => $this->app->make(ScheduledJobs::class)->schedule($job, $schedule, $runAt, $parameters, ActedBy::personOrSystem($person)));
         $this->assertInstanceOf(ScheduledJob::class, $row);
 

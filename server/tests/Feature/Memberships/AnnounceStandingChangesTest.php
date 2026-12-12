@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Memberships;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -43,13 +43,13 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
     /** A zone behind UTC, whose midnight is the morning in UTC. */
     private const string BEHIND_UTC = 'Pacific/Honolulu';
 
-    private Memberships $memberships;
+    private MembershipRepository $memberships;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->memberships = $this->app->make(Memberships::class);
+        $this->memberships = $this->app->make(MembershipRepository::class);
     }
 
     public function test_run_twice_it_announces_each_change_once(): void
@@ -120,11 +120,11 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
     public function test_history_before_a_membership_was_made_and_a_membership_billed_elsewhere_are_not_announced(): void
     {
         $plan = $this->fixture->plan(1, 1);
-        $broughtIn = $this->memberships->open(new NewMembership($this->people->person(), $plan));
+        $broughtIn = $this->memberships->create(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $broughtIn);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($broughtIn, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
         $elsewhere = $this->actors->actingAs(self::importActor(), function (): Membership {
-            $membership = $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(1, 1), billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(1, 1), billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(1), MembershipWriter::Import));
 
@@ -144,7 +144,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
     public function test_the_days_another_system_billed_a_membership_are_not_announced_once_it_is_handed_over(): void
     {
         $membership = $this->actors->actingAs(self::importActor(), function (): Membership {
-            $membership = $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(1, 1), billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(1, 1), billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day(-20), $this->fixture->day(5), MembershipWriter::Import));
 
@@ -241,7 +241,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
         $alone = $this->paidFromToday(1, 0);
         // Sponsored first, since a person whom a membership already covers is assigned no other.
         $this->assertInstanceOf(Membership::class, $this->memberships->assign($holder, $this->fixture->plan(), 'Helps every week.', null, ActedBy::person($this->people->person())));
-        $lapsing = $this->memberships->open(new NewMembership($holder, $this->fixture->plan(1, 0)));
+        $lapsing = $this->memberships->create(new NewMembership($holder, $this->fixture->plan(1, 0)));
         $this->assertInstanceOf(Membership::class, $lapsing);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($lapsing, $this->fixture->day(0), $this->fixture->day(1), MembershipWriter::Payment));
 
@@ -316,7 +316,7 @@ final class AnnounceStandingChangesTest extends MembershipsTestCase
      */
     private function paidFromToday(int $through, int $graceDays): Membership
     {
-        $membership = $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(1, $graceDays)));
+        $membership = $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(1, $graceDays)));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day($through), MembershipWriter::Payment));
 

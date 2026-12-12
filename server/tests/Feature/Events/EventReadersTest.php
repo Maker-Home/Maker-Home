@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
@@ -598,7 +598,7 @@ final class EventReadersTest extends EventsTestCase
         $this->swap(LinkSubjects::class, new LinkSubjects);
         $this->swap(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);
         $this->app->forgetInstance(SinglePurposeLinkService::class);
-        $this->app->forgetInstance(SinglePurposeLinks::class);
+        $this->app->forgetInstance(SinglePurposeLinkRepository::class);
         $named = [];
         foreach ($people as $person) {
             $named[$person->public_id] = $person;
@@ -607,7 +607,7 @@ final class EventReadersTest extends EventsTestCase
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::PayOverdue, static fn (string $id): bool => true);
         $headers = [];
         foreach ($people as $person) {
-            $secret = $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
+            $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::PayOverdue, $person->public_id);
             $this->assertIsString($secret);
             $headers[] = ['Authorization' => 'Bearer '.$this->callOperationFromRead('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->json('token')];
         }

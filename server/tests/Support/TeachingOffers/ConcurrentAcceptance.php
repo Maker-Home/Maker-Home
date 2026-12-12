@@ -6,7 +6,7 @@ namespace Tests\Support\TeachingOffers;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
@@ -82,7 +82,7 @@ final class ConcurrentAcceptance
     {
         $app = self::booted();
         $offer = $app->make(TeachingOfferReader::class)->find($offerId) ?? throw new \RuntimeException('No such offer.');
-        $by = $app->make(PersonRecords::class)->find($byPersonId) ?? throw new \RuntimeException('No such person.');
+        $by = $app->make(PersonRepository::class)->find($byPersonId) ?? throw new \RuntimeException('No such person.');
         $offers = $app->make(TeachingOffers::class);
         self::waitAtGate($app, $gate);
         $acceptance = $startsAt === ''
@@ -107,7 +107,7 @@ final class ConcurrentAcceptance
         $event = $app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such class.');
         $people = [];
         foreach (explode(',', $personIds) as $personId) {
-            $people[] = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+            $people[] = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         }
         $instructors = $app->make(EventInstructors::class);
         self::waitAtGate($app, $gate);

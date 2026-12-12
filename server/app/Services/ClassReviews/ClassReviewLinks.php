@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ClassReviews;
 
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\ClassReviews\ClassReviewState;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\ClassReviews\ClassReview;
@@ -28,12 +28,12 @@ final readonly class ClassReviewLinks
     public const string PATH = '/classReviews/open';
 
     /**
-     * @param  SinglePurposeLinks  $links  Issues the link.
+     * @param  SinglePurposeLinkRepository  $links  Issues the link.
      * @param  ClassReviewStanding  $standing  Where a review stands and when it closes.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private ClassReviewStanding $standing,
         private SettingsReader $settings,
     ) {}

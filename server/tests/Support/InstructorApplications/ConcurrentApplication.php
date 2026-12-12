@@ -6,7 +6,7 @@ namespace Tests\Support\InstructorApplications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\InstructorApplications\InstructorApplications;
 use App\Support\Refusal;
@@ -58,7 +58,7 @@ final class ConcurrentApplication
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $person = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+        $person = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         $applications = $app->make(InstructorApplications::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

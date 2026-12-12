@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendReauthentication;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use Database\Fixtures\SignInPagesFixture;
 
 /**
@@ -19,7 +19,7 @@ final class ReauthenticationLinkFixtureTest extends FrontendReauthenticationTest
     {
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser, 'makePersonalToken', ['personId' => $browser['person']->public_id])->json('id');
-        $address = (string) $this->app->make(SignInAddresses::class)->of($browser['person'])?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($browser['person'])?->value;
 
         $path = $this->app->make(SignInPagesFixture::class)->reauthenticationLink($address);
 
@@ -33,7 +33,7 @@ final class ReauthenticationLinkFixtureTest extends FrontendReauthenticationTest
         $browser = $this->browser();
         $reauthenticationId = (string) $this->begin($browser, 'makePersonalToken', ['personId' => $browser['person']->public_id])->json('id');
         $this->dialog($browser, "/frontendReauthentications/{$reauthenticationId}/answers", ['way' => 'password', 'answer' => self::PASSWORD])->assertStatus(204);
-        $address = (string) $this->app->make(SignInAddresses::class)->of($browser['person'])?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($browser['person'])?->value;
 
         $this->expectException(\InvalidArgumentException::class);
         $this->app->make(SignInPagesFixture::class)->reauthenticationLink($address);

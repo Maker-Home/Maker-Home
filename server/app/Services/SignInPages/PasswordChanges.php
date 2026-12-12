@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Enums\SignInPages\LinkType;
@@ -33,20 +33,20 @@ final readonly class PasswordChanges
     /**
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  Passwords  $passwords  Sets the password.
-     * @param  SignInSessions  $sessions  Ends the other sessions.
+     * @param  SignInSessionRepository  $sessions  Ends the other sessions.
      * @param  HookAnnouncer  $hooks  Announces the change.
      * @param  SignInLinks  $links  Uses up the person's links.
      * @param  KnownBrowsers  $known  Whether the browser that sets it knew the person's address.
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Passwords $passwords,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private HookAnnouncer $hooks,
         private SignInLinks $links,
         private KnownBrowsers $known,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
     ) {}
 
     /**
@@ -61,13 +61,13 @@ final readonly class PasswordChanges
     {
         $this->connections->connection()->transaction(function () use ($person, $password, $kept, $madeIn): void {
             $hadOne = $this->passwords->has($person);
-            $address = $this->signInAddresses->of($person)?->value;
+            $address = $this->signInAddresses->findForPerson($person)?->value;
             $wasKnown = $address !== null && $this->known->hasSignedInAs($madeIn, $address);
             $this->passwords->set($person, $password);
             if ($wasKnown) {
                 $this->known->remember($madeIn->session(), $address);
             }
-            $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged, $kept);
+            $this->sessions->endPersonBrowserSessions($person, SignInSessionEnd::PasswordChanged, $kept);
             $this->links->useUpUnusedOf($person, LinkType::UndoSignInAddress, LinkType::MessageAddress);
             if ($hadOne) {
                 $this->hooks->announce(HookName::PasswordChanged, ['personId' => $person->public_id]);

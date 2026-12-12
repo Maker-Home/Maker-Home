@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -43,7 +43,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $manager = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $kept = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
         $merged = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $mergedAddress = $this->app->make(SignInAddresses::class)->of($merged)?->value;
+        $mergedAddress = $this->app->make(SignInAddressRepository::class)->findForPerson($merged)?->value;
 
         $this->callOperation('POST', '/api/v1/people/'.$kept->public_id.'/merge', ['mergedPersonId' => $merged->public_id], $this->withTagOf('/api/v1/people/'.$kept->public_id, $manager))
             ->assertStatus(422)->assertJsonPath('error.code', 'signInOnRecord');
@@ -79,7 +79,7 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $other = $this->person();
         ['payer' => $payer] = $this->asSomeone(fn (): array => $this->fixture->household());
         $elsewhere = $this->person();
-        $this->asSomeone(fn (): Household|Refusal => $this->app->make(Households::class)->create($elsewhere));
+        $this->asSomeone(fn (): Household|Refusal => $this->app->make(HouseholdRepository::class)->create($elsewhere));
         $path = '/api/v1/people/'.$person->public_id;
 
         $this->callOperation('POST', $path.'/merge', ['mergedPersonId' => $person->public_id], $this->withTagOf($path, $as))->assertStatus(422)->assertJsonPath('error.code', 'sameRecord');

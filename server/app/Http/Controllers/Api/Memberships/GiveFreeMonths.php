@@ -51,7 +51,7 @@ final readonly class GiveFreeMonths
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $grant = $this->grants->give($membershipId, $request->months(), $request->reason(), $by, null);
+        $grant = $this->grants->grant($membershipId, $request->months(), $request->reason(), $by, null);
 
         return $grant instanceof Refusal ? $grant : $this->answers->one($grant);
     }

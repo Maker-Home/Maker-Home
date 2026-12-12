@@ -38,12 +38,12 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(['id', 'etag', 'plugin', 'place', 'channelName', 'channelPrivate', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
         $first->assertJsonPath('plugin.id', $chat->id->value)->assertJsonPath('plugin.name', $chat->name())->assertJsonPath('place', $place)
-            ->assertJsonPath('channelName', $this->fake->places[$place]['name'])->assertJsonPath('channelPrivate', false)
+            ->assertJsonPath('channelName', $this->fake->chatChannels[$place]['name'])->assertJsonPath('channelPrivate', false)
             ->assertJsonPath('peopleSet', ['set' => 'roleHolders', 'record' => ['id' => $role->public_id, 'name' => $role->name]])
             ->assertJsonPath('removesPeople', true)->assertJsonPath('syncedAt', null)->assertJsonPath('problem', null);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $this->assertSame(1, DB::table('directory_syncs')->where('place', $place)->count());
-        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->fake->places[$place]['members'], 'The app joins the channel.');
+        $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->fake->chatChannels[$place]['members'], 'The app joins the channel.');
 
         $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelAlreadySynced')
             ->assertJsonPath('error.message', 'You can\'t sync a channel twice. Change the directory it follows on its page instead.');
@@ -70,7 +70,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $made = $this->made($as, $body)->assertStatus(201)->assertJsonPath('channelName', $name)->assertJsonPath('channelPrivate', true)
             ->assertJsonPath('peopleSet', ['set' => 'goodStandingOrGrace', 'record' => null]);
 
-        $this->assertSame(['name' => $name, 'private' => true, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]], ApiTestCase::withoutTags($this->fake->places[(string) $made->json('place')]));
+        $this->assertSame(['name' => $name, 'private' => true, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]], ApiTestCase::withoutTags($this->fake->chatChannels[(string) $made->json('place')]));
         $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelNameTaken')
             ->assertJsonPath('error.message', "A channel in {$chat->name()} already has that name. Choose that channel, or another name.")
             ->assertJsonStructure(['error' => ['fields' => ['channelName']]]);
@@ -139,7 +139,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $role = $this->role();
         $channel = $this->synced($chat, $this->place(), $role);
         $other = $this->synced($chat, $this->place(), $this->role());
-        unset($this->fake->places[$other->place]);
+        unset($this->fake->chatChannels[$other->place]);
         $this->syncOnce($channel);
         $this->syncOnce($other);
 
@@ -185,7 +185,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertSame(0, DB::table('directory_sync_marks')->where('directory_sync_id', $channel->id)->count());
         $this->end($grant);
         $this->app->make(DirectorySyncRuns::class)->syncAll();
-        $this->assertContains($account, $this->fake->places[$place]['members'], 'Nobody is removed from a channel no longer synced.');
+        $this->assertContains($account, $this->fake->chatChannels[$place]['members'], 'Nobody is removed from a channel no longer synced.');
         $this->callOperationFromRead('DELETE', '/api/v1/directorySyncs/'.$channel->public_id, headers: $as)->assertStatus(404);
     }
 
@@ -214,7 +214,7 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
             }
         }
         $this->assertNull($cursor);
-        $this->assertSame(array_keys($this->fake->places), array_keys($seen), 'Every channel once, in the chat service\'s order.');
+        $this->assertSame(array_keys($this->fake->chatChannels), array_keys($seen), 'Every channel once, in the chat service\'s order.');
         $this->assertSame($channel->public_id, $seen[$places[1]]);
         $this->assertNull($seen[$places[0]]);
 

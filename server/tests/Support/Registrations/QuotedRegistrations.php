@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Ledger\InvoiceLineType;
@@ -43,7 +43,7 @@ trait QuotedRegistrations
     {
         $things = $this->app->make(QuotableThings::class);
         $day = $this->app->make(MembershipDays::class)->today();
-        $people = [$payer, ...array_map(fn (string $id): Person => $this->app->make(PersonRecords::class)->find($id) ?? throw new \LogicException('A child named is on file.'), $attendeeIds)];
+        $people = [$payer, ...array_map(fn (string $id): Person => $this->app->make(PersonRepository::class)->find($id) ?? throw new \LogicException('A child named is on file.'), $attendeeIds)];
         $items = [];
         foreach ($people as $place => $person) {
             foreach ([InvoiceLineType::ClassSeat, InvoiceLineType::MaterialsFee] as $type) {

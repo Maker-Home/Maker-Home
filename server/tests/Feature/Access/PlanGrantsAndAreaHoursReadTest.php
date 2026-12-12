@@ -6,8 +6,8 @@ namespace Tests\Feature\Access;
 
 use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessPlans;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ClassRequests\Weekday;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\Standing;
@@ -113,7 +113,7 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
      */
     private function grantsAt(Person $person, \DateTimeImmutable $at): array
     {
-        return $this->app->make(AccessPlans::class)->grantsAt($this->app->make(MembershipStandings::class)->personAt($person, $at), $at);
+        return $this->app->make(AccessPlans::class)->grantsAt($this->app->make(MembershipStatuses::class)->getStatusAt($person, $at), $at);
     }
 
     /**
@@ -125,8 +125,8 @@ final class PlanGrantsAndAreaHoursReadTest extends CertificationsTestCase
      */
     private function membership(Person $person, Plan $plan, int $through): void
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($person, $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($person, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $memberships->recordPeriod($membership, $this->memberships->day($through - 30), $this->memberships->day($through), MembershipWriter::Payment);
     }

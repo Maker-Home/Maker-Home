@@ -7,7 +7,7 @@ namespace Tests\Feature\SecondFactorPages;
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\People\Person;
@@ -346,7 +346,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessionRepository::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\AuditClass;
 use App\Enums\AuditEntryType;
@@ -44,12 +44,12 @@ final readonly class AuditTrailReport implements ReportDefinition
 {
     /**
      * @param  AuditReader  $reader  The trail.
-     * @param  PersonRecords  $people  The records merged into a person, and the person a merged record's id leads to.
+     * @param  PersonRepository  $people  The records merged into a person, and the person a merged record's id leads to.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      */
     public function __construct(
         private AuditReader $reader,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ListFilters $filters,
     ) {}
 
@@ -251,7 +251,7 @@ final readonly class AuditTrailReport implements ReportDefinition
             foreach ($page->entries as $entry) {
                 array_push($named, ...array_filter([$entry->actor->personId, $entry->actor->forPersonId], static fn (?string $id): bool => $id !== null));
             }
-            $keptFor = $this->people->keptFor(array_values(array_unique($named)));
+            $keptFor = $this->people->resolveMergedIds(array_values(array_unique($named)));
             foreach ($page->entries as $entry) {
                 $rows[] = new ReportRowValues(null, self::cells($entry, $keptFor));
                 if (count($rows) > $limit) {
@@ -291,9 +291,9 @@ final readonly class AuditTrailReport implements ReportDefinition
             operationId: $query->parameter('operationId'),
             requestId: $query->parameter('requestId'),
             aboutPersonId: $about,
-            mergedPersonIds: $about === null ? [] : $this->people->mergedInto($about),
-            mergedActorIds: $actor === null ? [] : $this->people->mergedInto($actor),
-            mergedRecordIds: $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->mergedInto($recordId) : [],
+            mergedPersonIds: $about === null ? [] : $this->people->getMergedIds($about),
+            mergedActorIds: $actor === null ? [] : $this->people->getMergedIds($actor),
+            mergedRecordIds: $recordId !== null && $recordType === (new Person)->auditRecordType() ? $this->people->getMergedIds($recordId) : [],
             recordNamed: ListAuditEntriesRequest::settingNamed($query->parameter('settingKey')),
         );
     }

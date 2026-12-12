@@ -6,7 +6,7 @@ namespace Tests\Feature\FrontendSecurity;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Services\Permissions\PermissionFunction;
@@ -82,7 +82,7 @@ final class SampleAdminSecurityTest extends FrontendSecurityTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessionRepository::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

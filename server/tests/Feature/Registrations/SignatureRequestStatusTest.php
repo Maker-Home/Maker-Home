@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
@@ -40,7 +40,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
 
         $suspended = $this->arrivedWaiting();
         $code = $this->press($suspended['checkInId'], $suspended['as'])->assertStatus(201);
-        $this->app->make(Suspensions::class)->suspend($suspended['teacher'], 'For the test.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($suspended['teacher'], 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Suspended.');
         $this->assertSame('signatureRequestRefused', $this->sign($code)->json('error.code'));
     }

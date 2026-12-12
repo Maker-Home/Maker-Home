@@ -223,7 +223,7 @@ final class ListIncludesTest extends ApiTestCase
     {
         $keys = (new Registration)->newQuery()->toBase()->distinct()->pluck('person_id')->all();
         $people = array_values((new Person)->newQuery()->whereKey($keys)->orderBy('id')->get()->all());
-        $counts = array_map(count(...), $this->app->make(NoShows::class)->of($people));
+        $counts = array_map(count(...), $this->app->make(NoShows::class)->getByPerson($people));
         arsort($counts);
 
         return (new Person)->newQuery()->whereKey(array_key_first($counts))->sole();

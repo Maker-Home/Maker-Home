@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 
@@ -19,11 +19,11 @@ use App\Support\Api\Caller;
 final readonly class ActedByCaller
 {
     /**
-     * @param  PersonRecords  $people  The person a token names.
+     * @param  PersonRepository  $people  The person a token names.
      * @param  IntegrationKeyService  $keys  The key that calls alone.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IntegrationKeyService $keys,
     ) {}
 

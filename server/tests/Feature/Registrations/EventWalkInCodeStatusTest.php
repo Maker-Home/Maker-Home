@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\People\Person;
@@ -64,7 +64,7 @@ final class EventWalkInCodeStatusTest extends EventWalkInCodesTestCase
 
         [$second, $suspended] = $this->taughtClass();
         $code = $this->press($second, $this->signedIn(person: $suspended)[1])->assertStatus(201);
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $this->assertSame('ended', $this->statusOf($code), 'Its maker is suspended.');
 
         [$third, $submitter] = $this->taughtClass();

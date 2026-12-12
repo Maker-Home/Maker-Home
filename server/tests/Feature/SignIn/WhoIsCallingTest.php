@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -174,7 +174,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
      */
     private function signInAddressOf(Person $person): ?string
     {
-        return $this->app->make(SignInAddresses::class)->of($person)?->value;
+        return $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
     }
 
     /**

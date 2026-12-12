@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Access;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
@@ -44,7 +44,7 @@ final readonly class ListAccessRecords
 {
     /**
      * @param  AccessRecords  $records  The entries and their answers.
-     * @param  PersonRecords  $people  A person a filter names.
+     * @param  PersonRepository  $people  A person a filter names.
      * @param  Authorizer  $permissions  Whether the caller holds a permission anywhere.
      * @param  Tools  $tools  A tool a filter names.
      * @param  Areas  $areas  An area a filter names.
@@ -55,7 +55,7 @@ final readonly class ListAccessRecords
      */
     public function __construct(
         private AccessRecords $records,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private Tools $tools,
         private Areas $areas,

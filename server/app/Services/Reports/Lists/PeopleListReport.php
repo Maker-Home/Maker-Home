@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\PeopleRows;
 use App\Contracts\Reports\SortedReport;
@@ -58,14 +58,14 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
     private const int BATCH = 500;
 
     /**
-     * @param  MembershipStandings  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
      * @param  MembershipDays  $days  The day a record was made.
      * @param  PersonListing  $listing  The list's own query.
      * @param  ListFilters  $filters  Checks the values by the list's rules.
      * @param  PersonCourseFilters  $courses  The course named, and the list's filter for its people.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private PersonListing $listing,
         private ListFilters $filters,
@@ -281,7 +281,7 @@ final readonly class PeopleListReport implements ListReport, PeopleRows, SortedR
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $read */
             $read = array_values($chunk->all());
-            $standings = $this->standings->peopleAt($read, $query->at);
+            $standings = $this->standings->getStatusesAt($read, $query->at);
             foreach ($read as $person) {
                 $standing = ($standings[$person->id] ?? null)->value ?? self::NO_STANDING;
                 if ($only !== null && $standing !== $only) {

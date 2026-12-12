@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Jobs\SignInPages\SendSetUpLink;
 use App\Models\People\Person;
@@ -85,7 +85,7 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
     {
         $person = $this->people->person();
         $address = $this->onFile($person);
-        DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->giveFirst($person, $address));
+        DB::transaction(fn (): mixed => $this->app->make(SignInAddressRepository::class)->setFirstAddress($person, $address));
         $this->assertNull($this->confirmedAt($person));
 
         return $person;
@@ -98,7 +98,7 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
      */
     private function onFile(Person $person): string
     {
-        $address = $this->app->make(PersonRecords::class)->email($person)?->value;
+        $address = $this->app->make(PersonRepository::class)->getEmail($person)?->value;
         $this->assertIsString($address);
 
         return $address;
@@ -111,6 +111,6 @@ final class SetUpLinkAddressTest extends SignInPagesTestCase
      */
     private function confirmedAt(Person $person): ?\DateTimeInterface
     {
-        return $this->app->make(SignInAddresses::class)->of($person)?->confirmed_at;
+        return $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->confirmed_at;
     }
 }

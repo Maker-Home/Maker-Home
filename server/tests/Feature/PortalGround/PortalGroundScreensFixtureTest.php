@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PortalGround;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
 use App\Services\Memberships\StandingService;
@@ -37,7 +37,7 @@ final class PortalGroundScreensFixtureTest extends SignInPagesTestCase
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($made['guardianAddress'])));
         $this->cookie = null;
         $this->assertNotSame('/signIn', $this->pathOf($this->signInWithPassword($made['childAddress'])));
-        $guardians = array_map(static fn (Person $guardian): int => $guardian->id, $this->app->make(Guardianships::class)->guardiansOf($made['child']));
+        $guardians = array_map(static fn (Person $guardian): int => $guardian->id, $this->app->make(GuardianshipRepository::class)->getGuardians($made['child']));
         $this->assertSame([$made['guardian']->id], $guardians);
     }
 }

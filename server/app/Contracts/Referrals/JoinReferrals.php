@@ -27,5 +27,5 @@ interface JoinReferrals
      * @param  bool  $newPerson  Whether the join made the person, which makes them new.
      * @param  string  $purchaseId  The purchase's public id, which the log names.
      */
-    public function recordJoin(Person $joiner, Membership $membership, ?string $code, bool $newPerson, string $purchaseId): void;
+    public function recordReferral(Person $joiner, Membership $membership, ?string $code, bool $newPerson, string $purchaseId): void;
 }

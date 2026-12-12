@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Ledger;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -142,7 +142,7 @@ final class LedgerActivityTest extends LedgerTestCase
         $paid = $this->ledgerRows->invoice($former, [2500], InvoiceLineType::MembershipTerm, forId: $family['membership']->public_id);
         $this->ledgerRows->pay($paid);
 
-        $this->assertTrue($this->app->make(Households::class)->changePayer($family['household'], $family['adult']));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($family['household'], $family['adult']));
 
         $invoicesOf = fn (Person $person): array => array_column($this->activityLines($this->callOperation('GET', $this->activityOf($person).'?types=invoice', headers: $as)->assertStatus(200)), 2);
         $this->assertSame([$paid->public_id], $invoicesOf($former));

@@ -6,7 +6,7 @@ namespace App\Services\People;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\ContactPoint;
@@ -53,12 +53,12 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
     private const array EMERGENCY_CONTACT_COLUMNS = ['emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship'];
 
     /**
-     * @param  Suspensions  $suspensions  Whether a suspension holds on the merged person.
+     * @param  SuspensionRepository  $suspensions  Whether a suspension holds on the merged person.
      * @param  HookAnnouncer  $hooks  Announces a suspension that arrives on the kept person.
      * @param  LegalNameLocks  $locks  Whether the merged person's legal name is locked.
      */
     public function __construct(
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private HookAnnouncer $hooks,
         private LegalNameLocks $locks,
     ) {}
@@ -70,7 +70,7 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         [$from, $to] = [$merge->from, $merge->to];
         $fromPlace = HouseholdMember::query()->where('person_id', $from->id)->whereNull('last_day')->first();
@@ -101,7 +101,7 @@ final readonly class PeopleReferenceHolder implements PersonReferenceHolder
         $this->moveContactPoints($from, $to);
         $this->moveHouseholdPlace($from, $to);
         $this->moveGuardianships($from, $to);
-        $arriving = $this->suspensions->current($from);
+        $arriving = $this->suspensions->findCurrent($from);
         foreach (['person_id', 'suspended_by_person_id', 'lifted_by_person_id'] as $column) {
             foreach (Suspension::query()->where($column, $from->id)->orderBy('id')->get() as $suspension) {
                 $suspension->setAttribute($column, $to->id);

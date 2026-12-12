@@ -25,7 +25,7 @@ final readonly class UnavailableSignInAddressConfirmations implements SignInAddr
      * @param  SignInAddressCheck  $check  The ID check.
      */
     #[\Override]
-    public function ask(Person $person, string $address, SignInAddressCheck $check): Refusal
+    public function requestConfirmation(Person $person, string $address, SignInAddressCheck $check): Refusal
     {
         return new Refusal(
             RefusalCode::Unavailable,

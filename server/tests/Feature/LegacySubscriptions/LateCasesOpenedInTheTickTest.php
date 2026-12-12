@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\LegacySubscriptions;
 
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Recovery\RecoveryCause;
 use App\Jobs\LegacySubscriptions\OpenLateLegacySubscriptionCases;
 use App\Models\Recovery\RecoveryCase;
@@ -28,7 +28,7 @@ final class LateCasesOpenedInTheTickTest extends LegacySubscriptionsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->swap(RecoveryCases::class, $this->app->make(RecoveryCaseService::class));
+        $this->swap(RecoveryCaseRepository::class, $this->app->make(RecoveryCaseService::class));
         foreach ([LegacySubscriptionsNotPaid::class, LegacySubscriptionReportTaker::class] as $service) {
             $this->app->forgetInstance($service);
         }

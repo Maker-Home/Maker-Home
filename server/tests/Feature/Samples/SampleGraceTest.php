@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -92,7 +92,7 @@ final class SampleGraceTest extends ApiTestCase
     {
         $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'ben.sample@example.org')->value('person_id');
 
-        return $this->app->make(MembershipStandings::class)->personNow((new Person)->newQuery()->whereKey((int) $key)->sole())->standing;
+        return $this->app->make(MembershipStatuses::class)->getStatusNow((new Person)->newQuery()->whereKey((int) $key)->sole())->standing;
     }
 
     /**

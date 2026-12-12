@@ -21,7 +21,7 @@ interface ChatAccounts
      * @param  Person  $person  The person.
      * @return list<ReachablePoint>
      */
-    public function of(Person $person): array;
+    public function getAccounts(Person $person): array;
 
     /**
      * The accounts an admin untied from the person by hand, oldest first, which the match by email never
@@ -30,22 +30,22 @@ interface ChatAccounts
      * @param  Person  $person  The person.
      * @return list<UntiedChatAccountView>
      */
-    public function untiedOf(Person $person): array;
+    public function getUnlinkedAccounts(Person $person): array;
 
     /**
-     * The chat accounts of each of some people, as {@see of()} answers for one, in a fixed number of reads.
+     * The chat accounts of each of some people, as {@see getAccounts()} answers for one, in a fixed number of reads.
      *
      * @param  list<Person>  $people  The people.
      * @return array<int, list<ReachablePoint>> By the people's row keys; a person with none is not there.
      */
-    public function ofEach(array $people): array;
+    public function getAccountsByPerson(array $people): array;
 
     /**
-     * The accounts untied from each of some people, as {@see untiedOf()} answers for one, in a fixed
+     * The accounts untied from each of some people, as {@see getUnlinkedAccounts()} answers for one, in a fixed
      * number of reads.
      *
      * @param  list<Person>  $people  The people.
      * @return array<int, list<UntiedChatAccountView>> By the people's row keys; a person with none is not there.
      */
-    public function untiedOfEach(array $people): array;
+    public function getUnlinkedAccountsByPerson(array $people): array;
 }

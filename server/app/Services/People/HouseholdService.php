@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Household;
@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * who pays, the household's row `FOR UPDATE`, so taking the payer out and naming a new one cannot cross.
  * People are locked before the household, the order a merge takes them in.
  */
-final readonly class HouseholdService implements Households
+final readonly class HouseholdService implements HouseholdRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
@@ -61,21 +61,21 @@ final readonly class HouseholdService implements Households
      * Make a household of one.
      *
      * @param  Person  $payer  Who pays.
-     * @param  ?string  $firstDay  The first day of the payer's place; null for today.
+     * @param  ?string  $startDate  The first day of the payer's place; null for today.
      *
      * @throws RecordGone When the payer was merged into another person.
      */
     #[\Override]
-    public function create(Person $payer, ?string $firstDay = null): Household|Refusal
+    public function create(Person $payer, ?string $startDate = null): Household|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($payer, $firstDay): Household|Refusal {
+        return $this->connections->connection()->transaction(function () use ($payer, $startDate): Household|Refusal {
             $this->standing->hold($payer);
             if ($this->membership($payer) !== null) {
                 return $this->inAnother();
             }
             $household = new Household(['payer_person_id' => $payer->id]);
             $household->save();
-            $this->place($household, $payer, $firstDay);
+            $this->place($household, $payer, $startDate);
 
             return $household;
         });
@@ -86,20 +86,20 @@ final readonly class HouseholdService implements Households
      *
      * @param  Household  $household  The household.
      * @param  Person  $person  The person.
-     * @param  ?string  $firstDay  The first day of their place; null for today.
+     * @param  ?string  $startDate  The first day of their place; null for today.
      *
      * @throws RecordGone When the person was merged into another.
      */
     #[\Override]
-    public function add(Household $household, Person $person, ?string $firstDay = null): true|Refusal
+    public function add(Household $household, Person $person, ?string $startDate = null): true|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($household, $person, $firstDay): true|Refusal {
+        return $this->connections->connection()->transaction(function () use ($household, $person, $startDate): true|Refusal {
             $this->standing->hold($person);
             $membership = $this->membership($person);
             if ($membership !== null) {
                 return $membership->household_id === $household->id ? true : $this->inAnother();
             }
-            $this->place($household, $person, $firstDay);
+            $this->place($household, $person, $startDate);
 
             return true;
         });
@@ -155,7 +155,7 @@ final readonly class HouseholdService implements Households
      * @return array<int, list<HouseholdMember>>
      */
     #[\Override]
-    public function placesNow(array $householdKeys): array
+    public function getMembersByHousehold(array $householdKeys): array
     {
         $places = array_fill_keys($householdKeys, []);
         if ($householdKeys === []) {
@@ -174,7 +174,7 @@ final readonly class HouseholdService implements Households
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function placeOf(Person $person): ?HouseholdMember
+    public function findMember(Person $person): ?HouseholdMember
     {
         return $this->membership($person);
     }
@@ -218,7 +218,7 @@ final readonly class HouseholdService implements Households
     public function close(Household $household): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($household): true|Refusal {
-            $this->standing->hold($this->payer($household));
+            $this->standing->hold($this->getPayer($household));
             $stored = $this->locked($household);
             $places = HouseholdMember::query()->where('household_id', $stored->id)->whereNull('last_day')->get();
             if ($places->contains(static fn (HouseholdMember $place): bool => $place->person_id !== $stored->payer_person_id)) {
@@ -294,7 +294,7 @@ final readonly class HouseholdService implements Households
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function of(Person $person): ?Household
+    public function findForPerson(Person $person): ?Household
     {
         $membership = $this->membership($person);
 
@@ -309,7 +309,7 @@ final readonly class HouseholdService implements Households
      * @return array<int, Household> By the people's row keys.
      */
     #[\Override]
-    public function ofEach(array $people): array
+    public function getByPerson(array $people): array
     {
         if ($people === []) {
             return [];
@@ -338,19 +338,19 @@ final readonly class HouseholdService implements Households
      * @param  Household  $household  The household.
      */
     #[\Override]
-    public function payer(Household $household): Person
+    public function getPayer(Household $household): Person
     {
         return Person::query()->whereKey($household->payer_person_id)->firstOrFail();
     }
 
     /**
-     * Who pays for each of some households, in one statement, as {@see payer()} reads one.
+     * Who pays for each of some households, in one statement, as {@see getPayer()} reads one.
      *
      * @param  list<Household>  $households  The households.
      * @return array<int, Person> By the households' row keys; a household whose payer is not on file is left out.
      */
     #[\Override]
-    public function payersOf(array $households): array
+    public function getPayersByHousehold(array $households): array
     {
         if ($households === []) {
             return [];
@@ -374,7 +374,7 @@ final readonly class HouseholdService implements Households
      * @return list<Person>
      */
     #[\Override]
-    public function people(Household $household): array
+    public function getPeople(Household $household): array
     {
         $ids = HouseholdMember::query()->where('household_id', $household->id)->whereNull('last_day')->pluck('person_id')->all();
 
@@ -385,13 +385,13 @@ final readonly class HouseholdService implements Households
      * Everyone who was in it on a day.
      *
      * @param  Household  $household  The household.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return list<Person>
      */
     #[\Override]
-    public function peopleOn(Household $household, string $day): array
+    public function getPeopleOnDate(Household $household, string $date): array
     {
-        $ids = self::placesOn($day)->where('household_id', $household->id)->pluck('person_id')->all();
+        $ids = self::placesOn($date)->where('household_id', $household->id)->pluck('person_id')->all();
 
         return array_values(Person::query()->whereKey($ids)->orderBy('display_name')->orderBy('id')->get()->all());
     }
@@ -400,17 +400,17 @@ final readonly class HouseholdService implements Households
      * The households each of some people was in on a day, by the people's row keys.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return array<int, list<int>>
      */
     #[\Override]
-    public function householdKeysOn(array $personKeys, string $day): array
+    public function getHouseholdKeysOnDate(array $personKeys, string $date): array
     {
         $keys = array_fill_keys($personKeys, []);
         if ($personKeys === []) {
             return $keys;
         }
-        foreach (self::placesOn($day)->whereIn('person_id', $personKeys)->orderBy('household_id')->get(['person_id', 'household_id']) as $place) {
+        foreach (self::placesOn($date)->whereIn('person_id', $personKeys)->orderBy('household_id')->get(['person_id', 'household_id']) as $place) {
             $keys[$place->person_id][] = $place->household_id;
         }
 
@@ -421,17 +421,17 @@ final readonly class HouseholdService implements Households
      * The day each of some people first had a place in each household, by a day.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return array<int, array<int, string>>
      */
     #[\Override]
-    public function placesBeganBy(array $personKeys, string $day): array
+    public function getMemberSinceDates(array $personKeys, string $date): array
     {
         $began = [];
         if ($personKeys === []) {
             return $began;
         }
-        foreach (HouseholdMember::query()->whereIn('person_id', $personKeys)->where('first_day', '<=', $day)->orderBy('first_day')->get(['person_id', 'household_id', 'first_day']) as $place) {
+        foreach (HouseholdMember::query()->whereIn('person_id', $personKeys)->where('first_day', '<=', $date)->orderBy('first_day')->get(['person_id', 'household_id', 'first_day']) as $place) {
             $began[$place->person_id][$place->household_id] ??= $place->first_day;
         }
 
@@ -440,13 +440,13 @@ final readonly class HouseholdService implements Households
 
     /**
      * The households each of some people was in on each of some days, in one statement: the places of
-     * each day's people on that day, as {@see householdKeysOn()} reads them, joined.
+     * each day's people on that day, as {@see getHouseholdKeysOnDate()} reads them, joined.
      *
      * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of on each day, `Y-m-d`.
      * @return list<array<int, list<int>>>
      */
     #[\Override]
-    public function householdKeysOnDays(array $asked): array
+    public function getHouseholdKeysOnDates(array $asked): array
     {
         $keys = array_map(static fn (array $one): array => array_fill_keys($one['personKeys'], []), $asked);
         foreach (self::eachAsked($asked, static fn (string $day): Builder => self::placesOn($day), ['person_id', 'household_id'], 'household_id') as $place) {
@@ -458,14 +458,14 @@ final readonly class HouseholdService implements Households
 
     /**
      * The day each of some people first had a place in each household by each of some days, in one
-     * statement: the places of each day's people begun by that day, as {@see placesBeganBy()} reads them,
+     * statement: the places of each day's people begun by that day, as {@see getMemberSinceDates()} reads them,
      * joined.
      *
      * @param  list<array{personKeys: list<int>, day: string}>  $asked  The people asked of by each day, `Y-m-d`.
      * @return list<array<int, array<int, string>>>
      */
     #[\Override]
-    public function placesBeganByDays(array $asked): array
+    public function getMemberSinceDatesOnDates(array $asked): array
     {
         $began = array_fill(0, count($asked), []);
         foreach (self::eachAsked($asked, static fn (string $day): Builder => HouseholdMember::query()->where('first_day', '<=', $day), ['person_id', 'household_id', 'first_day'], 'first_day') as $place) {
@@ -502,13 +502,13 @@ final readonly class HouseholdService implements Households
      * The households a person was in on a day.
      *
      * @param  Person  $person  The person.
-     * @param  string  $day  The day, `Y-m-d`.
+     * @param  string  $date  The day, `Y-m-d`.
      * @return list<Household>
      */
     #[\Override]
-    public function householdsOn(Person $person, string $day): array
+    public function getForPersonOnDate(Person $person, string $date): array
     {
-        $ids = self::placesOn($day)->where('person_id', $person->id)->pluck('household_id')->all();
+        $ids = self::placesOn($date)->where('person_id', $person->id)->pluck('household_id')->all();
 
         return array_values(Household::query()->whereKey($ids)->orderBy('id')->get()->all());
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
@@ -83,7 +83,7 @@ abstract class RegistrationBlocksTestCase extends NoShowsTestCase
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

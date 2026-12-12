@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Models\Ledger\Credit;
@@ -24,7 +24,7 @@ final class VoidCreditPayerTest extends LedgerTestCase
         $family = $this->fixture->family();
         [$former, $new] = [$family['payer'], $family['adult']];
         $invoice = $this->ledgerRows->invoice($former, [2500], InvoiceLineType::MembershipTerm, forId: $family['membership']->public_id);
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($family['household'], $new)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($family['household'], $new)));
         $payment = $this->ledgerRows->pay($invoice);
         $this->assertSame($new->id, $payment->payer_person_id);
         [$line] = $this->linesOf($invoice);

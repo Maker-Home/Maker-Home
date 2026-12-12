@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -55,9 +55,9 @@ final readonly class TemporaryPasswords
     /**
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  Passwords  $passwords  Keeps it, and the person's least length.
-     * @param  SignInSessions  $sessions  Ends the person's sessions.
+     * @param  SignInSessionRepository  $sessions  Ends the person's sessions.
      * @param  SignInLinks  $links  Uses up the person's links.
-     * @param  SignInAddresses  $signInAddresses  Whether the person has a sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  Whether the person has a sign-in address.
      * @param  RoleHoldings  $holdings  Whether the person is a system admin or holds a role.
      * @param  ResponsiblePerson  $responsible  Whether the caller names their own record.
      * @param  HookAnnouncer  $hooks  Announces it.
@@ -69,9 +69,9 @@ final readonly class TemporaryPasswords
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Passwords $passwords,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SignInLinks $links,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private RoleHoldings $holdings,
         private ResponsiblePerson $responsible,
         private HookAnnouncer $hooks,
@@ -104,7 +104,7 @@ final readonly class TemporaryPasswords
 
         return $this->connections->connection()->transaction(function () use ($person, $password, $until): MadeTemporaryPassword {
             $this->passwords->setTemporary($person, $password, $until);
-            $ended = $this->sessions->endBrowserSessionsOf($person, SignInSessionEnd::PasswordChanged);
+            $ended = $this->sessions->endPersonBrowserSessions($person, SignInSessionEnd::PasswordChanged);
             $this->links->useUpUnusedOf($person, LinkType::UndoSignInAddress, LinkType::MessageAddress);
             $this->hooks->announce(HookName::TemporaryPasswordSet, ['personId' => $person->public_id]);
             $this->log->info('Temporary password set', ['personId' => $person->public_id, 'sessionsEnded' => $ended]);
@@ -125,7 +125,7 @@ final readonly class TemporaryPasswords
         if ($this->responsible->is($by, $person->id)) {
             return new Refusal(RefusalCode::OwnRecord, 'You cannot set a temporary password for yourself. Change your password on your own sign-in page.', 'Nobody sets their own temporary password (SEC-69).');
         }
-        if ($this->signInAddresses->of($person) === null) {
+        if ($this->signInAddresses->findForPerson($person) === null) {
             return new Refusal(RefusalCode::NoSignInAddress, 'This person has no sign-in address, so a password would not let them sign in. Give them a sign-in address first.', 'The person has no sign-in address (SEC-69, MEM-20).');
         }
         $holdings = $this->holdings->of($person->id);

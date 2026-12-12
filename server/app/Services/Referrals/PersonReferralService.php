@@ -31,7 +31,7 @@ final readonly class PersonReferralService implements PersonReferrals
      * @return array<int, PersonReferralFacts> By the people's row keys, every one given.
      */
     #[\Override]
-    public function factsOf(array $personKeys): array
+    public function getSummariesByPerson(array $personKeys): array
     {
         if ($personKeys === []) {
             return [];

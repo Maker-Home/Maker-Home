@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
@@ -28,8 +28,8 @@ final class GraceExtensionRacesTest extends MembershipsTestCase
     {
         $admin = $this->people->person();
         foreach (range(1, 3) as $round) {
-            $memberships = $this->app->make(Memberships::class);
-            $membership = $memberships->open(new NewMembership($this->people->person(), $this->fixture->plan()));
+            $memberships = $this->app->make(MembershipRepository::class);
+            $membership = $memberships->create(new NewMembership($this->people->person(), $this->fixture->plan()));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(-33), $this->fixture->day(-3), MembershipWriter::Payment));
             $act = [$membership->public_id, $admin->public_id, $this->fixture->day(5), 'Will pay on Friday.'];

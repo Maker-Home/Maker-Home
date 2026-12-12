@@ -62,7 +62,7 @@ final class TwoTiesAtOnceTest extends NotificationsTestCase
         sort($outcomes);
 
         $this->assertSame(['chatAccountTaken', 'tied'], $outcomes);
-        $holders = array_map(static fn (ChatAccount $tie): int => $tie->person_id, [...$this->app->make(ChatAccounts::class)->of($first), ...$this->app->make(ChatAccounts::class)->of($second)]);
+        $holders = array_map(static fn (ChatAccount $tie): int => $tie->person_id, [...$this->app->make(ChatAccounts::class)->getAccounts($first), ...$this->app->make(ChatAccounts::class)->getAccounts($second)]);
         $this->assertCount(1, $holders, 'One of the two holds it.');
     }
 }

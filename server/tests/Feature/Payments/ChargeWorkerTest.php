@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Payments;
 
 use App\Contracts\Capabilities\PaymentCharge;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -194,7 +194,7 @@ final class ChargeWorkerTest extends PaymentsTestCase
         $this->savedFake($payer, $plugin);
         $charge = $this->payments->charge($this->ledgerRows->invoice($payer, [4000], InvoiceLineType::MembershipTerm, forId: $membership->public_id));
 
-        DB::transaction(fn (): bool => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::ImportSource));
+        DB::transaction(fn (): bool => $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::ImportSource));
         $this->work();
 
         $stored = $this->stored(Charge::class)->whereKey($charge->id)->sole();

@@ -36,7 +36,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @return array<int, true>
      */
     #[\Override]
-    public function givenHolders(array $personKeys): array
+    public function getGivenPhotoHolders(array $personKeys): array
     {
         return ($this->given)()->holders($personKeys);
     }
@@ -48,7 +48,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @return array<int, GivenPhoto>
      */
     #[\Override]
-    public function givenPhotos(array $personKeys): array
+    public function getGivenPhotos(array $personKeys): array
     {
         return ($this->given)()->given($personKeys);
     }
@@ -59,7 +59,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function givenDownload(Person $person): StoredFileDownload|Refusal
+    public function downloadGivenPhoto(Person $person): StoredFileDownload|Refusal
     {
         return ($this->given)()->shownDownload($person);
     }
@@ -71,7 +71,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @return array<int, true>
      */
     #[\Override]
-    public function rosterHolders(array $personKeys): array
+    public function getRosterPhotoHolders(array $personKeys): array
     {
         return ($this->privatePhotos)()->holders($personKeys) + ($this->given)()->holders($personKeys);
     }
@@ -83,7 +83,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @return array<int, true>
      */
     #[\Override]
-    public function privatePhotoHolders(array $personKeys): array
+    public function getPrivatePhotoHolders(array $personKeys): array
     {
         return ($this->privatePhotos)()->holders($personKeys);
     }
@@ -95,7 +95,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @return array<int, \DateTimeImmutable>
      */
     #[\Override]
-    public function privatePhotosKeptAt(array $personKeys): array
+    public function getPrivatePhotosUpdatedAt(array $personKeys): array
     {
         return ($this->privatePhotos)()->keptAt($personKeys);
     }
@@ -106,7 +106,7 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function rosterDownload(int $personKey): StoredFileDownload|Refusal
+    public function downloadRosterPhoto(int $personKey): StoredFileDownload|Refusal
     {
         $person = Person::query()->whereKey($personKey)->first();
         if ($person === null) {

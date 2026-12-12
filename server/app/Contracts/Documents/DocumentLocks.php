@@ -28,5 +28,5 @@ interface DocumentLocks
      *                                                   and its mine twin, either one answering.
      * @return Document|Refusal The locked row; the permission function's refusal where the caller may not write it now.
      */
-    public function lockToWrite(Document $document, ?Caller $caller, Permission|array $permission): Document|Refusal;
+    public function lockForUpdate(Document $document, ?Caller $caller, Permission|array $permission): Document|Refusal;
 }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
@@ -25,12 +25,12 @@ use App\Support\Refusal;
 final readonly class TestRecipients
 {
     /**
-     * @param  PersonRecords  $people  The person named, and the caller's own.
+     * @param  PersonRepository  $people  The person named, and the caller's own.
      * @param  Authorizer  $permissions  Whether the caller may send to another person and see them.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
         private PersonReads $reads,
     ) {}

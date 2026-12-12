@@ -6,9 +6,9 @@ namespace Tests\Feature\SignIn;
 
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Contracts\ActorContext;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\RateLimits\FailureLimit;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\ActorType;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\CountedBy;
@@ -66,7 +66,7 @@ final class OAuthAddressesTest extends SignInTestCase
     public function test_the_code_flow_gives_a_token_the_api_accepts_for_the_signed_in_session(): void
     {
         $person = $this->people->withSignIn();
-        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $client = $this->callers->client();
         [$verifier, $challenge] = $this->pkce();
 
@@ -310,7 +310,7 @@ final class OAuthAddressesTest extends SignInTestCase
         [$verifier, $challenge] = $this->pkce();
         $code = $this->codeFor($client, $signedIn['session'], $challenge);
 
-        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
 
         $this->tokenAddress($this->codeForm($client, $code, $verifier))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
@@ -712,7 +712,7 @@ final class OAuthAddressesTest extends SignInTestCase
         $this->settings->set(RateLimitSettings::perTarget(RateLimitClass::SignIn), 3);
         $client = $this->callers->client();
         $signedIn = $this->callers->signedIn(client: $client);
-        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
 
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400)->assertJsonPath('error', 'invalid_grant');
         $this->tokenAddress($this->renewForm($client, $signedIn['refreshToken']))->assertStatus(400);

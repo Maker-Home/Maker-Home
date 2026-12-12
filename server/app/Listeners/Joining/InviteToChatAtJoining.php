@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Joining;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Services\Joining\ChatInvitations;
 use App\Support\Hooks\HookAnnouncement;
@@ -26,11 +26,11 @@ final readonly class InviteToChatAtJoining implements HookListener
     public const HookName HOOK = HookName::MembershipJoined;
 
     /**
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  ChatInvitations  $invitations  Looks their account up and asks the role.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ChatInvitations $invitations,
     ) {}
 

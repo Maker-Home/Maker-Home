@@ -72,7 +72,7 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * @return list<string>
      */
     #[\Override]
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array
     {
         $ids = $recordIds === [] ? [] : array_map(strval(...), Certification::query()->whereIn('public_id', $recordIds)->pluck('public_id', 'id')->all());
         if ($ids === []) {
@@ -89,7 +89,7 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * @param  ?string  $recordId  The certification's public id.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         $certification = $this->certification($recordId);
 
@@ -103,7 +103,7 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         $certification = $this->certification($recordId);
 
@@ -117,7 +117,7 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * @return list<Person>
      */
     #[\Override]
-    public function peopleWhileRenewable(?string $recordId): array
+    public function listPeopleWhileRenewable(?string $recordId): array
     {
         $certification = $this->certification($recordId);
 
@@ -131,7 +131,7 @@ final readonly class CertificationHolders implements PeopleSetOfRecords, PeopleS
      * @return array<string, string> The name, by the public id.
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map(strval(...), Certification::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
     }

@@ -30,5 +30,5 @@ interface PeopleSetWhileRenewable extends PeopleSet
      * @param  ?string  $recordId  The public id of the record the set names.
      * @return list<Person>
      */
-    public function peopleWhileRenewable(?string $recordId): array;
+    public function listPeopleWhileRenewable(?string $recordId): array;
 }

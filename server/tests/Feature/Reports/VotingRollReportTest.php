@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
@@ -48,13 +48,13 @@ final class VotingRollReportTest extends ReportsTestCase
     {
         $payer = $this->people->person();
         $adult = $this->people->person();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer, $this->fixture->day(-300));
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->add($household, $adult, $this->fixture->day(-100)));
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan(4), household: $household));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->fixture->plan(4), household: $household));
         $this->assertInstanceOf(Membership::class, $membership);
-        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day(-250), $this->fixture->day(20), MembershipWriter::Payment));
+        $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day(-250), $this->fixture->day(20), MembershipWriter::Payment));
         $standing = $this->app->make(ContinuousStanding::class);
 
         $covered = $standing->coveredOn($this->fixture->day(0));
@@ -71,7 +71,7 @@ final class VotingRollReportTest extends ReportsTestCase
     {
         $person = $this->member([[-300, 60]]);
         $admin = $this->people->person();
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->assertInstanceOf(Suspension::class, $suspensions->suspend($person, 'A sample reason.', ActedBy::person($admin)));
         $standing = $this->app->make(ContinuousStanding::class);
         $this->assertNull($standing->goodSince([$person->id], $this->fixture->day(0))[$person->id], 'Suspended today, not in good standing today.');
@@ -111,10 +111,10 @@ final class VotingRollReportTest extends ReportsTestCase
     private function member(array $periods): Person
     {
         $person = $this->people->person();
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($person, $this->fixture->plan()));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($person, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         foreach ($periods as [$from, $through]) {
-            $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
+            $this->assertInstanceOf(MembershipPeriod::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
         }
 
         return $person;

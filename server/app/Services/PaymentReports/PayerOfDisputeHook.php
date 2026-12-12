@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\NoticeValues;
 use App\Services\Notifications\Receivers\PersonOfHook;
@@ -31,14 +31,14 @@ final readonly class PayerOfDisputeHook implements NotificationReceivers
     public const string PAID_ON = 'paidOn';
 
     /**
-     * @param  PersonRecords  $people  Finds the payer.
+     * @param  PersonRepository  $people  Finds the payer.
      * @param  Disputes  $disputes  Finds the dispute, its charge and its payment.
      * @param  MembershipDays  $days  The organization's days, which a charge's day is read in.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Disputes $disputes,
         private MembershipDays $days,
         private NoticeValues $values,
@@ -54,7 +54,7 @@ final readonly class PayerOfDisputeHook implements NotificationReceivers
      * @throws \LogicException When the hook names no dispute.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? null;
         $disputeId = $hook->ids['disputeId'] ?? throw new \LogicException("The hook {$hook->name->value} names no dispute.");

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\ChildrenPendingSignIn;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportLinkType;
 use App\Models\AccessCards\AccessCard;
@@ -23,7 +23,7 @@ use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
-use Tests\Support\AccessCards\ScriptedChildrenAwaitingSignIn;
+use Tests\Support\AccessCards\ScriptedChildrenPendingSignIn;
 use Tests\Support\MemoryLogger;
 use Tests\Support\TableText;
 
@@ -137,8 +137,8 @@ final class ImportAccessCardsTest extends ImportsTestCase
     public function test_a_child_who_has_never_signed_in_is_given_no_card_and_is_listed(): void
     {
         $source = $this->source();
-        $children = new ScriptedChildrenAwaitingSignIn;
-        $this->swap(ChildrenAwaitingSignIn::class, $children);
+        $children = new ScriptedChildrenPendingSignIn;
+        $this->swap(ChildrenPendingSignIn::class, $children);
         $this->app->forgetInstance(AccessCards::class);
         $this->held->hold($source->name(), self::personRecord('c5', 'Chive Sample'));
         $this->importFrom($source);
@@ -329,8 +329,8 @@ final class ImportAccessCardsTest extends ImportsTestCase
     public function test_a_childs_second_card_is_not_assigned_and_is_listed(): void
     {
         $source = $this->source();
-        $children = new ScriptedChildrenAwaitingSignIn;
-        $this->swap(ChildrenAwaitingSignIn::class, $children);
+        $children = new ScriptedChildrenPendingSignIn;
+        $this->swap(ChildrenPendingSignIn::class, $children);
         $this->held->hold($source->name(), self::personRecord('k1', 'Kale Sample'));
         $this->importFrom($source);
         $child = $this->person($source, 'k1');
@@ -356,7 +356,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('y1', 'Yarrow Sample', [ImportFields::ACCESS_CARD => $shared]), self::personRecord('y2', 'Yew Sample', [ImportFields::ACCESS_CARD => self::number(), ImportFields::SECOND_ACCESS_CARD => $shared]), self::personRecord('y3', 'Yucca Sample', [ImportFields::ACCESS_CARD => $taken]));
         $free = [];
-        $this->swap(ChildrenAwaitingSignIn::class, new class($free, $this->otherConnection()) implements ChildrenAwaitingSignIn
+        $this->swap(ChildrenPendingSignIn::class, new class($free, $this->otherConnection()) implements ChildrenPendingSignIn
         {
             /**
              * @param  list<bool>  $free  Whether an admin's assign could take the cards' lock, at each ask.
@@ -370,7 +370,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
              * @param  Person  $person  The person.
              */
             #[\Override]
-            public function awaitsSignIn(Person $person): bool
+            public function isPendingSignIn(Person $person): bool
             {
                 $this->other->beginTransaction();
                 $asked = $this->other->query("SELECT CASE WHEN pg_try_advisory_xact_lock(hashtextextended('".AccessCards::LOCK."', 0)) THEN 1 ELSE 0 END");
@@ -400,7 +400,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
     {
         $source = $this->source();
         $person = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->held->hold($source->name(), self::personRecord('c8', 'Cicely Sample', [ImportFields::EMAIL => $email, ImportFields::ACCESS_CARD => self::number()]));
 
         $run = $this->importFrom($source);

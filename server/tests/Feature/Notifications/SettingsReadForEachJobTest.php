@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
@@ -126,10 +126,10 @@ final class SettingsReadForEachJobTest extends NotificationsTestCase
     private function ownAddressChanged(): array
     {
         $person = $this->people->withSignIn();
-        $addresses = $this->app->make(SignInAddresses::class);
-        $previous = (string) $addresses->of($person)?->value;
-        DB::transaction(fn (): mixed => $addresses->changeOwn($person, 'moved-'.Str::lower(Str::random(10)).'@example.org'));
-        $change = $addresses->latestChangeEndingSessions($person);
+        $addresses = $this->app->make(SignInAddressRepository::class);
+        $previous = (string) $addresses->findForPerson($person)?->value;
+        DB::transaction(fn (): mixed => $addresses->changeOwnAddress($person, 'moved-'.Str::lower(Str::random(10)).'@example.org'));
+        $change = $addresses->findLatestChangeEndingSessions($person);
         $this->assertNotNull($change);
 
         return [$person, $previous, $change->public_id];

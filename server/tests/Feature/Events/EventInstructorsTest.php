@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
@@ -224,7 +224,7 @@ final class EventInstructorsTest extends EventsTestCase
         $this->teach($class, []);
         $this->assertSame([false, false], $read(), 'A person taken off it teaches it no more.');
 
-        $household = $this->app->make(Households::class)->create($teacher);
+        $household = $this->app->make(HouseholdRepository::class)->create($teacher);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertSame([false, true], $read());
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
@@ -164,7 +164,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
      */
     private function addressOf(Person $person): string
     {
-        $address = $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->assertIsString($address);
 
         return $address;
@@ -178,7 +178,7 @@ final class BlockedAddressTest extends BlockedRegisteringTestCase
      */
     private function brought(string $address): Person
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
 
         return DB::transaction(static function () use ($records, $address): Person {
             $person = $records->create(new NewPerson('Sample Brought', email: $address, emailConfirmed: true));

@@ -79,7 +79,7 @@ final class SequenceStepSendsTest extends NotificationChoicesTestCase
 
             $this->assertSame([], $sends->waiting(CarbonImmutable::now(), 0, 10));
             $this->assertNull($consents->standing($person));
-            $this->assertNull($consents->numberFor($person));
+            $this->assertNull($consents->findNumber($person));
             $this->assertSame([], $choices->choicesOf($person));
             $this->assertNull($choices->choiceOf($person, $entry));
             $this->assertSame(1, (int) DB::selectOne('SELECT 1 AS one')->one, 'The transaction around the reads is still usable.');

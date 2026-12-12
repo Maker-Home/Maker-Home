@@ -43,6 +43,6 @@ final readonly class GiveTextConsent
             return $consent;
         }
 
-        return NotificationTextConsent::of($personId->publicId(), $consent->wording, $consent->wording_version, $consent, $this->consents->numberFor($personId) !== null);
+        return NotificationTextConsent::of($personId->publicId(), $consent->wording, $consent->wording_version, $consent, $this->consents->findNumber($personId) !== null);
     }
 }

@@ -39,7 +39,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
      * @return array<int, ?\DateTimeImmutable>
      */
     #[\Override]
-    public function lastBroughtAt(array $memberships): array
+    public function getLastImportedAt(array $memberships): array
     {
         return $this->broughtAt($memberships, array_values(array_filter($memberships, static fn (Membership $membership): bool => $membership->isInChargeElsewhere())));
     }
@@ -51,7 +51,7 @@ final readonly class ImportedMembershipFreshness implements MembershipImportFres
      * @return array<int, ?\DateTimeImmutable>
      */
     #[\Override]
-    public function lastBroughtAtWhoeverBills(array $memberships): array
+    public function getLastImportedAtByBiller(array $memberships): array
     {
         return $this->broughtAt($memberships, $memberships);
     }

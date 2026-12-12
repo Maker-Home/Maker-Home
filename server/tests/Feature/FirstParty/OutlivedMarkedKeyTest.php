@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FirstParty;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
@@ -29,7 +29,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
     public function test_a_marked_key_whose_maker_is_suspended_still_passes_the_first_party_step(): void
     {
         $maker = $this->maker();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker, 'A test of a key outliving its maker', ActedBy::person($this->anotherSystemAdmin())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($maker, 'A test of a key outliving its maker', ActedBy::person($this->anotherSystemAdmin())));
 
         $this->assertOutlivedAndPasses();
     }
@@ -49,7 +49,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
      */
     private function maker(): Person
     {
-        $maker = $this->app->make(PersonRecords::class)->find($this->frontend->key->made_by_person);
+        $maker = $this->app->make(PersonRepository::class)->find($this->frontend->key->made_by_person);
         $this->assertInstanceOf(Person::class, $maker);
 
         return $maker;

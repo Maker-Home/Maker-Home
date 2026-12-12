@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
@@ -76,7 +76,7 @@ final class EndMembershipTest extends MembershipsTestCase
         $holder = $this->holderOf($wrong);
 
         $this->callOperationFromRead('POST', $this->path($wrong), ['reason' => 'The wrong plan.', 'endsOn' => null], $as)->assertStatus(200)->assertJsonPath('standing', 'ended');
-        $again = $this->app->make(Memberships::class)->assign($holder, $this->fixture->plan(), 'The right plan.', null, ActedBy::person($admin));
+        $again = $this->app->make(MembershipRepository::class)->assign($holder, $this->fixture->plan(), 'The right plan.', null, ActedBy::person($admin));
 
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $wrong->public_id), 'A membership that was pending the day before still announces its end.');
         $this->assertInstanceOf(Membership::class, $again);
@@ -160,7 +160,7 @@ final class EndMembershipTest extends MembershipsTestCase
     public function test_a_membership_the_import_source_bills_is_refused_and_unchanged(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
-        $imported = $this->actors->actingAs(self::importActor(), fn (): Membership => $this->accepted($this->app->make(Memberships::class)->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource))));
+        $imported = $this->actors->actingAs(self::importActor(), fn (): Membership => $this->accepted($this->app->make(MembershipRepository::class)->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource))));
 
         $this->callOperationFromRead('POST', $this->path($imported), ['reason' => 'No.'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
 
@@ -192,8 +192,8 @@ final class EndMembershipTest extends MembershipsTestCase
     {
         [$admin, $as] = $this->signedIn([...self::ADMIN, Permission::MembersReferralView]);
         $plan = $this->fixture->plan();
-        $endedEarly = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), ActedBy::person($admin)));
-        $short = $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), ActedBy::person($admin)));
+        $endedEarly = $this->accepted($this->app->make(MembershipRepository::class)->assign($this->people->person(), $plan, 'Long.', $this->fixture->day(60), ActedBy::person($admin)));
+        $short = $this->accepted($this->app->make(MembershipRepository::class)->assign($this->people->person(), $plan, 'Short.', $this->fixture->day(10), ActedBy::person($admin)));
         $open = $this->assigned($admin, null);
 
         $this->callOperationFromRead('POST', $this->path($endedEarly), ['reason' => 'Left early.', 'endsOn' => $this->fixture->day(3)], $as)->assertStatus(200);
@@ -237,7 +237,7 @@ final class EndMembershipTest extends MembershipsTestCase
         ['membership' => $paid, 'household' => $household, 'payer' => $payer] = $this->fixture->family();
         // A second membership of the household is a paid one, since a person a membership covers is assigned no other.
         $assigned = $this->paidFor($household, $payer);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($payer, 'For the test.', ActedBy::person($admin)));
         $this->assertSame($this->planOf($assigned)->id, $this->householdPlanId($household), 'Suspended, the newest still covers the household.');
 
         $this->callOperationFromRead('POST', $this->path($assigned), ['reason' => 'Ended while suspended.'], $as)->assertStatus(200);
@@ -270,7 +270,7 @@ final class EndMembershipTest extends MembershipsTestCase
     private function assignedFamily(Person $admin): array
     {
         $household = $this->people->household();
-        $membership = $this->accepted($this->app->make(Memberships::class)->assign($household['payer'], $this->fixture->plan(4), 'Sample family assignment.', null, ActedBy::person($admin)));
+        $membership = $this->accepted($this->app->make(MembershipRepository::class)->assign($household['payer'], $this->fixture->plan(4), 'Sample family assignment.', null, ActedBy::person($admin)));
 
         return ['membership' => $membership, ...$household];
     }
@@ -282,7 +282,7 @@ final class EndMembershipTest extends MembershipsTestCase
      */
     private function householdPlanId(Household $household): ?int
     {
-        return $this->app->make(MembershipStandings::class)->householdPlanNow($household)?->id;
+        return $this->app->make(MembershipStatuses::class)->getHouseholdPlanNow($household)?->id;
     }
 
     /**
@@ -303,7 +303,7 @@ final class EndMembershipTest extends MembershipsTestCase
      */
     private function assigned(Person $admin, ?string $endsOn): Membership
     {
-        return $this->accepted($this->app->make(Memberships::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $endsOn, ActedBy::person($admin)));
+        return $this->accepted($this->app->make(MembershipRepository::class)->assign($this->people->person(), $this->fixture->plan(), 'Sample assignment.', $endsOn, ActedBy::person($admin)));
     }
 
     /**
@@ -314,8 +314,8 @@ final class EndMembershipTest extends MembershipsTestCase
      */
     private function paidFor(Household $household, Person $payer): Membership
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $this->accepted($memberships->open(new NewMembership($payer, $this->fixture->plan(4), household: $household)));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $this->accepted($memberships->create(new NewMembership($payer, $this->fixture->plan(4), household: $household)));
         $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($membership, $this->fixture->day(-10), $this->fixture->day(20), MembershipWriter::Payment));
 
         return $membership;

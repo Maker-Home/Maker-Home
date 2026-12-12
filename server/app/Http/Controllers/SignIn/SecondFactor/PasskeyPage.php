@@ -150,7 +150,7 @@ final readonly class PasskeyPage extends SignInPageController
             return $this->backTo($outcome->next, $refusal->fields !== [] ? $refusal->fields : ['passkey' => $refusal->message], ['name' => $form->name()]);
         }
         if ($outcome->factorFirst) {
-            return $this->onTo($this->step->forChange($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
         }
         if ($outcome->notice !== null) {
             $form->session()->flash('status', $outcome->notice);

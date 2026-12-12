@@ -33,7 +33,7 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
     protected function transport(): MessageTransportInterface
     {
         $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001', 'shared@example.org' => ['U0000000002', 'U0000000003']]);
-        $fake->places['announcements'] = ['name' => 'announcements', 'private' => false, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]];
+        $fake->chatChannels['announcements'] = ['name' => 'announcements', 'private' => false, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]];
         $fake->persistent['announcements'] = '';
 
         return $fake;
@@ -131,7 +131,7 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
         $this->assertInstanceOf(ChatChannelMembersAdded::class, $added);
         $this->assertSame([['U0000000001'], ['U0000000009']], [$added->added, $added->notAllowed]);
         $this->assertSame(ChatChannelMemberChange::Done, $removed);
-        $this->assertSame(['U0000000001'], $fake->places[$place->id]['members']);
+        $this->assertSame(['U0000000001'], $fake->chatChannels[$place->id]['members']);
         $this->assertInstanceOf(Refusal::class, $down);
         $this->assertSame(RefusalCode::Unavailable, $down->code);
     }

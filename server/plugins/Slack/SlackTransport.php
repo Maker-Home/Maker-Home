@@ -86,7 +86,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     public const int POST_PLACES_SECONDS = 60;
 
     /** The start of the key in the plugin's memory of the channels a post may go to; a digest of the channels set follows it. */
-    private const string POST_PLACES_KEY = 'postPlaces:';
+    private const string DESTINATIONS_KEY = 'postPlaces:';
 
     /** The event of a message in a conversation the app is in, its direct messages among them. */
     private const string MESSAGE = 'message';
@@ -242,7 +242,7 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     }
 
     /**
-     * The channels a post may go to ({@see SlackChannels::postPlaces()}): those its settings name that
+     * The channels a post may go to ({@see SlackChannels::listDestinations()}): those its settings name that
      * Slack knows, each by Slack's name for it, asked of Slack within the seconds one call may take. What
      * Slack answered is kept in the plugin's own memory for {@see POST_PLACES_SECONDS}, under the channels
      * set, so a form drawn again soon does not ask Slack again and a changed setting is asked at once; a
@@ -258,12 +258,12 @@ final readonly class SlackTransport implements ChatChannelDescription, ChatChann
     public function listDestinations(): array|Refusal
     {
         $settings = SlackSettings::read($this->context->settings);
-        $key = self::POST_PLACES_KEY.hash('sha256', implode(',', $settings->channels));
+        $key = self::DESTINATIONS_KEY.hash('sha256', implode(',', $settings->channels));
         $kept = self::keptPlaces($this->context->cache->get($key));
         if ($kept !== null) {
             return $kept;
         }
-        $found = $this->channels->postPlaces($settings, $this->clock, $this->context->callSeconds);
+        $found = $this->channels->listDestinations($settings, $this->clock, $this->context->callSeconds);
         if ($found instanceof Refusal) {
             return $found;
         }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
@@ -165,8 +165,8 @@ final class ReadRecoveryCaseNeighborsTest extends PayerListNeighborsTestCase
         $payer ??= $this->people->person(name: 'Case Payer');
         $invoice = $this->ledgerRows->invoice($payer, [2500], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
         $lines = $this->app->make(LedgerReader::class)->linesOf($invoice);
-        $opening = new RecoveryOpening($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null);
-        $caseId = DB::transaction(fn (): mixed => $this->app->make(RecoveryCases::class)->open($opening));
+        $opening = new OpenRecoveryCaseRequest($lines[0]->type, $lines[0]->for_record, $payer->public_id, array_map(static fn (InvoiceLine $line): string => $line->public_id, $lines), RecoveryCause::NoSavedMethod, null);
+        $caseId = DB::transaction(fn (): mixed => $this->app->make(RecoveryCaseRepository::class)->open($opening));
         $this->assertIsString($caseId);
         $case = $this->app->make(RecoveryReader::class)->find($caseId);
         $this->assertInstanceOf(RecoveryCase::class, $case);

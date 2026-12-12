@@ -6,7 +6,7 @@ namespace App\Services\Registrations;
 
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Events\EventPlaceType;
@@ -205,7 +205,7 @@ final readonly class RegistrationNotices
      * @param  ClassPassSentences  $passes  The class pass a confirmation of a seat priced as a nonmember's carries.
      * @param  RegistrationLinks  $links  The link to the button a confirmation of an admin's registration carries.
      * @param  CertificationsOnTheWay  $onItsWay  The certifications a registration still needs that an earlier class did not give.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  RegistrationTermsReader  $terms  Whether a cancel of a registration now gives back everything until its event starts.
      * @param  RefundsNotMade  $refundsNotMade  What of a registration canceled with its event could not be refunded, and why.
      * @param  AttachedDocumentAnswers  $documents  The documents a class's course carries that the person registered reads.
@@ -225,7 +225,7 @@ final readonly class RegistrationNotices
         private ClassPassSentences $passes,
         private RegistrationLinks $links,
         private CertificationsOnTheWay $onItsWay,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private RegistrationTermsReader $terms,
         private RefundsNotMade $refundsNotMade,
         private AttachedDocumentAnswers $documents,
@@ -314,7 +314,7 @@ final readonly class RegistrationNotices
         $adultByAnother = $key === self::REGISTERED && $to->id !== $person->id && ! $this->signsAsUnder18($person);
         $told = match (true) {
             $failed !== null => [$failed['payer']],
-            $key === self::NOT_EARNED, $key === self::NOT_PASSED_CANCELED => [$person, ...$this->guardianships->guardiansOf($person)],
+            $key === self::NOT_EARNED, $key === self::NOT_PASSED_CANCELED => [$person, ...$this->guardianships->getGuardians($person)],
             $adultByAnother => [$to, $person],
             default => [$to],
         };
@@ -340,7 +340,7 @@ final readonly class RegistrationNotices
             $parameters[self::DOCUMENTS] = $this->documentLines($event, $person);
             // What is left is read once for the notice, and drawn for each recipient who can sign it.
             $left = $this->checks->toSign($event, $person);
-            $guardians = $left === [] ? [] : $this->guardianships->guardiansOf($person);
+            $guardians = $left === [] ? [] : $this->guardianships->getGuardians($person);
         }
         if ($key === self::CHANGED) {
             // A registration that cost nothing is told nothing of a refund.
@@ -412,7 +412,7 @@ final readonly class RegistrationNotices
             return false;
         }
         $under18 = in_array(AgreementSigner::Guardian, $this->signatures->signersOfEach([$person], $this->days->now())[$person->id] ?? [], true);
-        $guardians = $under18 ? $this->guardianships->guardiansOf($person) : [];
+        $guardians = $under18 ? $this->guardianships->getGuardians($person) : [];
         $facts = $this->eventFacts($event);
         $origin = self::SIGN_REMINDER.'.'.$registration->public_id.'.'.$first->starts_at->getTimestamp();
         foreach ($under18 ? $guardians : [$person] as $each) {
@@ -434,7 +434,7 @@ final readonly class RegistrationNotices
      * @param  Person  $person  The person registered.
      * @param  list<array{documentId: string, versionNumber: int, title: string}>  $left  What the person registered still has to sign, as {@see RegistrationChecks::toSign()} names it.
      * @param  Person  $recipient  Who the lines are for.
-     * @param  list<Person>  $guardians  The guardians of today of the person registered, as {@see Guardianships::guardiansOf()} answers them.
+     * @param  list<Person>  $guardians  The guardians of today of the person registered, as {@see GuardianshipRepository::getGuardians()} answers them.
      */
     public function toSignLines(Event $event, Person $person, array $left, Person $recipient, array $guardians): string
     {

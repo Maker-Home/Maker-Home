@@ -28,7 +28,7 @@ final readonly class RecordedNotificationPreferences implements NotificationPref
      * @param  NotificationEntry  $entry  The notification.
      */
     #[\Override]
-    public function wants(Person $person, NotificationEntry $entry): bool
+    public function isWanted(Person $person, NotificationEntry $entry): bool
     {
         $choice = $this->book->choiceOf($person, $entry);
 
@@ -43,7 +43,7 @@ final readonly class RecordedNotificationPreferences implements NotificationPref
      * @param  NotificationEntry  $entry  The notification.
      */
     #[\Override]
-    public function channels(Person $person, NotificationEntry $entry): array
+    public function getChannels(Person $person, NotificationEntry $entry): array
     {
         $choice = $this->book->choiceOf($person, $entry);
 

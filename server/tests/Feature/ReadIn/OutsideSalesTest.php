@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\Capabilities\ExternalPayment;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
@@ -279,7 +279,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $person = $this->people->withSignIn();
         $membership = $this->fixture->inGoodStanding(holder: $person);
-        $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->end($membership, null, 'Ended early.', ActedBy::system()));
+        $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->end($membership, null, 'Ended early.', ActedBy::system()));
 
         $this->record($plugin, $this->payment('sq-ended-member', 1_000, $this->hoursAgo(0), address: $this->addressOf($person)));
 
@@ -456,7 +456,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      */
     private function addressOf(Person $person): string
     {
-        $address = $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->assertIsString($address);
 
         return $address;
@@ -470,7 +470,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
      */
     private function brought(string $address): Person
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
 
         return DB::transaction(static function () use ($records, $address): Person {
             $person = $records->create(new NewPerson('Sample Holder', email: $address, emailConfirmed: true));
@@ -513,7 +513,7 @@ final class OutsideSalesTest extends PaymentReportsTestCase
         $answer = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($fresh, Carbon::now()->toDateTimeImmutable(), true));
 
         return [
-            'standing' => $this->app->make(MembershipStandings::class)->personNow($fresh)->standing,
+            'standing' => $this->app->make(MembershipStatuses::class)->getStatusNow($fresh)->standing,
             'invoices' => $this->stored(Invoice::class)->where('payer_person_id', $person->id)->orderBy('id')->get()->map(static fn (Invoice $invoice): array => $invoice->getAttributes())->all(),
             'credit' => array_map(static fn (array $entry): array => array_map(static fn (Credit|int $value): mixed => $value instanceof Credit ? $value->getAttributes() : $value, $entry), $this->app->make(LedgerReader::class)->creditsToSpend($fresh)),
             'access' => [$answer->allowed, $answer->reasons],

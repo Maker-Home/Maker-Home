@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\SignIn;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Listeners\SignIn\EndSessionsOnSignInAddressChange;
 use App\Listeners\SignIn\EndSessionsOnSuspension;
@@ -48,7 +48,7 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn(secondFactor: false);
         $personal = $this->callers->withPersonalToken($signedIn['person']);
         $stranger = $this->callers->signedIn();
-        $this->app->make(Suspensions::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->suspend($signedIn['person'], 'For the test.', ActedBy::person($this->people->person()));
         $about = end($this->hooks->announced);
         $this->assertIsArray($about);
         $this->assertSame(HookName::MembershipSuspended, $about[0]);
@@ -61,7 +61,7 @@ final class SessionEndsTest extends SignInTestCase
         $this->assertSame(SignInSessionEnd::Suspended, $this->stored($personal['session'])->end_reason);
         $this->assertNull($this->stored($stranger['session'])->ended_at);
         $this->assertSame(1, $this->entries('signInSession', $signedIn['session']->public_id, 'updated'), 'Running it twice ends nothing more.');
-        $this->app->make(Suspensions::class)->reinstate($signedIn['person'], ActedBy::person($this->people->person()));
+        $this->app->make(SuspensionRepository::class)->reinstate($signedIn['person'], ActedBy::person($this->people->person()));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $signedIn['headers'])->assertStatus(401);
     }
 
@@ -70,10 +70,10 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $kept = $this->callers->signedIn($signedIn['person']);
         $personal = $this->callers->withPersonalToken($signedIn['person']);
-        $signIns = $this->app->make(SignInAddresses::class);
+        $signIns = $this->app->make(SignInAddressRepository::class);
         $listener = $this->app->make(EndSessionsOnSignInAddressChange::class);
 
-        $signIns->changeOwn($signedIn['person'], 'kept-'.bin2hex(random_bytes(4)).'@example.org', $kept['session']->publicId());
+        $signIns->changeOwnAddress($signedIn['person'], 'kept-'.bin2hex(random_bytes(4)).'@example.org', $kept['session']->publicId());
         $listener->handle($this->hook(HookName::SignInAddressChanged, $this->lastChangeHook()));
 
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($signedIn['session'])->end_reason);
@@ -82,9 +82,9 @@ final class SessionEndsTest extends SignInTestCase
 
         $this->travel(1)->seconds();
         $forThem = 'for-them-'.bin2hex(random_bytes(4)).'@example.org';
-        $check = $signIns->recordIdSeen($signedIn['person'], 'driver license', ActedBy::person($this->people->person()), $forThem, false);
+        $check = $signIns->recordIdCheck($signedIn['person'], 'driver license', ActedBy::person($this->people->person()), $forThem, false);
         $this->assertInstanceOf(SignInAddressCheck::class, $check);
-        $signIns->changeForAnother($signedIn['person'], $forThem, $check);
+        $signIns->changeAddressForAnother($signedIn['person'], $forThem, $check);
         $listener->handle($this->hook(HookName::SignInAddressChanged, $this->lastChangeHook()));
 
         $this->assertSame(SignInSessionEnd::SignInAddressChanged, $this->stored($kept['session'])->end_reason, 'A change made for the person ends them all.');
@@ -95,10 +95,10 @@ final class SessionEndsTest extends SignInTestCase
     {
         $other = $this->callers->signedIn();
         $changing = $this->callers->signedIn($other['person']);
-        $signIns = $this->app->make(SignInAddresses::class);
+        $signIns = $this->app->make(SignInAddressRepository::class);
         $address = 'own-change-'.bin2hex(random_bytes(4)).'@example.org';
 
-        $this->assertSame(SignInAddressOutcome::Changed, $signIns->changeOwn($other['person'], $address, $changing['session']->publicId()));
+        $this->assertSame(SignInAddressResult::Changed, $signIns->changeOwnAddress($other['person'], $address, $changing['session']->publicId()));
         $about = $this->lastChangeHook();
         $this->assertArrayNotHasKey('signInSessionId', $about, 'The hook every outside subscriber receives names no session.');
         $this->assertSame($changing['session']->id, $signIns->findChange((string) ($about['signInAddressChangeId'] ?? ''))?->sign_in_session_id);
@@ -114,7 +114,7 @@ final class SessionEndsTest extends SignInTestCase
         $changing = $this->callers->signedIn($older['person']);
         $personal = $this->callers->withPersonalToken($older['person']);
 
-        $this->app->make(SignInAddresses::class)->changeOwn($older['person'], 'unheard-'.bin2hex(random_bytes(4)).'@example.org', $changing['session']->publicId());
+        $this->app->make(SignInAddressRepository::class)->changeOwnAddress($older['person'], 'unheard-'.bin2hex(random_bytes(4)).'@example.org', $changing['session']->publicId());
         $this->travel(1)->seconds();
         $after = $this->callers->signedIn($older['person']);
 
@@ -130,9 +130,9 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $stranger = $this->callers->signedIn();
 
-        $this->app->make(SignInAddresses::class)->changeOwn($signedIn['person'], 'stranger-'.bin2hex(random_bytes(4)).'@example.org', $stranger['session']->publicId());
+        $this->app->make(SignInAddressRepository::class)->changeOwnAddress($signedIn['person'], 'stranger-'.bin2hex(random_bytes(4)).'@example.org', $stranger['session']->publicId());
         $about = $this->lastChangeHook();
-        $this->assertNull($this->app->make(SignInAddresses::class)->findChange((string) ($about['signInAddressChangeId'] ?? ''))?->sign_in_session_id);
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findChange((string) ($about['signInAddressChangeId'] ?? ''))?->sign_in_session_id);
         $this->app->make(EndSessionsOnSignInAddressChange::class)->handle($this->hook(HookName::SignInAddressChanged, $about));
 
         $this->assertNotNull($this->stored($signedIn['session'])->ended_at);
@@ -162,16 +162,16 @@ final class SessionEndsTest extends SignInTestCase
         $before = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken($before['person']);
         $admin = $this->people->person();
-        $this->app->make(Suspensions::class)->suspend($before['person'], 'For the test.', ActedBy::person($admin));
+        $this->app->make(SuspensionRepository::class)->suspend($before['person'], 'For the test.', ActedBy::person($admin));
         $this->travel(5)->seconds();
-        $this->app->make(Suspensions::class)->reinstate($before['person'], ActedBy::person($admin));
+        $this->app->make(SuspensionRepository::class)->reinstate($before['person'], ActedBy::person($admin));
         $this->travel(5)->seconds();
         $after = $this->callers->signedIn($before['person']);
 
         $this->assertNull($this->stored($before['session'])->ended_at, 'Nothing recorded the end.');
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $before['headers'])->assertStatus(401);
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $personal['headers'])->assertStatus(401);
-        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($before['session'])));
+        $this->assertFalse($this->app->make(SignInSessionRepository::class)->isLive($this->stored($before['session'])));
         $this->callOperation('GET', '/api/v1/tokens/current', headers: $after['headers'])->assertStatus(200);
     }
 
@@ -179,7 +179,7 @@ final class SessionEndsTest extends SignInTestCase
     {
         $this->settings->set('signInIdleSeconds', 3_600);
         $this->settings->set('signInGreatestAgeSeconds', 10_000);
-        $sessions = $this->app->make(SignInSessions::class);
+        $sessions = $this->app->make(SignInSessionRepository::class);
         $session = $this->callers->signedIn()['session'];
 
         foreach ([3_000, 3_000, 3_000] as $seconds) {
@@ -190,7 +190,7 @@ final class SessionEndsTest extends SignInTestCase
         $this->travel(1_100)->seconds();
 
         $this->assertFalse($sessions->isLive($this->stored($session)), 'Past its greatest age it ends, used or not.');
-        $this->assertNull($sessions->live($session->public_id));
+        $this->assertNull($sessions->findLive($session->public_id));
     }
 
     public function test_a_merge_ends_the_sessions_of_the_sign_in_not_kept_and_moves_every_one(): void
@@ -219,14 +219,14 @@ final class SessionEndsTest extends SignInTestCase
         $signedIn = $this->callers->signedIn();
         $personal = $this->callers->withPersonalToken();
 
-        $this->app->make(SignInSessions::class)->revokeEveryToken();
-        $ended = $this->app->make(SignInSessions::class)->endEveryone()->ended;
+        $this->app->make(SignInSessionRepository::class)->revokeAllTokens();
+        $ended = $this->app->make(SignInSessionRepository::class)->endAllSessions()->ended;
 
         $this->assertGreaterThanOrEqual(2, $ended);
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($signedIn['session'])->end_reason);
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($runOut['session'])->end_reason, 'A session already run out is ended too.');
         $this->settings->set('signInIdleSeconds', 2_592_000);
-        $this->assertFalse($this->app->make(SignInSessions::class)->isLive($this->stored($runOut['session'])), 'Raising the idle limit afterwards brings no session back.');
+        $this->assertFalse($this->app->make(SignInSessionRepository::class)->isLive($this->stored($runOut['session'])), 'Raising the idle limit afterwards brings no session back.');
         $this->assertSame(0, DB::table('oauth_access_tokens')->where('revoked', false)->count());
         $this->assertSame(0, DB::table('oauth_refresh_tokens')->where('revoked', false)->count());
         $this->assertSame(SignInSessionEnd::EveryoneSignedOut, $this->stored($personal['session'])->end_reason);

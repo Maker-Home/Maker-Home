@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Models\People\Person;
 use App\Models\ReadIn\OutsideSale;
 use App\Models\ReadIn\OutsideSaleRefund;
@@ -57,7 +57,7 @@ final class OutsideSaleRacesTest extends PaymentReportsTestCase
         $merged = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $merged);
         $kept = $this->people->person();
-        $address = $this->app->make(SignInAddresses::class)->of($merged)?->value;
+        $address = $this->app->make(SignInAddressRepository::class)->findForPerson($merged)?->value;
         $this->assertIsString($address);
         $companyId = 'PAYMERGE'.strtoupper(bin2hex(random_bytes(5)));
         $watcher = self::connection();

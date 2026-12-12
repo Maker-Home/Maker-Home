@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Support\Agreements;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Registrations\CheckIns;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Carbon\Carbon;
@@ -77,7 +77,7 @@ final class ConcurrentPartSigning
         $guardian = $guardianId === '' ? null : ((new Person)->newQuery()->where('public_id', $guardianId)->first() ?? throw new \RuntimeException('No such guardian.'));
         $placeAgreement = (new Document)->newQuery()->where('public_id', $placeAgreementId)->first() ?? throw new \RuntimeException('No such agreement.');
         $version = $app->make(TestAgreements::class)->currentVersions([$placeAgreement])[$placeAgreement->id];
-        $agreements = $app->make(Agreements::class);
+        $agreements = $app->make(AgreementRepository::class);
         $database = $app->make(ConnectionInterface::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
@@ -86,7 +86,7 @@ final class ConcurrentPartSigning
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $signed = $database->transaction(static fn (): object => $agreements->record(new SignatureToRecord($version, $person, 'Sample Signer', AgreementSigningPlace::Portal, $guardian)));
+        $signed = $database->transaction(static fn (): object => $agreements->recordSignature(new RecordSignatureRequest($version, $person, 'Sample Signer', AgreementSigningPlace::Portal, $guardian)));
         if ($signed instanceof Refusal) {
             fwrite(STDOUT, $signed->code->value);
 

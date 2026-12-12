@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\RateLimitClass;
@@ -72,13 +72,13 @@ final readonly class LimitSignInPage
      * @param  SourceLimiter  $limiter  Counts the call against its source.
      * @param  SignIns  $signIns  The browser's sign-in, whose session a link to its own address is counted by.
      * @param  SignInLinkLimits  $linkLimits  The counts by target of a link, which an operation makes too.
-     * @param  SignInAddresses  $signInAddresses  The signed-in person's own sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The signed-in person's own sign-in address.
      */
     public function __construct(
         private SourceLimiter $limiter,
         private SignIns $signIns,
         private SignInLinkLimits $linkLimits,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
     ) {}
 
     /**
@@ -98,7 +98,7 @@ final readonly class LimitSignInPage
             $session = $this->signIns->current();
             $counted = $session === null
                 ? $this->overSource($source)
-                : $this->linkLimits->byOwnSession($request, $session, $this->signInAddresses->of($session->signedInPerson())?->value, $source);
+                : $this->linkLimits->byOwnSession($request, $session, $this->signInAddresses->findForPerson($session->signedInPerson())?->value, $source);
         } else {
             $address = $targetField !== '' ? $request->input($targetField) : null;
             $counted = is_string($address) && trim($address) !== ''

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecurity;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Models\People\Person;
 use App\Support\SignInPages\SignInPagesNotices;
 use Illuminate\Support\Facades\DB;
@@ -47,7 +47,7 @@ final class RequestOwnSignInAddressChangeTest extends FrontendSecurityTestCase
     {
         $browser = $this->throughFrontend();
         DB::transaction(function () use ($browser): void {
-            $this->app->make(SignInAddresses::class)->changeOwn($browser['person'], self::newAddress(), $browser['session']->publicId());
+            $this->app->make(SignInAddressRepository::class)->changeOwnAddress($browser['person'], self::newAddress(), $browser['session']->publicId());
         });
         $this->workQueue();
         $sent = count($this->notifier->sent);
@@ -94,6 +94,6 @@ final class RequestOwnSignInAddressChangeTest extends FrontendSecurityTestCase
      */
     private function addressOf(array $browser): ?string
     {
-        return $this->app->make(SignInAddresses::class)->of($browser['person'])?->value;
+        return $this->app->make(SignInAddressRepository::class)->findForPerson($browser['person'])?->value;
     }
 }

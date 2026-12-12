@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\LegacySubscriptions;
 
 use App\Contracts\NamedLock;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
@@ -57,7 +57,7 @@ final readonly class LegacySubscriptionsNotPaid
      * @param  LegacySubscriptions  $subscriptions  Finds the subscription, its membership and its history.
      * @param  LegacySubscriptionPayments  $payments  The membership's term line, invoiced if it is not.
      * @param  MembershipDueItems  $dueItems  The membership's payer, and the day it renews next.
-     * @param  RecoveryCases  $cases  Opens the case.
+     * @param  RecoveryCaseRepository  $cases  Opens the case.
      * @param  LegacyShadowRows  $shadow  What would have been done while the import source bills.
      * @param  MembershipDays  $days  Today, and the payment company's day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment opens a case.
@@ -70,7 +70,7 @@ final readonly class LegacySubscriptionsNotPaid
         private LegacySubscriptions $subscriptions,
         private LegacySubscriptionPayments $payments,
         private MembershipDueItems $dueItems,
-        private RecoveryCases $cases,
+        private RecoveryCaseRepository $cases,
         private LegacyShadowRows $shadow,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -194,7 +194,7 @@ final readonly class LegacySubscriptionsNotPaid
         if ($late && RecoveryCaseLine::query()->where('invoice_line_id', $line->id)->exists()) {
             return false;
         }
-        $case = $this->cases->open(new RecoveryOpening(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, [$line->public_id], RecoveryCause::SubscriptionNotPaid));
+        $case = $this->cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, $membership->public_id, $payer->public_id, [$line->public_id], RecoveryCause::SubscriptionNotPaid));
         if ($case instanceof Refusal) {
             $this->log->warning('A case of a subscription not paid could not be opened', ['legacySubscriptionId' => $subscription->public_id, 'code' => $case->code->value]);
 

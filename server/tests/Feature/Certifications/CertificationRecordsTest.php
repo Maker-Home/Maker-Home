@@ -176,11 +176,11 @@ final class CertificationRecordsTest extends CertificationsTestCase
         $granted = $catalogue->find(CertificationNotices::GRANTED);
         $this->assertNotNull($granted);
         $this->assertFalse($granted->canBeTurnedOff);
-        $targets = $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $holding->json('id')));
+        $targets = $receivers->getTargets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $holding->json('id')));
         $this->assertCount(1, $targets);
         $this->assertSame([$name, 'It is valid until '.$holding->json('validUntil').'.', $person->display_name], [$targets[0]->parameters['certification'], $targets[0]->parameters['validUntil'], $targets[0]->parameters['name']]);
-        $this->assertSame('It does not expire.', $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $forever->json('id')))[0]->parameters['validUntil']);
-        $this->assertSame([], $receivers->targets($granted, $this->hook(HookName::CertificationGranted, $person, $this->ids->next()->value)), 'Nobody is told of a holding no longer there.');
+        $this->assertSame('It does not expire.', $receivers->getTargets($granted, $this->hook(HookName::CertificationGranted, $person, (string) $forever->json('id')))[0]->parameters['validUntil']);
+        $this->assertSame([], $receivers->getTargets($granted, $this->hook(HookName::CertificationGranted, $person, $this->ids->next()->value)), 'Nobody is told of a holding no longer there.');
     }
 
     /**

@@ -48,7 +48,7 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->assertSame(0, (new RecoveryCode)->newQuery()->where('person_id', $person->id)->count());
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $passkey->public_id)->where('action', 'deleted')->count());
         $this->assertSame([['personId' => $person->public_id, 'factor' => 'passkeyOrSecurityKey']], $this->announced(HookName::SecondFactorRemoved));
-        $this->assertSame([], $this->checks->waysFor($person));
+        $this->assertSame([], $this->checks->listFactors($person));
     }
 
     public function test_an_apps_secret_under_a_retired_key_is_found_encrypted_again_and_still_proves(): void

@@ -7,7 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\Authorizer;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -52,7 +52,7 @@ final readonly class OnboardingReads
     /**
      * @param  Authorizer  $permissions  Whether the caller may act on the person in a step.
      * @param  StudentAuthorization  $studentAuthorization  Whether a narrowed token's person has students, as the scope step asks it.
-     * @param  PersonRecords  $people  Finds the caller's person.
+     * @param  PersonRepository  $people  Finds the caller's person.
      * @param  CourseInstructorList  $instructors  The courses on whose list of instructors the caller is.
      * @param  CourseStudents  $students  Whether the person is the caller's student through the course.
      * @param  Certifications  $certifications  What entering requires.
@@ -62,7 +62,7 @@ final readonly class OnboardingReads
     public function __construct(
         private Authorizer $permissions,
         private StudentAuthorization $studentAuthorization,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CourseInstructorList $instructors,
         private CourseStudents $students,
         private Certifications $certifications,

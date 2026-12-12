@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSignatureVoidReason;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
@@ -27,7 +27,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentBook;
 use App\Services\Hooks\HookOutbox;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\NotificationCatalogue;
@@ -258,7 +258,7 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $agreement = $this->agreement();
         $minor = $this->people->person(15);
         $this->sign($agreement, $minor);
-        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $minor, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
+        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $minor, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
         $this->assertInstanceOf(AgreementSignature::class, $byParent);
         $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
 
@@ -274,13 +274,13 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     public function test_a_person_under_18_by_the_age_they_stated_is_told_as_a_minor(): void
     {
         $agreement = $this->agreement();
-        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
+        $child = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
         DB::transaction(static function () use ($child): void {
             $child->setAttribute('stated_age', 'under18');
             $child->save();
         });
         $this->sign($agreement, $child);
-        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $child, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
+        $byParent = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $child, 'Paper Parent', AgreementSigningPlace::Paper, null, $this->app->make(MembershipDays::class)->now(), null, true)));
         $this->assertInstanceOf(AgreementSignature::class, $byParent);
         $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
 
@@ -294,14 +294,14 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     public function test_the_guardian_on_record_of_a_child_under_18_by_a_saved_age_is_told_and_the_child_is_not_told_none_is_on_record(): void
     {
         $agreement = $this->agreement();
-        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
+        $child = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, email: 'child-'.$this->ids->next()->value.'@example.org'));
         DB::transaction(static function () use ($child): void {
             $child->setAttribute('stated_age', 'under18');
             $child->save();
         });
         $child = $this->stored(Person::class)->whereKey($child->id)->firstOrFail();
         $guardian = $this->people->person(42);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $child));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $child));
         $this->sign($agreement, $child);
         $this->sign($agreement, $child, $guardian);
         $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));
@@ -321,8 +321,8 @@ final class SignAgainNoticesTest extends AgreementsTestCase
     {
         $agreement = $this->agreement();
         $guardian = $this->people->person(42);
-        $minor = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, dateOfBirth: $this->people->bornYearsAgo(12)));
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $minor));
+        $minor = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Child '.$this->ids->next()->value, dateOfBirth: $this->people->bornYearsAgo(12)));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $minor));
         $this->sign($agreement, $minor);
         $this->sign($agreement, $minor, $guardian);
         $this->book->publish($agreement, 'The second text.', $this->dayAhead(20));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ShadowBilling;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Ledger\InvoiceLineType;
@@ -33,7 +33,7 @@ final readonly class ShadowBillingRun
     /**
      * @param  BillingSchedule  $schedule  What falls due, for the import source's memberships.
      * @param  PriceQuotes  $quotes  Prices each term.
-     * @param  Memberships  $memberships  The memberships due.
+     * @param  MembershipRepository  $memberships  The memberships due.
      * @param  MembershipDueItems  $dueItems  The plan each term is billed at.
      * @param  ShadowCharges  $charges  Writes each charge.
      * @param  MembershipDays  $days  Today, in the organization's days.
@@ -42,7 +42,7 @@ final readonly class ShadowBillingRun
     public function __construct(
         private BillingSchedule $schedule,
         private PriceQuotes $quotes,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
         private MembershipDueItems $dueItems,
         private ShadowCharges $charges,
         private MembershipDays $days,

@@ -140,6 +140,6 @@ final readonly class KnownBrowsers
      */
     private function fingerprint(string $address): string
     {
-        return hash('sha256', 'signedInAs:'.$this->fingerprints->of($address)."\n".$this->stamps->stampFor($address));
+        return hash('sha256', 'signedInAs:'.$this->fingerprints->of($address)."\n".$this->stamps->getStamp($address));
     }
 }

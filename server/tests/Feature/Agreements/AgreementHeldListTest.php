@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Http\Requests\People\ListPeopleRequest;
@@ -35,11 +35,11 @@ final class AgreementHeldListTest extends AgreementsTestCase
         $word = 'Held'.bin2hex(random_bytes(4));
         $held = $this->people->person(name: "{$word} held");
         $signed = $this->people->person(name: "{$word} signed");
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $plan = $this->fixture->plan();
         $kept = [];
         foreach ([$held, $signed] as $person) {
-            $membership = $memberships->open(new NewMembership($person, $plan));
+            $membership = $memberships->create(new NewMembership($person, $plan));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day(0), $this->fixture->day(30), MembershipWriter::Payment));
             $kept[$person->id] = $membership;

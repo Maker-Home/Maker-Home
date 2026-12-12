@@ -53,7 +53,7 @@ final readonly class TieChatAccount
         if (! $plugin instanceof InstalledPlugin || $plugin->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatDirectMessage)) {
             return ResolveInputIds::unknown('pluginId');
         }
-        $tied = $this->chatAccounts->tie($personId, $plugin, $request->account(), TiedBy::Hand);
+        $tied = $this->chatAccounts->link($personId, $plugin, $request->account(), TiedBy::Hand);
         if ($tied instanceof Refusal) {
             return $tied;
         }

@@ -6,7 +6,7 @@ namespace Tests\Feature\FrontendReauthentication;
 
 use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\EnvironmentName;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignIn\SignInSessionEnd;
@@ -87,7 +87,7 @@ final class SampleAdminTest extends FrontendReauthenticationTestCase
     {
         $signedIn = $this->callers->signedIn($admin, secondFactor: false);
         DB::transaction(function () use ($signedIn): void {
-            $this->app->make(SignInSessions::class)->prove($signedIn['session'], SignInFactor::DevelopmentSignIn);
+            $this->app->make(SignInSessionRepository::class)->verifyFactor($signedIn['session'], SignInFactor::DevelopmentSignIn);
         });
 
         return [
@@ -106,7 +106,7 @@ final class SampleAdminTest extends FrontendReauthenticationTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessionRepository::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }
@@ -119,7 +119,7 @@ final class SampleAdminTest extends FrontendReauthenticationTestCase
     private function endSessionsOf(Person $person): void
     {
         DB::transaction(function () use ($person): void {
-            $sessions = $this->app->make(SignInSessions::class);
+            $sessions = $this->app->make(SignInSessionRepository::class);
             foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->whereNull('ended_at')->get() as $session) {
                 $sessions->end($session, SignInSessionEnd::SignedOut);
             }

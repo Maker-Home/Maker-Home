@@ -6,8 +6,8 @@ namespace App\Services\Recovery;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -28,7 +28,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Opens the cases of failed payments (docs/design.md PAY-21, PAY-22, PAY-30, PAY-34, D106): the one
- * writer of a case and its lines, and the recovery part's answer to the seam {@see RecoveryCases}.
+ * writer of a case and its lines, and the recovery part's answer to the seam {@see RecoveryCaseRepository}.
  *
  * A case is opened for one thing's unpaid lines by the follow-up of the charge that failed, or for a
  * payer with no saved method, in that follow-up's transaction, under the payer's lock, the lock the charge
@@ -40,7 +40,7 @@ use Psr\Log\LoggerInterface;
  * charge dropped unsent, one that succeeded) opens none, and nor does a line of an invoice an import
  * brought, since nothing acts on history (MIG-23).
  */
-final readonly class RecoveryCaseService implements RecoveryCases
+final readonly class RecoveryCaseService implements RecoveryCaseRepository
 {
     /** How long an opening waits for the payer's lock, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
@@ -70,7 +70,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
      * Open a case for one thing's unpaid lines, or answer the case already open for it with the lines it
      * lacked added.
      *
-     * @param  RecoveryOpening  $opening  What the case is for.
+     * @param  OpenRecoveryCaseRequest  $opening  What the case is for.
      * @return string|Refusal The case's public id. A refusal with code `notFound` for a payer or a line not
      *                        on file, or a line that is not the thing's or not on an invoice the payer pays;
      *                        `notFailed` for a charge named that did not fail; `inChargeElsewhere` for a line
@@ -80,7 +80,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
      * @throws \LogicException Outside a transaction.
      */
     #[\Override]
-    public function open(RecoveryOpening $opening): string|Refusal
+    public function open(OpenRecoveryCaseRequest $opening): string|Refusal
     {
         if ($this->connections->connection()->transactionLevel() === 0) {
             throw new \LogicException('A case is opened inside the transaction of the outcome it follows.');
@@ -148,7 +148,7 @@ final readonly class RecoveryCaseService implements RecoveryCases
      * @param  string  $forId  The public id of the thing.
      */
     #[\Override]
-    public function openCaseOf(InvoiceLineType $type, string $forId): ?string
+    public function findOpenCase(InvoiceLineType $type, string $forId): ?string
     {
         return $this->reader->openCaseFor($type, $forId)?->public_id;
     }
@@ -156,11 +156,11 @@ final readonly class RecoveryCaseService implements RecoveryCases
     /**
      * The lines an opening names, each the thing's and on an invoice the payer pays that no import brought.
      *
-     * @param  RecoveryOpening  $opening  The opening.
+     * @param  OpenRecoveryCaseRequest  $opening  The opening.
      * @param  Person  $payer  The payer.
      * @return list<InvoiceLine>|Refusal
      */
-    private function linesOf(RecoveryOpening $opening, Person $payer): array|Refusal
+    private function linesOf(OpenRecoveryCaseRequest $opening, Person $payer): array|Refusal
     {
         $lines = InvoiceLine::query()->whereIn('public_id', $opening->lineIds)->orderBy('id')->get();
         if ($lines->count() !== count(array_unique($opening->lineIds))) {

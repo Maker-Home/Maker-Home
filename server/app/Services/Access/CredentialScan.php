@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Support\Access\ResolvedCredential;
 use App\Support\Access\ScannedCredential;
@@ -43,12 +43,12 @@ final readonly class CredentialScan
 {
     /**
      * @param  CredentialResolvers  $resolvers  Whose a credential is, and its use.
-     * @param  PersonRecords  $people  A person who stands, by their id.
+     * @param  PersonRepository  $people  A person who stands, by their id.
      * @param  PublicIdGenerator  $ids  The id asked for where a credential belongs to nobody.
      */
     public function __construct(
         private CredentialResolvers $resolvers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PublicIdGenerator $ids,
     ) {}
 

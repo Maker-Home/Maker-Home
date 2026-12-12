@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TeachingOffers;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\TeachingOffers\WithdrawTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
 use App\Models\TeachingOffers\TeachingOffer as TeachingOfferRecord;
@@ -23,13 +23,13 @@ final readonly class WithdrawTeachingOffer
     /**
      * @param  TeachingOffers  $offers  Withdraws it.
      * @param  TeachingOfferAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who withdraws it.
+     * @param  PersonRepository  $people  Who withdraws it.
      * @param  RecordPermissions  $records  Refuses another person's offer as one that does not exist.
      */
     public function __construct(
         private TeachingOffers $offers,
         private TeachingOfferAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RecordPermissions $records,
     ) {}
 

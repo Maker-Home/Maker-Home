@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Items\ItemTakenBy;
@@ -57,7 +57,7 @@ final class ItemPurchaseTest extends ItemPurchasesTestCase
         $this->assertInstanceOf(Person::class, $person);
         $this->assertSame('Sample Giver', $person->display_name);
         $this->assertSame(1, $this->peopleAt($body['email']));
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($person), 'A visitor\'s gift gives no sign-in.');
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($person), 'A visitor\'s gift gives no sign-in.');
         $this->assertNull($this->app->make(PaymentMethods::class)->savedFor($person), 'A gift paid once saves no card.');
         $lines = $this->stored(InvoiceLine::class)->whereIn('invoice_id', $this->stored(Invoice::class)->where('payer_person_id', $person->id)->select('id'))->get();
         $this->assertCount(1, $lines);

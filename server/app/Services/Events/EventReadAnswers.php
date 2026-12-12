@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Controllers\Api\Calendar\ReadEvent;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
@@ -22,12 +22,12 @@ final readonly class EventReadAnswers
     /**
      * @param  EventAnswers  $answers  The calendar's answers.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      */
     public function __construct(
         private EventAnswers $answers,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

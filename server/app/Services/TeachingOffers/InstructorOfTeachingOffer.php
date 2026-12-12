@@ -65,7 +65,7 @@ final readonly class InstructorOfTeachingOffer implements NotificationReceivers
      * @throws \LogicException When the hook names no offer.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $offerId = $hook->ids['teachingOfferId'] ?? throw new \LogicException("The hook {$hook->name->value} names no offer, so the notification {$entry->key} has nobody to tell.");
         $offer = $this->reader->find((string) $offerId);

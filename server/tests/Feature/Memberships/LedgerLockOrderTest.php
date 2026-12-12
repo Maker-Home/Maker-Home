@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
@@ -65,7 +65,7 @@ final class LedgerLockOrderTest extends BillingTestCase
     {
         parent::setUp();
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([PersonRecords::class, PersonRecordService::class] as $holdsAnnouncer) {
+        foreach ([PersonRepository::class, PersonRecordService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::PlanChangeCharge, fn (): PlanChangePaidLines => $this->app->make(PlanChangePaidLines::class));
@@ -201,7 +201,7 @@ final class LedgerLockOrderTest extends BillingTestCase
     public function test_a_change_of_a_household_s_payer_takes_the_ledger_locks_first(): void
     {
         ['household' => $household, 'adult' => $adult] = $this->people->household();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
 
         $this->assertInOrder(function () use ($households, $household, $adult): void {
             $this->assertTrue(DB::transaction(static fn (): true|Refusal => $households->changePayer($household, $adult)));
@@ -214,7 +214,7 @@ final class LedgerLockOrderTest extends BillingTestCase
         $plan = $this->planOf();
 
         $this->assertInOrder(function () use ($holder, $plan): void {
-            $this->assertInstanceOf(Membership::class, $this->app->make(Memberships::class)->assignToPay($holder, $plan, ActedBy::person($this->people->person())));
+            $this->assertInstanceOf(Membership::class, $this->app->make(MembershipRepository::class)->assignToPay($holder, $plan, ActedBy::person($this->people->person())));
         });
     }
 

@@ -6,9 +6,9 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
@@ -221,14 +221,14 @@ final class ImportIncrementalRunTest extends ImportsTestCase
 
         $run = $this->incremental($source);
 
-        $households = $this->app->make(Households::class);
-        $known = $households->of($this->person($source, 'p1'));
+        $households = $this->app->make(HouseholdRepository::class);
+        $known = $households->findForPerson($this->person($source, 'p1'));
         $this->assertNotNull($known);
-        $this->assertSame($this->person($source, 'p1')->id, $households->payer($known)->id);
+        $this->assertSame($this->person($source, 'p1')->id, $households->getPayer($known)->id);
         $this->assertSame([], array_values(array_filter($this->notPlacedOf($run), static fn (mixed $line): bool => $line->type === 'household')), 'The household read through one member is not listed as having no payer.');
-        $made = $households->of($this->person($source, 'p4'));
+        $made = $households->findForPerson($this->person($source, 'p4'));
         $this->assertNotNull($made, 'A household not known yet is made from the records read.');
-        $this->assertSame($this->person($source, 'p4')->id, $households->payer($made)->id);
+        $this->assertSame($this->person($source, 'p4')->id, $households->getPayer($made)->id);
     }
 
     /**
@@ -425,8 +425,8 @@ final class ImportIncrementalRunTest extends ImportsTestCase
      */
     private function termsOf(Membership $membership): array
     {
-        $memberships = $this->app->make(Memberships::class);
-        $terms = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->paidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->get()->all());
+        $memberships = $this->app->make(MembershipRepository::class);
+        $terms = array_map(static fn (MembershipPeriod $period): array => [$period->starts_on, $memberships->getPaidThrough($period)], $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->get()->all());
         usort($terms, static fn (array $one, array $other): int => $one <=> $other);
 
         return $terms;
@@ -440,9 +440,9 @@ final class ImportIncrementalRunTest extends ImportsTestCase
      */
     private function typedEmail(string $name): string
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $person = $records->create(new NewPerson(legalName: $name, email: 'typed-'.$this->tail().'@example.org'));
 
-        return (string) $records->email($person)?->value;
+        return (string) $records->getEmail($person)?->value;
     }
 }

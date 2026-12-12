@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SystemScreens;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\Scheduling\ScheduledJobs;
@@ -29,7 +29,7 @@ final class SystemScreensFixtureTest extends TestCase
         $personId = $answer->json('made.person.publicId');
         $this->assertIsString($personId);
         $this->assertIsString($answer->json('made.address'));
-        $person = $this->app->make(PersonRecords::class)->find($personId);
+        $person = $this->app->make(PersonRepository::class)->find($personId);
         $this->assertNotNull($person);
         $given = $this->app->make(RoleHoldings::class)->of($person->id)->given;
         foreach ([Permission::SystemGlobalAdmin, Permission::SystemSettingDelete, Permission::SystemSettingEdit, Permission::SystemScheduledJobCreate, Permission::SystemScheduledJobDelete, Permission::SystemAuditEntryView, Permission::SystemLogEntryView, Permission::SystemBackupView] as $permission) {

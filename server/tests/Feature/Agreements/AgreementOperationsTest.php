@@ -19,7 +19,7 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Documents\DocumentBook;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleService;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
@@ -62,7 +62,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $this->callOperation('POST', "/api/v1/people/{$outsider->public_id}/paperSignatures", [...$body, 'signedOn' => $this->app->make(MembershipDays::class)->today()], $asRecorder)
             ->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
         foreach (AgreementSigningPlace::cases() as $place) {
-            $refused = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $outsider, 'Sample Signer', $place)));
+            $refused = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $outsider, 'Sample Signer', $place)));
             $this->assertInstanceOf(Refusal::class, $refused, $place->value);
             $this->assertSame(RefusalCode::AudienceExcludes, $refused->code, $place->value);
         }

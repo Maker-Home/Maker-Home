@@ -6,7 +6,7 @@ namespace Tests\Support\ClassRequests;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\ClassRequests\ClassRequests;
 use App\Support\ClassRequests\ClassRequestAsk;
@@ -59,7 +59,7 @@ final class ConcurrentClassRequest
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $person = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('No such person.');
+        $person = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('No such person.');
         $requests = $app->make(ClassRequests::class);
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");

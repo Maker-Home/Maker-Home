@@ -69,7 +69,7 @@ final readonly class RegistrationBlockAnswers
             $blocked[$block->person_id] = $people[$block->person_id];
         }
         $steps = [];
-        foreach ($this->noShows->of(array_values($blocked)) as $ladder) {
+        foreach ($this->noShows->getByPerson(array_values($blocked)) as $ladder) {
             foreach ($ladder as $noShow) {
                 /** @var NoShow $noShow */
                 $steps[$noShow->registration->id] = $noShow->step;

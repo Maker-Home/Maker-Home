@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Notifications\SuppressionList;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
@@ -63,12 +63,12 @@ use Psr\Log\LoggerInterface;
 final readonly class PhoneConfirmations
 {
     /**
-     * @param  PersonRecords  $people  The person's number, and the mark that it is confirmed.
+     * @param  PersonRepository  $people  The person's number, and the mark that it is confirmed.
      * @param  PhoneConfirmationCodes  $codes  The codes standing.
      * @param  PhoneCodeFingerprints  $fingerprints  The form a number and a code are kept by.
      * @param  PhoneCodeLimits  $limits  The limits on asking.
      * @param  FailureLimit  $failures  Records a wrong answer against the caller's address.
-     * @param  DoNotSend  $doNotSend  Whether texts reach the number, and taking it off the list.
+     * @param  SuppressionList  $doNotSend  Whether texts reach the number, and taking it off the list.
      * @param  MessageTransports  $transports  Whether a transport carries texts.
      * @param  Notifier  $notifier  Sends the code.
      * @param  RandomSource  $random  Makes the code.
@@ -81,12 +81,12 @@ final readonly class PhoneConfirmations
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PhoneConfirmationCodes $codes,
         private PhoneCodeFingerprints $fingerprints,
         private PhoneCodeLimits $limits,
         private FailureLimit $failures,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
         private MessageTransports $transports,
         private Notifier $notifier,
         private RandomSource $random,
@@ -116,7 +116,7 @@ final readonly class PhoneConfirmations
      */
     public function ask(Person $person, string $callerAddress): PhoneConfirmationState|Refusal|RefusalResponse
     {
-        $point = $this->people->phone($person);
+        $point = $this->people->getPhone($person);
         if ($point === null) {
             return new Refusal(RefusalCode::NoPhoneOnRecord, 'There is no phone number on your record to confirm. Add one first.', 'The person has no phone number for messages.');
         }
@@ -190,7 +190,7 @@ final readonly class PhoneConfirmations
 
             return null;
         }
-        $point = $this->people->phone($person);
+        $point = $this->people->getPhone($person);
         $number = $point === null ? null : $this->fullForm($point);
         if ($number === null || ! hash_equals($code->numberFingerprint, $this->fingerprints->ofNumber($number))) {
             $this->log->info('No phone code sent: the number changed since it was asked for', ['personId' => $person->public_id, 'codeId' => $codeId]);
@@ -223,7 +223,7 @@ final readonly class PhoneConfirmations
     {
         $now = $this->now();
         $counted = $this->codes->countAnswer($person->id, $now);
-        $point = $this->people->phone($person);
+        $point = $this->people->getPhone($person);
         $number = $point === null ? null : $this->fullForm($point);
         if ($counted === null || $point === null || $number === null || ! hash_equals($counted->numberFingerprint, $this->fingerprints->ofNumber($number))) {
             return $this->standingWithoutCode($point, $number);
@@ -243,12 +243,12 @@ final readonly class PhoneConfirmations
                 // Another right answer used it first: this one was right too, so its count is taken back.
                 $this->codes->takeBack($counted->rowKey);
 
-                return $this->standingWithoutCode($this->people->phone($person), $number);
+                return $this->standingWithoutCode($this->people->getPhone($person), $number);
             }
             if (! $this->people->confirmPhone($person, $point->value)) {
                 return self::ranOut('Your number changed since the code was sent. Ask for a new code.');
             }
-            $this->doNotSend->liftForConfirmedNumber($number);
+            $this->doNotSend->clearForConfirmedNumber($number);
             $this->log->info('Phone number confirmed by a code', ['personId' => $person->public_id, 'codeId' => $counted->publicId]);
 
             return new PhoneConfirmationState($number, true, null);
@@ -277,7 +277,7 @@ final readonly class PhoneConfirmations
      */
     private function works(ContactPoint $point, string $number): bool
     {
-        return $point->confirmed_at !== null && $this->doNotSend->reasonFor($number) === null;
+        return $point->confirmed_at !== null && $this->doNotSend->getReason($number) === null;
     }
 
     /**

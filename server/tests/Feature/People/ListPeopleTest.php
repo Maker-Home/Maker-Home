@@ -6,10 +6,10 @@ namespace Tests\Feature\People;
 
 use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -64,7 +64,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
     {
         $as = $this->signedIn($this->staff(self::everyPermissionOf([Area::Members])));
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $signIn = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
 
         $found = $this->callOperation('GET', '/api/v1/people?search='.urlencode($signIn), headers: $as)->assertStatus(200);
 
@@ -76,7 +76,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $as = $this->signedIn($this->staff(self::LOOKS_UP));
         $word = 'Zq'.$this->unknownId();
         $legal = $word.'legal';
-        $people = $this->app->make(PersonRecords::class);
+        $people = $this->app->make(PersonRepository::class);
         $first = $this->asSomeone(fn (): Person => $people->create(new NewPerson("Bo {$legal}", displayName: "Ann {$word}")));
         $second = $this->asSomeone(fn (): Person => $people->create(new NewPerson("Al {$word}", displayName: "Yan {$word}")));
 
@@ -93,7 +93,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
     public function test_the_legal_name_is_searched_only_where_the_caller_may_search_what_their_record_shows_admins(): void
     {
         $word = 'Zq'.$this->unknownId();
-        $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson("Legal {$word}", displayName: 'Shown Only')));
+        $person = $this->asSomeone(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson("Legal {$word}", displayName: 'Shown Only')));
         $listing = $this->app->make(PersonListing::class);
 
         $this->assertSame([$person->id], $listing->query(new PersonFilter([$word], searchesProfile: true))->pluck('id')->all());
@@ -117,12 +117,12 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $plain = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Plain {$word}"));
         $signsIn = $this->asSomeone(function () use ($word): Person {
             $person = $this->fixture->withSignIn();
-            $this->app->make(PersonRecords::class)->setLegalName($person, "Signs {$word}");
+            $this->app->make(PersonRepository::class)->setLegalName($person, "Signs {$word}");
 
             return $person;
         });
         $suspended = $this->asSomeone(fn (): Person => $this->fixture->person(30, "Suspended {$word}"));
-        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($plain)));
+        $this->asSomeone(fn (): Suspension|Refusal => $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($plain)));
         $search = '/api/v1/people?search='.urlencode($word);
 
         $this->assertSame([$signsIn->public_id], $this->callOperation('GET', $search.'&hasSignIn=true', headers: $as)->assertStatus(200)->json('items.*.id'));
@@ -195,7 +195,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
             $memberships = $this->app->make(MembershipFixture::class);
             $memberships->firstTermWaiting(null, $waiting);
             $memberships->inGoodStanding(null, $good);
-            $this->app->make(Memberships::class)->open(new NewMembership($unpaid, $memberships->plan()));
+            $this->app->make(MembershipRepository::class)->create(new NewMembership($unpaid, $memberships->plan()));
 
             return true;
         });
@@ -215,7 +215,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
             }
         });
         $suspended = array_map(fn (string $first): Person => $this->asSomeone(function () use ($first, $word): Person {
-            $named = $this->app->make(PersonRecords::class)->setLegalName($this->fixture->suspended(), "{$first} {$word}");
+            $named = $this->app->make(PersonRepository::class)->setLegalName($this->fixture->suspended(), "{$first} {$word}");
             $this->assertInstanceOf(Person::class, $named);
 
             return $named;

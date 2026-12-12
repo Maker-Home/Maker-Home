@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\ReadIn;
 
 use App\Contracts\Capabilities\ExternalPayment;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Contracts\People\AddressOnFile;
 use App\Enums\Memberships\Standing;
@@ -58,7 +58,7 @@ final readonly class OutsideSales
      * @param  ConnectionResolverInterface  $connections  The transaction of each sale. Its default connection is asked at each call.
      * @param  NamedLock  $locks  Keeps two writes of one sale apart.
      * @param  AddressOnFile  $addresses  The people an address is on file for.
-     * @param  MembershipStandings  $standings  Who holds a membership at a moment.
+     * @param  MembershipStatuses  $standings  Who holds a membership at a moment.
      * @param  MembershipDays  $days  The organization's day of a moment.
      * @param  ClockInterface  $clock  The moment of a read, for a refund the company gives no time for.
      * @param  LoggerInterface  $log  The log.
@@ -67,7 +67,7 @@ final readonly class OutsideSales
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private AddressOnFile $addresses,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private ClockInterface $clock,
         private LoggerInterface $log,
@@ -336,11 +336,11 @@ final readonly class OutsideSales
         if ($payment->payerAddress === null || $payment->payerAddress === '') {
             return null;
         }
-        $people = $this->addresses->recordsOf($payment->payerAddress);
+        $people = $this->addresses->listByEmail($payment->payerAddress);
         if ($people === []) {
             return null;
         }
-        $standings = $this->standings->peopleStandingsAt($people, $payment->at);
+        $standings = $this->standings->getPersonStatusesAt($people, $payment->at);
         $members = array_values(array_filter($people, static function (Person $person) use ($standings): bool {
             $standing = $standings[$person->id] ?? null;
 

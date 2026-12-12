@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -34,7 +34,7 @@ final class ImportMatchingTest extends ImportsTestCase
     {
         $source = $this->source();
         $email = 'parent-'.$this->tail().'@example.org';
-        $child = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Child Sample', email: $email));
+        $child = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Child Sample', email: $email));
         $this->held->hold($source->name(), self::personRecord('p1', 'Parent Sample', [ImportFields::EMAIL => $email]));
         $people = $this->rows('people');
 
@@ -51,7 +51,7 @@ final class ImportMatchingTest extends ImportsTestCase
     {
         $source = $this->source();
         $person = $this->signsInHere();
-        $email = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->held->hold($source->name(), self::personRecord('s1', 'Wholly Other Name', [ImportFields::EMAIL => $email, ImportFields::DATE_OF_BIRTH => $this->day(-5000)]));
 
         $run = $this->importFrom($source);
@@ -64,8 +64,8 @@ final class ImportMatchingTest extends ImportsTestCase
     {
         $source = $this->source();
         $signsIn = $this->signsInHere();
-        $records = $this->app->make(PersonRecords::class);
-        $email = (string) $this->app->make(SignInAddresses::class)->of($signsIn)?->value;
+        $records = $this->app->make(PersonRepository::class);
+        $email = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($signsIn)?->value;
         $records->create(new NewPerson(legalName: 'Typed Sample', email: strtoupper($email)));
         $this->held->hold($source->name(), self::personRecord('h1', $signsIn->display_name, [ImportFields::EMAIL => $email]));
 
@@ -80,7 +80,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $source = $this->source();
         $tail = $this->tail();
         $born = $this->day(-10000);
-        $onRecord = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Linnea Sample {$tail}", dateOfBirth: new \DateTimeImmutable($born.' 00:00:00', new \DateTimeZone('UTC'))));
+        $onRecord = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Linnea Sample {$tail}", dateOfBirth: new \DateTimeImmutable($born.' 00:00:00', new \DateTimeZone('UTC'))));
         $this->held->hold(
             $source->name(),
             self::personRecord('n1', '  linnea SAMPLE '.strtoupper($tail).' ', [ImportFields::DATE_OF_BIRTH => $born]),
@@ -101,14 +101,14 @@ final class ImportMatchingTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('o1', 'Osier Sample'));
         $this->importFrom($source);
         $person = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->sole()->localId())->sole();
-        $charge = $this->app->make(ContactDetailsCharge::class);
-        $this->assertTrue($charge->isInChargeElsewhere($person));
+        $charge = $this->app->make(ContactDetailsOwnership::class);
+        $this->assertTrue($charge->isManagedExternally($person));
 
         $administration = $this->app->make(PluginAdministration::class);
         $off = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($source, PluginState::Off)));
 
         $this->assertInstanceOf(InstalledPlugin::class, $off);
-        $this->assertFalse($charge->isInChargeElsewhere($person));
+        $this->assertFalse($charge->isManagedExternally($person));
     }
 
     public function test_a_temporary_password_leaves_the_source_in_charge_and_a_chosen_one_ends_its_charge(): void
@@ -117,15 +117,15 @@ final class ImportMatchingTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('o2', 'Osier Sample'));
         $this->importFrom($source);
         $person = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->sole()->localId())->sole();
-        $charge = $this->app->make(ContactDetailsCharge::class);
+        $charge = $this->app->make(ContactDetailsOwnership::class);
         $passwords = $this->app->make(Passwords::class);
 
         DB::transaction(static fn (): mixed => $passwords->setTemporary($person, 'k7mtw3hzr9cxv2pq', CarbonImmutable::now()->addDays(7)));
 
-        $this->assertTrue($charge->isInChargeElsewhere($person), 'An admin\'s temporary password leaves the source in charge.');
-        $this->assertArrayHasKey($person->id, $charge->inChargeElsewhereOfEach([$person]));
+        $this->assertTrue($charge->isManagedExternally($person), 'An admin\'s temporary password leaves the source in charge.');
+        $this->assertArrayHasKey($person->id, $charge->getManagedExternallyByPerson([$person]));
         DB::transaction(static fn (): mixed => $passwords->set($person, 'a password the person chose'));
-        $this->assertFalse($charge->isInChargeElsewhere($person), 'A password the person chose ends its charge.');
-        $this->assertSame([], $charge->inChargeElsewhereOfEach([$person]));
+        $this->assertFalse($charge->isManagedExternally($person), 'A password the person chose ends its charge.');
+        $this->assertSame([], $charge->getManagedExternallyByPerson([$person]));
     }
 }

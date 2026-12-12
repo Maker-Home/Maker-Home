@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use Tests\Feature\Registrations\RegistrationsTestCase;
@@ -87,7 +87,7 @@ final class CatalogueMarksTest extends RegistrationsTestCase
     private function everyRow(): array
     {
         $made = $this->callers->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], [Permission::SystemRoleView]);
         $items = [];
         $cursor = null;

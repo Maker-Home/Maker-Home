@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SuspensionRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -102,7 +102,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
     {
         $person = $this->member(null);
         $phone = $this->phoneOf($person);
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left a machine running.', ActedBy::person($this->people->person())));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'Left a machine running.', ActedBy::person($this->people->person())));
 
         $this->identify($this->codeOf($phone, $person), $this->holding(StartingRoles::MEMBERSHIP))->assertStatus(200)
             ->assertJsonPath('id', $person->public_id)->assertJsonPath('suspended', true);
@@ -286,7 +286,7 @@ final class IdentifyPersonTest extends AttendanceTestCase
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

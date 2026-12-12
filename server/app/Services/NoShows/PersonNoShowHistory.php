@@ -59,7 +59,7 @@ final readonly class PersonNoShowHistory
     public function page(Person $person, PageRequest $page): Page|Refusal
     {
         $sorted = [];
-        foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
+        foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             $sorted[] = ['at' => [$this->days->dayOf($noShow->classEndedAt), $noShow->registration->id], 'noShow' => $noShow];
         }
         usort($sorted, static fn (array $one, array $other): int => $other['at'] <=> $one['at']);
@@ -80,7 +80,7 @@ final readonly class PersonNoShowHistory
     public function rowOf(Registration $registration): ?PersonNoShow
     {
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
-        foreach ($this->noShows->of([$person])[$person->id] ?? [] as $noShow) {
+        foreach ($this->noShows->getByPerson([$person])[$person->id] ?? [] as $noShow) {
             if ($noShow->registration->id === $registration->id) {
                 return $this->answers($person, [$noShow])[0];
             }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\People\Minors;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -20,7 +20,7 @@ use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\CertificationDocuments;
 use App\Services\Documents\DocumentBook;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
@@ -71,7 +71,7 @@ final readonly class AttachedDocumentSamples
      * @param  Courses  $courses  The course that carries the handout.
      * @param  AgreementFixture  $agreementFixture  Makes the agreement the laser course asks.
      * @param  AgreementDocuments  $agreementBook  The version it stands at.
-     * @param  Agreements  $agreements  Records the one registrant's signature.
+     * @param  AgreementRepository  $agreements  Records the one registrant's signature.
      * @param  Minors  $minors  Whether a registrant is under 18, whose own signature alone does not count.
      * @param  ConnectionResolverInterface  $connections  The transaction the signature is recorded in. Its default connection is asked at each call.
      */
@@ -83,7 +83,7 @@ final readonly class AttachedDocumentSamples
         private Courses $courses,
         private AgreementFixture $agreementFixture,
         private AgreementDocuments $agreementBook,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private Minors $minors,
         private ConnectionResolverInterface $connections,
     ) {}
@@ -149,7 +149,7 @@ final readonly class AttachedDocumentSamples
             return 1;
         }
         $first = $adults[0];
-        $signed = $this->connections->connection()->transaction(fn (): AgreementSignature|Refusal => $this->agreements->record(new SignatureToRecord($version, $first, $first->display_name, AgreementSigningPlace::Portal)));
+        $signed = $this->connections->connection()->transaction(fn (): AgreementSignature|Refusal => $this->agreements->recordSignature(new RecordSignatureRequest($version, $first, $first->display_name, AgreementSigningPlace::Portal)));
         if ($signed instanceof Refusal) {
             throw new \LogicException('The sample signature was refused: '.$signed->message);
         }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ClassRequests;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Courses\CourseMissing;
@@ -42,7 +42,7 @@ final readonly class CourseAsks
      * @param  ClassRequestReader  $reader  The person's open requests.
      * @param  ClassRequestAnswers  $answers  Each open request as its operations give it.
      * @param  EventAudiences  $audiences  Whether the caller is a member now.
-     * @param  PersonRecords  $people  The caller's person.
+     * @param  PersonRepository  $people  The caller's person.
      * @param  CourseApplications  $applying  Their open instructor application for each, and whether they may apply.
      */
     public function __construct(
@@ -50,7 +50,7 @@ final readonly class CourseAsks
         private ClassRequestReader $reader,
         private ClassRequestAnswers $answers,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CourseApplications $applying,
     ) {}
 

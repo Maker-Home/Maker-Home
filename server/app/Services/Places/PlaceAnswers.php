@@ -6,7 +6,7 @@ namespace App\Services\Places;
 
 use App\Contracts\Access\AccessAgeLines;
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
@@ -71,7 +71,7 @@ final readonly class PlaceAnswers
      * @param  Authorizer  $permissions  Whether the caller may see the hardware there.
      * @param  PlaceRequirements  $requirements  What a tool or an area requires.
      * @param  AccessDecision  $decision  What a tool is to the caller.
-     * @param  PersonRecords  $people  The person a caller stands for.
+     * @param  PersonRepository  $people  The person a caller stands for.
      * @param  ClockInterface  $clock  The moment the caller is answered for.
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a tool or an area.
      * @param  ToolSessions  $sessions  Who holds each tool now.
@@ -85,7 +85,7 @@ final readonly class PlaceAnswers
         private Authorizer $permissions,
         private PlaceRequirements $requirements,
         private AccessDecision $decision,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ClockInterface $clock,
         private AccessAgeLines $ageLines,
         private ToolSessions $sessions,

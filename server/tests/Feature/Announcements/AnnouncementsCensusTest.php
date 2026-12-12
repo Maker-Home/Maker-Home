@@ -57,7 +57,7 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         $this->assertNotSame([], $files);
         foreach ($files as $file => $code) {
             // The persistent places are read and written through a transport, and nothing there sends a message.
-            $keeps = basename($file) === 'PersistentPlaceKeeping.php';
+            $keeps = basename($file) === 'PersistentPlaceSync.php';
             foreach ([...($keeps ? [] : ['Transport', 'PluginRegistry']), 'Models\\Notifications', 'BroadcastRecipients', 'BroadcastSending', 'BroadcastHandOver', 'OutgoingMessage'] as $named) {
                 $this->assertStringNotContainsString($named, $code, basename($file).' names '.$named.': the broadcasts part sends, and nothing here.');
             }

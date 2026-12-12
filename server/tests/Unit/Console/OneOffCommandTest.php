@@ -7,7 +7,7 @@ namespace Tests\Unit\Console;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Contracts\OperatorFacts;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Contracts\Console\Kernel;
@@ -158,9 +158,9 @@ final class OneOffCommandTest extends TestCase
 
         $this->swap(OperatorFacts::class, new FixedOperatorFacts('test-host', 'operator'));
         // The one person on file, so a run for anyone else is refused before the script runs.
-        $people = $this->createStub(PersonRecords::class);
+        $people = $this->createStub(PersonRepository::class);
         $people->method('find')->willReturnCallback(static fn (string $publicId): ?Person => $publicId === self::PERSON ? new Person : null);
-        $this->swap(PersonRecords::class, $people);
+        $this->swap(PersonRepository::class, $people);
 
         $this->script = new SampleOneOffCommand;
         $this->app->make(Kernel::class)->registerCommand($this->script);

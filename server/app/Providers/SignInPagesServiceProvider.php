@@ -10,7 +10,7 @@ use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\FrontendOrigins;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Contracts\SignInPages\BreachedPasswords;
-use App\Contracts\SignInPages\HeldGuesses;
+use App\Contracts\SignInPages\GuessHolds;
 use App\Contracts\SignInPages\RecoveryStamps;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Listeners\SignInPages\ConfirmTypedMessageAddress;
@@ -92,7 +92,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
         $this->app->singleton(SignInPagesAddresses::class, static fn (): SignInPagesAddresses => new SignInPagesAddresses((string) config('app.url')));
         $this->app->singleton(SignInPagesQueue::class);
         $this->app->singleton(BreachedPasswords::class, NoKnownBreaches::class);
-        $this->app->singleton(HeldGuesses::class, HeldGuessEvents::class);
+        $this->app->singleton(GuessHolds::class, HeldGuessEvents::class);
         $this->app->singleton(RecoveryStamps::class, StoredRecoveryStamps::class);
         $this->app->singleton(SetUpLinks::class, QueuedSetUpLinks::class);
         $this->app->singleton(FrontendOrigins::class, FrontendHome::class);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\FrontendAuthenticators;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Services\SecondFactor\SecondFactorService;
 use App\Services\SignInPages\ReauthenticationWords;
@@ -20,11 +20,11 @@ use App\Support\Api\Caller;
 final readonly class OwnFactorWords
 {
     /**
-     * @param  PersonRecords  $people  The person the reauthentication is for.
+     * @param  PersonRepository  $people  The person the reauthentication is for.
      * @param  SecondFactorService  $factors  Their second factors.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private SecondFactorService $factors,
     ) {}
 

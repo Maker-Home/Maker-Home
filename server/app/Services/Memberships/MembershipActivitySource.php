@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipActivity;
@@ -53,19 +53,19 @@ final readonly class MembershipActivitySource implements ActivitySource
 
     /**
      * @param  MembershipDays  $days  The organization's days and the time now.
-     * @param  Households  $households  The households a person is in, and when their place began.
-     * @param  MembershipStandings  $standings  The facts of each membership, as standing reads them.
+     * @param  HouseholdRepository  $households  The households a person is in, and when their place began.
+     * @param  MembershipStatuses  $standings  The facts of each membership, as standing reads them.
      * @param  MembershipPlans  $plans  The plans each membership has been on.
      * @param  PeriodCorrections  $corrections  The day each span now ends.
-     * @param  Suspensions  $suspensions  The person's suspensions.
+     * @param  SuspensionRepository  $suspensions  The person's suspensions.
      */
     public function __construct(
         private MembershipDays $days,
-        private Households $households,
-        private MembershipStandings $standings,
+        private HouseholdRepository $households,
+        private MembershipStatuses $standings,
         private MembershipPlans $plans,
         private PeriodCorrections $corrections,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
     ) {}
 
     /**
@@ -109,8 +109,8 @@ final readonly class MembershipActivitySource implements ActivitySource
         $at = self::moment($now);
 
         return count($this->membershipLines($person, $now))
-            + CursorPager::cappedCount($this->suspensions->ofPerson($person)->where('starts_at', '<=', $at))
-            + CursorPager::cappedCount($this->suspensions->ofPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at));
+            + CursorPager::cappedCount($this->suspensions->queryForPerson($person)->where('starts_at', '<=', $at))
+            + CursorPager::cappedCount($this->suspensions->queryForPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at));
     }
 
     /**
@@ -142,7 +142,7 @@ final readonly class MembershipActivitySource implements ActivitySource
     private function membershipLines(Person $person, \DateTimeImmutable $now): array
     {
         $today = $this->days->dayOf($now);
-        $households = $this->households->householdKeysOn([$person->id], $today)[$person->id] ?? [];
+        $households = $this->households->getHouseholdKeysOnDate([$person->id], $today)[$person->id] ?? [];
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->where(static function (Builder $query) use ($person, $households): void {
             $query->where(static fn (Builder $own): Builder => $own->where('person_id', $person->id)->whereNull('household_id'));
@@ -155,7 +155,7 @@ final readonly class MembershipActivitySource implements ActivitySource
         }
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
         $byKey = array_combine($ids, $memberships);
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $timelines = $this->plans->timelines($memberships);
         $changes = MembershipPlanChange::query()->whereIn('membership_id', $ids)
             ->whereIn('state', [PlanChangeState::Applied->value, PlanChangeState::Scheduled->value])
@@ -180,7 +180,7 @@ final readonly class MembershipActivitySource implements ActivitySource
         foreach ($periods as $period) {
             $spansOf[$period->membership_id][] = ['period' => $period, 'paidThrough' => array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through];
         }
-        $placesBegan = $this->households->placesBeganBy([$person->id], $today)[$person->id] ?? [];
+        $placesBegan = $this->households->getMemberSinceDates([$person->id], $today)[$person->id] ?? [];
 
         $lines = [];
         foreach ($memberships as $membership) {
@@ -234,9 +234,9 @@ final readonly class MembershipActivitySource implements ActivitySource
     private function suspensionLines(Person $person, MergedBound $bound, int $limit, \DateTimeImmutable $now): array
     {
         $at = self::moment($now);
-        $begun = $this->suspensions->ofPerson($person)->where('starts_at', '<=', $at);
+        $begun = $this->suspensions->queryForPerson($person)->where('starts_at', '<=', $at);
         $bound->keep($begun, 'starts_at', 'public_id');
-        $ended = $this->suspensions->ofPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at);
+        $ended = $this->suspensions->queryForPerson($person)->whereNotNull('ends_at')->where('ends_at', '<=', $at);
         $bound->keep($ended, 'ends_at', 'public_id');
         $lines = [];
         foreach ($bound->ordered($begun, 'starts_at', 'public_id')->limit($limit)->get() as $suspension) {

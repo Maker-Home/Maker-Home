@@ -51,7 +51,7 @@ final readonly class AgeLineCheck
         }
         $all = $set->all();
         $defaults = [];
-        foreach ($this->ages->bands() as $band) {
+        foreach ($this->ages->listBands() as $band) {
             if (isset($all[$band->from])) {
                 $defaults[$band->from] = $all[$band->from];
             }
@@ -79,7 +79,7 @@ final readonly class AgeLineCheck
      */
     public function check(array $lines, string $field = self::FIELD): AgeLines|Refusal
     {
-        $starts = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands());
+        $starts = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->listBands());
         $checked = [];
         foreach ($lines as $place => $given) {
             $at = $field.'.'.$place.'.fromAge';
@@ -135,7 +135,7 @@ final readonly class AgeLineCheck
     {
         return array_map(
             static fn (AgeBand $band): array => ['band' => $band, 'line' => $lines->lineFor($band->from)],
-            $this->ages->bands(),
+            $this->ages->listBands(),
         );
     }
 }

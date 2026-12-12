@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\People\PersonPrivatePhoto;
@@ -63,7 +63,7 @@ final class KeyPrivatePhotoTest extends PersonProfileTestCase
     public function test_a_key_never_sets_its_makers_own_photo_and_one_without_the_permission_is_refused(): void
     {
         $made = $this->photoKey();
-        $maker = $this->app->make(PersonRecords::class)->find($made->key->made_by_person);
+        $maker = $this->app->make(PersonRepository::class)->find($made->key->made_by_person);
         $this->assertNotNull($maker);
         $unable = KeysAlone::make($this->app, $this->people, [Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $other = $this->people->withSignIn();

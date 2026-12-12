@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignInLinks;
 
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
@@ -94,7 +94,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
         $person = $this->people->withSignIn();
         $used = $this->app->make(SignInLinks::class)->issue($person, LinkType::SignIn);
         $this->press($this->opened(self::secretOf($used->address)))->assertStatus(200);
-        $session = $this->app->make(SignInSessions::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
+        $session = $this->app->make(SignInSessionRepository::class)->start($person, SignInFactor::Password, CallerFixture::DEVICE, CallerFixture::ADDRESS);
         $reauthentication = $this->app->make(SignInLinks::class)->issue($person, LinkType::SecurityReauthentication, session: $session, securityChange: SecurityChange::Password);
 
         $answers = [
@@ -145,7 +145,7 @@ final class OpenSignInLinkTest extends FrontendSignInLinksTestCase
             'suggestedPasswordLength' => null,
             'secondFactorFirst' => false,
             'address' => $new,
-            'messagesMove' => $this->app->make(SignInAddresses::class)->movesMessages($person),
+            'messagesMove' => $this->app->make(SignInAddressRepository::class)->isMessageEmailFollowing($person),
             'openingId' => $response->json('openingId'),
         ], ApiTestCase::withoutTags($response->json()));
         $this->assertStringNotContainsString($this->addressOf($person), (string) $response->getContent(), 'A mistyped address is never told the address the person signs in with.');

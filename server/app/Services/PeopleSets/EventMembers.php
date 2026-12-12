@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\PeopleSets\PeopleSetOfStanding;
+use App\Contracts\PeopleSets\PeopleSetOfStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\People\Person;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 
 /**
  * The members as events and classes count them (docs/design.md EVT-1, EVT-3, MEM-24): everyone in good standing
  * or in grace, and anyone pending only because their paid first term waits for a course
- * ({@see PersonStanding::isEventMember()}). They register at the member price and for events for members. Events
+ * ({@see PersonStatus::isEventMember()}). They register at the member price and for events for members. Events
  * alone follow it: every other member set is unchanged, and no record names this one ({@see PeopleSetKey::eventsAlone()}).
  */
-final readonly class EventMembers implements PeopleSetOfStanding
+final readonly class EventMembers implements PeopleSetOfStatus
 {
     /**
      * @param  StandingPeopleReader  $standing  Where people stand.
@@ -51,7 +51,7 @@ final readonly class EventMembers implements PeopleSetOfStanding
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function standingAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
         return $this->standing->at($person, $at);
     }
@@ -59,12 +59,12 @@ final readonly class EventMembers implements PeopleSetOfStanding
     /**
      * The one choice, null, where the person is a member as events count one.
      *
-     * @param  PersonStanding  $standing  Where the person stands.
+     * @param  PersonStatus  $standing  Where the person stands.
      * @param  list<?string>  $recordIds  The ids asked: the set names no record.
      * @return list<?string>
      */
     #[\Override]
-    public function heldByStanding(PersonStanding $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
     {
         return $standing->isEventMember() ? [null] : [];
     }
@@ -75,7 +75,7 @@ final readonly class EventMembers implements PeopleSetOfStanding
      * @param  ?string  $recordId  The record id sent; none is taken.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         return $recordId === null;
     }
@@ -87,9 +87,9 @@ final readonly class EventMembers implements PeopleSetOfStanding
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
-        return $this->standing->everyoneStandingNow(static fn (PersonStanding $standing): bool => $standing->isEventMember());
+        return $this->standing->everyoneStandingNow(static fn (PersonStatus $standing): bool => $standing->isEventMember());
     }
 
     /**
@@ -99,7 +99,7 @@ final readonly class EventMembers implements PeopleSetOfStanding
      * @return array<string, string>
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return [];
     }

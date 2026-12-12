@@ -78,7 +78,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
      * @return list<string>
      */
     #[\Override]
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array
     {
         if ($recordIds === []) {
             return [];
@@ -108,7 +108,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
      * @param  ?string  $recordId  The role's public id.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         $role = $this->role($recordId);
 
@@ -122,7 +122,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         $role = $this->role($recordId);
         if ($role === null) {
@@ -139,7 +139,7 @@ final readonly class RoleHolders implements PeopleSetOfRecords
      * @return array<string, string> The name, by the public id.
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map(strval(...), Role::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
     }

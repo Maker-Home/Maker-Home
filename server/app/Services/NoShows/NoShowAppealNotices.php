@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\NoShows;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Enums\NoShows\NoShowAppealStatus;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -50,7 +50,7 @@ final readonly class NoShowAppealNotices
      * @param  NoShowAppeals  $appeals  Where the appeal stands when it is sent.
      * @param  EventBook  $events  The class's title and its meetings.
      * @param  EventDays  $days  The organization's day of a meeting.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealsTable  $table  Whether the appeals' records are there yet.
      */
     public function __construct(
@@ -58,7 +58,7 @@ final readonly class NoShowAppealNotices
         private NoShowAppeals $appeals,
         private EventBook $events,
         private EventDays $days,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private NoShowAppealsTable $table,
     ) {}
 
@@ -106,7 +106,7 @@ final readonly class NoShowAppealNotices
             'class' => $this->events->rulesOf($event)->title,
             'day' => $first === null ? 'a day still to be set' : $this->days->local($first->starts_at)->format(self::DAY_FORMAT),
         ];
-        foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $each) {
+        foreach ([$person, ...$this->guardianships->getGuardians($person)] as $each) {
             $this->notifier->send($key, new NotificationTarget(Recipient::person($each), $parameters), $key.'.'.$appeal->public_id);
         }
 

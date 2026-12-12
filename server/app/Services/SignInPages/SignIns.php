@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\FrontendSignIn\FrontendSignInState;
 use App\Enums\SignIn\SignInFactor;
@@ -63,22 +63,22 @@ final readonly class SignIns
     public const string GUARD = 'signIn';
 
     /**
-     * @param  SignInSessions  $sessions  Starts and ends sign-in sessions.
+     * @param  SignInSessionRepository  $sessions  Starts and ends sign-in sessions.
      * @param  SecondFactorStep  $secondFactor  The step after the first factor.
      * @param  AuthFactory  $auth  Laravel's guards.
      * @param  ClockInterface  $clock  The time now.
-     * @param  SignInAddresses  $signInAddresses  The address a browser signs in with, to know it again.
+     * @param  SignInAddressRepository  $signInAddresses  The address a browser signs in with, to know it again.
      * @param  KnownBrowsers  $known  What a browser has signed in as.
      * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
      * @param  ConnectionResolverInterface  $connections  The transaction a session is started and announced in. Its default connection is asked at each call.
      * @param  TransactionTry  $tries  The try of an API write open now, marked by a sign-out made in it.
      */
     public function __construct(
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private SecondFactorStep $secondFactor,
         private AuthFactory $auth,
         private ClockInterface $clock,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private KnownBrowsers $known,
         private HookAnnouncer $hooks,
         private ConnectionResolverInterface $connections,
@@ -110,7 +110,7 @@ final readonly class SignIns
     public function firstFactor(Request $request, Person $person, SignInFactor $factor): SignInOutcome
     {
         $inProgress = new SignInInProgress($person->publicId(), $factor, CarbonImmutable::instance($this->clock->now())->utc());
-        $step = $this->secondFactor->forSignIn($inProgress);
+        $step = $this->secondFactor->getSignInStep($inProgress);
         if ($step !== null) {
             $inProgress->keepIn($request->session());
 
@@ -124,12 +124,12 @@ final readonly class SignIns
             return $session;
         });
         $next = $this->returnAddress($request);
-        $setUp = $this->secondFactor->forSetUp($person);
+        $setUp = $this->secondFactor->getSetUpStep($person);
         if ($setUp === null) {
             return new SignInOutcome(FrontendSignInState::SignedIn, $next);
         }
         if ($next !== SignInPagesAddresses::SECURITY) {
-            $this->secondFactor->keepSetUpReturn($session, $next);
+            $this->secondFactor->storeSetUpReturn($session, $next);
         }
 
         return new SignInOutcome(FrontendSignInState::SignedIn, $setUp);
@@ -150,7 +150,7 @@ final readonly class SignIns
         SignInInProgress::forget($request->session());
         $this->connections->connection()->transaction(function () use ($request, $person): void {
             $session = $this->sessions->start($person, SignInFactor::Password, $this->deviceOf($request), AddressFacts::of($request)->callerAddress());
-            $this->signIn($request, $this->sessions->prove($session, SignInFactor::DevelopmentSignIn));
+            $this->signIn($request, $this->sessions->verifyFactor($session, SignInFactor::DevelopmentSignIn));
         });
 
         return new SignInOutcome(FrontendSignInState::SignedIn, $this->returnAddress($request));
@@ -172,7 +172,7 @@ final readonly class SignIns
         }
         $this->guard()->login($session);
         $request->session()->regenerateToken();
-        $address = $this->signInAddresses->of($session->signedInPerson())?->value;
+        $address = $this->signInAddresses->findForPerson($session->signedInPerson())?->value;
         if ($address === null) {
             return;
         }
@@ -204,7 +204,7 @@ final readonly class SignIns
             $this->guard()->login($session);
             $request->session()->regenerateToken();
         }
-        $address = $this->signInAddresses->of($session->signedInPerson())?->value;
+        $address = $this->signInAddresses->findForPerson($session->signedInPerson())?->value;
         if ($address !== null) {
             $this->known->remember($request->session(), $address);
         }
@@ -222,7 +222,7 @@ final readonly class SignIns
      */
     public function knowAsSignedIn(Request $request, Person $person): void
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($address !== null) {
             $this->known->remember($request->session(), $address);
         }

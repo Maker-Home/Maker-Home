@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\AccessCards;
 
-use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\ChildrenPendingSignIn;
 use App\Contracts\People\PlanChildren;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -17,7 +17,7 @@ use App\Support\ActedBy;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Permissions\StartingRoles;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\AccessCards\ScriptedChildrenAwaitingSignIn;
+use Tests\Support\AccessCards\ScriptedChildrenPendingSignIn;
 
 /**
  * The operations of the access cards (docs/design.md ACC-6, ACC-18, D195, D273, NTF-9, AUD-3, SEC-10,
@@ -143,9 +143,9 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
     {
         $admin = $this->cardAdmin();
         $child = $this->people->person();
-        $children = new ScriptedChildrenAwaitingSignIn;
+        $children = new ScriptedChildrenPendingSignIn;
         $children->awaiting = [$child->public_id];
-        $this->swap(ChildrenAwaitingSignIn::class, $children);
+        $this->swap(ChildrenPendingSignIn::class, $children);
 
         $this->callOperation('POST', $this->cardsOf($child), ['number' => $this->newNumber()], $admin['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'signInNotSetUp');
@@ -165,8 +165,8 @@ final class AccessCardOperationsTest extends AccessCardsTestCase
 
     public function test_the_people_part_answers_whether_a_child_awaits_a_sign_in_and_a_person_off_any_plan_does_not(): void
     {
-        $this->assertSame($this->app->make(PlanChildren::class), $this->app->make(ChildrenAwaitingSignIn::class));
-        $this->assertFalse($this->app->make(ChildrenAwaitingSignIn::class)->awaitsSignIn($this->people->person()));
+        $this->assertSame($this->app->make(PlanChildren::class), $this->app->make(ChildrenPendingSignIn::class));
+        $this->assertFalse($this->app->make(ChildrenPendingSignIn::class)->isPendingSignIn($this->people->person()));
     }
 
     public function test_assigning_asks_a_recent_reauthentication(): void

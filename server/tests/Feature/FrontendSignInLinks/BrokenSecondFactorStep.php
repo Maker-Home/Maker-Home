@@ -31,7 +31,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forSignIn(SignInInProgress $signIn): ?string
+    public function getSignInStep(SignInInProgress $signIn): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -44,7 +44,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forReauthentication(Reauthentication $reauthentication): ?string
+    public function getReauthenticationStep(Reauthentication $reauthentication): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -58,7 +58,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forChange(SignInSession $session, string $change): ?string
+    public function getChangeStep(SignInSession $session, string $change): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -71,7 +71,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forLink(SignInLink $link): ?string
+    public function getLinkStep(SignInLink $link): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -84,7 +84,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function linkReauthentication(SignInLink $link): ?SignInFactor
+    public function pullLinkReauthentication(SignInLink $link): ?SignInFactor
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -97,7 +97,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function forSetUp(Person $person): ?string
+    public function getSetUpStep(Person $person): ?string
     {
         throw new \RuntimeException(self::FAILURE);
     }
@@ -111,7 +111,7 @@ final readonly class BrokenSecondFactorStep implements SecondFactorStep
      * @throws \RuntimeException Always.
      */
     #[\Override]
-    public function keepSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $address): void
     {
         throw new \RuntimeException(self::FAILURE);
     }

@@ -9,17 +9,17 @@ use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Contracts\Pricing\PriceQuotes;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Contracts\Seams\SeamDefault;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Services\Seams\PlanOnRecordTermPlans;
 use App\Support\Seams\DueItemSources;
 use App\Support\Seams\NoGraceExtensions;
 use App\Support\Seams\PausedCheckoutGuard;
 use App\Support\Seams\RefusingDonationOffers;
 use App\Support\Seams\RefusingPriceQuotes;
-use App\Support\Seams\RefusingRecoveryCases;
-use App\Support\Seams\RefusingSinglePurposeLinks;
+use App\Support\Seams\RefusingRecoveryCaseRepository;
+use App\Support\Seams\RefusingSinglePurposeLinkRepository;
 use App\Support\Seams\RenewalHolds;
 use App\Support\Seams\RuleCalls;
 use App\Support\Seams\SeamDefaultsMade;
@@ -53,9 +53,9 @@ final class SeamsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singletonIf(CheckoutGuard::class, PausedCheckoutGuard::class);
-        $this->app->singletonIf(SinglePurposeLinks::class, RefusingSinglePurposeLinks::class);
+        $this->app->singletonIf(SinglePurposeLinkRepository::class, RefusingSinglePurposeLinkRepository::class);
         $this->app->singletonIf(PriceQuotes::class, RefusingPriceQuotes::class);
-        $this->app->singletonIf(RecoveryCases::class, RefusingRecoveryCases::class);
+        $this->app->singletonIf(RecoveryCaseRepository::class, RefusingRecoveryCaseRepository::class);
         $this->app->singletonIf(GraceExtensions::class, NoGraceExtensions::class);
         $this->app->singletonIf(TermPlans::class, PlanOnRecordTermPlans::class);
         $this->app->singletonIf(DonationOffers::class, RefusingDonationOffers::class);
@@ -72,8 +72,8 @@ final class SeamsServiceProvider extends ServiceProvider
         $this->app->singleton(PlanOnRecordTermPlans::class);
         $this->app->singleton(RefusingDonationOffers::class);
         $this->app->singleton(RefusingPriceQuotes::class);
-        $this->app->singleton(RefusingRecoveryCases::class);
-        $this->app->singleton(RefusingSinglePurposeLinks::class);
+        $this->app->singleton(RefusingRecoveryCaseRepository::class);
+        $this->app->singleton(RefusingSinglePurposeLinkRepository::class);
         $this->app->singleton(RuleCalls::class);
         $this->app->singleton(WaitingSeams::class);
     }

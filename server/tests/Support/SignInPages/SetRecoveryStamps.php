@@ -21,7 +21,7 @@ final class SetRecoveryStamps implements RecoveryStamps
      * @param  string  $address  The address.
      */
     #[\Override]
-    public function stampFor(string $address): string
+    public function getStamp(string $address): string
     {
         return $this->stamps[mb_strtolower(trim($address))] ?? '';
     }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Authorizer;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -56,8 +56,8 @@ final readonly class PeopleSearchSource implements SearchSource
     /**
      * @param  Authorizer  $permissions  Who may list people and see what of them.
      * @param  PersonListSight  $sight  Whether a caller searches contact details.
-     * @param  MembershipStandings  $standings  Where each person stands now.
-     * @param  Suspensions  $suspensions  Who is suspended now.
+     * @param  MembershipStatuses  $standings  Where each person stands now.
+     * @param  SuspensionRepository  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      * @param  PhoneNumbers  $numbers  The forms a phone number is found by.
@@ -65,8 +65,8 @@ final readonly class PeopleSearchSource implements SearchSource
     public function __construct(
         private Authorizer $permissions,
         private PersonListSight $sight,
-        private MembershipStandings $standings,
-        private Suspensions $suspensions,
+        private MembershipStatuses $standings,
+        private SuspensionRepository $suspensions,
         private ClockInterface $clock,
         private MembershipPlans $plans,
         private PhoneNumbers $numbers,
@@ -294,7 +294,7 @@ final readonly class PeopleSearchSource implements SearchSource
         if ($people === []) {
             return [];
         }
-        $standings = $this->standings->peopleStandingsNow($people);
+        $standings = $this->standings->getPersonStatusesNow($people);
         $memberships = [];
         foreach ($standings as $standing) {
             if ($standing->membership !== null) {
@@ -302,7 +302,7 @@ final readonly class PeopleSearchSource implements SearchSource
             }
         }
         $plans = array_map(static fn (Plan $plan): string => $plan->name, $this->plans->plansNow(array_values($memberships)));
-        $suspended = array_flip($this->suspensions->suspendedAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()));
+        $suspended = array_flip($this->suspensions->listSuspendedAt(array_map(static fn (Person $person): int => $person->id, $people), $this->clock->now()));
         $details = [];
         foreach ($people as $person) {
             $standing = $standings[$person->id] ?? null;

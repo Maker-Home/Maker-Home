@@ -26,7 +26,7 @@ final readonly class StoredRecoveryStamps implements RecoveryStamps
      * @param  string  $address  The address typed, or the person's sign-in address.
      */
     #[\Override]
-    public function stampFor(string $address): string
+    public function getStamp(string $address): string
     {
         $personKey = $this->accounts->byAddress($address)->id ?? 0;
         $setAt = Password::query()->where('person_id', $personKey)->value('updated_at');

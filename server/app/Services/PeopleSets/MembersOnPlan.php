@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\PeopleSets\PeopleSetOfRecords;
-use App\Contracts\PeopleSets\PeopleSetOfStanding;
+use App\Contracts\PeopleSets\PeopleSetOfStatus;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipPlans;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -22,17 +22,17 @@ use Psr\Clock\ClockInterface;
  * grace. A person's standing comes from the best of the memberships that cover them, so a person with
  * two is on the plan of that one. A plan that is not on record holds nobody.
  */
-final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfStanding
+final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfStatus
 {
     /**
      * @param  StandingPeopleReader  $standing  Where people stand.
-     * @param  Households  $households  Who is in a household a membership covers.
+     * @param  HouseholdRepository  $households  Who is in a household a membership covers.
      * @param  ClockInterface  $clock  The time now, for the people on the plan now.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      */
     public function __construct(
         private StandingPeopleReader $standing,
-        private Households $households,
+        private HouseholdRepository $households,
         private ClockInterface $clock,
         private MembershipPlans $plans,
     ) {}
@@ -71,13 +71,13 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * @return list<string>
      */
     #[\Override]
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array
     {
         if ($recordIds === []) {
             return [];
         }
 
-        return array_values(array_filter($this->heldByStanding($this->standing->at($person, $at), $recordIds), static fn (?string $id): bool => $id !== null));
+        return array_values(array_filter($this->listRecordsForStatus($this->standing->at($person, $at), $recordIds), static fn (?string $id): bool => $id !== null));
     }
 
     /**
@@ -87,7 +87,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function standingAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
         return $this->standing->at($person, $at);
     }
@@ -96,12 +96,12 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * Of some plans, the one a person who stands so is a member on: at most one, the plan of the membership that
      * makes them a member.
      *
-     * @param  PersonStanding  $standing  Where the person stands.
+     * @param  PersonStatus  $standing  Where the person stands.
      * @param  list<?string>  $recordIds  The plans' public ids.
      * @return list<?string>
      */
     #[\Override]
-    public function heldByStanding(PersonStanding $standing, array $recordIds): array
+    public function listRecordsForStatus(PersonStatus $standing, array $recordIds): array
     {
         if ($recordIds === [] || ! ($standing->standing?->isMember() ?? false) || $standing->membership === null) {
             return [];
@@ -117,7 +117,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * @param  ?string  $recordId  The plan's public id.
      */
     #[\Override]
-    public function choosable(?string $recordId): bool
+    public function isChoosable(?string $recordId): bool
     {
         return $this->plan($recordId) !== null;
     }
@@ -130,7 +130,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * @return list<Person>
      */
     #[\Override]
-    public function people(?string $recordId): array
+    public function listPeople(?string $recordId): array
     {
         $plan = $this->plan($recordId);
         if ($plan === null) {
@@ -140,7 +140,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
         $candidates = [];
         foreach ($this->plans->whereOnPlanNow(Membership::query(), [$plan->id])->orderBy('id')->get() as $membership) {
             $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-            $covered = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->people($household);
+            $covered = $household === null ? Person::query()->whereKey($membership->person_id)->get()->all() : $this->households->getPeople($household);
             foreach ($covered as $person) {
                 $candidates[$person->id] = $person;
             }
@@ -171,7 +171,7 @@ final readonly class MembersOnPlan implements PeopleSetOfRecords, PeopleSetOfSta
      * @return array<string, string> The name, by the public id.
      */
     #[\Override]
-    public function recordNames(array $recordIds): array
+    public function getRecordNames(array $recordIds): array
     {
         return $recordIds === [] ? [] : array_map(strval(...), Plan::query()->whereIn('public_id', $recordIds)->pluck('name', 'public_id')->all());
     }

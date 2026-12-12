@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Items\ItemPriceTerm;
 use App\Enums\Payments\PaymentsChargeState;
@@ -170,7 +170,7 @@ final class SecondTakeWaitsTest extends RecurringItemsTestCase
         $first = $this->writer()->take(new ItemTake($family['adult'], $term, $by, RecurringItemFixture::shown($this->writer(), $family['adult'], $term, true), true, shownPayerKey: $family['payer']->id));
         $this->assertInstanceOf(ItemTaken::class, $first);
         $later = $this->member();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $this->assertNotInstanceOf(Refusal::class, $households->add($family['household'], $later));
         $this->assertTrue($households->changePayer($family['household'], $later));
 

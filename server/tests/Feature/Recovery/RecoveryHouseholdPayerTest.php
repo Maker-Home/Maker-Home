@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Recovery;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\Payments\PaymentsChargeState;
@@ -96,7 +96,7 @@ final class RecoveryHouseholdPayerTest extends RecoveryTestCase
      */
     private function changePayer(Household $household, Person $payer): void
     {
-        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(Households::class)->changePayer($household, $payer)));
+        $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(HouseholdRepository::class)->changePayer($household, $payer)));
     }
 
     /**

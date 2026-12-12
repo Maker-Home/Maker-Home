@@ -33,7 +33,7 @@ final class FreeMonthsRacesTest extends MembershipsTestCase
             $made = array_values($this->stored(FreeMonthGrant::class)->where('membership_id', $membership->id)->pluck('public_id')->map(static fn (mixed $id): string => (string) $id)->all());
             $this->assertCount(2, $made, 'Two grants, round '.$round.'.');
             $this->assertSame($this->sorted($made), $this->sorted($outcomes), 'Each is answered with its own, round '.$round.'.');
-            $this->assertSame([2], array_values($this->app->make(FreeMonths::class)->leftOf([$membership])));
+            $this->assertSame([2], array_values($this->app->make(FreeMonths::class)->getMonthsLeftByMembership([$membership])));
         }
     }
 
@@ -42,7 +42,7 @@ final class FreeMonthsRacesTest extends MembershipsTestCase
         $admin = $this->people->person();
         foreach (range(1, 3) as $round) {
             $membership = $this->fixture->inGoodStanding();
-            $grant = $this->app->make(FreeMonths::class)->give($membership, 2, 'Thank you for helping.', ActedBy::person($admin), null);
+            $grant = $this->app->make(FreeMonths::class)->grant($membership, 2, 'Thank you for helping.', ActedBy::person($admin), null);
             $this->assertInstanceOf(FreeMonthGrant::class, $grant);
             $act = ['takeBack', $grant->public_id, $admin->public_id];
 

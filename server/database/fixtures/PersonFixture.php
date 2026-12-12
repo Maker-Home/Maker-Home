@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\RandomSource;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -32,20 +32,20 @@ use Carbon\CarbonImmutable;
 final readonly class PersonFixture
 {
     /**
-     * @param  PersonRecords  $people  Makes people.
-     * @param  SignInAddresses  $signIns  Gives a sign-in address.
-     * @param  Households  $households  Makes households.
-     * @param  Guardianships  $guardianships  Ties guardians.
-     * @param  Suspensions  $suspensions  Suspends people.
+     * @param  PersonRepository  $people  Makes people.
+     * @param  SignInAddressRepository  $signIns  Gives a sign-in address.
+     * @param  HouseholdRepository  $households  Makes households.
+     * @param  GuardianshipRepository  $guardianships  Ties guardians.
+     * @param  SuspensionRepository  $suspensions  Suspends people.
      * @param  PersonAges  $ages  Today, as ages count it.
      * @param  RandomSource  $random  The tail of every name.
      */
     public function __construct(
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
-        private Households $households,
-        private Guardianships $guardianships,
-        private Suspensions $suspensions,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
+        private HouseholdRepository $households,
+        private GuardianshipRepository $guardianships,
+        private SuspensionRepository $suspensions,
         private PersonAges $ages,
         private RandomSource $random,
     ) {}
@@ -97,7 +97,7 @@ final readonly class PersonFixture
     public function withSignIn(int $age = 34): Person
     {
         $person = $this->person($age);
-        if ($this->signIns->changeOwn($person, 'signin-'.$this->tail().'@example.org') !== SignInAddressOutcome::Changed) {
+        if ($this->signIns->changeOwnAddress($person, 'signin-'.$this->tail().'@example.org') !== SignInAddressResult::Changed) {
             throw new \LogicException('The sample sign-in address was not given.');
         }
 

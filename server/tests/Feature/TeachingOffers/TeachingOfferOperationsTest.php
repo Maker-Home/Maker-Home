@@ -171,7 +171,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
 
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferWithdrawn, 'teachingOfferId', $mine));
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferDeclined, 'teachingOfferId', $theirs));
-        $targets = $this->app->make(InstructorOfTeachingOffer::class)->targets($this->notice('teachingOffer.declined'), $this->hook(HookName::TeachingOfferDeclined, ['teachingOfferId' => $theirs]));
+        $targets = $this->app->make(InstructorOfTeachingOffer::class)->getTargets($this->notice('teachingOffer.declined'), $this->hook(HookName::TeachingOfferDeclined, ['teachingOfferId' => $theirs]));
         $this->assertCount(1, $targets);
         $this->assertSame($other->id, $targets[0]->recipient->person?->id);
         $this->assertSame('Another instructor is teaching it.', $targets[0]->parameters['reason']);

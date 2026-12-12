@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Referrals;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Models\Memberships\Membership;
 use App\Models\People\Household;
@@ -137,7 +137,7 @@ final class JoinReferralTest extends JoiningTestCase
     {
         $holder = $this->member();
         $minor = $this->people->person();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = DB::transaction(static fn (): Household|Refusal => $households->create($holder));
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue(DB::transaction(static fn (): true|Refusal => $households->add($household, $minor)));
@@ -199,7 +199,7 @@ final class JoinReferralTest extends JoiningTestCase
         $this->opened[$joiner->id] ??= $this->fixture->inGoodStanding(holder: $joiner);
         $membership = $this->opened[$joiner->id];
         DB::transaction(function () use ($joiner, $membership, $code, $newPerson, $purchaseId): void {
-            $this->app->make(JoinReferrals::class)->recordJoin($joiner, $membership, $code, $newPerson, $purchaseId);
+            $this->app->make(JoinReferrals::class)->recordReferral($joiner, $membership, $code, $newPerson, $purchaseId);
         });
     }
 }

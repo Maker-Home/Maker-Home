@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\GraceExtension;
@@ -29,7 +29,7 @@ final readonly class GraceExtensionWriter
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
-     * @param  MembershipStandings  $standings  Whether the membership has ended.
+     * @param  MembershipStatuses  $standings  Whether the membership has ended.
      * @param  GraceExtensionService  $extensions  The newest row.
      * @param  MembershipDays  $days  Today.
      * @param  MembershipCoverage  $coverage  Whom a membership covers today.
@@ -39,7 +39,7 @@ final readonly class GraceExtensionWriter
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private GraceExtensionService $extensions,
         private MembershipDays $days,
         private MembershipCoverage $coverage,
@@ -115,7 +115,7 @@ final readonly class GraceExtensionWriter
         if ($answerable !== null && $this->coverage->covers($stored, $answerable->id)) {
             return new Refusal(RefusalCode::OwnRecord, "You can't change the grace of your own membership. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, and nobody extends their own grace (PAY-26).');
         }
-        $standing = $this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false);
+        $standing = $this->standings->getFactsByMembership([$stored])[$stored->id]->standingOn($this->days->today(), false);
         if ($standing === Standing::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, "This membership has ended, so its grace can't be extended.", 'A membership whose last day has passed has no grace (MEM-9).');
         }

@@ -12,8 +12,8 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\Reauthentications;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\ReauthenticationRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
@@ -152,12 +152,12 @@ final class SignInServiceProvider extends ServiceProvider
         // Passport's own configuration reads its keys from its own variables; the pair is ours alone.
         $this->app->make('config')->set(['passport.guard' => 'signIn', 'passport.private_key' => null, 'passport.public_key' => null]);
 
-        $this->app->singleton(SignInSessions::class, SignInSessionService::class);
+        $this->app->singleton(SignInSessionRepository::class, SignInSessionService::class);
         $this->app->singleton(SignInSessionService::class);
         $this->app->singleton(PendingReauthenticationUses::class);
         $this->app->singleton(TokenAddressCall::class);
         $this->app->singleton(ReauthenticationService::class);
-        $this->app->singleton(Reauthentications::class, ReauthenticationService::class);
+        $this->app->singleton(ReauthenticationRepository::class, ReauthenticationService::class);
         $this->app->singleton(ReauthenticationVerifier::class, ReauthenticationService::class);
         $this->app->singleton(CallerIdentifier::class, PassportCallerIdentifier::class);
         $this->app->singleton(ClientService::class);

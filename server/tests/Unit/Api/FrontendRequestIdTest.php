@@ -100,7 +100,7 @@ final class FrontendRequestIdTest extends TestCase
              * @param  string  $stated  The origin stated.
              */
             #[\Override]
-            public function statedOriginThrough(string $keyId, string $stated): ?string
+            public function findStatedOrigin(string $keyId, string $stated): ?string
             {
                 return null;
             }

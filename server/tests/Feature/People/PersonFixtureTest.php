@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Models\People\Person;
 
 /**
@@ -22,11 +22,11 @@ final class PersonFixtureTest extends PeopleTestCase
 
         $this->assertCount(6, $samples);
         [$signedIn, $detailed, $payer, $adult, $minor, $suspended] = $samples;
-        $this->assertNotNull($this->app->make(SignInAddresses::class)->of($signedIn));
+        $this->assertNotNull($this->app->make(SignInAddressRepository::class)->findForPerson($signedIn));
         $this->assertNotNull($detailed->postalAddress());
-        $this->assertSame($payer->id, $this->app->make(Households::class)->of($adult)?->payer_person_id);
+        $this->assertSame($payer->id, $this->app->make(HouseholdRepository::class)->findForPerson($adult)?->payer_person_id);
         $this->assertTrue($this->app->make(PersonAges::class)->isKnownUnder18($minor));
-        $this->assertTrue($this->app->make(Suspensions::class)->isSuspended($suspended));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->isSuspended($suspended));
         foreach ($samples as $person) {
             $this->assertInstanceOf(Person::class, $person);
             $this->assertSame(1, $this->entries('person', $person->public_id, 'created'));
@@ -37,6 +37,6 @@ final class PersonFixtureTest extends PeopleTestCase
     {
         $this->travelTo($this->fifteenth()->setTime(23, 59, 59));
 
-        $this->assertSame(12, $this->app->make(PersonAges::class)->age($this->fixture->person(12)));
+        $this->assertSame(12, $this->app->make(PersonAges::class)->getAge($this->fixture->person(12)));
     }
 }

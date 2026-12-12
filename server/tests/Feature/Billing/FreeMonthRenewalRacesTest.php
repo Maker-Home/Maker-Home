@@ -38,7 +38,7 @@ final class FreeMonthRenewalRacesTest extends BillingTestCase
         $payer = $this->payer();
         $membership = $this->membershipDueToday($payer);
         $admin = $this->people->person();
-        $grant = $this->app->make(FreeMonthService::class)->give($membership, 1, 'Thank you for helping.', ActedBy::person($admin), null);
+        $grant = $this->app->make(FreeMonthService::class)->grant($membership, 1, 'Thank you for helping.', ActedBy::person($admin), null);
         $this->assertInstanceOf(FreeMonthGrant::class, $grant);
 
         [$run, $takeBack] = $this->together($payer, ConcurrentFreeMonths::command($this->gate(), 'takeBack', $grant->public_id, $admin->public_id));

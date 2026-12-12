@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Http\Resources\People\Household;
 use App\Models\People\Household as HouseholdRecord;
 use App\Services\People\CallingPerson;
@@ -22,16 +22,16 @@ use Illuminate\Http\Request;
 final readonly class ReadHousehold
 {
     /**
-     * @param  Households  $households  The household's people.
+     * @param  HouseholdRepository  $households  The household's people.
      * @param  CallingPerson  $callers  The caller's person, where there is one.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
-     * @param  MembershipStandings  $standings  The plan the account is on now.
+     * @param  MembershipStatuses  $standings  The plan the account is on now.
      */
     public function __construct(
-        private Households $households,
+        private HouseholdRepository $households,
         private CallingPerson $callers,
         private PersonMentions $mentions,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
     ) {}
 
     /**
@@ -43,8 +43,8 @@ final readonly class ReadHousehold
     public function __invoke(Request $request, HouseholdRecord $householdId): Household
     {
         $caller = Caller::of($request);
-        $payer = $this->households->payer($householdId);
-        $people = $this->households->people($householdId);
+        $payer = $this->households->getPayer($householdId);
+        $people = $this->households->getPeople($householdId);
         $callerPerson = $this->callers->find($request);
         $seenThrough = $payer;
         foreach ($people as $person) {
@@ -53,6 +53,6 @@ final readonly class ReadHousehold
             }
         }
 
-        return Household::of($householdId->publicId(), $payer, $this->mentions->givenAmong($people, $caller), $this->standings->householdPlanNow($householdId), $seenThrough);
+        return Household::of($householdId->publicId(), $payer, $this->mentions->givenAmong($people, $caller), $this->standings->getHouseholdPlanNow($householdId), $seenThrough);
     }
 }

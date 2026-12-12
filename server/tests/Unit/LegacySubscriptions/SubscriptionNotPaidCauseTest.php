@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\LegacySubscriptions;
 
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Recovery\RecoveryCause;
 use App\Services\Recovery\RecoveryNotices;
@@ -20,11 +20,11 @@ final class SubscriptionNotPaidCauseTest extends TestCase
     public function test_it_names_no_charge(): void
     {
         $this->assertFalse(RecoveryCause::SubscriptionNotPaid->hadCharge());
-        $opening = new RecoveryOpening(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::SubscriptionNotPaid);
+        $opening = new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::SubscriptionNotPaid);
         $this->assertNull($opening->failedChargeId);
 
         $this->expectException(\InvalidArgumentException::class);
-        new RecoveryOpening(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::SubscriptionNotPaid, 'charge1');
+        new OpenRecoveryCaseRequest(InvoiceLineType::MembershipTerm, 'membership1', 'person1', ['line1'], RecoveryCause::SubscriptionNotPaid, 'charge1');
     }
 
     public function test_it_picks_the_subscriptions_own_sequence(): void

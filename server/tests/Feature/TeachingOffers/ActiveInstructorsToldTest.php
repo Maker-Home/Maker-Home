@@ -25,12 +25,12 @@ final class ActiveInstructorsToldTest extends TeachingOffersTestCase
         $notices = $this->app->make(InstructorsOfTeacherNeeded::class);
         $people = static fn (array $targets): array => array_map(static fn (NotificationTarget $target): ?int => $target->recipient->person?->id, $targets);
 
-        $forCourse = $notices->targets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id]));
+        $forCourse = $notices->getTargets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id]));
         $this->assertSame([$active->id], $people($forCourse), 'For a course.');
         $this->assertStringEndsWith('/portal/classes', (string) $forCourse[0]->parameters['link']);
 
         $class = $this->classIn($course, 48);
-        $forClass = $notices->targets($this->notice('event.teacherNeeded'), $this->hook(HookName::EventTeacherNeeded, ['eventId' => $class->public_id, 'courseId' => $course->public_id]));
+        $forClass = $notices->getTargets($this->notice('event.teacherNeeded'), $this->hook(HookName::EventTeacherNeeded, ['eventId' => $class->public_id, 'courseId' => $course->public_id]));
         $this->assertSame([$active->id], $people($forClass), 'For a class.');
     }
 

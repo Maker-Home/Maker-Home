@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInFactor;
 use App\Enums\SignInPages\PasswordCheck;
 use App\Enums\SignInPages\SecurityChange;
@@ -33,16 +33,16 @@ final readonly class SecurityReauthentications
 {
     /**
      * @param  PasswordChecks  $passwords  Checks a password typed.
-     * @param  SignInAddresses  $signInAddresses  What guesses at the person's password are counted against.
-     * @param  SignInSessions  $sessions  Records a password proven in the session.
+     * @param  SignInAddressRepository  $signInAddresses  What guesses at the person's password are counted against.
+     * @param  SignInSessionRepository  $sessions  Records a password proven in the session.
      * @param  SettingsReader  $settings  How long a link's mark counts.
      * @param  ClockInterface  $clock  The time now.
      * @param  SignIns  $signIns  Knows the browser to the person's sign-in address as it is now.
      */
     public function __construct(
         private PasswordChecks $passwords,
-        private SignInAddresses $signInAddresses,
-        private SignInSessions $sessions,
+        private SignInAddressRepository $signInAddresses,
+        private SignInSessionRepository $sessions,
         private SettingsReader $settings,
         private ClockInterface $clock,
         private SignIns $signIns,
@@ -69,7 +69,7 @@ final readonly class SecurityReauthentications
         $this->signIns->knowAsSignedIn($request, $person);
         $checked = $this->passwords->check($request, $person, $this->countedAs($person), $password);
         if ($checked === PasswordCheck::Right) {
-            $this->sessions->prove($session, SignInFactor::Password);
+            $this->sessions->verifyFactor($session, SignInFactor::Password);
         }
 
         return $checked;
@@ -106,7 +106,7 @@ final readonly class SecurityReauthentications
      */
     public function countedAs(Person $person): string
     {
-        return $this->signInAddresses->of($person)->value ?? $person->public_id;
+        return $this->signInAddresses->findForPerson($person)->value ?? $person->public_id;
     }
 
     /**

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\SignInPages;
 
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\SignInPages\LinkType;
 use App\Enums\SignInPages\SecurityChange;
@@ -50,19 +50,19 @@ final readonly class LinkMessages
     /**
      * @param  SignInLinks  $links  Makes the link.
      * @param  Notifier  $notifier  Sends the message.
-     * @param  SignInAddresses  $signInAddresses  The person's sign-in address.
+     * @param  SignInAddressRepository  $signInAddresses  The person's sign-in address.
      * @param  SettingsReader  $settings  The organization's name and each type's life.
      * @param  LoggerInterface  $log  The log, which never sees the link.
-     * @param  PersonRecords  $people  The address a person's messages go to.
+     * @param  PersonRepository  $people  The address a person's messages go to.
      * @param  MessageAddressAsks  $messageAddressAsks  The day's number of asks for a link that confirms an address for messages.
      */
     public function __construct(
         private SignInLinks $links,
         private Notifier $notifier,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private SettingsReader $settings,
         private LoggerInterface $log,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private MessageAddressAsks $messageAddressAsks,
     ) {}
 
@@ -114,7 +114,7 @@ final readonly class LinkMessages
      */
     public function sendSecurityReauthentication(Person $person, SignInSession $session, SecurityChange $change): void
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($address === null) {
             $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SecurityReauthentication->value]);
 
@@ -173,7 +173,7 @@ final readonly class LinkMessages
      */
     public function sendMessageAddressWhileUnconfirmed(Person $person, string $ask, ?string $landsAt): void
     {
-        $point = $this->people->messageEmail($person);
+        $point = $this->people->getMessageEmail($person);
         if ($point === null || $point->for_sign_in || $point->confirmed_at !== null) {
             return;
         }
@@ -201,7 +201,7 @@ final readonly class LinkMessages
 
             return;
         }
-        if ($this->signInAddresses->isTaken($address, $person)) {
+        if ($this->signInAddresses->isSignInAddressTaken($address, $person)) {
             $this->log->info('No link sent: another person signs in with the address', ['personId' => $person->public_id, 'linkType' => LinkType::MessageAddress->value]);
 
             return;
@@ -228,7 +228,7 @@ final readonly class LinkMessages
      */
     public function sendSetUp(Person $person, ?string $landsAt): void
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($address === null) {
             $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => LinkType::SetUp->value]);
 
@@ -249,7 +249,7 @@ final readonly class LinkMessages
      */
     private function send(Person $person, LinkType $type, string $key, ?Reauthentication $reauthentication = null, ?string $landsAt = null): void
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($address === null) {
             $this->log->info('No link sent: the person has no sign-in address', ['personId' => $person->public_id, 'linkType' => $type->value]);
 

@@ -30,9 +30,9 @@ final readonly class ThrowingSecondFactorChecks implements SecondFactorChecks
      * @return list<SecondFactorType>
      */
     #[\Override]
-    public function waysFor(Person $person): array
+    public function listFactors(Person $person): array
     {
-        return $this->checks->waysFor($person);
+        return $this->checks->listFactors($person);
     }
 
     /**
@@ -41,9 +41,9 @@ final readonly class ThrowingSecondFactorChecks implements SecondFactorChecks
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function passkeysElsewhere(Person $person): bool
+    public function hasPasskeysElsewhere(Person $person): bool
     {
-        return $this->checks->passkeysElsewhere($person);
+        return $this->checks->hasPasskeysElsewhere($person);
     }
 
     /**

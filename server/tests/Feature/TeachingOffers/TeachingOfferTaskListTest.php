@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TeachingOffers;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
@@ -179,7 +179,7 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
         $person = $this->people->withSignIn();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         if ($given) {
             $this->giveTo($role);
         }

@@ -6,7 +6,7 @@ namespace Tests\Support\EventChangeRequests;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\EventChangeRequests\EventChangeRequestType;
 use App\Models\EventChangeRequests\EventChangeRequest;
@@ -71,7 +71,7 @@ final class ConcurrentChangeRequestApproval
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $admin = $app->make(PersonRecords::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
+        $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('No such person.');
         $request = $act === 'ask' ? null : ($app->make(EventChangeRequestReader::class)->find($requestId) ?? throw new \RuntimeException('No such request.'));
         $event = $eventId === '' ? null : ($app->make(EventBook::class)->find($eventId) ?? throw new \RuntimeException('No such class.'));
         $requests = $app->make(EventChangeRequests::class);

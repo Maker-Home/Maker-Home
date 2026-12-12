@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Support\Api\RequestMemo;
 use App\Support\Memberships\NewMembership;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 
@@ -29,20 +29,20 @@ final class StandingMemoTest extends MembershipsTestCase
         $other = $this->people->person();
         $this->paid($other, 20, 40);
         $asked = [[$member, 0], [$member, 60], [$other, 0], [$other, 30]];
-        $standings = $this->app->make(MembershipStandings::class);
-        $off = array_map(fn (array $each): array => self::shown($standings->personOn($each[0], $this->fixture->day($each[1]))), $asked);
+        $standings = $this->app->make(MembershipStatuses::class);
+        $off = array_map(fn (array $each): array => self::shown($standings->getStatusOnDate($each[0], $this->fixture->day($each[1]))), $asked);
         $this->assertNotSame($off[0], $off[1], 'The two days of the member stand apart.');
         $this->assertNotSame($off[0], $off[2], 'The two people stand apart on the same day.');
 
         $memo = $this->app->make(RequestMemo::class);
         $memo->begin();
         try {
-            $on = array_map(fn (array $each): array => self::shown($standings->personOn($each[0], $this->fixture->day($each[1]))), $asked);
+            $on = array_map(fn (array $each): array => self::shown($standings->getStatusOnDate($each[0], $this->fixture->day($each[1]))), $asked);
             $statements = 0;
             DB::listen(static function () use (&$statements): void {
                 $statements++;
             });
-            $again = self::shown($standings->personOn($member, $this->fixture->day(0)));
+            $again = self::shown($standings->getStatusOnDate($member, $this->fixture->day(0)));
             $kept = $statements;
         } finally {
             $memo->end();
@@ -51,17 +51,17 @@ final class StandingMemoTest extends MembershipsTestCase
         $this->assertSame($off, $on);
         $this->assertSame($off[0], $again);
         $statements = 0;
-        $standings->personOn($member, $this->fixture->day(0));
+        $standings->getStatusOnDate($member, $this->fixture->day(0));
         $this->assertLessThan($statements, $kept, 'The memo kept what the first ask read.');
     }
 
     /**
      * What a standing shows: the standing, the membership it comes from and the day it is paid through.
      *
-     * @param  PersonStanding  $standing  The standing.
+     * @param  PersonStatus  $standing  The standing.
      * @return array{0: ?string, 1: ?int, 2: ?string}
      */
-    private static function shown(PersonStanding $standing): array
+    private static function shown(PersonStatus $standing): array
     {
         return [$standing->standing?->value, $standing->membership?->id, $standing->paidThrough];
     }
@@ -75,8 +75,8 @@ final class StandingMemoTest extends MembershipsTestCase
      */
     private function paid(Person $holder, int $from, int $through): void
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($holder, $this->fixture->plan()));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($holder, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
     }

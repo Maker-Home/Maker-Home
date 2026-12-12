@@ -50,7 +50,7 @@ final readonly class DocumentRecordAnswer implements PathRecordResource
             return null;
         }
         // Locked as the system's own act: who may write it is asked by the write itself, and who may read it here.
-        $locked = $this->locks->lockToWrite(DocumentForAudience::documentOf($named), null, Permission::MessagesDocumentEdit);
+        $locked = $this->locks->lockForUpdate(DocumentForAudience::documentOf($named), null, Permission::MessagesDocumentEdit);
         if (! $locked instanceof Document) {
             return null;
         }

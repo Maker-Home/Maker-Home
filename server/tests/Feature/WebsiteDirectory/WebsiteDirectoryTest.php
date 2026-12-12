@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\WebsiteDirectory;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\ProfileFieldType;
@@ -199,7 +199,7 @@ final class WebsiteDirectoryTest extends PersonProfileTestCase
         $this->travelTo($start);
         [, $as] = $this->member();
         [$young] = $this->member(age: 30);
-        $this->app->make(PersonRecords::class)->correctDateOfBirth($young, $start->startOfDay()->subYears(18)->addDay());
+        $this->app->make(PersonRepository::class)->correctDateOfBirth($young, $start->startOfDay()->subYears(18)->addDay());
         $this->choose($young, new ListingChoices(true, false, false, []));
         [, $own] = $this->signedIn(person: $young);
         $rows = DB::table('website_directory_listings')->where('person_id', $young->id)->get()->all();

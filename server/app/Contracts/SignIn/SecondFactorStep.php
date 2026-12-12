@@ -41,7 +41,7 @@ interface SecondFactorStep
      *
      * @param  SignInInProgress  $signIn  Who has proven their first factor, and with what.
      */
-    public function forSignIn(SignInInProgress $signIn): ?string;
+    public function getSignInStep(SignInInProgress $signIn): ?string;
 
     /**
      * Where to send the browser for a reauthentication by a person; null when they have no second factor, and
@@ -49,7 +49,7 @@ interface SecondFactorStep
      *
      * @param  Reauthentication  $reauthentication  The reauthentication asked for, waiting to be given.
      */
-    public function forReauthentication(Reauthentication $reauthentication): ?string;
+    public function getReauthenticationStep(Reauthentication $reauthentication): ?string;
 
     /**
      * Where to send the browser before a signed-in person changes their password, their sign-in address
@@ -62,18 +62,18 @@ interface SecondFactorStep
      * @param  string  $change  The change: the address of the form that makes it, such as
      *                          `/signIn/security/password`, with the factor's id for a removal.
      */
-    public function forChange(SignInSession $session, string $change): ?string;
+    public function getChangeStep(SignInSession $session, string $change): ?string;
 
     /**
      * Where to send the browser before a set-up or reset link it opened sets the person's password; null
      * when they have no second factor, on a development machine, or when they have given it in this browser for this link within a
-     * few minutes, which {@see linkReauthentication()} then answers. The pages set no password and use the link up
+     * few minutes, which {@see pullLinkReauthentication()} then answers. The pages set no password and use the link up
      * only while this names nothing, so the mailbox alone never replaces the password of a person who has
      * a second factor, but on a development machine.
      *
      * @param  SignInLink  $link  The link the browser opened, of the set-up or reset type.
      */
-    public function forLink(SignInLink $link): ?string;
+    public function getLinkStep(SignInLink $link): ?string;
 
     /**
      * The second factor given in this browser for a set-up or reset link, taken out of the browser's
@@ -81,7 +81,7 @@ interface SecondFactorStep
      *
      * @param  SignInLink  $link  The link the browser opened.
      */
-    public function linkReauthentication(SignInLink $link): ?SignInFactor;
+    public function pullLinkReauthentication(SignInLink $link): ?SignInFactor;
 
     /**
      * Where to lead a person just signed in from a set-up link, before anything else: the page that sets
@@ -91,7 +91,7 @@ interface SecondFactorStep
      *
      * @param  Person  $person  The person.
      */
-    public function forSetUp(Person $person): ?string;
+    public function getSetUpStep(Person $person): ?string;
 
     /**
      * Keep where a person led to set up their first second factor goes once it is set up: the address
@@ -101,7 +101,7 @@ interface SecondFactorStep
      * @param  SignInSession  $session  The sign-in session the browser was just signed in to.
      * @param  string  $address  An address on the sign-in pages, with its query.
      */
-    public function keepSetUpReturn(SignInSession $session, string $address): void;
+    public function storeSetUpReturn(SignInSession $session, string $address): void;
 
     /**
      * Finish a sign-in in progress once the second factor is proven: the browser's sign-in session,

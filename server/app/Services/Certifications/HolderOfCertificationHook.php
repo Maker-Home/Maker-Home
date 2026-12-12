@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Models\Certifications\CertificationHolding;
@@ -40,14 +40,14 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
     private const string DOCUMENT_PAGE_PATH = '/portal/documents/';
 
     /**
-     * @param  PersonRecords  $people  Finds the holder.
+     * @param  PersonRepository  $people  Finds the holder.
      * @param  CertificationHoldings  $holdings  Finds the holding and where it stands.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
      * @param  AttachedDocumentAnswers  $documents  The documents a certification carries that the holder reads.
      * @param  SettingsReader  $settings  The frontend's address.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CertificationHoldings $holdings,
         private NoticeValues $values,
         private AttachedDocumentAnswers $documents,
@@ -63,7 +63,7 @@ final readonly class HolderOfCertificationHook implements NotificationReceivers
      * @throws \LogicException When the hook names no person or no holding.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $personId = $hook->ids['personId'] ?? throw new \LogicException("The hook {$hook->name->value} names no person, so the notification {$entry->key} has nobody to tell.");
         $holdingId = $hook->ids['certificationHoldingId'] ?? throw new \LogicException("The hook {$hook->name->value} names no holding.");

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Items;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Http\Requests\Items\ListItemsRequest;
 use App\Http\Resources\Items\ItemList;
 use App\Services\Items\ItemAnswers;
@@ -33,13 +33,13 @@ final readonly class ListItems
     /**
      * @param  Items  $items  The items.
      * @param  ItemAnswers  $answers  The answer for each, and whether the caller is answered whole.
-     * @param  PersonRecords  $people  The person signed in, whom each price's checkout is answered for.
+     * @param  PersonRepository  $people  The person signed in, whom each price's checkout is answered for.
      * @param  ListedItems  $listed  The items a course or an event lists.
      */
     public function __construct(
         private Items $items,
         private ItemAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ListedItems $listed,
     ) {}
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\Minors;
 use App\Contracts\People\PersonAges;
 use App\Enums\Catalogue\RefusalCode;
@@ -26,7 +26,7 @@ use Psr\Clock\ClockInterface;
  * lock, so a tie is never made to a person merged into another ({@see RecordGone}) and two ties of one
  * child take turns: the second finds the first and changes nothing.
  */
-final readonly class GuardianshipService implements Guardianships
+final readonly class GuardianshipService implements GuardianshipRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
@@ -92,7 +92,7 @@ final readonly class GuardianshipService implements Guardianships
             if (! $this->ages->isKnownAdult($guardian)) {
                 return new Refusal(RefusalCode::GuardianNotAdult, 'A guardian must be 18 or older, by a recorded date of birth.', 'The guardian has no recorded date of birth that makes them 18 or older.');
             }
-            $age = $this->minors->ageOnRecord($person);
+            $age = $this->minors->getAgeOnRecord($person);
             if (! $this->minors->isUnder18On($age, $this->clock->now()) && ! ($withoutAge && ! $age->isKnown())) {
                 return new Refusal(RefusalCode::NotUnder18, 'A guardian is recorded only for a person under 18.', 'The person is not under 18 by their date of birth or the age saved on them.');
             }
@@ -134,7 +134,7 @@ final readonly class GuardianshipService implements Guardianships
      * @return list<Person>
      */
     #[\Override]
-    public function guardiansOf(Person $person): array
+    public function getGuardians(Person $person): array
     {
         if (! $this->minors->isUnder18($person)) {
             return [];
@@ -152,12 +152,12 @@ final readonly class GuardianshipService implements Guardianships
      * @return array<int, list<Person>>
      */
     #[\Override]
-    public function guardiansOfEach(array $people): array
+    public function getGuardiansByPerson(array $people): array
     {
         if ($people === []) {
             return [];
         }
-        $ages = $this->minors->agesOnRecord($people);
+        $ages = $this->minors->getAgesOnRecordByPerson($people);
         $now = $this->clock->now();
         $minors = array_values(array_map(static fn (Person $person): int => $person->id, array_filter($people, fn (Person $person): bool => isset($ages[$person->id]) && $this->minors->isUnder18On($ages[$person->id], $now))));
         if ($minors === []) {
@@ -184,9 +184,9 @@ final readonly class GuardianshipService implements Guardianships
      * @return list<Person>
      */
     #[\Override]
-    public function childrenOf(Person $guardian): array
+    public function getChildren(Person $guardian): array
     {
-        return $this->childrenOfEach([$guardian])[$guardian->id] ?? [];
+        return $this->getChildrenByGuardian([$guardian])[$guardian->id] ?? [];
     }
 
     /**
@@ -197,7 +197,7 @@ final readonly class GuardianshipService implements Guardianships
      * @return array<int, list<Person>> By the people's row keys.
      */
     #[\Override]
-    public function childrenOfEach(array $guardians): array
+    public function getChildrenByGuardian(array $guardians): array
     {
         if ($guardians === []) {
             return [];
@@ -207,7 +207,7 @@ final readonly class GuardianshipService implements Guardianships
             $guardiansOf[$tie->person_id][] = $tie->guardian_person_id;
         }
         $children = $this->people(array_keys($guardiansOf));
-        $ages = $this->minors->agesOnRecord($children);
+        $ages = $this->minors->getAgesOnRecordByPerson($children);
         $now = $this->clock->now();
         $of = [];
         foreach ($children as $child) {

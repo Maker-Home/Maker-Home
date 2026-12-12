@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Relationship;
 use App\Models\People\Person;
 
@@ -59,7 +59,7 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
     public function test_a_person_of_the_household_with_no_date_of_birth_is_on_it_as_an_adult(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->fixture->household();
-        $this->app->make(PersonRecords::class)->correctDateOfBirth($adult, null);
+        $this->app->make(PersonRepository::class)->correctDateOfBirth($adult, null);
 
         $this->assertSame([Relationship::HouseholdAdult], $this->between($adult, $payer));
         $this->assertSame([Relationship::Payer], $this->between($payer, $adult));
@@ -114,7 +114,7 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
         $this->assertSame([], $this->between($merged, $minor));
         $this->assertSame([], $this->between($merged, $merged));
         $this->assertSame([Relationship::Guardian], $this->between($kept, $minor));
-        $this->assertTrue($this->app->make(Guardianships::class)->add($kept, $minor));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($kept, $minor));
     }
 
     /**
@@ -126,6 +126,6 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
      */
     private function between(Person $caller, Person $subject): array
     {
-        return $this->relationships->between($caller, $subject);
+        return $this->relationships->getRelationships($caller, $subject);
     }
 }

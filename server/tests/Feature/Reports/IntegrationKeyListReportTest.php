@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\IntegrationKeys\ListIntegrationKeysRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
@@ -48,7 +48,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->callOperation('DELETE', '/api/v1/integrationKeys/'.$revoked['id'], null, $this->withTagOf('/api/v1/integrationKeys/'.$revoked['id'], $makerHeaders))->assertSuccessful();
         [$leaving, $leavingHeaders] = $this->maker();
         $outliving = $this->makeKey($leavingHeaders, [Permission::AccessToolView]);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($leaving, 'A test of a key outliving its maker', ActedBy::person($maker)));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($leaving, 'A test of a key outliving its maker', ActedBy::person($maker)));
         $this->travel(2)->minutes();
         $mine = [$plain['name'], $quiet['name'], $revoked['name'], $outliving['name']];
         [, $admin] = $this->signedIn([Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::SystemIntegrationKeyView]);

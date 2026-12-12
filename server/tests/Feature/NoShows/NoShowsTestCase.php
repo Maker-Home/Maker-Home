@@ -93,7 +93,7 @@ abstract class NoShowsTestCase extends AttendanceTestCase
      */
     protected function ladderOf(Person $person): array
     {
-        return $this->app->make(NoShows::class)->of([$person])[$person->id];
+        return $this->app->make(NoShows::class)->getByPerson([$person])[$person->id];
     }
 
     /**

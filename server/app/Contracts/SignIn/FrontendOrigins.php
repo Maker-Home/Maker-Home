@@ -20,5 +20,5 @@ interface FrontendOrigins
      * @param  string  $stated  What the call stated in `MH-Frontend-Origin`.
      * @return ?string As `https://host[:port]`, in canonical form.
      */
-    public function statedOriginThrough(string $keyId, string $stated): ?string;
+    public function findStatedOrigin(string $keyId, string $stated): ?string;
 }

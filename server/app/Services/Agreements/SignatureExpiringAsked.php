@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Models\Documents\Document;
@@ -27,7 +27,7 @@ use App\Support\Memberships\MembershipFacts;
 final readonly class SignatureExpiringAsked
 {
     /**
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  AgreementDocuments  $book  Finds the agreement and its current version.
      * @param  AgreementSignatures  $signatures  Whether the person's signature still runs out, and on which day.
      * @param  MembershipDays  $days  The time now.
@@ -35,7 +35,7 @@ final readonly class SignatureExpiringAsked
      * @param  SignAgainDueAsked  $signAgain  The frontend's links and the day in words, as the notices of signing again write them.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private MembershipDays $days,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
@@ -275,7 +275,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $this->grants($metalPlan, $metal);
         $person = $this->member($metalPlan);
         $ending = $this->membership($person, $woodPlan, 20);
-        $this->accepted($this->app->make(Memberships::class)->end($ending, $this->memberships->day(0), 'Sample end.', ActedBy::person($this->keeper['person'])));
+        $this->accepted($this->app->make(MembershipRepository::class)->end($ending, $this->memberships->day(0), 'Sample end.', ActedBy::person($this->keeper['person'])));
         $tomorrow = $this->local()->setTime(0, 0)->modify('+1 day');
 
         $this->assertTrue($this->ask($person, $this->areaOf($wood))->allowed, 'Its last day is today.');
@@ -354,8 +354,8 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
      */
     private function membership(Person $person, Plan $plan, int $through): Membership
     {
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($person, $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($person, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $this->memberships->day($through - 30), $this->memberships->day($through), MembershipWriter::Payment));
 

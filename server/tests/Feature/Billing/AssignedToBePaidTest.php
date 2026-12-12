@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -63,7 +63,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->app->make(PaidLineHandlers::class)->register(InvoiceLineType::MembershipTerm, fn (): MembershipTermPaid => $this->app->make(MembershipTermPaid::class));
         // The memberships are read afresh, so their invoices go through this test's ledger and price quote.
         $this->app->forgetInstance(MembershipService::class);
-        $this->app->forgetInstance(Memberships::class);
+        $this->app->forgetInstance(MembershipRepository::class);
         $this->app->forgetInstance(FirstTermInvoices::class);
     }
 
@@ -91,7 +91,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->work();
         $this->assertSame([], $this->company->taken);
         $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($invoice->public_id), 'The payer is told once.');
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         $this->assertFalse($membership->isSponsored());
         $this->assertNull($membership->assigned_by_person_id, 'Who assigned it is the audit trail\'s.');
     }
@@ -109,7 +109,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', ['amount' => ['amount' => 2500, 'currency' => self::CURRENCY], 'method' => 'cash', 'receivedOn' => $this->ledgerRows->day(0)], $desk)->assertStatus(201);
 
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         [, $own] = $this->signedIn(person: $holder);
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $own)->assertStatus(200)
             ->assertJsonPath('startedOn', $this->fixture->day(0))->assertJsonPath('paidThrough', $line->term_ends_on)->assertJsonPath('standing', 'good');
@@ -136,7 +136,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->work();
 
         $this->assertSame(0, $this->app->make(LedgerReader::class)->view($this->firstInvoice($membership))->owed());
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
     }
 
     public function test_unpaid_past_the_grace_from_its_first_day_its_bill_is_refused_and_voided_and_the_membership_stays_pending(): void
@@ -161,7 +161,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $reader = $this->app->make(LedgerReader::class);
         $this->assertSame([LedgerInvoiceState::Void, 0], [$reader->view($invoice)->state(), $reader->view($invoice)->owed()]);
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->membershipAt($membership, new \DateTimeImmutable), 'It never lapses, having never been paid.');
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, new \DateTimeImmutable), 'It never lapses, having never been paid.');
         $this->assertSame(0, $this->stored(Charge::class)->where('person_id', $holder->id)->count());
     }
 
@@ -195,7 +195,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->runVoids();
 
         $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state(), 'The row gives the bill nothing.');
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->membershipAt($membership, CarbonImmutable::now()));
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, CarbonImmutable::now()));
     }
 
     public function test_credit_below_the_price_is_spent_the_rest_is_owing_and_the_void_after_the_grace_gives_it_back(): void
@@ -210,7 +210,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $this->assertSame(1500, $reader->view($invoice)->owed(), 'The credit pays part of the term.');
         $this->assertSame(0, $reader->balance($holder)->inCredit->amount);
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         $this->assertSame([LedgerNotices::INVOICE_RAISED], $this->noticesQueued($invoice->public_id), 'The payer is told of what is left.');
 
         $this->travel(8)->days();
@@ -218,7 +218,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $this->assertSame(LedgerInvoiceState::Void, $reader->view($invoice)->state());
         $this->assertSame(1000, $reader->balance($holder)->inCredit->amount, 'The void gives the credit back.');
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
     }
 
     public function test_credit_that_covers_the_price_makes_it_good_from_today_with_its_billing_day_begun_and_no_invoice_mail(): void
@@ -235,7 +235,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $this->assertSame(0, $reader->view($invoice)->owed());
         $this->assertSame(500, $reader->balance($holder)->inCredit->amount, 'What the term did not take stays in credit.');
         $this->assertSame($this->fixture->day(0), $this->app->make(BillingDays::class)->forMembership($membership)?->countedFrom, 'Its first day is its billing day.');
-        $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($holder)->standing);
+        $this->assertSame(Standing::Good, $this->app->make(MembershipStatuses::class)->getStatusNow($holder)->standing);
         foreach ($this->noticesQueued($invoice->public_id) as $notice) {
             $this->runNotice($notice, $invoice->public_id);
         }
@@ -249,7 +249,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
         $ended = $this->membership((string) $this->assign($this->people->person(), $this->fixture->plan(), $as)->assertStatus(201)->json('id'));
         $canceledHolder = $this->people->person();
         $canceled = $this->membership((string) $this->assign($canceledHolder, $this->fixture->plan(), $as)->assertStatus(201)->json('id'));
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
 
         $this->assertInstanceOf(Membership::class, $memberships->end($ended, null, 'Assigned by mistake.', ActedBy::person($admin)));
         $this->assertInstanceOf(Membership::class, $memberships->cancel($canceled, ActedBy::person($canceledHolder)));
@@ -307,7 +307,7 @@ final class AssignedToBePaidTest extends CheckoutsTestCase
 
         $this->assertSame([$household->id, $payer->id], [$membership->household_id, $membership->payer_person_id]);
         $this->assertSame($payer->id, $this->firstInvoice($membership)->payer_person_id);
-        $this->assertSame(Standing::Pending, $this->app->make(MembershipStandings::class)->personNow($adult)->standing);
+        $this->assertSame(Standing::Pending, $this->app->make(MembershipStatuses::class)->getStatusNow($adult)->standing);
     }
 
     public function test_input_that_does_not_fit_the_sort_or_comes_without_a_key_is_refused(): void

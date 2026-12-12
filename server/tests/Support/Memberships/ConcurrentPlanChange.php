@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Memberships;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Enums\Memberships\PlanChangeTimeframe;
@@ -92,7 +92,7 @@ final class ConcurrentPlanChange
         }
         $locks->releaseSession($gate);
         if ($act === self::CANCEL) {
-            $answer = $app->make(Memberships::class)->cancel($membership, ActedBy::person($payer));
+            $answer = $app->make(MembershipRepository::class)->cancel($membership, ActedBy::person($payer));
             fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'canceled');
 
             return;

@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Support\Access;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\Memberships\MembershipFacts;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 
 /**
  * Standings for a unit test of the decider: where a person stands is what the test said, and each
  * moment asked about is kept. Only a person at a moment is answered; any other question fails the test,
  * since the decider asks nothing else.
  */
-final class ScriptedStandings implements MembershipStandings
+final class ScriptedStandings implements MembershipStatuses
 {
     /** The standing every person is answered with; null for none. */
     public ?Standing $standing = null;
@@ -33,11 +33,11 @@ final class ScriptedStandings implements MembershipStandings
      * @param  \DateTimeImmutable  $at  The moment, kept.
      */
     #[\Override]
-    public function personAt(Person $person, \DateTimeImmutable $at): PersonStanding
+    public function getStatusAt(Person $person, \DateTimeImmutable $at): PersonStatus
     {
         $this->askedAt[] = $at;
 
-        return new PersonStanding($this->standing, null);
+        return new PersonStatus($this->standing, null);
     }
 
     /**
@@ -49,7 +49,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function membershipAt(Membership $membership, \DateTimeImmutable $at): Standing
+    public function getMembershipStatusAt(Membership $membership, \DateTimeImmutable $at): Standing
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -64,7 +64,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function ownStandingsAt(array $memberships, \DateTimeImmutable $at): array
+    public function getOwnStatusesAt(array $memberships, \DateTimeImmutable $at): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -78,7 +78,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function coveredInForceAt(Person $person, \DateTimeImmutable $at): bool
+    public function isCoveredAt(Person $person, \DateTimeImmutable $at): bool
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -92,7 +92,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function factsOf(array $memberships): array
+    public function getFactsByMembership(array $memberships): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -101,12 +101,12 @@ final class ScriptedStandings implements MembershipStandings
      * Not asked by the decider.
      *
      * @param  Person  $person  The person.
-     * @param  string  $day  The day.
+     * @param  string  $date  The day.
      *
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function personOn(Person $person, string $day): PersonStanding
+    public function getStatusOnDate(Person $person, string $date): PersonStatus
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -119,7 +119,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function personNow(Person $person): PersonStanding
+    public function getStatusNow(Person $person): PersonStatus
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -133,7 +133,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function peopleNow(array $people): array
+    public function getStatusesNow(array $people): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -142,12 +142,12 @@ final class ScriptedStandings implements MembershipStandings
      * Not asked by the decider.
      *
      * @param  list<Person>  $people  The people.
-     * @return array<int, PersonStanding>
+     * @return array<int, PersonStatus>
      *
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function peopleStandingsNow(array $people): array
+    public function getPersonStatusesNow(array $people): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -162,7 +162,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function peopleAt(array $people, \DateTimeImmutable $at): array
+    public function getStatusesAt(array $people, \DateTimeImmutable $at): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -176,7 +176,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function peopleAtMoments(array $asked): array
+    public function getStatusesAtMoments(array $asked): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -186,12 +186,12 @@ final class ScriptedStandings implements MembershipStandings
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, PersonStanding>
+     * @return array<int, PersonStatus>
      *
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function peopleStandingsAt(array $people, \DateTimeImmutable $at): array
+    public function getPersonStatusesAt(array $people, \DateTimeImmutable $at): array
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }
@@ -204,7 +204,7 @@ final class ScriptedStandings implements MembershipStandings
      * @throws \LogicException Always.
      */
     #[\Override]
-    public function householdPlanNow(Household $household): ?Plan
+    public function getHouseholdPlanNow(Household $household): ?Plan
     {
         throw new \LogicException('The decider asks only where a person stands at a moment.');
     }

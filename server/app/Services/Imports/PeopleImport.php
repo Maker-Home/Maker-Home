@@ -5,18 +5,18 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PossibleDuplicates;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportType;
 use App\Enums\People\ContactPointType;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\ContactPoint;
@@ -28,8 +28,8 @@ use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\RecordRefused;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -73,26 +73,26 @@ final readonly class PeopleImport
 {
     /**
      * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
-     * @param  PersonRecords  $people  Makes and changes people.
-     * @param  Households  $households  Makes households and adds people to them.
-     * @param  SignInAddresses  $signIns  A person's sign-in address, and the first one the import gives.
+     * @param  PersonRepository  $people  Makes and changes people.
+     * @param  HouseholdRepository  $households  Makes households and adds people to them.
+     * @param  SignInAddressRepository  $signIns  A person's sign-in address, and the first one the import gives.
      * @param  Passwords  $passwords  Whether a person has set a password here, and so signs in here.
      * @param  PossibleDuplicates  $duplicates  Whether a person made looks like someone on record.
      * @param  ImportLinks  $links  The links.
-     * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
+     * @param  ContactDetailsOwnership  $charge  Whether an import source is in charge of a person's details.
      * @param  ImportedChatAccounts  $chatAccounts  Ties the chat account a record names.
      * @param  Ledger  $ledger  The ledger locks of a household's payers, which a change of its payer takes.
      * @param  ImportedAccessCards  $accessCards  Brings the access cards a record names.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PersonRecords $people,
-        private Households $households,
-        private SignInAddresses $signIns,
+        private PersonRepository $people,
+        private HouseholdRepository $households,
+        private SignInAddressRepository $signIns,
         private Passwords $passwords,
         private PossibleDuplicates $duplicates,
         private ImportLinks $links,
-        private ContactDetailsCharge $charge,
+        private ContactDetailsOwnership $charge,
         private ImportedChatAccounts $chatAccounts,
         private Ledger $ledger,
         private ImportedAccessCards $accessCards,
@@ -160,7 +160,7 @@ final readonly class PeopleImport
                     ));
                     $madeLink = $this->links->link($pluginId, ImportLinkType::Person, $imported->outsideId, $made->id);
                     $this->giveSignInAddress($imported, $made, $tally);
-                    if ($this->duplicates->of($made, 1) !== []) {
+                    if ($this->duplicates->list($made, 1) !== []) {
                         // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
                         $tally->difference(ImportType::People->value, $imported->outsideId, 'It was created here and looks like someone already on record.', $made->id);
@@ -258,7 +258,7 @@ final readonly class PeopleImport
         $hereIn = [];
         foreach ($placed as $entry) {
             $person = Person::query()->whereKey($entry['personId'])->first();
-            $household = $person === null ? null : $this->households->of($person);
+            $household = $person === null ? null : $this->households->findForPerson($person);
             $link = $household === null ? null : $this->links->to($pluginId, ImportLinkType::Household, $household->id);
             if ($link !== null) {
                 $hereIn[$entry['personId']] = $link->source_reference;
@@ -416,7 +416,7 @@ final readonly class PeopleImport
         }
         foreach ($plan['members'] as $personId) {
             $person = Person::query()->whereKey($personId)->firstOrFail();
-            if ($this->households->of($person)?->id === $household->id) {
+            if ($this->households->findForPerson($person)?->id === $household->id) {
                 continue;
             }
             $added = $this->households->add($household, $person, $plan['since'][$personId] ?? ($made ? $plan['firstDay'] : null));
@@ -429,7 +429,7 @@ final readonly class PeopleImport
         }
         if ($plan['payer'] !== null && $household->payer_person_id !== $plan['payer']) {
             $payer = Person::query()->whereKey($plan['payer'])->firstOrFail();
-            if ($this->households->of($payer)?->id === $household->id) {
+            if ($this->households->findForPerson($payer)?->id === $household->id) {
                 $replaced = $household->payer_person_id;
                 $changed = $this->households->changePayer($household, $payer);
                 if ($changed instanceof Refusal) {
@@ -442,7 +442,7 @@ final readonly class PeopleImport
         $payerLeaves = false;
         foreach ($plan['leavers'] as $personId) {
             $person = Person::query()->whereKey($personId)->firstOrFail();
-            if ($this->households->of($person)?->id !== $household->id) {
+            if ($this->households->findForPerson($person)?->id !== $household->id) {
                 continue;
             }
             if ($household->payer_person_id === $person->id) {
@@ -493,7 +493,7 @@ final readonly class PeopleImport
             return;
         }
         $person = Person::query()->whereKey($replaced)->first();
-        if ($person === null || $person->merged_into_person_id !== null || $this->households->of($person)?->id !== $household->id) {
+        if ($person === null || $person->merged_into_person_id !== null || $this->households->findForPerson($person)?->id !== $household->id) {
             return;
         }
         $removed = $this->households->remove($household, $person);
@@ -569,15 +569,15 @@ final readonly class PeopleImport
             $person = $this->people->correctDateOfBirth($person, self::dayOf($imported->dateOfBirth));
             $written = true;
         }
-        $email = $this->people->messageEmail($person);
+        $email = $this->people->getMessageEmail($person);
         $changesEmail = $imported->email !== null && ($email?->value !== $imported->email || $email->confirmed_at === null);
         if ($imported->email !== null && $email !== null && mb_strtolower($email->value) !== mb_strtolower($imported->email)) {
             // The address a match was found by changes, so the match goes and the run asks by the new one (R242).
             $this->chatAccounts->forgetMatches($person);
         }
-        $changesPhone = $imported->phone !== null && $this->people->phone($person)?->value !== $imported->phone;
+        $changesPhone = $imported->phone !== null && $this->people->getPhone($person)?->value !== $imported->phone;
         if ($changesEmail || $changesPhone) {
-            $this->people->changeDetails($person, new DetailsChange(
+            $this->people->updateDetails($person, new UpdateDetailsRequest(
                 changesEmail: $changesEmail,
                 email: $imported->email,
                 changesPhone: $changesPhone,
@@ -647,7 +647,7 @@ final readonly class PeopleImport
             return [];
         }
         // A typed address confirmed by its link shows only that its owner reads mail there, so it matches nobody (R242).
-        $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in) || $this->charge->isInChargeElsewhere($person);
+        $known = $points->contains(static fn (ContactPoint $point): bool => $point->for_sign_in) || $this->charge->isManagedExternally($person);
 
         return $known ? [$person] : 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.';
     }
@@ -666,10 +666,10 @@ final readonly class PeopleImport
      */
     private function giveSignInAddress(ImportedPerson $imported, Person $person, ImportTally $tally): bool
     {
-        if ($imported->email === null || $this->signIns->of($person) !== null) {
+        if ($imported->email === null || $this->signIns->findForPerson($person) !== null) {
             return false;
         }
-        if ($this->signIns->giveFirst($person, $imported->email) === SignInAddressOutcome::Taken) {
+        if ($this->signIns->setFirstAddress($person, $imported->email) === SignInAddressResult::Taken) {
             $tally->difference(ImportType::People->value, $imported->outsideId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone. Give them a sign-in at the door, after a photo ID check.', $person->id);
 
             return false;

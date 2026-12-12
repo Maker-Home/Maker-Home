@@ -6,12 +6,12 @@ namespace Tests\Feature\SignInPages;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Area;
 use App\Models\People\Person;
 use App\Support\Hooks\HookQueue;
@@ -46,7 +46,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
         $this->hookQueue = 'messageAddressHooks'.Str::random(12);
         $this->swap(HookQueue::class, new HookQueue($this->hookQueue, $this->hookQueue.'-deliveries'));
         $this->app->forgetInstance(HookAnnouncer::class);
-        foreach ([Suspensions::class, PersonRecords::class, SignInAddresses::class, PersonMerger::class, Guardianships::class, Households::class] as $holdsAnnouncer) {
+        foreach ([SuspensionRepository::class, PersonRepository::class, SignInAddressRepository::class, PersonMerger::class, GuardianshipRepository::class, HouseholdRepository::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
     }
@@ -89,7 +89,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
     public function test_a_person_made_with_an_address_the_import_vouches_for_is_sent_no_link(): void
     {
         $brought = 'brought-'.Str::lower(Str::random(10)).'@example.org';
-        $this->asSomeone(fn (): Person => DB::transaction(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson('Brought In', email: $brought, emailConfirmed: true))));
+        $this->asSomeone(fn (): Person => DB::transaction(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson('Brought In', email: $brought, emailConfirmed: true))));
         $this->workHooks();
 
         $this->assertSame([], $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $brought));
@@ -99,7 +99,7 @@ final class MessageAddressHooksTest extends PeopleOperationsTestCase
     {
         $other = $this->person();
         $theirs = 'theirs-'.Str::lower(Str::random(10)).'@example.org';
-        $this->asSomeone(fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($other, $theirs)));
+        $this->asSomeone(fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressRepository::class)->changeOwnAddress($other, $theirs)));
         $person = $this->person();
         $free = 'free-'.Str::lower(Str::random(10)).'@example.org';
 

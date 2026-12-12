@@ -103,7 +103,7 @@ final class ClassSuggestionAreaTest extends ClassRequestsTestCase
         $entry = $this->app->make(NotificationCatalogue::class)->find(ClassRequestNotices::SUGGESTED);
         $this->assertNotNull($entry);
         $announced = new HookAnnouncement($this->unknownId(), HookName::ClassRequestCreated, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['classRequestId' => $id, 'personId' => $person->public_id], [], [], $person->public_id, null, null);
-        $targets = $this->app->make(ClassSuggestionReceivers::class)->targets($entry, $announced);
+        $targets = $this->app->make(ClassSuggestionReceivers::class)->getTargets($entry, $announced);
         $told = array_values(array_filter($targets, static fn (NotificationTarget $target): bool => $target->recipient->person?->id === $steward->id));
 
         $this->assertCount(1, $told);

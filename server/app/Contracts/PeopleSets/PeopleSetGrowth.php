@@ -29,5 +29,5 @@ interface PeopleSetGrowth extends PeopleSet
      * @param  ?string  $recordId  The public id of the record the set names.
      * @return list<int> Their row keys.
      */
-    public function left(?string $recordId): array;
+    public function listPeopleLeft(?string $recordId): array;
 }

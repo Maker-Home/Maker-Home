@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\VisibleClassesOfMany;
@@ -173,7 +173,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
     {
         $payer = $this->person();
         $household = $this->asSomeone(function () use ($payer): Household {
-            $household = $this->app->make(Households::class)->create($payer);
+            $household = $this->app->make(HouseholdRepository::class)->create($payer);
             $this->assertInstanceOf(Household::class, $household);
 
             return $household;
@@ -197,7 +197,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $this->assertNotTrue($this->answers->checkRecord($this->callerOf($adult), [Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeMineCreate], $membership));
         $this->assertTrue($this->answers->checkRecord($this->callerOf($adult), [Permission::MembersMembershipView, Permission::MembersMembershipMineView], $membership));
 
-        $this->asSomeone(fn (): bool => $this->app->make(Households::class)->changePayer($household, $adult) === true ?: throw new \LogicException('The payer did not change.'));
+        $this->asSomeone(fn (): bool => $this->app->make(HouseholdRepository::class)->changePayer($household, $adult) === true ?: throw new \LogicException('The payer did not change.'));
 
         $this->assertTrue($this->answers->checkRecord($this->callerOf($adult), [Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeMineCreate], $membership), 'The new payer changes the plan.');
         $this->assertNotTrue($this->answers->checkRecord($this->callerOf($first), [Permission::MembersMembershipPlanChangeCreate, Permission::MembersMembershipPlanChangeMineCreate], $membership), 'The payer it was made with no longer does.');
@@ -211,7 +211,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         $payer = $this->person(45);
         $young = $this->person(17);
         $household = $this->asSomeone(function () use ($payer, $young): Household {
-            $households = $this->app->make(Households::class);
+            $households = $this->app->make(HouseholdRepository::class);
             $household = $households->create($payer);
             $this->assertInstanceOf(Household::class, $household);
             $this->assertTrue($households->add($household, $young));
@@ -277,7 +277,7 @@ final class PermissionFunctionTest extends PermissionsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor(12));
         $payer = $this->person(40);
         $household = $this->asSomeone(function () use ($payer, $minor): Household {
-            $households = $this->app->make(Households::class);
+            $households = $this->app->make(HouseholdRepository::class);
             $household = $households->create($payer);
             $this->assertInstanceOf(Household::class, $household);
             $this->assertTrue($households->add($household, $minor));

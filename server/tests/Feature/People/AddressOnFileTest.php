@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\AddressOnFile;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
@@ -26,11 +26,11 @@ final class AddressOnFileTest extends MembershipsTestCase
     public function test_the_record_that_signs_in_with_an_address_is_the_one_on_file_ignoring_case(): void
     {
         $member = $this->people->withSignIn();
-        $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($member)?->value;
         $brought = $this->brought($this->confirmedAt($address));
 
-        $this->assertSame([$member->id], $this->keys($this->onFile()->recordsOf(strtoupper($address))), 'A record that signs in with it wins over one the move brought that holds it.');
-        $this->assertSame([$brought->id], $this->keys($this->onFile()->recordsOf($address, except: $member)), 'Left out, the record that signs in is not answered.');
+        $this->assertSame([$member->id], $this->keys($this->onFile()->listByEmail(strtoupper($address))), 'A record that signs in with it wins over one the move brought that holds it.');
+        $this->assertSame([$brought->id], $this->keys($this->onFile()->listByEmail($address, except: $member)), 'Left out, the record that signs in is not answered.');
     }
 
     public function test_each_record_the_move_brought_that_holds_the_address_confirmed_is_on_file(): void
@@ -39,21 +39,21 @@ final class AddressOnFileTest extends MembershipsTestCase
         $first = $this->brought($this->confirmedAt($address));
         $second = $this->brought($this->confirmedAt(strtoupper($address)));
 
-        $this->assertSame([$first->id, $second->id], $this->keys($this->onFile()->recordsOf($address)), 'Both people the move brought, oldest first.');
-        $this->assertSame([$second->id], $this->keys($this->onFile()->recordsOf($address, except: $first)));
+        $this->assertSame([$first->id, $second->id], $this->keys($this->onFile()->listByEmail($address)), 'Both people the move brought, oldest first.');
+        $this->assertSame([$second->id], $this->keys($this->onFile()->listByEmail($address, except: $first)));
     }
 
     public function test_an_address_nobody_proved_or_held_by_a_record_the_move_did_not_bring_is_on_file_for_nobody(): void
     {
         $typed = 'typed-'.bin2hex(random_bytes(5)).'@example.org';
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $this->brought(DB::transaction(static fn (): Person => $records->create(new NewPerson('Sample Unproven', email: $typed))));
         $notBrought = 'local-'.bin2hex(random_bytes(5)).'@example.org';
         $this->confirmedAt($notBrought);
 
-        $this->assertSame([], $this->onFile()->recordsOf($typed), 'An address nobody confirmed is on file for nobody.');
-        $this->assertSame([], $this->onFile()->recordsOf($notBrought), 'A confirmed address of a record the move did not bring, which signs nobody in, is on file for nobody.');
-        $this->assertSame([], $this->onFile()->recordsOf('nobody-'.bin2hex(random_bytes(5)).'@example.org'));
+        $this->assertSame([], $this->onFile()->listByEmail($typed), 'An address nobody confirmed is on file for nobody.');
+        $this->assertSame([], $this->onFile()->listByEmail($notBrought), 'A confirmed address of a record the move did not bring, which signs nobody in, is on file for nobody.');
+        $this->assertSame([], $this->onFile()->listByEmail('nobody-'.bin2hex(random_bytes(5)).'@example.org'));
     }
 
     /**
@@ -87,7 +87,7 @@ final class AddressOnFileTest extends MembershipsTestCase
      */
     private function confirmedAt(string $address): Person
     {
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
 
         return DB::transaction(static fn (): Person => $records->create(new NewPerson('Sample Holder', email: $address, emailConfirmed: true)));
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\MoneyReports;
 
 use App\Contracts\Capabilities\ExternalPayment;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
@@ -197,7 +197,7 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $member = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $member);
-        $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($member)?->value;
         $saleId = $this->sell($plugin, 900, address: $address);
 
         $rows = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['providerReference'] === $saleId));

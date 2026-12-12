@@ -7,10 +7,10 @@ namespace App\Services\Memberships;
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Catalogue\RefusalCode;
@@ -108,9 +108,9 @@ final readonly class MembershipInvitations
      * @param  PlanPlaces  $places  The places a plan has left, and the announcement of a person put on it.
      * @param  PlanPeopleReader  $reader  An invitation with what its answer names.
      * @param  MembershipPlans  $plans  The plan a membership is on today.
-     * @param  Households  $households  The place a person holds, and the one given.
-     * @param  PersonRecords  $people  Makes a new person, and writes a date of birth given.
-     * @param  SignInAddresses  $signIns  Who signs in with the address, and a new person's first address.
+     * @param  HouseholdRepository  $households  The place a person holds, and the one given.
+     * @param  PersonRepository  $people  Makes a new person, and writes a date of birth given.
+     * @param  SignInAddressRepository  $signIns  Who signs in with the address, and a new person's first address.
      * @param  SetUpLinks  $setUpLinks  Asks for a new person's set-up link.
      * @param  PersonAges  $ages  The bands, and an age on a day.
      * @param  PeopleAnnouncements  $peopleHooks  Announces a person on record put on the plan.
@@ -136,9 +136,9 @@ final readonly class MembershipInvitations
         private PlanPlaces $places,
         private PlanPeopleReader $reader,
         private MembershipPlans $plans,
-        private Households $households,
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
+        private HouseholdRepository $households,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
         private SetUpLinks $setUpLinks,
         private PersonAges $ages,
         private PeopleAnnouncements $peopleHooks,
@@ -190,7 +190,7 @@ final readonly class MembershipInvitations
         if (! $forItsLink || $view->state !== MembershipInvitationState::Pending) {
             return $view;
         }
-        $holder = $this->signIns->holderOf($invitation->email);
+        $holder = $this->signIns->findHolder($invitation->email);
         $own = $holder === null ? null : $this->refusalFor($holder);
 
         return $own instanceof Membership ? $this->reader->invitationView($invitation, $membership, $payer, $this->plans->now($membership), $this->ending($own, $holder)) : $view;
@@ -339,7 +339,7 @@ final readonly class MembershipInvitations
     private function responding(MembershipInvitation $invitation, MembershipInvitationResponse $response, string $dateOfBirth, ?Money $refundAmount): InvitationView|Refusal
     {
         $accepts = $response === MembershipInvitationResponse::Accepted;
-        $accepting = $accepts ? $this->signIns->holderOf($invitation->email) : null;
+        $accepting = $accepts ? $this->signIns->findHolder($invitation->email) : null;
         $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
         if ($accepting !== null) {
             // The payer and the person accepting are both written about, an accept that ends the person's own
@@ -459,7 +459,7 @@ final readonly class MembershipInvitations
     {
         $membership = Membership::query()->whereKey($invitation->membership_id)->firstOrFail();
         $payer = $this->payerOf($membership);
-        $accepting = $this->signIns->holderOf($invitation->email);
+        $accepting = $this->signIns->findHolder($invitation->email);
         $ledgered = [$payer->id => $payer];
         if ($accepting !== null) {
             $ledgered[$accepting->id] = $accepting;
@@ -486,7 +486,7 @@ final readonly class MembershipInvitations
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
 
-        return $household instanceof Household ? $this->households->payer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
+        return $household instanceof Household ? $this->households->getPayer($household) : Person::query()->whereKey($membership->payer_person_id)->firstOrFail();
     }
 
     /**
@@ -502,10 +502,10 @@ final readonly class MembershipInvitations
      */
     private function holderUnderLock(string $email, ?Person $read): ?Person
     {
-        if (! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+        if (! $this->locks->takeForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
             throw new \RuntimeException('Another change of this address did not finish in time.');
         }
-        $holder = $this->signIns->holderOf($email);
+        $holder = $this->signIns->findHolder($email);
         if ($holder !== null && $holder->id !== $read?->id) {
             $this->standing->hold($holder);
         }
@@ -577,7 +577,7 @@ final readonly class MembershipInvitations
             // The invitation's link proved the address, as it does for a new person.
             $this->signIns->confirm($person, $invitation->email);
             if ($onRecord === null) {
-                $this->people->giveDateOfBirth($person, $given);
+                $this->people->setDateOfBirth($person, $given);
             }
             $this->peopleHooks->updated($person, ['householdId']);
         }
@@ -825,7 +825,7 @@ final readonly class MembershipInvitations
     private function newPerson(MembershipInvitation $invitation, \DateTimeImmutable $dateOfBirth): Person
     {
         $person = $this->people->create(new NewPerson($invitation->legal_name, $dateOfBirth, $invitation->email, emailConfirmed: true));
-        $this->signIns->giveFirst($person, $invitation->email);
+        $this->signIns->setFirstAddress($person, $invitation->email);
         $this->signIns->confirm($person, $invitation->email);
 
         return $person;
@@ -839,9 +839,9 @@ final readonly class MembershipInvitations
      */
     private function bandMismatch(MembershipInvitation $invitation, \DateTimeImmutable $dateOfBirth): ?Refusal
     {
-        $bands = array_values(array_filter($this->ages->bands(), static fn (AgeBand $band): bool => $band->from === $invitation->age_band));
+        $bands = array_values(array_filter($this->ages->listBands(), static fn (AgeBand $band): bool => $band->from === $invitation->age_band));
         $band = $bands[0] ?? new AgeBand($invitation->age_band, null);
-        $age = $this->ages->ageOn(new Person(['date_of_birth' => $dateOfBirth->format('Y-m-d')]), $invitation->created_at);
+        $age = $this->ages->getAgeOnDate(new Person(['date_of_birth' => $dateOfBirth->format('Y-m-d')]), $invitation->created_at);
         if ($age !== null && $band->contains($age)) {
             return null;
         }
@@ -859,7 +859,7 @@ final readonly class MembershipInvitations
      */
     private function refusalFor(Person $person): Membership|Refusal|null
     {
-        if ($this->households->placeOf($person) !== null) {
+        if ($this->households->findMember($person) !== null) {
             return new Refusal(RefusalCode::HouseholdConflict, 'You are already on a membership plan with other people, so you cannot take this place.', 'A person holds one place in a household at a time (MEM-2).');
         }
 
@@ -879,7 +879,7 @@ final readonly class MembershipInvitations
             array_map(static fn (MembershipView $view): Membership => $view->membership, $this->memberships->notEndedFor($person)),
             static fn (Membership $membership): bool => $membership->payer_person_id === $person->id,
         ));
-        $standings = $own === [] ? [] : $this->standings->ownStandingsAt($own, $this->days->now());
+        $standings = $own === [] ? [] : $this->standings->getOwnStatusesAt($own, $this->days->now());
         $inForce = array_values(array_filter($own, static fn (Membership $membership): bool => in_array($standings[$membership->id] ?? null, [Standing::Pending, Standing::Good, Standing::Grace], true)));
         if ($inForce === []) {
             return null;

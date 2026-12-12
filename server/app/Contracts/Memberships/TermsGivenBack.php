@@ -30,5 +30,5 @@ interface TermsGivenBack
      *                                                                         membership with none is left
      *                                                                         out.
      */
-    public function of(array $memberships): array;
+    public function getByMembership(array $memberships): array;
 }

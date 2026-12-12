@@ -49,7 +49,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $this->announce();
         $this->assertSame(1, $this->hookCount(HookName::CourseTeacherNeeded, 'courseId', $course->public_id), 'Announced once, however often the job runs.');
 
-        $targets = $this->app->make(InstructorsOfTeacherNeeded::class)->targets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id]));
+        $targets = $this->app->make(InstructorsOfTeacherNeeded::class)->getTargets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id]));
         $this->assertSame([$teacher->id], array_map(static fn (NotificationTarget $target): ?int => $target->recipient->person?->id, $targets));
         $this->assertSame('3', $targets[0]->parameters['wanted']);
         $this->assertSame($course->name, $targets[0]->parameters['course']);
@@ -57,7 +57,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $class = $this->classIn($course, 48);
         $this->app->make(EventInstructors::class)->set($class, [$teacher]);
         $this->announce();
-        $this->assertSame([], $this->app->make(InstructorsOfTeacherNeeded::class)->targets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id])), 'Nobody is told once it needs no teacher.');
+        $this->assertSame([], $this->app->make(InstructorsOfTeacherNeeded::class)->getTargets($this->notice('course.teacherNeeded'), $this->hook(HookName::CourseTeacherNeeded, ['courseId' => $course->public_id])), 'Nobody is told once it needs no teacher.');
         $this->assertSame(0, DB::table('teacher_needed_announcements')->where('course_id', $course->id)->count(), 'Its claim is let go.');
 
         $this->travelTo(CarbonImmutable::now()->addHours(49));
@@ -85,7 +85,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $this->assertSame(1, $this->hookCount(HookName::EventTeacherNeeded, 'eventId', $near->public_id));
         $this->assertSame(0, $this->hookCount(HookName::EventTeacherNeeded, 'eventId', $taught->public_id), 'A class with an instructor needs none.');
         $this->assertSame([$near->public_id], $this->warningsPushed([$far, $near, $taught]), 'Only the class inside the warning days is warned of, once.');
-        $targets = $this->app->make(InstructorsOfTeacherNeeded::class)->targets($this->notice('event.teacherNeeded'), $this->hook(HookName::EventTeacherNeeded, ['eventId' => $near->public_id, 'courseId' => $course->public_id]));
+        $targets = $this->app->make(InstructorsOfTeacherNeeded::class)->getTargets($this->notice('event.teacherNeeded'), $this->hook(HookName::EventTeacherNeeded, ['eventId' => $near->public_id, 'courseId' => $course->public_id]));
         $this->assertSame([$teacher->id], array_map(static fn (NotificationTarget $target): ?int => $target->recipient->person?->id, $targets));
 
         $this->settings->set(TeachingOfferSettings::WARNING_DAYS, 11);

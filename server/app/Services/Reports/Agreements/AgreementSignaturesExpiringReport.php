@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Agreements;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -56,7 +56,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
     private const array DAYS = ['7', '14', '30', '60', '90'];
 
     /**
-     * @param  MembershipStandings  $standings  Where a person stood at a moment.
+     * @param  MembershipStatuses  $standings  Where a person stood at a moment.
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current at a moment.
      * @param  MembershipDays  $days  The end of each day ahead.
@@ -64,7 +64,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
      * @param  AskedAgreements  $asked  Whom each agreement is asked of, read once for a run.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
@@ -260,7 +260,7 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
             if ($stopping === []) {
                 continue;
             }
-            $standings = $this->standings->peopleAt(array_values($stoppingPeople), $query->at);
+            $standings = $this->standings->getStatusesAt(array_values($stoppingPeople), $query->at);
             foreach ($stopping as [$person, $day, $order, $agreement]) {
                 $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);
                 if ($only !== null && $standing !== $only) {
@@ -292,15 +292,15 @@ final readonly class AgreementSignaturesExpiringReport implements ReportDefiniti
      */
     private function stopping(array $batch, Document $agreement, ReportQuery $query, int $within): array
     {
-        $currentNow = $this->signatures->currentOfEach($batch, $agreement, $query->at);
+        $currentNow = $this->signatures->isCurrentByPerson($batch, $agreement, $query->at);
         $current = array_values(array_filter($batch, static fn (Person $person): bool => $currentNow[$person->id] ?? false));
         $last = self::dayAfter($query->to, $within);
-        $atLast = $this->signatures->currentOfEach($current, $agreement, $this->days->momentOf($last));
+        $atLast = $this->signatures->isCurrentByPerson($current, $agreement, $this->days->momentOf($last));
         $open = array_values(array_filter($current, static fn (Person $person): bool => ! ($atLast[$person->id] ?? true)));
         $stopping = [];
         for ($offset = 1; $offset < $within && $open !== []; $offset++) {
             $day = self::dayAfter($query->to, $offset);
-            $then = $this->signatures->currentOfEach($open, $agreement, $this->days->momentOf($day));
+            $then = $this->signatures->isCurrentByPerson($open, $agreement, $this->days->momentOf($day));
             $still = [];
             foreach ($open as $person) {
                 if ($then[$person->id] ?? true) {

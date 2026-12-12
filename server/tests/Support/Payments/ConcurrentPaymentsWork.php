@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\SavedPaymentMethod;
 use App\Contracts\NamedLock;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\PaymentMethodType;
@@ -426,7 +426,7 @@ final class ConcurrentPaymentsWork
     private static function changingPayer(Application $app, string $householdId, string $payerId): \Closure
     {
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
-        $households = $app->make(Households::class);
+        $households = $app->make(HouseholdRepository::class);
         $household = $households->find($householdId) ?? throw new \RuntimeException('No such household.');
         $payer = self::person($payerId);
 

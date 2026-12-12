@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -39,7 +39,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
     private const array SAMPLES = ['name' => 'Sample Person', 'organization' => 'Organization name', 'term' => 'month', 'startsOn' => 'the day it started', 'paidThrough' => 'the last day paid for', 'nextDueOn' => 'the day of the next charge', 'nextBy' => 'charge'];
 
     /**
-     * @param  Households  $households  A household's payer.
+     * @param  HouseholdRepository  $households  A household's payer.
      * @param  PersonOfHook  $person  The payer's addresses.
      * @param  NoticeValues  $values  The organization's name.
      * @param  MembershipPlans  $plans  The plan the membership is on.
@@ -47,7 +47,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
      * @param  RenewalsByInvoice  $byInvoice  Whether it renews by invoice rather than a charge.
      */
     public function __construct(
-        private Households $households,
+        private HouseholdRepository $households,
         private PersonOfHook $person,
         private NoticeValues $values,
         private MembershipPlans $plans,
@@ -88,7 +88,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $membershipId = $hook->ids['membershipId'] ?? null;
         $membership = $membershipId === null ? null : Membership::query()->where('public_id', $membershipId)->first();
@@ -99,7 +99,7 @@ final readonly class FirstTermNotices implements NotificationReceivers
             return [];
         }
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
-        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $this->households->payer($household);
+        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $this->households->getPayer($household);
         if ($payer === null || $payer->merged_into_person_id !== null) {
             return [];
         }

@@ -23,5 +23,5 @@ interface SequenceReceivers
      * @param  PublicId  $subjectId  The public id of the record the sequence is about.
      * @return list<NotificationTarget>
      */
-    public function targets(NotificationSequence $sequence, PublicId $subjectId): array;
+    public function getTargets(NotificationSequence $sequence, PublicId $subjectId): array;
 }

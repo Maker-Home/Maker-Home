@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Guardians;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Models\People\Person;
 
 /**
@@ -14,9 +14,9 @@ use App\Models\People\Person;
 final readonly class RemoveGuardian
 {
     /**
-     * @param  Guardianships  $guardianships  Unties them.
+     * @param  GuardianshipRepository  $guardianships  Unties them.
      */
-    public function __construct(private Guardianships $guardianships) {}
+    public function __construct(private GuardianshipRepository $guardianships) {}
 
     /**
      * Untie them.

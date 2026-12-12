@@ -34,7 +34,7 @@ final class EventInstructorReferenceHolderTest extends EventsTestCase
         $holder = $this->app->make(EventInstructorReferenceHolder::class);
         $merge = new PersonMerge($from, $to, null);
 
-        $this->assertNull($holder->refusalToMerge($merge));
+        $this->assertNull($holder->checkMerge($merge));
         DB::transaction(static function () use ($holder, $merge): void {
             $holder->moveReferences($merge);
         });

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Area;
 use App\Models\People\Household;
 use App\Models\People\Person;
@@ -58,7 +58,7 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
 
         $this->read($child, $this->signedIn($child))->assertJsonPath('under18', true);
         $guardian = $this->person();
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $child)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(GuardianshipRepository::class)->addPlanChild($guardian, $child)));
         $this->read($child, $this->signedIn($guardian))->assertJsonMissingPath('under18')->assertJsonMissingPath('dateOfBirth');
     }
 
@@ -93,7 +93,7 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
      */
     private function noAge(?string $name = null): Person
     {
-        return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: $name ?? 'Sample Person '.bin2hex(random_bytes(4)))));
+        return $this->asSomeone(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: $name ?? 'Sample Person '.bin2hex(random_bytes(4)))));
     }
 
     /**
@@ -124,7 +124,7 @@ final class PersonUnder18Test extends PeopleOperationsTestCase
     {
         $payer = $this->person(40);
         $this->asSomeone(function () use ($payer, $person, $ageBand): void {
-            $households = $this->app->make(Households::class);
+            $households = $this->app->make(HouseholdRepository::class);
             $household = $households->create($payer);
             $this->assertInstanceOf(Household::class, $household);
             $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));

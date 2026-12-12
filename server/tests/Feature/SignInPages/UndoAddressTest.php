@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\SignInPages;
 
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\SignInPages\LinkType;
@@ -133,7 +133,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         [$person, $old, $new] = $this->movedByThemselves();
         $undo = $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old);
         $later = 'later-'.Str::lower(Str::random(10)).'@example.org';
-        DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($person, $later));
+        DB::transaction(fn (): mixed => $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $later));
 
         $this->cookie = null;
         $this->browse('GET', $undo);
@@ -148,7 +148,7 @@ final class UndoAddressTest extends SignInPagesTestCase
         [$person, $old, $new] = $this->movedByThemselves();
         $undo = $this->linkSentTo(SignInPagesNotices::UNDO_LINK, $old);
         $other = $this->people->withSignIn();
-        DB::transaction(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($other, $old));
+        DB::transaction(fn (): mixed => $this->app->make(SignInAddressRepository::class)->changeOwnAddress($other, $old));
 
         $this->cookie = null;
         $this->browse('GET', $undo);
@@ -238,9 +238,9 @@ final class UndoAddressTest extends SignInPagesTestCase
 
         $given = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $given): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $given, false);
+            $check = $this->app->make(SignInAddressRepository::class)->recordIdCheck($person, 'driver license', ActedBy::person($this->people->person()), $given, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
-            $this->app->make(SignInAddressConfirmations::class)->ask($person, $given, $check);
+            $this->app->make(SignInAddressConfirmations::class)->requestConfirmation($person, $given, $check);
         });
         $this->workQueue();
         $this->cookie = null;
@@ -280,9 +280,9 @@ final class UndoAddressTest extends SignInPagesTestCase
         $old = $this->addressOf($person);
         $new = 'given-'.Str::lower(Str::random(10)).'@example.org';
         DB::transaction(function () use ($person, $new): void {
-            $check = $this->app->make(SignInAddresses::class)->recordIdSeen($person, 'driver license', ActedBy::person($this->people->person()), $new, false);
+            $check = $this->app->make(SignInAddressRepository::class)->recordIdCheck($person, 'driver license', ActedBy::person($this->people->person()), $new, false);
             $this->assertInstanceOf(SignInAddressCheck::class, $check);
-            $this->app->make(SignInAddressConfirmations::class)->ask($person, $new, $check);
+            $this->app->make(SignInAddressConfirmations::class)->requestConfirmation($person, $new, $check);
         });
         $this->workQueue();
         $this->browse('GET', $this->linkSentTo(SignInPagesNotices::SIGN_IN_ADDRESS_LINK, $new));
@@ -301,9 +301,9 @@ final class UndoAddressTest extends SignInPagesTestCase
         $codes = new Google2FA;
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Before', $first = $factors->newAuthenticator($person)->secret, $codes->getCurrentOtp($first)));
         $this->travel(1)->minutes();
-        $addresses = $this->app->make(SignInAddresses::class);
-        DB::transaction(fn (): mixed => $addresses->changeOwn($person, 'mover-'.Str::lower(Str::random(10)).'@example.org'));
-        $change = $addresses->latestChangeEndingSessions($person);
+        $addresses = $this->app->make(SignInAddressRepository::class);
+        DB::transaction(fn (): mixed => $addresses->changeOwnAddress($person, 'mover-'.Str::lower(Str::random(10)).'@example.org'));
+        $change = $addresses->findLatestChangeEndingSessions($person);
         $this->assertNotNull($change);
         $this->travel(1)->minutes();
         $this->givePassword($person, 'the password the mover chose');

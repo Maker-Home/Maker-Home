@@ -7,7 +7,7 @@ namespace Tests\Support\Notifications;
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\ChatAccounts;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
@@ -64,7 +64,7 @@ final class ConcurrentChatTie
         $app->make(Kernel::class)->bootstrap();
         $app->instance(PluginFolders::class, new PluginFolders([$pluginFolders], $app->make(LoggerInterface::class)));
         $plugin = $app->make(PluginRegistry::class)->find($pluginId);
-        $person = $app->make(PersonRecords::class)->find($personId);
+        $person = $app->make(PersonRepository::class)->find($personId);
         if ($plugin === null || $person === null) {
             throw new \RuntimeException('The transport or the person is not there.');
         }
@@ -78,7 +78,7 @@ final class ConcurrentChatTie
         $locks->releaseSession($gate);
         $actor = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'test:twoTiesAtOnce');
         try {
-            $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->tie($person, $plugin, $account, TiedBy::Hand));
+            $answer = $app->make(ActorContext::class)->actingAs($actor, static fn (): mixed => $accounts->link($person, $plugin, $account, TiedBy::Hand));
         } catch (QueryException) {
             fwrite(STDOUT, 'databaseError');
 

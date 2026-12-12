@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
@@ -24,9 +24,9 @@ use Illuminate\Http\Request;
 final readonly class EndSignInSession
 {
     /**
-     * @param  SignInSessions  $sessions  The sessions.
+     * @param  SignInSessionRepository  $sessions  The sessions.
      */
-    public function __construct(private SignInSessions $sessions) {}
+    public function __construct(private SignInSessionRepository $sessions) {}
 
     /**
      * End it.

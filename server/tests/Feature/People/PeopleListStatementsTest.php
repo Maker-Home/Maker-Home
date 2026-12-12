@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
@@ -18,7 +18,7 @@ use App\Models\Notifications\UntiedChatAccount;
 use App\Models\People\Person;
 use App\Services\Notifications\DoNotSendList;
 use App\Support\ActedBy;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -83,9 +83,9 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
     private function tenFamilies(): string
     {
         $word = 'Zq'.$this->unknownId();
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $memberships = $this->app->make(MembershipFixture::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         $this->asSomeone(function () use ($memberships, $suspensions, $records, $word): void {
             $plugins = DB::transaction(function (): array {
                 $plugins = [];
@@ -103,7 +103,7 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
                 $memberships->inGoodStanding(null, $member);
                 $this->reachedByChat($member, $plugins);
                 foreach ([$guardian, $minor, $adult, $member, $this->fixture->withSignIn()] as $place => $person) {
-                    $records->changeDetails($person, new DetailsChange(displayName: "{$word} {$family}{$place}"));
+                    $records->updateDetails($person, new UpdateDetailsRequest(displayName: "{$word} {$family}{$place}"));
                 }
             }
         });
@@ -126,7 +126,7 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
             }
             (new UntiedChatAccount(['person_id' => $member->id, 'plugin_id' => $plugins[0]->id, 'account' => 'X'.$this->unknownId()]))->save();
             (new ImportLink(['plugin_id' => $plugins[0]->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.$this->unknownId(), 'person_id' => $member->id]))->save();
-            $this->app->make(DoNotSendList::class)->add((string) $this->app->make(PersonRecords::class)->email($member)?->value, NotWorkingReason::Complained, null);
+            $this->app->make(DoNotSendList::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, NotWorkingReason::Complained, null);
         });
     }
 

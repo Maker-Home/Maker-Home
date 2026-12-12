@@ -20,7 +20,7 @@ final readonly class NoMembershipImportFreshness implements MembershipImportFres
      * @return array<int, ?\DateTimeImmutable>
      */
     #[\Override]
-    public function lastBroughtAt(array $memberships): array
+    public function getLastImportedAt(array $memberships): array
     {
         return array_fill_keys(array_map(static fn (Membership $membership): int => $membership->id, $memberships), null);
     }
@@ -32,8 +32,8 @@ final readonly class NoMembershipImportFreshness implements MembershipImportFres
      * @return array<int, ?\DateTimeImmutable>
      */
     #[\Override]
-    public function lastBroughtAtWhoeverBills(array $memberships): array
+    public function getLastImportedAtByBiller(array $memberships): array
     {
-        return $this->lastBroughtAt($memberships);
+        return $this->getLastImportedAt($memberships);
     }
 }

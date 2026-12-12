@@ -6,10 +6,10 @@ namespace Tests\Feature\People;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -118,14 +118,14 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $path = '/api/v1/people/'.$person->public_id;
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $this->day(30)], $as)->assertStatus(428);
         $stale = $this->withTagOf($path, $as);
-        $this->app->make(PersonRecords::class)->setLegalName($this->fresh($person), 'Sample Changed '.bin2hex(random_bytes(3)));
+        $this->app->make(PersonRepository::class)->setLegalName($this->fresh($person), 'Sample Changed '.bin2hex(random_bytes(3)));
         $this->callOperation('PUT', $path.'/dateOfBirth', ['dateOfBirth' => $this->day(30)], $stale)->assertStatus(412);
         $this->assertNull($this->fresh($person)->date_of_birth);
 
         $charged = $this->noAge();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$charged->id]));
         $this->send($charged, $this->day(30), $this->headersOf($charged))->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->app->forgetInstance(ContactDetailsCharge::class);
+        $this->app->forgetInstance(ContactDetailsOwnership::class);
 
         $child = $this->onPlan($this->noAge(), 0);
         $this->send($child, $this->day(30), $this->headersOf($child))->assertStatus(422)->assertJsonPath('error.code', 'ageBandMismatch')
@@ -290,7 +290,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
      */
     private function noAge(): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
     }
 
     /**
@@ -318,7 +318,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     private function onPlan(Person $person, int $ageBand): Person
     {
         $payer = $this->people->person(40);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));
@@ -335,7 +335,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
     private function family(): array
     {
         $payer = $this->people->person(40);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $child = $this->noAge();
@@ -345,7 +345,7 @@ final class OwnDateOfBirthTest extends RegistrationsTestCase
         $this->assertTrue($households->add($household, $adult));
         $this->assertTrue($households->add($household, $otherAdult));
         $guardian = $this->people->person(45);
-        $this->assertTrue($this->app->make(Guardianships::class)->add($guardian, $child));
+        $this->assertTrue($this->app->make(GuardianshipRepository::class)->add($guardian, $child));
 
         return ['payer' => $payer, 'child' => $child, 'adult' => $adult, 'otherAdult' => $otherAdult, 'guardian' => $guardian];
     }

@@ -22,5 +22,5 @@ interface MessageOriginReader
      *                                 with; for a broadcast's messages, the broadcast's row key as text.
      * @return array<array-key, MessageWriter> By origin, a broadcast's row key as an integer; one the part keeps no record of is left out.
      */
-    public function writersOf(array $origins): array;
+    public function getWriters(array $origins): array;
 }

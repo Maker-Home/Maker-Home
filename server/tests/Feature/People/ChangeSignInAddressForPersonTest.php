@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\SignInAddressConfirmations;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
 use App\Models\People\SignInAddressCheck;
@@ -59,7 +59,7 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_with_the_identity_check_the_new_address_is_asked_and_once_confirmed_the_old_address_is_recorded(): void
     {
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $old = $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $old = $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $checker = $this->addressAdmin();
         $address = 'new-'.$this->unknownId().'@example.org';
 
@@ -72,10 +72,10 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
         $this->assertFalse($check->by_system_admin);
         $this->assertCount(1, $this->confirmations->asked);
         $this->assertSame($address, $this->confirmations->asked[0]['address']);
-        $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value, 'Nothing changes until the new address confirms.');
+        $this->assertSame($old, $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value, 'Nothing changes until the new address confirms.');
 
-        $confirmed = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[0]['check']));
-        $this->assertSame(SignInAddressOutcome::Changed, $confirmed);
+        $confirmed = $this->asSomeone(fn (): SignInAddressResult|Refusal => $this->app->make(SignInAddressRepository::class)->changeAddressForAnother($person, $address, $this->confirmations->asked[0]['check']));
+        $this->assertSame(SignInAddressResult::Changed, $confirmed);
         $change = $this->stored(SignInAddressChange::class)->where('person_id', $person->id)->orderByDesc('id')->firstOrFail();
         $this->assertSame($old, $change->previous_address);
         $this->assertSame($address, $change->address);
@@ -100,14 +100,14 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     {
         $admin = $this->admin();
         $this->give($admin, $this->role([Permission::MembersPersonChangeSignInAddress]));
-        $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->changeOwn($admin, 'own-'.$this->unknownId().'@example.org'));
+        $this->asSomeone(fn (): mixed => $this->app->make(SignInAddressRepository::class)->changeOwnAddress($admin, 'own-'.$this->unknownId().'@example.org'));
         $body = ['newAddress' => 'mine-'.$this->unknownId().'@example.org', 'idTypeSeen' => 'Passport'];
 
         $this->callOperation('POST', $this->path($admin), $body, $this->signedIn($admin))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
 
         $this->assertSame(0, $this->stored(SignInAddressCheck::class)->where('person_id', $admin->id)->count());
         $this->assertSame([], $this->confirmations->asked);
-        $refused = $this->asSomeone(fn (): mixed => $this->app->make(SignInAddresses::class)->recordIdSeen($admin, 'Passport', ActedBy::person($admin), $body['newAddress'], true));
+        $refused = $this->asSomeone(fn (): mixed => $this->app->make(SignInAddressRepository::class)->recordIdCheck($admin, 'Passport', ActedBy::person($admin), $body['newAddress'], true));
         $this->assertInstanceOf(Refusal::class, $refused, 'The rule is the service\'s, whoever calls it.');
         $this->assertSame('ownRecord', $refused->code->value);
     }
@@ -131,22 +131,22 @@ final class ChangeSignInAddressForPersonTest extends PeopleOperationsTestCase
     public function test_a_role_given_between_asking_and_confirming_stops_the_change_unless_a_system_admin_asked(): void
     {
         $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
-        $old = $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $old = $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $address = 'later-'.$this->unknownId().'@example.org';
         $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($this->addressAdmin()))->assertStatus(202);
         $this->give($person, $this->role([Permission::MembersPersonView]));
 
-        $confirmed = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[0]['check']));
+        $confirmed = $this->asSomeone(fn (): SignInAddressResult|Refusal => $this->app->make(SignInAddressRepository::class)->changeAddressForAnother($person, $address, $this->confirmations->asked[0]['check']));
 
         $this->assertInstanceOf(Refusal::class, $confirmed);
         $this->assertSame('roleHolder', $confirmed->code->value);
-        $this->assertSame($old, $this->app->make(SignInAddresses::class)->of($person)?->value);
+        $this->assertSame($old, $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value);
 
         $admin = $this->admin();
         $this->give($admin, $this->role([Permission::MembersPersonChangeSignInAddress]));
         $this->callOperation('POST', $this->path($person), ['newAddress' => $address, 'idTypeSeen' => 'Passport'], $this->signedIn($admin))->assertStatus(202);
-        $byAdmin = $this->asSomeone(fn (): SignInAddressOutcome|Refusal => $this->app->make(SignInAddresses::class)->changeForAnother($person, $address, $this->confirmations->asked[1]['check']));
-        $this->assertSame(SignInAddressOutcome::Changed, $byAdmin);
+        $byAdmin = $this->asSomeone(fn (): SignInAddressResult|Refusal => $this->app->make(SignInAddressRepository::class)->changeAddressForAnother($person, $address, $this->confirmations->asked[1]['check']));
+        $this->assertSame(SignInAddressResult::Changed, $byAdmin);
     }
 
     public function test_through_the_sign_in_pages_binding_the_change_sends_the_confirming_link_to_the_new_address(): void

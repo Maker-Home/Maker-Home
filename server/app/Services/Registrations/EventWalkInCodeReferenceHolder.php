@@ -21,7 +21,7 @@ final readonly class EventWalkInCodeReferenceHolder implements PersonReferenceHo
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }

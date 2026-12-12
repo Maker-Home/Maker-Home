@@ -24,7 +24,7 @@ final readonly class PlanOnRecordTermPlans implements SeamDefault, TermPlans
      * @param  string  $termStartsOn  The term's first day, unread.
      */
     #[\Override]
-    public function planFor(Membership $membership, string $termStartsOn): Plan
+    public function getPlan(Membership $membership, string $termStartsOn): Plan
     {
         return Plan::query()->whereKey($membership->plan_id)->firstOrFail();
     }
@@ -36,7 +36,7 @@ final readonly class PlanOnRecordTermPlans implements SeamDefault, TermPlans
      * @return \Closure(Membership, string): Plan Given one of the memberships and a term's first day, unread.
      */
     #[\Override]
-    public function plansFor(array $memberships): \Closure
+    public function getPlanResolver(array $memberships): \Closure
     {
         $plans = $memberships === [] ? [] : Plan::query()->whereIn('id', array_values(array_unique(array_map(static fn (Membership $membership): int => $membership->plan_id, $memberships))))->get()->keyBy('id')->all();
 

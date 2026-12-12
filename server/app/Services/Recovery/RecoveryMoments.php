@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Recovery;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Ledger\InvoiceLineType;
@@ -67,9 +67,9 @@ final readonly class RecoveryMoments
      * @param  Sequences  $sequences  Starts the come-back.
      * @param  Notifier  $notifier  Sends the final notice.
      * @param  RecoveryTargets  $targets  Who it goes to.
-     * @param  Memberships  $memberships  A case's membership.
-     * @param  MembershipStandings  $standings  When its grace ends.
-     * @param  Households  $households  Everyone on a family plan.
+     * @param  MembershipRepository  $memberships  A case's membership.
+     * @param  MembershipStatuses  $standings  When its grace ends.
+     * @param  HouseholdRepository  $households  Everyone on a family plan.
      * @param  MembershipDays  $days  Today.
      * @param  SettingsReader  $settings  The days before grace ends of the final notice, and whether it also goes by text.
      * @param  ClockInterface  $clock  The time now.
@@ -88,9 +88,9 @@ final readonly class RecoveryMoments
         private Sequences $sequences,
         private Notifier $notifier,
         private RecoveryTargets $targets,
-        private Memberships $memberships,
-        private MembershipStandings $standings,
-        private Households $households,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
+        private HouseholdRepository $households,
         private MembershipDays $days,
         private SettingsReader $settings,
         private ClockInterface $clock,
@@ -239,7 +239,7 @@ final readonly class RecoveryMoments
         // each of them nothing twice, the notifier holding to one message for one cause.
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
         $payerKey = $this->reader->payerOf($case)->id;
-        foreach ($household === null ? [] : $this->households->peopleOn($household, $this->days->today()) as $person) {
+        foreach ($household === null ? [] : $this->households->getPeopleOnDate($household, $this->days->today()) as $person) {
             if ($person->id === $payerKey) {
                 continue;
             }
@@ -328,13 +328,13 @@ final readonly class RecoveryMoments
         $before = $this->settings->integer(RecoverySettings::FINAL_NOTICE_DAYS_BEFORE);
         $endsOn = null;
         for ($ahead = 1; $ahead <= $before; $ahead++) {
-            $standing = $this->standings->ownStandingsAt([$membership], $now->add(new \DateInterval('P'.$ahead.'D')))[$membership->id] ?? null;
+            $standing = $this->standings->getOwnStatusesAt([$membership], $now->add(new \DateInterval('P'.$ahead.'D')))[$membership->id] ?? null;
             if ($standing === Standing::Lapsed || $standing === Standing::Ended) {
                 $endsOn = $this->days->dayOf($now->add(new \DateInterval('P'.($ahead - 1).'D')));
                 break;
             }
         }
-        if ($endsOn === null || ($this->standings->ownStandingsAt([$membership], $now)[$membership->id] ?? null) !== Standing::Grace) {
+        if ($endsOn === null || ($this->standings->getOwnStatusesAt([$membership], $now)[$membership->id] ?? null) !== Standing::Grace) {
             return null;
         }
 

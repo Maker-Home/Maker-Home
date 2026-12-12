@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\InstructorEditableField;
@@ -358,7 +358,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
     private function holding(array $permissions, ?Person $person = null, ?HoldingLimit $limit = null): array
     {
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         if ($permissions !== []) {
             $this->givePermissions($made['person'], $permissions, $limit);
         }
@@ -429,7 +429,7 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      */
     private function inCharge(Person $person): void
     {
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$person->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$person->id]));
     }
 
     /**

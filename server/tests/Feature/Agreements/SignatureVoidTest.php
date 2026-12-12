@@ -11,7 +11,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
@@ -98,7 +98,7 @@ final class SignatureVoidTest extends AgreementsTestCase
      */
     private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place, ?Person $guardian = null): AgreementSignature
     {
-        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Typed Name', $place, $guardian)));
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Typed Name', $place, $guardian)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
 
         return $signed;

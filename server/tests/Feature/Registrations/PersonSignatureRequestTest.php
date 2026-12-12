@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Agreements\AgreementRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -13,7 +13,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Registrations\SignatureRequestNotices;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\StartingRoles;
 use App\Support\RateLimits\RateLimitSettings;
@@ -138,7 +138,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     public function test_with_no_address_to_send_to_it_is_refused_naming_the_field(): void
     {
         ['as' => $as] = $this->onboarding();
-        $records = $this->app->make(PersonRecords::class);
+        $records = $this->app->make(PersonRepository::class);
         $nobody = $records->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(3)), dateOfBirth: CarbonImmutable::now()->subYears(30)->toDateTimeImmutable()));
 
         $refused = $this->answered($this->emailFor($nobody, $as), 422, 'no address')->assertJsonPath('error.code', 'emailNeeded');
@@ -271,7 +271,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $this->assertStringContainsString('no-store', (string) $signed->headers->get('Cache-Control'));
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->sole();
         $this->assertSame([AgreementSigningPlace::Onboarding, $person->id, null, 'Sample Signer', false], [$signature->place, $signature->person_id, $signature->guardian_person_id, $signature->name_as_signed, $signature->signed_by_guardian_not_on_record]);
-        $this->assertTrue($this->app->make(Agreements::class)->isCurrent($person, $this->agreement, CarbonImmutable::now()->toDateTimeImmutable()));
+        $this->assertTrue($this->app->make(AgreementRepository::class)->isCurrent($person, $this->agreement, CarbonImmutable::now()->toDateTimeImmutable()));
         $this->assertSame($hooks + 1, DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->count());
         $this->deliverSignatureHooks($person);
         $this->assertSame('signatureRequestRefused', $this->signFor($made)->json('error.code'), 'One signature spends it.');
@@ -322,7 +322,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
     private function signedOnPaper(Person $person): void
     {
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->agreement])[$this->agreement->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
+        $signed = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Paper, signedAt: CarbonImmutable::now()->toDateTimeImmutable())));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }
 }

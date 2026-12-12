@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\WebsiteDirectory;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
@@ -121,7 +121,7 @@ final class WebsiteDirectorySearchTest extends PersonProfileTestCase
     public function test_a_member_with_no_date_of_birth_is_not_in_the_directory_whatever_they_chose_and_is_told_why(): void
     {
         [, $as] = $this->member();
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
+        $person = $this->app->make(PersonRepository::class)->create(new NewPerson('Undated '.bin2hex(random_bytes(4)), null, 'undated-'.bin2hex(random_bytes(4)).'@example.org'));
         $this->fixture->inGoodStanding(holder: $person);
         $skills = $this->field();
         $word = 'Undated'.bin2hex(random_bytes(4));
@@ -138,7 +138,7 @@ final class WebsiteDirectorySearchTest extends PersonProfileTestCase
             ->assertJsonPath('ageReason', 'noDateOfBirth')->assertJsonPath('shown', false)
             ->assertJsonPath('listed', true)->assertJsonPath('showPhoto', true)->assertJsonPath('shownFields', [$skills->key]);
 
-        $this->app->make(PersonRecords::class)->correctDateOfBirth($person, now()->toImmutable()->startOfDay()->subYears(30));
+        $this->app->make(PersonRepository::class)->correctDateOfBirth($person, now()->toImmutable()->startOfDay()->subYears(30));
 
         $this->assertSame([$person->public_id], array_column((array) $this->search($word, 25, $as)->json('items'), 'personId'), 'Once the date is on record they show as they chose, with nothing to do again.');
         $this->callOperation('GET', $this->personPath($person, 'websiteDirectoryListing'), headers: $own)->assertStatus(200)

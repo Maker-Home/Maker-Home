@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Billing\AccountBillingDay;
@@ -41,8 +41,8 @@ final class FirstTermStartRacesTest extends MembershipsTestCase
         $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->create(new CertificationFacts('Sample orientation '.$this->ids->next()->value, '', null, null, 30, 30, [], $course, null)));
         $plan = $this->app->make(PlanService::class)->create(new NewPlan('Sample Plan '.$this->ids->next()->value, new Money(2500, 'USD'), PlanTerm::Monthly, 1, 7 * Plan::SECONDS_A_DAY, false, true, firstTermCourseId: $course->public_id));
         $this->assertInstanceOf(Plan::class, $plan);
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($this->people->person(), $plan));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($this->people->person(), $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $memberships->recordPeriod($membership, $this->fixture->day(-61), null, MembershipWriter::Payment));
         $gate = 'test.gate:firstTerm-'.bin2hex(random_bytes(4));

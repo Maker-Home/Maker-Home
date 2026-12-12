@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SignIn\SecondFactorStep;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\FrontendSignInState;
@@ -95,7 +95,7 @@ final readonly class SignInFlows
      * @param  KeyAttemptLimits  $keyLimits  The numbers a frontend's key is held to.
      * @param  SignInLinkLimits  $linkLimits  The counts by target of a link asked through a key.
      * @param  SignInLinks  $links  The links.
-     * @param  SignInAddresses  $signInAddresses  The address a link's page names.
+     * @param  SignInAddressRepository  $signInAddresses  The address a link's page names.
      * @param  Passwords  $passwords  What a password must be.
      * @param  PasswordChanges  $changes  Sets a password.
      * @param  SecondFactorStep  $secondFactor  The step after the first factor.
@@ -119,7 +119,7 @@ final readonly class SignInFlows
         private KeyAttemptLimits $keyLimits,
         private SignInLinkLimits $linkLimits,
         private SignInLinks $links,
-        private SignInAddresses $signInAddresses,
+        private SignInAddressRepository $signInAddresses,
         private Passwords $passwords,
         private PasswordChanges $changes,
         private SecondFactorStep $secondFactor,
@@ -288,13 +288,13 @@ final readonly class SignInFlows
         return new LinkFacts(
             $link->type,
             $person->display_name,
-            $confirmsAddress ? null : $this->signInAddresses->of($person)?->value,
+            $confirmsAddress ? null : $this->signInAddresses->findForPerson($person)?->value,
             ! $confirmsAddress && $current !== null && $current->person_id !== $person->id ? $current->signedInPerson()->display_name : null,
             $this->passwords->minPasswordLength($person),
             $this->passwords->suggestedPasswordLength($person),
-            self::setsPassword($link) ? $this->secondFactor->forLink($link) : null,
+            self::setsPassword($link) ? $this->secondFactor->getLinkStep($link) : null,
             $confirmsAddress ? $link->new_address : null,
-            $confirmsAddress && $this->signInAddresses->movesMessages($person),
+            $confirmsAddress && $this->signInAddresses->isMessageEmailFollowing($person),
         );
     }
 
@@ -436,11 +436,11 @@ final readonly class SignInFlows
         if ($refusal !== null) {
             return new Refusal(RefusalCode::Malformed, $refusal, 'The password is not one the account takes.', ['password' => $refusal]);
         }
-        $step = $this->secondFactor->forLink($link);
+        $step = $this->secondFactor->getLinkStep($link);
         if ($step !== null) {
             return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
-        $secondFactor = $this->secondFactor->linkReauthentication($link);
+        $secondFactor = $this->secondFactor->pullLinkReauthentication($link);
         $factorSetUpMeanwhile = false;
         try {
             $outcome = $this->connections->connection()->transaction(function () use ($link, $person, $password, $request, $secondFactor, &$factorSetUpMeanwhile): ?SignInOutcome {
@@ -469,7 +469,7 @@ final readonly class SignInFlows
         } catch (StepRefused) {
             $outcome = null;
         }
-        $step = $factorSetUpMeanwhile ? $this->secondFactor->forLink($link) : null;
+        $step = $factorSetUpMeanwhile ? $this->secondFactor->getLinkStep($link) : null;
         if ($step !== null) {
             return new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
         }
@@ -608,7 +608,7 @@ final readonly class SignInFlows
             return new SignInOutcome(FrontendSignInState::SignedIn, $next);
         }
         $inProgress = SignInInProgress::of($request->session());
-        $step = $inProgress === null ? null : $this->secondFactor->forSignIn($inProgress);
+        $step = $inProgress === null ? null : $this->secondFactor->getSignInStep($inProgress);
 
         return $step === null ? null : new SignInOutcome(FrontendSignInState::SecondFactorNeeded, $step);
     }
@@ -627,7 +627,7 @@ final readonly class SignInFlows
      */
     private function samePasswordSet(Request $request, SignInLink $link, Person $person, #[\SensitiveParameter] ?string $password): bool
     {
-        $address = $this->signInAddresses->of($person)?->value;
+        $address = $this->signInAddresses->findForPerson($person)?->value;
         if ($password !== null && $address !== null && $this->passwordChecks->check($request, $person, $address, $password) === PasswordCheck::Right) {
             return true;
         }
@@ -682,7 +682,7 @@ final readonly class SignInFlows
      */
     private function onwardAddress(SignInLink $link, Person $person, string $next): string
     {
-        return $link->type === LinkType::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->forSetUp($person) ?? $next : $next;
+        return $link->type === LinkType::SetUp && $next === SignInPagesAddresses::SECURITY ? $this->secondFactor->getSetUpStep($person) ?? $next : $next;
     }
 
     /**

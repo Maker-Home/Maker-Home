@@ -6,7 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\ActorContext;
 use App\Contracts\ReauthenticationVerifier;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PermissionListFields;
@@ -33,7 +33,7 @@ final class PermissionListTwiceTest extends ApiTestCase
         $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
         $made = $this->app->make(CallerFixture::class)->signedIn();
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
         $this->givePermissions($made['person'], [Permission::SystemGlobalAdmin]);
         $twice = ['members.person.view', 'members.person.edit', 'members.person.view'];
         $roles = DB::table('roles')->count();

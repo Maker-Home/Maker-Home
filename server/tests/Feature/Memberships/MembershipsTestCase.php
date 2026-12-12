@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\HookName;
@@ -158,7 +158,7 @@ abstract class MembershipsTestCase extends ApiTestCase
     {
         $made = $this->callers->signedIn($person);
         if ($permissions !== []) {
-            $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+            $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
             $this->give($made['person'], $permissions);
         }
 

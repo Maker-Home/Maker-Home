@@ -6,8 +6,8 @@ namespace Tests\Feature\Billing;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
@@ -186,7 +186,7 @@ final class BillingReadsTest extends BillingTestCase
         $byInvoice = $this->payer(null);
         $this->app->make(RenewalsByInvoice::class)->change($this->paidMembership($byInvoice, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), true);
         $elsewhere = $this->payer(null);
-        $this->app->make(Memberships::class)->changeBiller($this->paidMembership($elsewhere, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($this->paidMembership($elsewhere, $this->planOf(), MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1)), MembershipBiller::ImportSource);
         $later = $this->payer(null);
         $laterDue = MembershipTermDays::after($today, 40);
         $this->paidMembership($later, $this->planOf(), MembershipTermDays::monthBefore($laterDue), MembershipTermDays::after($laterDue, -1));
@@ -208,9 +208,9 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertFalse($entry->canBeTurnedOff);
         $reason = $this->app->make(NoSavedMethodReason::class);
         $target = new NotificationTarget(Recipient::person($none), ['subjectId' => $none->public_id, 'renewsOn' => $due]);
-        $this->assertTrue($reason->stillHolds($entry, $target));
+        $this->assertTrue($reason->isStillValid($entry, $target));
         $this->savedFake($none, $this->plugin);
-        $this->assertFalse($reason->stillHolds($entry, $target), 'A payer who saved a method meanwhile is told nothing.');
+        $this->assertFalse($reason->isStillValid($entry, $target), 'A payer who saved a method meanwhile is told nothing.');
     }
 
     #[Group('slow')]
@@ -252,13 +252,13 @@ final class BillingReadsTest extends BillingTestCase
     {
         $this->onDay($today);
         $email = 'held-'.$this->ids->next()->value.'@example.org';
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($payer, $email)));
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         $this->assertGreaterThan($today, $paidThrough);
 
         return [$payer, $membership, MembershipTermDays::after($paidThrough, 1)];

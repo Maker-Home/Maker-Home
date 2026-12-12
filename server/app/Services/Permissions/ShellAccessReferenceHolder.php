@@ -48,7 +48,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
      *                           process holds.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         if ($merge->by === null || ! self::lists($this->store->storedValue($this->declaration()), $merge->from->public_id)) {
             return null;

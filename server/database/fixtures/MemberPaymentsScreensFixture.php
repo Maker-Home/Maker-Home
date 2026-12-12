@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Recovery\RecoveryCases;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
@@ -55,7 +55,7 @@ final readonly class MemberPaymentsScreensFixture
      * @param  MemberRegisterScreensFixture  $withCard  A member with a membership and a saved card.
      * @param  LedgerFixture  $ledger  The invoice.
      * @param  LedgerReader  $reader  The invoice's lines.
-     * @param  RecoveryCases  $cases  The case of the failed payment.
+     * @param  RecoveryCaseRepository  $cases  The case of the failed payment.
      * @param  SinglePurposeLinkService  $links  The case's link.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
@@ -68,7 +68,7 @@ final readonly class MemberPaymentsScreensFixture
         private MemberRegisterScreensFixture $withCard,
         private LedgerFixture $ledger,
         private LedgerReader $reader,
-        private RecoveryCases $cases,
+        private RecoveryCaseRepository $cases,
         private SinglePurposeLinkService $links,
         private PluginRegistry $registry,
         private PluginAdministration $administration,
@@ -116,7 +116,7 @@ final readonly class MemberPaymentsScreensFixture
         $invoice = $made['invoice'];
         $secret = $this->database->transaction(function () use ($person, $invoice): string {
             $lineIds = array_map(static fn (LineView $line): string => $line->line->public_id, $this->reader->view($invoice)->lines);
-            $caseId = $this->cases->open(new RecoveryOpening(InvoiceLineType::Fee, $person->public_id, $person->public_id, $lineIds, RecoveryCause::NoSavedMethod));
+            $caseId = $this->cases->open(new OpenRecoveryCaseRequest(InvoiceLineType::Fee, $person->public_id, $person->public_id, $lineIds, RecoveryCause::NoSavedMethod));
             if ($caseId instanceof Refusal) {
                 throw new \LogicException("The sample case was refused: {$caseId->devMessage}");
             }

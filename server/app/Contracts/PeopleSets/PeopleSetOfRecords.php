@@ -23,5 +23,5 @@ interface PeopleSetOfRecords extends PeopleSet
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string> The public ids of those whose set holds the person; an id not on record is left out.
      */
-    public function recordsHolding(Person $person, array $recordIds, \DateTimeImmutable $at): array;
+    public function listRecordsContaining(Person $person, array $recordIds, \DateTimeImmutable $at): array;
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Agreements;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -15,7 +15,7 @@ use App\Http\Resources\Agreements\AgreementSignature;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Api\Caller;
 use App\Support\Api\InputRecords;
 use App\Support\Refusal;
@@ -38,13 +38,13 @@ final readonly class SignAgreement
     /**
      * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
-     * @param  PersonRecords  $people  The guardian, by the caller's id.
+     * @param  PersonRepository  $people  The guardian, by the caller's id.
      * @param  RecordAuthorization  $reach  Through which relationship the caller reached the person.
      */
     public function __construct(
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private RecordAuthorization $reach,
     ) {}
 
@@ -91,8 +91,8 @@ final readonly class SignAgreement
         } else {
             throw new \LogicException('members.agreementSignature.mine.create is reached through a relationship to the person alone.');
         }
-        $toRecord = new SignatureToRecord($version, $personId, $request->nameAsSigned(), $place, $guardian);
-        $signature = $this->signatures->alreadySigned($toRecord) ?? $this->signatures->record($toRecord);
+        $toRecord = new RecordSignatureRequest($version, $personId, $request->nameAsSigned(), $place, $guardian);
+        $signature = $this->signatures->alreadySigned($toRecord) ?? $this->signatures->recordSignature($toRecord);
         if ($signature instanceof Refusal) {
             return $signature;
         }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -60,14 +60,14 @@ final class BillingDaysTest extends MembershipsTestCase
 
     private BillingDays $billingDays;
 
-    private Memberships $memberships;
+    private MembershipRepository $memberships;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->billingDays = $this->app->make(BillingDays::class);
-        $this->memberships = $this->app->make(Memberships::class);
+        $this->memberships = $this->app->make(MembershipRepository::class);
     }
 
     public function test_a_day_begun_twice_for_one_account_is_one_row(): void
@@ -161,7 +161,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('household_id', $household->id)->count());
         $this->assertSame(0, $this->stored(AccountBillingDay::class)->where('person_id', $payer->id)->count(), 'A household\'s day is the household\'s, not its payer\'s.');
 
-        $this->assertTrue($this->app->make(Households::class)->changePayer($household, $adult));
+        $this->assertTrue($this->app->make(HouseholdRepository::class)->changePayer($household, $adult));
 
         $this->assertSame($this->fixture->day(-10), $this->billingDays->forHousehold($household)?->countedFrom);
         $this->assertSame($this->fixture->day(-10), $this->billingDays->forMembership($this->reread($membership))?->countedFrom, 'The new payer is charged on the household\'s day.');
@@ -184,7 +184,7 @@ final class BillingDaysTest extends MembershipsTestCase
 
     public function test_a_source_billed_membership_with_no_paid_span_has_no_day(): void
     {
-        $membership = $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->open(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
+        $membership = $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));
         $this->assertInstanceOf(Membership::class, $membership);
 
         $this->assertNull($this->billingDays->forMembership($membership));
@@ -219,7 +219,7 @@ final class BillingDaysTest extends MembershipsTestCase
     {
         ['household' => $household, 'payer' => $payer] = $this->people->household();
         $membership = $this->actors->actingAs(self::importActor(), function () use ($household, $payer): Membership {
-            $membership = $this->memberships->open(new NewMembership($payer, $this->fixture->plan(4), household: $household, billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($payer, $this->fixture->plan(4), household: $household, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day(-20), $this->fixture->day(30), MembershipWriter::Import));
 
@@ -270,7 +270,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $year = self::COMMON_YEAR;
         $payer = $this->people->person();
         $membership = $this->actors->actingAs(self::importActor(), function () use ($payer, $year): Membership {
-            $membership = $this->memberships->open(new NewMembership($payer, $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($payer, $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, sprintf('%04d-12-31', $year - 1), "{$year}-01-30", MembershipWriter::Import));
 
@@ -313,7 +313,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $chargedInFebruary = sprintf('%04d-02-%02d', $year, min($dayOfMonth, $february));
         $payer = $this->people->person();
         $membership = $this->actors->actingAs(self::importActor(), function () use ($payer, $year, $dayOfMonth, $chargedInFebruary): Membership {
-            $membership = $this->memberships->open(new NewMembership($payer, $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($payer, $this->fixture->plan(), billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, sprintf('%04d-01-%02d', $year, $dayOfMonth), Term::addDays($chargedInFebruary, -1), MembershipWriter::Import));
 
@@ -839,12 +839,12 @@ final class BillingDaysTest extends MembershipsTestCase
         $membership = $this->paid($payer, $from, $through);
         $day = $this->fixture->day($from);
         $this->begin($membership, $day);
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $days = $this->app->make(MembershipDays::class);
-        $this->assertSame($expected, $standings->ownStandingsAt([$membership], $days->now())[$membership->id]);
+        $this->assertSame($expected, $standings->getOwnStatusesAt([$membership], $days->now())[$membership->id]);
         if ($standing === 'lapsedYesterday') {
-            $this->assertSame(Standing::Grace, $standings->ownStandingsAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
-            $this->assertSame(Standing::Lapsed, $standings->ownStandingsAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
+            $this->assertSame(Standing::Grace, $standings->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-2)))[$membership->id], 'The day before yesterday it was in grace.');
+            $this->assertSame(Standing::Lapsed, $standings->getOwnStatusesAt([$membership], $days->momentOf($this->fixture->day(-1)))[$membership->id]);
         }
 
         return [$membership, $day];
@@ -871,7 +871,7 @@ final class BillingDaysTest extends MembershipsTestCase
      */
     private function suspend(Person $person): void
     {
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($person, 'Left the shop open.', ActedBy::person($this->people->person())));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'Left the shop open.', ActedBy::person($this->people->person())));
     }
 
     /**
@@ -883,7 +883,7 @@ final class BillingDaysTest extends MembershipsTestCase
      */
     private function spanned(Person $holder, string $from, string $through): Membership
     {
-        $membership = $this->memberships->open(new NewMembership($holder, $this->fixture->plan()));
+        $membership = $this->memberships->create(new NewMembership($holder, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $from, $through, MembershipWriter::Payment));
 
@@ -933,7 +933,7 @@ final class BillingDaysTest extends MembershipsTestCase
      */
     private function paid(Person $holder, int $from, int $through, ?Person $payer = null): Membership
     {
-        $membership = $this->memberships->open(new NewMembership($holder, $this->fixture->plan(), payer: $payer));
+        $membership = $this->memberships->create(new NewMembership($holder, $this->fixture->plan(), payer: $payer));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->assertInstanceOf(MembershipPeriod::class, $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Payment));
 
@@ -954,7 +954,7 @@ final class BillingDaysTest extends MembershipsTestCase
         $plan = $this->fixture->plan();
 
         return $this->actors->actingAs(self::importActor(), function () use ($holder, $plan, $from, $through): array {
-            $membership = $this->memberships->open(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
+            $membership = $this->memberships->create(new NewMembership($holder, $plan, billedBy: MembershipBiller::ImportSource));
             $this->assertInstanceOf(Membership::class, $membership);
             $period = $this->memberships->recordPeriod($membership, $this->fixture->day($from), $this->fixture->day($through), MembershipWriter::Import);
             $this->assertInstanceOf(MembershipPeriod::class, $period);

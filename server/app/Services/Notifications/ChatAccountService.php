@@ -18,7 +18,7 @@ use App\Services\People\StandingPeople;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Notifications\ChatAccountTie;
+use App\Support\Notifications\ChatAccountLink;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -68,7 +68,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function of(Person $person): array
+    public function getAccounts(Person $person): array
     {
         return array_values(ChatAccount::query()->where('person_id', $person->id)->orderBy('id')->get()->all());
     }
@@ -110,16 +110,16 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  string  $account  The transport's own id for the account.
      * @param  TiedBy  $tiedBy  How it was found.
-     * @return ChatAccountTie|Refusal The person's tie there, and whether it was taken from another; for a
-     *                                match where the person's tie was made by hand or by an import, or an
-     *                                import's where it was made by hand, that tie, unchanged. A refusal
-     *                                with code `notFound`, `chatAccountTaken` or `chatTransportOff`,
-     *                                as the contract says.
+     * @return ChatAccountLink|Refusal The person's tie there, and whether it was taken from another; for a
+     *                                 match where the person's tie was made by hand or by an import, or an
+     *                                 import's where it was made by hand, that tie, unchanged. A refusal
+     *                                 with code `notFound`, `chatAccountTaken` or `chatTransportOff`,
+     *                                 as the contract says.
      *
      * @throws RecordGone When the person was merged into another meanwhile, which is answered as not found.
      */
     #[\Override]
-    public function tie(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy): ChatAccountTie|Refusal
+    public function link(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy): ChatAccountLink|Refusal
     {
         return $this->write($person, $plugin, $account, $tiedBy, false);
     }
@@ -132,11 +132,11 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  InstalledPlugin  $plugin  The transport.
      * @param  string  $account  The account found.
      * @param  bool  $signsInWithAddress  Whether the person signs in with the address it was found by.
-     * @return ChatAccountTie|Refusal As {@see tie()}.
+     * @return ChatAccountLink|Refusal As {@see link()}.
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
-    public function tieMatch(Person $person, InstalledPlugin $plugin, string $account, bool $signsInWithAddress): ChatAccountTie|Refusal
+    public function tieMatch(Person $person, InstalledPlugin $plugin, string $account, bool $signsInWithAddress): ChatAccountLink|Refusal
     {
         return $this->write($person, $plugin, $account, TiedBy::Match, $signsInWithAddress);
     }
@@ -166,7 +166,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  string  $account  The account.
      */
     #[\Override]
-    public function wasUntiedByHand(Person $person, int $pluginRecordId, string $account): bool
+    public function wasUnlinkedManually(Person $person, int $pluginRecordId, string $account): bool
     {
         return UntiedChatAccount::query()->where('person_id', $person->id)->where('plugin_id', $pluginRecordId)->where('account', $account)->exists();
     }
@@ -203,7 +203,7 @@ final readonly class ChatAccountService implements ChatAccounts
      *
      * @throws RecordGone When the person was merged into another meanwhile.
      */
-    private function write(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy, bool $overAnotherMatch): ChatAccountTie|Refusal
+    private function write(Person $person, InstalledPlugin $plugin, string $account, TiedBy $tiedBy, bool $overAnotherMatch): ChatAccountLink|Refusal
     {
         $recordId = $plugin->recordId;
         if ($recordId === null || ! MessageTransports::carries($plugin, Channel::ChatDirectMessage)) {
@@ -213,7 +213,7 @@ final readonly class ChatAccountService implements ChatAccounts
             return new Refusal(RefusalCode::ChatTransportOff, "The {$plugin->name()} plugin is off, so it takes no new chat account.", 'A transport that is off after it was on is handed nothing (INT-15, R212), and a tie is new work.');
         }
 
-        return $this->connections->connection()->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountTie|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $recordId, $account, $tiedBy, $overAnotherMatch): ChatAccountLink|Refusal {
             $this->standing->hold($person);
             if (! $this->locks->takeForTransaction(self::LOCK_PREFIX.$recordId.':'.$account, self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another tie of this chat account did not finish in time.');
@@ -222,7 +222,7 @@ final readonly class ChatAccountService implements ChatAccounts
             $tied = ChatAccount::query()->where('person_id', $person->id)->where('plugin_id', $recordId)->lockForUpdate()->first();
             if ($tied !== null && $tied->account !== $account && ! $tiedBy->mayReplace($tied->tied_by)) {
                 // A tie by hand, or by an import for a match, made while this one was on its way is kept.
-                return new ChatAccountTie($tied, false);
+                return new ChatAccountLink($tied, false);
             }
             $took = false;
             if ($holder !== null && $holder->person_id !== $person->id) {
@@ -244,7 +244,7 @@ final readonly class ChatAccountService implements ChatAccounts
                 $tied->save();
             }
 
-            return new ChatAccountTie($tied, $took);
+            return new ChatAccountLink($tied, $took);
         });
     }
 
@@ -256,7 +256,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @return int How many matches were untied.
      */
     #[\Override]
-    public function untieMatches(Person $person): int
+    public function unlinkMatches(Person $person): int
     {
         return $this->connections->connection()->transaction(function () use ($person): int {
             $untied = 0;
@@ -277,7 +277,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  string  $account  The account.
      */
     #[\Override]
-    public function untieImported(Person $person, string $account): int
+    public function unlinkImported(Person $person, string $account): int
     {
         return $this->connections->connection()->transaction(function () use ($person, $account): int {
             $untied = 0;
@@ -298,7 +298,7 @@ final readonly class ChatAccountService implements ChatAccounts
      * @param  InstalledPlugin  $plugin  The transport.
      */
     #[\Override]
-    public function untie(Person $person, InstalledPlugin $plugin): bool
+    public function unlink(Person $person, InstalledPlugin $plugin): bool
     {
         $recordId = $plugin->recordId;
         if ($recordId === null) {
@@ -311,7 +311,7 @@ final readonly class ChatAccountService implements ChatAccounts
                 return false;
             }
             $tied->delete();
-            if (! $this->wasUntiedByHand($person, $recordId, $tied->account)) {
+            if (! $this->wasUnlinkedManually($person, $recordId, $tied->account)) {
                 (new UntiedChatAccount(['person_id' => $person->id, 'plugin_id' => $recordId, 'account' => $tied->account]))->save();
             }
 
@@ -331,7 +331,7 @@ final readonly class ChatAccountService implements ChatAccounts
      */
     public function moveForMerge(PersonMerge $merge): void
     {
-        foreach ($this->of($merge->from) as $account) {
+        foreach ($this->getAccounts($merge->from) as $account) {
             $kept = $this->at($merge->to, $account->plugin_id);
             if ($kept !== null && ! $account->tied_by->outranks($kept->tied_by)) {
                 $account->delete();
@@ -343,7 +343,7 @@ final readonly class ChatAccountService implements ChatAccounts
             $account->save();
         }
         foreach (UntiedChatAccount::query()->where('person_id', $merge->from->id)->orderBy('id')->get() as $untied) {
-            if ($this->wasUntiedByHand($merge->to, $untied->plugin_id, $untied->account)) {
+            if ($this->wasUnlinkedManually($merge->to, $untied->plugin_id, $untied->account)) {
                 $untied->delete();
 
                 continue;

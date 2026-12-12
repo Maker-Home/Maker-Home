@@ -17,5 +17,5 @@ interface RetiredProfileFieldUses
      *
      * @param  ProfileField  $field  The field, retired.
      */
-    public function retired(ProfileField $field): void;
+    public function handleFieldRetired(ProfileField $field): void;
 }

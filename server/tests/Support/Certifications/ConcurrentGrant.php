@@ -6,7 +6,7 @@ namespace Tests\Support\Certifications;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Certifications\GrantMethod;
 use App\Services\Certifications\CertificationHoldings;
@@ -63,7 +63,7 @@ final class ConcurrentGrant
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $person = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('The person is not there.');
+        $person = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('The person is not there.');
         $certifications = $app->make(Certifications::class);
         $holdings = $app->make(CertificationHoldings::class);
 

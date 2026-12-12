@@ -6,7 +6,7 @@ namespace Tests\Support\Courses;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
@@ -59,7 +59,7 @@ final class ConcurrentCourseInstructor
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $person = $app->make(PersonRecords::class)->find($personId) ?? throw new \RuntimeException('The person is not there.');
+        $person = $app->make(PersonRepository::class)->find($personId) ?? throw new \RuntimeException('The person is not there.');
         $course = $app->make(Courses::class)->record($courseId) ?? throw new \RuntimeException('The course is not there.');
         $instructors = $app->make(CourseInstructors::class);
 

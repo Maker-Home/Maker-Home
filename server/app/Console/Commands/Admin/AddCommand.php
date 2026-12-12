@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Console\Commands\Admin;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\SignInPages\AdminAdditions;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\PublicId;
@@ -46,11 +46,11 @@ final class AddCommand extends Command
      * Add the admin.
      *
      * @param  AdminAdditions  $additions  Makes the admin and the link.
-     * @param  PersonRecords  $people  Finds the person `--person` names.
+     * @param  PersonRepository  $people  Finds the person `--person` names.
      * @param  SignInAccounts  $accounts  Finds the person the address names.
-     * @param  SignInAddresses  $signInAddresses  The sign-in address of a person on file.
+     * @param  SignInAddressRepository  $signInAddresses  The sign-in address of a person on file.
      */
-    public function handle(AdminAdditions $additions, PersonRecords $people, SignInAccounts $accounts, SignInAddresses $signInAddresses): int
+    public function handle(AdminAdditions $additions, PersonRepository $people, SignInAccounts $accounts, SignInAddressRepository $signInAddresses): int
     {
         $for = $this->personOption('for');
         if ($for instanceof Refusal) {
@@ -67,7 +67,7 @@ final class AddCommand extends Command
             return $this->refused('No person was found with the id --person names.');
         }
         if ($person !== null) {
-            $signInAddress = $signInAddresses->of($person)?->value;
+            $signInAddress = $signInAddresses->findForPerson($person)?->value;
             if ($named !== null && ($signInAddress === null || mb_strtolower($signInAddress) !== mb_strtolower($address))) {
                 return $this->refused('The address is not the sign-in address of the person --person names.');
             }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -55,16 +55,16 @@ final readonly class KeyGrantRules
     /**
      * @param  Authorizer  $permissions  What the maker holds for every record.
      * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
-     * @param  Suspensions  $suspensions  Whether that person is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether that person is suspended.
      * @param  ClientService  $clients  Whether a client a marked key names is registered.
-     * @param  PersonRecords  $people  Finds the maker's person, whose roles give what a key may be given.
+     * @param  PersonRepository  $people  Finds the maker's person, whose roles give what a key may be given.
      */
     public function __construct(
         private Authorizer $permissions,
         private RoleHoldings $holdings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private ClientService $clients,
-        private PersonRecords $people,
+        private PersonRepository $people,
     ) {}
 
     /**

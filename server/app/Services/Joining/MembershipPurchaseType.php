@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Services\Joining;
 
-use App\Contracts\Agreements\Agreements;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Agreements\AgreementRepository;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Contracts\People\AddressOnFile;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Purchases\PurchaseType;
 use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\SignInPages\SetUpLinks;
@@ -19,7 +19,7 @@ use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\Purchases\PurchaseMadeType;
 use App\Enums\Purchases\PurchaseType as PurchaseTypeValue;
 use App\Models\Documents\DocumentVersion;
@@ -81,15 +81,15 @@ final readonly class MembershipPurchaseType implements PurchaseType
 
     /**
      * @param  Purchases  $purchases  Whether another purchase's charge is under way.
-     * @param  Agreements  $agreements  What joining asks to be signed.
+     * @param  AgreementRepository  $agreements  What joining asks to be signed.
      * @param  AgreementDocuments  $book  The current version of an agreement.
-     * @param  PersonRecords  $people  Makes the person.
-     * @param  SignInAddresses  $signInAddresses  Whether an address signs somebody in, and gives a first one.
+     * @param  PersonRepository  $people  Makes the person.
+     * @param  SignInAddressRepository  $signInAddresses  Whether an address signs somebody in, and gives a first one.
      * @param  AddressOnFile  $onFile  Whether an address is on file.
-     * @param  Memberships  $memberships  Opens the membership.
-     * @param  MembershipStandings  $standings  Whether a membership already covers the person, which decides whether they join again.
+     * @param  MembershipRepository  $memberships  Opens the membership.
+     * @param  MembershipStatuses  $standings  Whether a membership already covers the person, which decides whether they join again.
      * @param  MembershipAnnouncements  $announcements  Announces the start.
-     * @param  Households  $households  The household a family plan covers.
+     * @param  HouseholdRepository  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
      * @param  JoinReferrals  $referrals  Records the join as a referral where a code was typed.
      * @param  NamedLock  $locks  One joining of a person at a time.
@@ -103,15 +103,15 @@ final readonly class MembershipPurchaseType implements PurchaseType
      */
     public function __construct(
         private Purchases $purchases,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private AgreementDocuments $book,
-        private PersonRecords $people,
-        private SignInAddresses $signInAddresses,
+        private PersonRepository $people,
+        private SignInAddressRepository $signInAddresses,
         private AddressOnFile $onFile,
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private MembershipAnnouncements $announcements,
-        private Households $households,
+        private HouseholdRepository $households,
         private SetUpLinks $setUpLinks,
         private JoinReferrals $referrals,
         private NamedLock $locks,
@@ -200,7 +200,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         foreach ($agreements === [] ? [] : $this->book->currentVersions($agreements) as $version) {
             $versions[$version->document_id] = $version;
         }
-        foreach ($this->agreements->stillToSign($purchase->buyer, $now) as $version) {
+        foreach ($this->agreements->listUnsigned($purchase->buyer, $now) as $version) {
             $versions[$version->document_id] ??= $version;
         }
         $held = array_flip($this->holds->heldTo($this->days->dayOf($now)));
@@ -257,10 +257,10 @@ final readonly class MembershipPurchaseType implements PurchaseType
         $plan = $this->planOf($purchase->purchase);
         $person = $purchase->buyer ?? $this->newPerson($purchase);
         $given = $purchase->buyer === null ? null : self::dayOf(is_string($purchase->typed()['dateOfBirth'] ?? null) ? $purchase->typed()['dateOfBirth'] : null);
-        if ($given !== null && $this->people->giveDateOfBirth($person, $given)) {
+        if ($given !== null && $this->people->setDateOfBirth($person, $given)) {
             $this->log->info('A member\'s date of birth, which their record did not hold, was written as they gave it when joining', ['purchaseId' => $purchase->purchase->public_id]);
         }
-        $membership = $this->memberships->open(new NewMembership($person, $plan, household: $plan->isFamilyPlan() ? $this->households->of($person) : null));
+        $membership = $this->memberships->create(new NewMembership($person, $plan, household: $plan->isFamilyPlan() ? $this->households->findForPerson($person) : null));
         if ($membership instanceof Refusal) {
             $this->log->warning('A paid membership could not be opened', ['purchaseId' => $purchase->purchase->public_id, 'code' => $membership->code->value]);
 
@@ -269,7 +269,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         $item = $this->firstTermItem($plan, $membership->public_id, $person, $this->days->today());
         $this->log->info('A membership was opened for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'membershipId' => $membership->public_id]);
         $code = $purchase->typed()[self::REFERRAL_CODE] ?? null;
-        $this->referrals->recordJoin($person, $membership, is_string($code) ? $code : null, $purchase->buyer === null, $purchase->purchase->public_id);
+        $this->referrals->recordReferral($person, $membership, is_string($code) ? $code : null, $purchase->buyer === null, $purchase->purchase->public_id);
 
         return new PlacedPurchase($person, [0 => $person], LedgerInvoiceType::Joining, [$item], AgreementSigningPlace::Joining, [new PurchaseMadeItem(PurchaseMadeType::Membership, $membership->public_id)]);
     }
@@ -326,7 +326,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      */
     public function onFile(string $email): bool
     {
-        return $this->onFile->recordsOf($email) !== [];
+        return $this->onFile->listByEmail($email) !== [];
     }
 
     /**
@@ -345,16 +345,16 @@ final readonly class MembershipPurchaseType implements PurchaseType
      */
     public function refusalForBuyer(Person $person, Plan $plan): ?Refusal
     {
-        if ($this->standings->coveredInForceAt($person, $this->days->now())) {
+        if ($this->standings->isCoveredAt($person, $this->days->now())) {
             return new Refusal(
                 RefusalCode::AlreadyMember,
                 'You already have a membership, so there is nothing to join.',
                 'A membership that covers the person is pending, good or in grace.',
             );
         }
-        $household = $plan->isFamilyPlan() ? $this->households->of($person) : null;
+        $household = $plan->isFamilyPlan() ? $this->households->findForPerson($person) : null;
         if ($household !== null) {
-            $people = $this->households->people($household);
+            $people = $this->households->getPeople($household);
             if (count($people) > $plan->people_covered) {
                 return new Refusal(RefusalCode::StillDependedOn, 'This plan covers fewer people than your household has. Choose a plan that covers '.count($people).' people.', 'The family plan covers '.$plan->people_covered.' and the household holds '.count($people).'.');
             }
@@ -414,7 +414,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
             self::emergencyContactOf(is_array($typed['emergencyContact'] ?? null) ? $typed['emergencyContact'] : null),
             displayName: is_string($typed['displayName'] ?? null) ? $typed['displayName'] : null,
         ));
-        if ($this->signInAddresses->giveFirst($person, $details->email) === SignInAddressOutcome::Taken) {
+        if ($this->signInAddresses->setFirstAddress($person, $details->email) === SignInAddressResult::Taken) {
             $this->log->info('A new member\'s address signs another record in, so it is theirs for messages alone and no set-up link is sent', ['purchaseId' => $purchase->purchase->public_id, 'personId' => $person->public_id]);
         } else {
             $this->setUpLinks->send($person);

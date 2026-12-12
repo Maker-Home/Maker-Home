@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\ContactDetailsOwnership;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -55,7 +55,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     {
         $person = $this->noAge();
         $guardian = $this->staff(self::everyPermissionOf([Area::Members]));
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $person)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(GuardianshipRepository::class)->addPlanChild($guardian, $person)));
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($guardian, TokenScope::Everything, false)));
 
@@ -66,7 +66,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
     public function test_it_is_refused_beside_a_date_of_birth_on_the_callers_own_record_without_the_permission_and_while_the_import_is_in_charge(): void
     {
         $charged = $this->noAge();
-        $this->swap(ContactDetailsCharge::class, new ChargedPeople([$charged->id]));
+        $this->swap(ContactDetailsOwnership::class, new ChargedPeople([$charged->id]));
         $born = $this->person();
         $editor = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($editor);
@@ -95,7 +95,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
         $this->read($person, $this->signedIn($person))->assertJsonPath('statedAge', 'under18');
         $this->read($person, $this->signedIn($this->staff(self::everyPermissionOf([Area::Members]))))->assertJsonPath('statedAge', 'under18');
         $guardian = $this->person();
-        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->addPlanChild($guardian, $person)));
+        $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->app->make(GuardianshipRepository::class)->addPlanChild($guardian, $person)));
         $this->read($person, $this->signedIn($guardian))->assertJsonMissingPath('statedAge')->assertJsonMissingPath('dateOfBirth');
     }
 
@@ -109,7 +109,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
                 DB::statement('ALTER TABLE people DROP COLUMN stated_age');
             });
             $this->swap(StatedAgeColumn::class, new StatedAgeColumn($this->app->make(ConnectionResolverInterface::class)));
-            $this->app->forgetInstance(PersonRecords::class);
+            $this->app->forgetInstance(PersonRepository::class);
 
             $this->state($person, 'adult', $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
             $this->read($person, $as)->assertJsonPath('statedAge', null);
@@ -147,7 +147,7 @@ final class StatedAgeTest extends PeopleOperationsTestCase
      */
     private function noAge(): Person
     {
-        return $this->asSomeone(fn (): Person => $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)))));
+        return $this->asSomeone(fn (): Person => $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4)))));
     }
 
     /**

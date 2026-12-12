@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports\Lists;
 
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\SortedReport;
 use App\Contracts\Reports\WholeReport;
@@ -59,7 +59,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
      * @param  NextClasses  $next  Each course's next class, as the list gives it.
      * @param  LastClasses  $last  Each course's last class, as the list gives it.
      * @param  ClassDemand  $demand  Each course's demand, as the list gives it.
-     * @param  PersonRecords  $people  The person a filter names.
+     * @param  PersonRepository  $people  The person a filter names.
      * @param  ListFilters  $filters  Checks the filters by the list's own rules.
      * @param  PricingLevels  $levels  Each course's pricing levels.
      * @param  EventCategoryBook  $categories  The category a filter names.
@@ -69,7 +69,7 @@ final readonly class CourseListReport implements ListReport, SortedReport, Whole
         private NextClasses $next,
         private LastClasses $last,
         private ClassDemand $demand,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private ListFilters $filters,
         private PricingLevels $levels,
         private EventCategoryBook $categories,

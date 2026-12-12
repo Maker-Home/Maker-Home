@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\SecondFactorPages;
 
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Contracts\SignIn\SecondFactorStep;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\FrontendSignIn\AuthenticationWay;
 use App\Enums\SecondFactor\SecondFactorType;
@@ -71,8 +71,8 @@ final readonly class AgainFlows
      * @param  ClientService  $clients  The registered clients.
      * @param  DevelopmentSignIns  $development  Whether the second factor is stood in for here.
      * @param  PasswordChecks  $passwords  Checks the password given in its place, counting guesses.
-     * @param  SignInAddresses  $signInAddresses  What a wrong password counts against.
-     * @param  SignInSessions  $sessions  Records the development sign-in again.
+     * @param  SignInAddressRepository  $signInAddresses  What a wrong password counts against.
+     * @param  SignInSessionRepository  $sessions  Records the development sign-in again.
      * @param  ClockInterface  $clock  The time now.
      * @param  WrongAnswers  $wrongAnswers  How long a wait after too many wrong answers still runs.
      */
@@ -85,8 +85,8 @@ final readonly class AgainFlows
         private ClientService $clients,
         private DevelopmentSignIns $development,
         private PasswordChecks $passwords,
-        private SignInAddresses $signInAddresses,
-        private SignInSessions $sessions,
+        private SignInAddressRepository $signInAddresses,
+        private SignInSessionRepository $sessions,
         private ClockInterface $clock,
         private WrongAnswers $wrongAnswers,
     ) {}
@@ -137,7 +137,7 @@ final readonly class AgainFlows
             return AgainOutcome::ask([AuthenticationWay::Password]);
         }
         if (! $this->factors->isSetUp($person)) {
-            $setUp = $this->setUp->forSetUp($person);
+            $setUp = $this->setUp->getSetUpStep($person);
             if ($setUp !== null) {
                 return AgainOutcome::setUpDue($setUp);
             }
@@ -146,7 +146,7 @@ final readonly class AgainFlows
             return AgainOutcome::nothingAsked($this->takeWayBack($request, $gate[0]));
         }
 
-        return AgainOutcome::ask(array_map(static fn (SecondFactorType $way): AuthenticationWay => AuthenticationWay::from($way->value), $this->checks->waysFor($person)));
+        return AgainOutcome::ask(array_map(static fn (SecondFactorType $way): AuthenticationWay => AuthenticationWay::from($way->value), $this->checks->listFactors($person)));
     }
 
     /**
@@ -211,7 +211,7 @@ final readonly class AgainFlows
         if (! $this->development->standsInForSecondFactor()) {
             return AgainOutcome::onTo(StandardRefusals::notFound(), SignInPagesAddresses::LINK_NOT_WORKING);
         }
-        $countedAs = $this->signInAddresses->of($person)->value ?? '';
+        $countedAs = $this->signInAddresses->findForPerson($person)->value ?? '';
         $checked = $this->passwords->check($request, $person, $countedAs, $password);
         if ($checked === PasswordCheck::Held) {
             $words = $this->passwords->heldWords($request, $countedAs);
@@ -224,7 +224,7 @@ final readonly class AgainFlows
         if ($checked === PasswordCheck::TooShort) {
             return AgainOutcome::back(StandardRefusals::malformed(['password' => PasswordChecks::TOO_SHORT], 'The password is shorter than the account now asks; a reset link sets a new one.'), SecondFactorPagesAddresses::AGAIN);
         }
-        $this->sessions->prove($session, SignInFactor::DevelopmentSignIn);
+        $this->sessions->verifyFactor($session, SignInFactor::DevelopmentSignIn);
         SetUpReturn::forget($request->session());
 
         return AgainOutcome::given($this->takeWayBack($request, $session));

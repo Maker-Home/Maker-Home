@@ -14,7 +14,7 @@ use Illuminate\Database\Query\Builder;
  * The admins' extensions of the grace of memberships, as standing and the answers read them
  * (docs/design.md PAY-26, MEM-6, P6): each membership's rows, the oldest first, each applying from the
  * moment it was made. Standing reads them inside the statement that reads the paid spans
- * ({@see historyBeside()}); every other read takes one statement for any number of memberships. While the
+ * ({@see getHistoryQuery()}); every other read takes one statement for any number of memberships. While the
  * migration that adds the table is pending ({@see GraceExtensionsTable}), no membership has one, so
  * standing is read as before. It writes nothing; {@see GraceExtensionWriter} does.
  */
@@ -38,7 +38,7 @@ final readonly class GraceExtensionService implements GraceExtensions
      * @return array<int, string> By the membership's row key; one with none, or whose newest is a clearing, is left out.
      */
     #[\Override]
-    public function graceEndsOn(array $memberships, \DateTimeImmutable $at): array
+    public function getGraceEndDates(array $memberships, \DateTimeImmutable $at): array
     {
         $newest = [];
         foreach ($this->rowsOf($memberships) as $row) {
@@ -57,7 +57,7 @@ final readonly class GraceExtensionService implements GraceExtensions
      * @return array<int, list<array{key: int, madeAt: \DateTimeImmutable, from: string, until: ?string}>> By the membership's row key; one with none is left out.
      */
     #[\Override]
-    public function historiesOf(array $memberships): array
+    public function getHistoriesByMembership(array $memberships): array
     {
         $histories = [];
         foreach ($this->rowsOf($memberships) as $row) {
@@ -73,7 +73,7 @@ final readonly class GraceExtensionService implements GraceExtensions
      * @param  list<int>  $membershipKeys  The memberships' row keys.
      */
     #[\Override]
-    public function historyBeside(array $membershipKeys): ?Builder
+    public function getHistoryQuery(array $membershipKeys): ?Builder
     {
         if ($membershipKeys === [] || ! $this->table->isThere()) {
             return null;
@@ -93,7 +93,7 @@ final readonly class GraceExtensionService implements GraceExtensions
      * @throws \LogicException When the row is not an extension's.
      */
     #[\Override]
-    public function historyFrom(object $row): array
+    public function readHistoryRow(object $row): array
     {
         $key = $row->id ?? null;
         if (($row->row_type ?? null) !== self::ROW_TYPE || ! is_string($row->made_at ?? null) || ! is_int($key)) {

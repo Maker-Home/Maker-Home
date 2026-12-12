@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Reports;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Memberships\MembershipWriter;
@@ -334,8 +334,8 @@ final class EventReportsTest extends AttendanceTestCase
      */
     private function joinedToday(Person $person): void
     {
-        $memberships = $this->app->make(Memberships::class);
-        $opened = $memberships->open(new NewMembership($person, $this->fixture->plan()));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $opened = $memberships->create(new NewMembership($person, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $opened);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($opened, $this->days()->today(), $this->fixture->day(30), MembershipWriter::Payment));
     }

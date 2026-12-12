@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Checkouts\Checkout;
 use App\Models\Ledger\Invoice;
@@ -40,7 +40,7 @@ final readonly class PaymentsReader
     /**
      * @param  LedgerReader  $ledger  The payment a charge made.
      * @param  PaymentMethods  $methods  The methods' plugins.
-     * @param  MembershipStandings  $standings  The last day each membership was paid for.
+     * @param  MembershipStatuses  $standings  The last day each membership was paid for.
      * @param  MembershipDays  $days  Today.
      * @param  CursorPager  $pager  Pages a person's methods.
      * @param  StuckAge  $stuck  Whether a charge is stuck.
@@ -49,7 +49,7 @@ final readonly class PaymentsReader
     public function __construct(
         private LedgerReader $ledger,
         private PaymentMethods $methods,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private CursorPager $pager,
         private StuckAge $stuck,
@@ -180,7 +180,7 @@ final readonly class PaymentsReader
         $memberships = array_values(Membership::query()->where('payer_person_id', $person->id)->where('billed_by', MembershipBiller::Here->value)->whereNull('canceled_at')
             ->where(static fn (Builder $query): Builder => $query->whereNull('ends_on')->orWhere('ends_on', '>=', $today))->orderBy('id')->get()->all());
         $soonest = null;
-        foreach ($this->standings->factsOf($memberships) as $facts) {
+        foreach ($this->standings->getFactsByMembership($memberships) as $facts) {
             $paidThrough = $facts->paidThrough();
             if ($paidThrough === null) {
                 continue;

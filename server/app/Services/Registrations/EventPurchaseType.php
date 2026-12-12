@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
@@ -61,8 +61,8 @@ final readonly class EventPurchaseType implements PurchaseType
      * @param  Registrations  $registrations  Makes, confirms and cancels the registrations.
      * @param  RegistrationReader  $reader  The registrations a purchase made, and who is registered already.
      * @param  RegistrationChecks  $checks  Whether the event still takes registrations, and what it asks to be signed.
-     * @param  PersonRecords  $people  Puts the buyer and each child on record, and finds the children on record.
-     * @param  Guardianships  $guardians  Ties each child typed to the buyer, and says whose agreements the buyer signs.
+     * @param  PersonRepository  $people  Puts the buyer and each child on record, and finds the children on record.
+     * @param  GuardianshipRepository  $guardians  Ties each child typed to the buyer, and says whose agreements the buyer signs.
      * @param  PersonAges  $ages  Whether a buyer typed is under 18.
      * @param  Dispatcher  $jobs  Pushes the confirmation.
      * @param  LoggerInterface  $log  The log.
@@ -73,8 +73,8 @@ final readonly class EventPurchaseType implements PurchaseType
         private Registrations $registrations,
         private RegistrationReader $reader,
         private RegistrationChecks $checks,
-        private PersonRecords $people,
-        private Guardianships $guardians,
+        private PersonRepository $people,
+        private GuardianshipRepository $guardians,
         private PersonAges $ages,
         private Dispatcher $jobs,
         private LoggerInterface $log,
@@ -335,7 +335,7 @@ final readonly class EventPurchaseType implements PurchaseType
     {
         return $buyer !== null
             && ! $this->ages->isKnownAdult($person)
-            && in_array($buyer->id, array_map(static fn (Person $guardian): int => $guardian->id, $this->guardians->guardiansOf($person)), true);
+            && in_array($buyer->id, array_map(static fn (Person $guardian): int => $guardian->id, $this->guardians->getGuardians($person)), true);
     }
 
     /**

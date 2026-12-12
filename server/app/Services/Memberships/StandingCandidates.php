@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Suspensions;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
@@ -18,7 +18,7 @@ use Illuminate\Database\Eloquent\Builder;
 /**
  * Who could stand so, in SQL (docs/design.md MEM-6, API-5, SEC-48): the people, and the memberships, that
  * a standing could hold for now, so that a list kept to a standing asks the one function that decides it
- * ({@see MembershipStandings}) of these alone, {@see BATCH} at a time, before its page is cut. Each query
+ * ({@see MembershipStatuses}) of these alone, {@see BATCH} at a time, before its page is cut. Each query
  * is a superset of those who stand so and never decides: standing is still derived when asked (P6).
  *
  * A person stands through the memberships that cover them: one of one person covers its holder, and one
@@ -50,12 +50,12 @@ final readonly class StandingCandidates
     /**
      * @param  MembershipDays  $days  The organization's day.
      * @param  GraceExtensionsTable  $extensions  Whether the extensions of grace are kept yet.
-     * @param  Suspensions  $suspensions  Who is suspended now.
+     * @param  SuspensionRepository  $suspensions  Who is suspended now.
      */
     public function __construct(
         private MembershipDays $days,
         private GraceExtensionsTable $extensions,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
     ) {}
 
     /**
@@ -71,7 +71,7 @@ final readonly class StandingCandidates
     {
         $people = Person::query()->whereNull('merged_into_person_id');
         if ($standing === Standing::Suspended) {
-            return $people->whereIn('id', $this->suspensions->suspendedPeopleAt($now));
+            return $people->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
         }
         $today = $this->days->dayOf($now);
         $holders = $this->memberships($standing, $now)->select('person_id')->whereNull('household_id');
@@ -87,7 +87,7 @@ final readonly class StandingCandidates
             ->where(static function (Builder $query) use ($holders, $placed): void {
                 $query->whereIn('id', $holders)->orWhereIn('id', $placed);
             })
-            ->whereNotIn('id', $this->suspensions->suspendedPeopleAt($now));
+            ->whereNotIn('id', $this->suspensions->querySuspendedPeopleAt($now));
     }
 
     /**

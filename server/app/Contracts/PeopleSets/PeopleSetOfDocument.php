@@ -27,14 +27,14 @@ interface PeopleSetOfDocument extends PeopleSet
     /**
      * Which of some documents a person is in the set of at a moment, as {@see containsForDocument()} answers it
      * for one, in a fixed number of statements however many documents are asked: the records each document's
-     * set follows ({@see recordsOf()}) set against those the person reaches ({@see recordsReached()}).
+     * set follows ({@see getRecordsByDocument()}) set against those the person reaches ({@see listRecordsContainingPerson()}).
      *
      * @param  Person  $person  The person.
      * @param  list<Document>  $documents  The documents, each for the set.
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<int> The row keys of those whose set holds the person.
      */
-    public function documentsFor(Person $person, array $documents, \DateTimeImmutable $at): array;
+    public function listDocumentsContaining(Person $person, array $documents, \DateTimeImmutable $at): array;
 
     /**
      * The records each of some documents' set follows, by their public ids, in one statement: a person who
@@ -43,7 +43,7 @@ interface PeopleSetOfDocument extends PeopleSet
      * @param  list<Document>  $documents  The documents.
      * @return array<int, list<string>> By the document's row key; a document that follows none is left out.
      */
-    public function recordsOf(array $documents): array;
+    public function getRecordsByDocument(array $documents): array;
 
     /**
      * The records a person reaches at a moment, by their public ids, in a fixed number of statements: they are
@@ -53,7 +53,7 @@ interface PeopleSetOfDocument extends PeopleSet
      * @param  \DateTimeImmutable  $at  The moment.
      * @return list<string>
      */
-    public function recordsReached(Person $person, \DateTimeImmutable $at): array;
+    public function listRecordsContainingPerson(Person $person, \DateTimeImmutable $at): array;
 
     /**
      * Everyone in the set of a document now, in the order they were first recorded. A person merged into
@@ -62,5 +62,5 @@ interface PeopleSetOfDocument extends PeopleSet
      * @param  Document  $document  The document whose audience the set is.
      * @return list<Person>
      */
-    public function peopleForDocument(Document $document): array;
+    public function listPeopleForDocument(Document $document): array;
 }

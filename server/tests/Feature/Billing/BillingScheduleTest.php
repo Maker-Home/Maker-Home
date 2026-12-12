@@ -6,9 +6,9 @@ namespace Tests\Feature\Billing;
 
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\Recovery\RecoveryOpening;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\Recovery\OpenRecoveryCaseRequest;
 use App\Enums\Billing\BillingRunOutcome;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\SubscriptionReportType;
@@ -97,7 +97,7 @@ final class BillingScheduleTest extends BillingTestCase
             $this->assertSame([PaymentsChargeOrigin::Renewal, PaymentsChargeState::Succeeded, false], [$charge->origin, $charge->state, $charge->payer_present]);
         }
         $this->assertSame(12, $this->hooksAbout('membership.renewed', 'membershipId', $membership->public_id));
-        $this->assertSame(MembershipTermDays::lastOf($billingDay, $billingDay->monthsAfter($first, 12)), $this->app->make(Memberships::class)->paidThrough($this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderByDesc('id')->first() ?? throw new \LogicException('No span.')));
+        $this->assertSame(MembershipTermDays::lastOf($billingDay, $billingDay->monthsAfter($first, 12)), $this->app->make(MembershipRepository::class)->getPaidThrough($this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->orderByDesc('id')->first() ?? throw new \LogicException('No span.')));
         $this->assertSame(1, $this->stored(AccountBillingDay::class)->where('membership_id', $membership->id)->count(), 'The billing day never moves.');
     }
 
@@ -247,7 +247,7 @@ final class BillingScheduleTest extends BillingTestCase
         $payer = $this->payer();
         $today = $this->billingToday();
         $elsewhere = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $this->app->make(Memberships::class)->changeBiller($elsewhere, MembershipBiller::ImportSource);
+        $this->app->make(MembershipRepository::class)->changeBiller($elsewhere, MembershipBiller::ImportSource);
         $assigned = $this->fixture->assigned($this->people->person());
         $schedule = $this->app->make(BillingSchedule::class);
 
@@ -296,7 +296,7 @@ final class BillingScheduleTest extends BillingTestCase
         $this->onDay($due);
         $this->runHour();
 
-        $opened = array_map(static fn (RecoveryOpening $opening): array => [$opening->type, $opening->forId, $opening->cause, count($opening->lineIds)], array_values($this->cases->opened));
+        $opened = array_map(static fn (OpenRecoveryCaseRequest $opening): array => [$opening->type, $opening->forId, $opening->cause, count($opening->lineIds)], array_values($this->cases->opened));
         $this->assertSame([[InvoiceLineType::MembershipTerm, $membership->public_id, RecoveryCause::TryAgainLater, 1], [InvoiceLineType::ItemTerm, 'sampleTote', RecoveryCause::TryAgainLater, 1]], $opened);
 
         $dropped = $this->stored(Charge::class)->where('person_id', $payer->id)->sole();
@@ -373,13 +373,13 @@ final class BillingScheduleTest extends BillingTestCase
         $today = $this->billingToday();
         $this->onDay($today);
         $email = 'held-'.$this->ids->next()->value.'@example.org';
-        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwn($payer, $email)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(SignInAddressService::class)->changeOwnAddress($payer, $email)));
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
         $this->assertTrue($this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): true|Refusal => DB::transaction(fn (): true|Refusal => $this->app->make(SubscriptionReports::class)->record(
             $this->plugin,
             new SubscriptionReport(SubscriptionReportType::PaymentReceived, 'I-HELD-'.$this->ids->next()->value, CarbonImmutable::now()->toDateTimeImmutable(), 'PAY-HELD-'.$this->ids->next()->value, 'Completed', new Money(2500, self::CURRENCY), 1, $email),
         ))));
-        $paidThrough = (string) $this->app->make(MembershipStandings::class)->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = (string) $this->app->make(MembershipStatuses::class)->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         $this->assertGreaterThan($today, $paidThrough, 'The subscription\'s payment paid the term that fell due today.');
         $this->onDay(MembershipTermDays::after($paidThrough, 1));
 

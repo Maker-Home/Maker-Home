@@ -50,7 +50,7 @@ final readonly class QueuedSetUpLinks implements SetUpLinks
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function outstanding(Person $person): bool
+    public function hasOutstandingLink(Person $person): bool
     {
         return $this->links->setUpOutstanding($person);
     }

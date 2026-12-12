@@ -12,7 +12,7 @@ use App\Jobs\Announcements\KeepPersistentPlaces;
 use App\Models\Announcements\Announcement;
 use App\Models\Announcements\AnnouncementPersistentPlace;
 use App\Models\Announcements\PersistentPlaceHolding;
-use App\Services\Announcements\PersistentPlaceKeeping;
+use App\Services\Announcements\PersistentPlaceSync;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Announcements\PersistentPlaceRun;
@@ -298,7 +298,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
-        $this->outbox->postPlaces[$plugin->name()] = [new MessageDestination('C0POSTONLY', 'posts-only', false)];
+        $this->outbox->destinations[$plugin->name()] = [new MessageDestination('C0POSTONLY', 'posts-only', false)];
         $place = $this->board();
         $before = (new Announcement)->newQuery()->count();
 
@@ -317,7 +317,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $plugin = $this->keeper();
         $place = $this->board();
-        $this->outbox->postPlacesThrow = true;
+        $this->outbox->destinationsThrow = true;
         $ticks = (new AnnouncementPersistentPlace)->newQuery()->count();
 
         $this->announce($as, ['persistentPlaces' => [$this->persistentAt($plugin, $place)]])->assertJsonPath('error.code', 'unavailable');
@@ -441,8 +441,8 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $this->keepPlaces();
 
         $this->assertSame([0, 0], $this->calls($place), 'Nothing is read or written.');
-        $this->assertSame(PersistentPlaceKeeping::NOT_LISTED, $this->holding($plugin, $place)?->failure_reason);
-        $this->assertSame(['failed', PersistentPlaceKeeping::NOT_LISTED], [$this->placeRead($as, $id)['state'], $this->placeRead($as, $id)['failureReason']]);
+        $this->assertSame(PersistentPlaceSync::NOT_LISTED, $this->holding($plugin, $place)?->failure_reason);
+        $this->assertSame(['failed', PersistentPlaceSync::NOT_LISTED], [$this->placeRead($as, $id)['state'], $this->placeRead($as, $id)['failureReason']]);
     }
 
     public function test_a_read_refused_for_good_at_the_opening_opens_its_holding_failed(): void
@@ -580,11 +580,11 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $key = 'announcement-'.$this->unknownId()->value;
         $body = ['title' => 'Notice '.$this->unknownId()->value, 'persistentPlaces' => [$this->persistentAt($plugin, $place)]];
         $id = (string) $this->announce($as, $body, $key)->assertStatus(201)->json('id');
-        $asked = $this->outbox->postPlacesAsked;
+        $asked = $this->outbox->destinationsAsked;
 
         $this->announce($as, $body, $key)->assertStatus(201)->assertJsonPath('id', $id);
 
-        $this->assertSame($asked, $this->outbox->postPlacesAsked, 'No place is listed again.');
+        $this->assertSame($asked, $this->outbox->destinationsAsked, 'No place is listed again.');
         $this->assertSame(1, (new AnnouncementPersistentPlace)->newQuery()->where('announcement_id', $this->announcement($id)->id)->count());
     }
 

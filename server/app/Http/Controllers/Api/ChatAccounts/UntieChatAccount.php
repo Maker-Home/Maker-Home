@@ -30,6 +30,6 @@ final readonly class UntieChatAccount
      */
     public function __invoke(Person $personId, InstalledPlugin $pluginId): ?Refusal
     {
-        return $this->chatAccounts->untie($personId, $pluginId) ? null : StandardRefusals::notFound();
+        return $this->chatAccounts->unlink($personId, $pluginId) ? null : StandardRefusals::notFound();
     }
 }

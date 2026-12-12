@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventWaitlistEntries;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\RateLimits\TargetLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -39,7 +39,7 @@ final readonly class JoinEventWaitlist
     /**
      * @param  Waitlists  $waitlists  Joins it.
      * @param  WaitlistAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  TargetLimit  $targets  Counts the email typed.
      * @param  AddressFingerprints  $fingerprints  The one form a typed address is counted by.
      * @param  EventAudiences  $audiences  Whether the caller reads every event, as the event's read asks it.
@@ -47,7 +47,7 @@ final readonly class JoinEventWaitlist
     public function __construct(
         private Waitlists $waitlists,
         private WaitlistAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private TargetLimit $targets,
         private AddressFingerprints $fingerprints,
         private EventAudiences $audiences,

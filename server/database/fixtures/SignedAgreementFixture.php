@@ -14,7 +14,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
@@ -78,10 +78,10 @@ final readonly class SignedAgreementFixture
         $this->database->transaction(function () use ($agreement, $person, $guardian, $own): void {
             $version = $this->agreements->currentVersions([$agreement])[$agreement->id];
             if ($guardian !== null) {
-                self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
+                self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $guardian->display_name, AgreementSigningPlace::Portal, $guardian)));
             }
             if ($own) {
-                self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
+                self::accepted($this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
             }
         });
     }

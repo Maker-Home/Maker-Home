@@ -6,11 +6,11 @@ namespace App\Services\Registrations;
 
 use App\Contracts\NamedLock;
 use App\Contracts\People\AddressOnFile;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Events\RegistrationAccountOutcome;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
@@ -49,10 +49,10 @@ final readonly class RegistrationAddressConfirmations
      * @param  Registrations  $registrations  Marks the address proven, and moves a registration.
      * @param  RegistrationReader  $reader  The registrations of the same purchase, and who holds one at the event.
      * @param  Purchases  $purchases  Whether the purchase was made with the buyer's address.
-     * @param  PersonRecords  $people  The buyer's address, and confirming it.
-     * @param  SignInAddresses  $signIn  Giving the address to the buyer.
+     * @param  PersonRepository  $people  The buyer's address, and confirming it.
+     * @param  SignInAddressRepository  $signIn  Giving the address to the buyer.
      * @param  AddressOnFile  $onFile  Whom the address is on file for.
-     * @param  SinglePurposeLinks  $links  Moves the registrations' links.
+     * @param  SinglePurposeLinkRepository  $links  Moves the registrations' links.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
@@ -61,10 +61,10 @@ final readonly class RegistrationAddressConfirmations
         private Registrations $registrations,
         private RegistrationReader $reader,
         private Purchases $purchases,
-        private PersonRecords $people,
-        private SignInAddresses $signIn,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIn,
         private AddressOnFile $onFile,
-        private SinglePurposeLinks $links,
+        private SinglePurposeLinkRepository $links,
         private LoggerInterface $log,
     ) {}
 
@@ -92,8 +92,8 @@ final readonly class RegistrationAddressConfirmations
 
         return $this->connections->connection()->transaction(function () use ($purchase, $eventPurchase): AddressConfirmed {
             $buyer = $purchase->buyer_person_id === null ? null : Person::query()->whereKey($purchase->buyer_person_id)->first();
-            $email = $buyer === null ? null : $this->people->email($buyer)?->value;
-            if ($email !== null && ! $this->locks->takeForTransaction(SignInAddresses::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
+            $email = $buyer === null ? null : $this->people->getEmail($buyer)?->value;
+            if ($email !== null && ! $this->locks->takeForTransaction(SignInAddressRepository::LOCK_PREFIX.mb_strtolower($email), self::LOCK_WAIT_SECONDS, $this->connections->connection())) {
                 throw new \RuntimeException('Another change of this address did not finish in time.');
             }
             $stored = EventPurchase::query()->whereKey($eventPurchase->id)->lockForUpdate()->firstOrFail();
@@ -110,7 +110,7 @@ final readonly class RegistrationAddressConfirmations
                 $this->registrations->markAddressConfirmed($one);
             }
             $all = $this->reader->ofPurchase($purchase->id);
-            $records = $this->onFile->recordsOf($email, $buyer);
+            $records = $this->onFile->listByEmail($email, $buyer);
             $outcome = match (count($records)) {
                 0 => $this->given($buyer, $email),
                 1 => $this->linked($buyer, $records[0], $all),
@@ -131,9 +131,9 @@ final readonly class RegistrationAddressConfirmations
     private function given(Person $buyer, string $email): RegistrationAccountOutcome
     {
         $this->people->confirmEmail($buyer, $email);
-        $given = $this->signIn->changeOwn($buyer, $email);
+        $given = $this->signIn->changeOwnAddress($buyer, $email);
 
-        return in_array($given, [SignInAddressOutcome::Changed, SignInAddressOutcome::Unchanged], true) ? RegistrationAccountOutcome::Created : RegistrationAccountOutcome::NotLinked;
+        return in_array($given, [SignInAddressResult::Changed, SignInAddressResult::Unchanged], true) ? RegistrationAccountOutcome::Created : RegistrationAccountOutcome::NotLinked;
     }
 
     /**

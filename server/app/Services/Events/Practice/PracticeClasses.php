@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events\Practice;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventType;
@@ -25,14 +25,14 @@ final readonly class PracticeClasses
      * @param  PracticeReach  $reach  Whether the caller is given the practice class.
      * @param  PracticeState  $states  What the caller pressed on it.
      * @param  PracticeAnswers  $answers  The class as a list's row answers it.
-     * @param  PersonRecords  $people  The person who calls, who teaches it.
+     * @param  PersonRepository  $people  The person who calls, who teaches it.
      * @param  EventDays  $days  Today, where the organization is.
      */
     public function __construct(
         private PracticeReach $reach,
         private PracticeState $states,
         private PracticeAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private EventDays $days,
     ) {}
 

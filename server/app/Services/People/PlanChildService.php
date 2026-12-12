@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\People\Households;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PlanChildren;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Models\People\Person;
 use App\Support\People\AgeBand;
 
@@ -22,14 +22,14 @@ final readonly class PlanChildService implements PlanChildren
     private const int ADULT_AGE = 18;
 
     /**
-     * @param  Households  $households  The place a person holds.
+     * @param  HouseholdRepository  $households  The place a person holds.
      * @param  PersonAges  $ages  The bands as set now.
-     * @param  SignInSessions  $sessions  Whether a person has signed in.
+     * @param  SignInSessionRepository  $sessions  Whether a person has signed in.
      */
     public function __construct(
-        private Households $households,
+        private HouseholdRepository $households,
         private PersonAges $ages,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
     ) {}
 
     /**
@@ -38,14 +38,14 @@ final readonly class PlanChildService implements PlanChildren
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function awaitsSignIn(Person $person): bool
+    public function isPendingSignIn(Person $person): bool
     {
-        $place = $this->households->placeOf($person);
+        $place = $this->households->findMember($person);
         if ($place === null || $place->added_as_age_band === null || ! $this->isChildBand($place->added_as_age_band)) {
             return false;
         }
 
-        return $this->sessions->everSignedIn([$person->id]) === [];
+        return $this->sessions->listEverSignedIn([$person->id]) === [];
     }
 
     /**
@@ -56,7 +56,7 @@ final readonly class PlanChildService implements PlanChildren
     #[\Override]
     public function isChildBand(int $ageBand): bool
     {
-        $bands = array_values(array_filter($this->ages->bands(), static fn (AgeBand $band): bool => $band->from === $ageBand));
+        $bands = array_values(array_filter($this->ages->listBands(), static fn (AgeBand $band): bool => $band->from === $ageBand));
         if ($bands === []) {
             return $ageBand < self::ADULT_AGE;
         }
@@ -72,17 +72,17 @@ final readonly class PlanChildService implements PlanChildren
      * @param  \DateTimeImmutable  $dateOfBirth  The day they give.
      */
     #[\Override]
-    public function outsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool
+    public function isOutsideAddedBand(Person $person, \DateTimeImmutable $dateOfBirth): bool
     {
-        $place = $this->households->placeOf($person);
+        $place = $this->households->findMember($person);
         if ($place === null || $place->added_as_age_band === null) {
             return false;
         }
         $added = (int) $place->added_as_age_band;
-        $bands = array_values(array_filter($this->ages->bands(), static fn (AgeBand $band): bool => $band->from === $added));
+        $bands = array_values(array_filter($this->ages->listBands(), static fn (AgeBand $band): bool => $band->from === $added));
         $band = $bands[0] ?? new AgeBand($added, null);
         $firstDay = new \DateTimeImmutable($place->first_day.' 12:00', $this->ages->today()->getTimezone());
-        $age = $this->ages->ageOn(new Person(['date_of_birth' => $dateOfBirth->format('Y-m-d')]), $firstDay);
+        $age = $this->ages->getAgeOnDate(new Person(['date_of_birth' => $dateOfBirth->format('Y-m-d')]), $firstDay);
 
         return $age === null || ! $band->contains($age);
     }
@@ -93,9 +93,9 @@ final readonly class PlanChildService implements PlanChildren
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function addedAsChild(Person $person): bool
+    public function isAddedAsChild(Person $person): bool
     {
-        $place = $this->households->placeOf($person);
+        $place = $this->households->findMember($person);
 
         return $place !== null && $place->added_as_age_band !== null && $this->isChildBand((int) $place->added_as_age_band);
     }

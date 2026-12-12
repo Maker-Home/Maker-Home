@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Requests\NoShows\AppealNoShowRequest;
 use App\Http\Requests\NoShows\NoShowReasonRequest;
@@ -166,7 +166,7 @@ abstract class NoShowAppealsTestCase extends RegistrationBlocksTestCase
      */
     protected function issued(Registration $registration): string
     {
-        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:noShows'), fn (): mixed => $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::NoShowAppeal, $registration->public_id));
+        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:noShows'), fn (): mixed => $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::NoShowAppeal, $registration->public_id));
         $this->assertIsString($secret);
 
         return $secret;

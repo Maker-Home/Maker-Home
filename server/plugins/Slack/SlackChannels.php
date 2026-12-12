@@ -332,7 +332,7 @@ final readonly class SlackChannels
      *
      * @throws PluginTimedOut When Slack cannot be reached, or the listing is not done, in time.
      */
-    public function postPlaces(SlackSettings $settings, ClockInterface $clock, int $seconds): array|Refusal
+    public function listDestinations(SlackSettings $settings, ClockInterface $clock, int $seconds): array|Refusal
     {
         $ids = array_slice($settings->channels, 0, MessageDestinations::MOST);
         if ($ids === []) {

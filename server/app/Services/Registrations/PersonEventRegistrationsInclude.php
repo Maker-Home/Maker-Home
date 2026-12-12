@@ -191,7 +191,7 @@ final readonly class PersonEventRegistrationsInclude implements RecordInclude
     private function withAttendance(Attendance $attendance, Person $person, array $registrations): array
     {
         if ($attendance === Attendance::NoShow) {
-            $missed = array_map(static fn (NoShow $noShow): int => $noShow->registration->id, $this->noShows->of([$person])[$person->id] ?? []);
+            $missed = array_map(static fn (NoShow $noShow): int => $noShow->registration->id, $this->noShows->getByPerson([$person])[$person->id] ?? []);
 
             return array_values(array_filter($registrations, static fn (Registration $registration): bool => in_array($registration->id, $missed, true)));
         }

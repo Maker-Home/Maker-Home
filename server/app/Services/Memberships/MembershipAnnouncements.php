@@ -165,7 +165,7 @@ final readonly class MembershipAnnouncements
         Membership::query()->where('billed_by', MembershipBiller::Here->value)->chunkById(self::CHUNK, function (Collection $chunk) use ($today, &$announced): void {
             /** @var list<Membership> $memberships */
             $memberships = array_values($chunk->all());
-            $facts = $this->standings->factsOf($memberships);
+            $facts = $this->standings->getFactsByMembership($memberships);
             $holders = Person::query()->whereIn('id', array_map(static fn (Membership $membership): int => $membership->person_id, $memberships))->get()->keyBy('id');
             foreach ($memberships as $membership) {
                 /** @var Person $holder */
@@ -202,7 +202,7 @@ final readonly class MembershipAnnouncements
         }
         /** @var list<Membership> $memberships */
         $memberships = array_values(Membership::query()->whereIn('id', array_values(array_unique(array_map(static fn (object $claim): int => (int) $claim->membership_id, $claims))))->get()->all());
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         $rekeyed = 0;
         foreach ($claims as $claim) {
             $hook = HookName::tryFrom($claim->hook);

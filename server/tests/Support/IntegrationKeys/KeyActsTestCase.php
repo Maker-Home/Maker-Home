@@ -7,7 +7,7 @@ namespace Tests\Support\IntegrationKeys;
 use App\Console\Commands\Test\FrontendCredentials;
 use App\Contracts\ActorContext;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
@@ -197,7 +197,7 @@ abstract class KeyActsTestCase extends ApiTestCase
      */
     protected function makerOf(MadeKey $made): Person
     {
-        return $this->app->make(PersonRecords::class)->find($made->key->made_by_person) ?? throw new \LogicException('A key\'s maker is on file.');
+        return $this->app->make(PersonRepository::class)->find($made->key->made_by_person) ?? throw new \LogicException('A key\'s maker is on file.');
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\MembershipInvitation;
 use App\Models\People\HouseholdMember;
@@ -68,7 +68,7 @@ final class KeyPlanPeopleTest extends PlanPeopleTestCase
         $this->freezeTime();
         [$membership] = $this->familyOfOne();
         $made = KeysAlone::make($this->app, $this->people, self::ADMIN);
-        $makersAddress = $this->app->make(PersonRecords::class)->email($this->makerOf($made))?->value;
+        $makersAddress = $this->app->make(PersonRepository::class)->getEmail($this->makerOf($made))?->value;
         $this->assertIsString($makersAddress);
 
         $this->add($membership, $this->person(18, $makersAddress), KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')

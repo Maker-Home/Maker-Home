@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\Notifications\DoNotSend;
+use App\Contracts\Notifications\SuppressionList;
 use App\Contracts\People\ChatAccounts;
 use App\Enums\Notifications\Channel;
 use App\Models\Integrations\PluginRecord;
@@ -25,11 +25,11 @@ final readonly class ChatAccountPoints implements ChatAccounts
 {
     /**
      * @param  ChatAccountService  $accounts  The chat accounts.
-     * @param  DoNotSend  $doNotSend  The do-not-send list.
+     * @param  SuppressionList  $doNotSend  The do-not-send list.
      */
     public function __construct(
         private ChatAccountService $accounts,
-        private DoNotSend $doNotSend,
+        private SuppressionList $doNotSend,
     ) {}
 
     /**
@@ -39,9 +39,9 @@ final readonly class ChatAccountPoints implements ChatAccounts
      * @return list<ReachablePoint>
      */
     #[\Override]
-    public function of(Person $person): array
+    public function getAccounts(Person $person): array
     {
-        return $this->ofEach([$person])[$person->id] ?? [];
+        return $this->getAccountsByPerson([$person])[$person->id] ?? [];
     }
 
     /**
@@ -51,9 +51,9 @@ final readonly class ChatAccountPoints implements ChatAccounts
      * @return list<UntiedChatAccountView>
      */
     #[\Override]
-    public function untiedOf(Person $person): array
+    public function getUnlinkedAccounts(Person $person): array
     {
-        return $this->untiedOfEach([$person])[$person->id] ?? [];
+        return $this->getUnlinkedAccountsByPerson([$person])[$person->id] ?? [];
     }
 
     /**
@@ -66,7 +66,7 @@ final readonly class ChatAccountPoints implements ChatAccounts
      * @throws \LogicException When a chat account's transport has no public id, which only a broken row can be.
      */
     #[\Override]
-    public function ofEach(array $people): array
+    public function getAccountsByPerson(array $people): array
     {
         $accounts = $this->accounts->ofEach($people);
         if ($accounts === []) {
@@ -74,7 +74,7 @@ final readonly class ChatAccountPoints implements ChatAccounts
         }
         $all = array_merge(...array_values($accounts));
         $plugins = $this->plugins(array_map(static fn (ChatAccount $account): int => $account->plugin_id, $all));
-        $reasons = $this->doNotSend->reasonsFor(array_map(static fn (ChatAccount $account): string => $account->account, $all));
+        $reasons = $this->doNotSend->getReasons(array_map(static fn (ChatAccount $account): string => $account->account, $all));
         $points = [];
         foreach ($accounts as $personKey => $ofPerson) {
             foreach ($ofPerson as $account) {
@@ -95,7 +95,7 @@ final readonly class ChatAccountPoints implements ChatAccounts
      * @throws \LogicException When an untied account's transport has no public id, which only a broken row can be.
      */
     #[\Override]
-    public function untiedOfEach(array $people): array
+    public function getUnlinkedAccountsByPerson(array $people): array
     {
         if ($people === []) {
             return [];

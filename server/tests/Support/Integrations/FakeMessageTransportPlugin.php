@@ -39,7 +39,7 @@ use Psr\Clock\ClockInterface;
  * the accounts a test names as not allowed, and the names of chat channels a test names as not allowed,
  * and answers every call about chat channels as unavailable while a test says it is down. A post may go to
  * each chat channel it keeps, the first {@see MessageDestinations::MOST} of them. It keeps an announcement
- * in the description of each chat channel a test gives it a text for, which holds {@see PERSISTENT_MOST}
+ * in the description of each chat channel a test gives it a text for, which holds {@see DESCRIPTION_MOST}
  * characters: a listed chat channel with one carries that most, a set stores the text as given and a get
  * answers it; a chat channel with none, or a text past the most, is refused, and both are unavailable while
  * it is down. It receives replies: a test hands it one as its outside system would ({@see hearReply()}), and
@@ -49,13 +49,13 @@ use Psr\Clock\ClockInterface;
 final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatChannelMembership, MessageDestinations, MessageTransportInterface, PluginStatus
 {
     /** The most characters a persistent part holds. */
-    public const int PERSISTENT_MOST = 250;
+    public const int DESCRIPTION_MOST = 250;
 
     /** Its own account, a member of every place it creates or joins. */
     public const string OWN_ACCOUNT = 'fake-app';
 
     /** @var array<string, array{name: string, private: bool, members: list<string>}> The places it keeps, by their ids. */
-    public array $places = [];
+    public array $chatChannels = [];
 
     /** @var array<string, string> The text each place's persistent part holds, by the place's id; a place not here has none. */
     public array $persistent = [];
@@ -70,16 +70,16 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     public bool $down = false;
 
     /** Whether the first ask of its list of places, the third, the fifth and so on, are answered as unavailable, and the others as ever. */
-    public bool $everyOtherPlaceListDown = false;
+    public bool $everyOtherChatChannelListDown = false;
 
     /** How many times its list of places was asked for, answered or not. */
-    private int $placeListsAsked = 0;
+    private int $chatChannelListsAsked = 0;
 
     /** How many places a page of its list of places holds; null for every place on one page. */
-    public ?int $placesPerPage = null;
+    public ?int $chatChannelsPerPage = null;
 
     /** How many pages of its list of places it was asked for. */
-    public int $placePagesRead = 0;
+    public int $chatChannelPagesRead = 0;
 
     /** @var list<array{message: OutgoingMessage, sent: SentMessage}> Every message it carried, in order. */
     public array $carried = [];
@@ -178,25 +178,25 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
     #[\Override]
     public function listChatChannels(?string $cursor): MessageDestinationPage|Refusal
     {
-        $this->placeListsAsked++;
-        if ($this->down || ($this->everyOtherPlaceListDown && $this->placeListsAsked % 2 === 1)) {
+        $this->chatChannelListsAsked++;
+        if ($this->down || ($this->everyOtherChatChannelListDown && $this->chatChannelListsAsked % 2 === 1)) {
             return self::unavailable();
         }
-        $this->placePagesRead++;
-        if ($cursor !== null && ($this->placesPerPage === null || ! ctype_digit($cursor))) {
+        $this->chatChannelPagesRead++;
+        if ($cursor !== null && ($this->chatChannelsPerPage === null || ! ctype_digit($cursor))) {
             return new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake gives its pages\' cursors alone.');
         }
         $places = [];
-        foreach ($this->places as $id => $place) {
+        foreach ($this->chatChannels as $id => $place) {
             $places[] = new MessageDestination((string) $id, $place['name'], $place['private']);
         }
-        if ($this->placesPerPage === null) {
+        if ($this->chatChannelsPerPage === null) {
             return new MessageDestinationPage($places, null);
         }
         $from = (int) $cursor;
-        $next = $from + $this->placesPerPage;
+        $next = $from + $this->chatChannelsPerPage;
 
-        return new MessageDestinationPage(array_slice($places, $from, $this->placesPerPage), $next < count($places) ? (string) $next : null);
+        return new MessageDestinationPage(array_slice($places, $from, $this->chatChannelsPerPage), $next < count($places) ? (string) $next : null);
     }
 
     /**
@@ -211,8 +211,8 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
             return self::unavailable();
         }
         $places = [];
-        foreach (array_slice($this->places, 0, self::MOST, true) as $id => $place) {
-            $places[] = new MessageDestination((string) $id, $place['name'], $place['private'], array_key_exists((string) $id, $this->persistent) ? self::PERSISTENT_MOST : null);
+        foreach (array_slice($this->chatChannels, 0, self::MOST, true) as $id => $place) {
+            $places[] = new MessageDestination((string) $id, $place['name'], $place['private'], array_key_exists((string) $id, $this->persistent) ? self::DESCRIPTION_MOST : null);
         }
 
         return $places;
@@ -248,7 +248,7 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if (! array_key_exists($channelId, $this->persistent)) {
             return self::noDescription('The fake keeps no description of this chat channel.');
         }
-        if (mb_strlen($text) > self::PERSISTENT_MOST) {
+        if (mb_strlen($text) > self::DESCRIPTION_MOST) {
             return self::noDescription('The text is longer than the fake\'s description holds.');
         }
         $this->persistent[$channelId] = $text;
@@ -268,14 +268,14 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($this->down) {
             return self::unavailable();
         }
-        if (in_array($name, array_column($this->places, 'name'), true)) {
+        if (in_array($name, array_column($this->chatChannels, 'name'), true)) {
             return ChatChannelNotCreated::NameTaken;
         }
         if (in_array($name, $this->namesNotAllowed, true)) {
             return ChatChannelNotCreated::NotAllowed;
         }
-        $id = 'fake-place-'.(count($this->places) + 1);
-        $this->places[$id] = ['name' => $name, 'private' => $private, 'members' => [self::OWN_ACCOUNT]];
+        $id = 'fake-place-'.(count($this->chatChannels) + 1);
+        $this->chatChannels[$id] = ['name' => $name, 'private' => $private, 'members' => [self::OWN_ACCOUNT]];
 
         return new MessageDestination($id, $name, $private);
     }
@@ -303,11 +303,11 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($this->down) {
             return self::unavailable();
         }
-        if (! isset($this->places[$channelId])) {
+        if (! isset($this->chatChannels[$channelId])) {
             return new Refusal(RefusalCode::ChannelUnsupported, 'The fake does not keep this chat channel.', 'The fake has no such chat channel.');
         }
 
-        return $cursor === null ? new ChatChannelMemberPage($this->places[$channelId]['members'], null) : new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake has one page.');
+        return $cursor === null ? new ChatChannelMemberPage($this->chatChannels[$channelId]['members'], null) : new Refusal(RefusalCode::Malformed, 'The page asked for is not one the fake gave.', 'The fake has one page.');
     }
 
     /**
@@ -365,11 +365,11 @@ final class FakeMessageTransportPlugin implements ChatChannelDescription, ChatCh
         if ($this->down) {
             return self::unavailable();
         }
-        if (! isset($this->places[$place]) || in_array($account, $this->notAllowed, true)) {
+        if (! isset($this->chatChannels[$place]) || in_array($account, $this->notAllowed, true)) {
             return ChatChannelMemberChange::NotAllowed;
         }
-        $members = array_values(array_diff($this->places[$place]['members'], [$account]));
-        $this->places[$place]['members'] = $add ? [...$members, $account] : $members;
+        $members = array_values(array_diff($this->chatChannels[$place]['members'], [$account]));
+        $this->chatChannels[$place]['members'] = $add ? [...$members, $account] : $members;
 
         return ChatChannelMemberChange::Done;
     }

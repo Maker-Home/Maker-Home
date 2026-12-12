@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Items\IncludedUnitType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Jobs\Items\CoverIncludedItems;
@@ -108,8 +108,8 @@ abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
     protected function family(Plan $plan): array
     {
         $household = $this->people->household();
-        $memberships = $this->app->make(Memberships::class);
-        $membership = $memberships->open(new NewMembership($household['payer'], $plan, household: $household['household']));
+        $memberships = $this->app->make(MembershipRepository::class);
+        $membership = $memberships->create(new NewMembership($household['payer'], $plan, household: $household['household']));
         $this->assertInstanceOf(Membership::class, $membership);
         $this->paidAgain($membership, 20);
         $this->savedFake($household['payer'], $this->plugin);
@@ -126,7 +126,7 @@ abstract class IncludedUnitsTestCase extends RecurringItemsTestCase
      */
     protected function paidAgain(Membership $membership, int $through, ?int $from = null): void
     {
-        $period = $this->app->make(Memberships::class)->recordPeriod($membership, $this->dayOf($from ?? -10), $this->dayOf($through), MembershipWriter::Payment);
+        $period = $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->dayOf($from ?? -10), $this->dayOf($through), MembershipWriter::Payment);
         $this->assertNotInstanceOf(Refusal::class, $period);
     }
 

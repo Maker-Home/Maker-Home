@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
  * an integration key that calls alone, kept in a pair of columns of which one is set; a suspension that
  * runs out by itself names nobody who lifted it.
  */
-final readonly class SuspensionService implements Suspensions
+final readonly class SuspensionService implements SuspensionRepository
 {
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
@@ -124,7 +124,7 @@ final readonly class SuspensionService implements Suspensions
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function current(Person $person): ?Suspension
+    public function findCurrent(Person $person): ?Suspension
     {
         return $this->holding($person)->orderByDesc('id')->first();
     }
@@ -136,7 +136,7 @@ final readonly class SuspensionService implements Suspensions
      * @return array<int, Suspension> By the people's row keys.
      */
     #[\Override]
-    public function currentOfEach(array $people): array
+    public function getCurrentByPerson(array $people): array
     {
         if ($people === []) {
             return [];
@@ -167,7 +167,7 @@ final readonly class SuspensionService implements Suspensions
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function lastBegan(Person $person): ?CarbonImmutable
+    public function getLastBeganAt(Person $person): ?CarbonImmutable
     {
         $began = Suspension::query()->where('person_id', $person->id)->where('starts_at', '<=', $this->now()->format('Y-m-d H:i:s.uP'))
             ->orderByDesc('starts_at')->first();
@@ -182,7 +182,7 @@ final readonly class SuspensionService implements Suspensions
      * @return Builder<Suspension>
      */
     #[\Override]
-    public function ofPerson(Person $person): Builder
+    public function queryForPerson(Person $person): Builder
     {
         return Suspension::query()->where('person_id', $person->id);
     }
@@ -195,7 +195,7 @@ final readonly class SuspensionService implements Suspensions
      * @return list<int>
      */
     #[\Override]
-    public function suspendedAt(array $personKeys, \DateTimeImmutable $at): array
+    public function listSuspendedAt(array $personKeys, \DateTimeImmutable $at): array
     {
         if ($personKeys === []) {
             return [];
@@ -208,13 +208,13 @@ final readonly class SuspensionService implements Suspensions
     /**
      * Which of some people were suspended at each of some moments, in one statement, or a few where they
      * are many ({@see UnionInChunks}): each moment's
-     * suspensions of its people, as {@see suspendedAt()} reads them, joined.
+     * suspensions of its people, as {@see listSuspendedAt()} reads them, joined.
      *
      * @param  list<array{personKeys: list<int>, at: \DateTimeImmutable}>  $asked  The people asked of at each moment.
      * @return list<list<int>>
      */
     #[\Override]
-    public function suspendedAtMoments(array $asked): array
+    public function listSuspendedAtMoments(array $asked): array
     {
         $suspended = array_fill(0, count($asked), []);
         $queries = [];
@@ -237,7 +237,7 @@ final readonly class SuspensionService implements Suspensions
      * @return Builder<Suspension>
      */
     #[\Override]
-    public function suspendedPeopleAt(\DateTimeImmutable $at): Builder
+    public function querySuspendedPeopleAt(\DateTimeImmutable $at): Builder
     {
         return self::holdingAt(Suspension::query(), $at)->select('person_id');
     }

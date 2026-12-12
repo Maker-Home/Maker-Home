@@ -42,7 +42,7 @@ final readonly class TeacherNeededPlaces implements NotificationReceivers
      * @throws \LogicException When the hook names no course.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $places = $this->wordings->sharedPlacesOf($entry);
         if ($places === []) {

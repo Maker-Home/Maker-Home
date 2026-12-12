@@ -19,16 +19,16 @@ interface PersonAges
      * The person's age in whole years on a day, or null with no date of birth.
      *
      * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $day  The day; only its date in the organization's zone counts.
+     * @param  \DateTimeImmutable  $date  The day; only its date in the organization's zone counts.
      */
-    public function ageOn(Person $person, \DateTimeImmutable $day): ?int;
+    public function getAgeOnDate(Person $person, \DateTimeImmutable $date): ?int;
 
     /**
      * The person's age today, or null with no date of birth.
      *
      * @param  Person  $person  The person.
      */
-    public function age(Person $person): ?int;
+    public function getAge(Person $person): ?int;
 
     /**
      * The band the person is in on the organization's day of a moment, by the bands set now, or null with
@@ -37,14 +37,14 @@ interface PersonAges
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment; only its date in the organization's zone counts.
      */
-    public function bandOn(Person $person, \DateTimeImmutable $at): ?AgeBand;
+    public function getBandAt(Person $person, \DateTimeImmutable $at): ?AgeBand;
 
     /**
      * The band the person is in today, by the bands set now, or null with no date of birth.
      *
      * @param  Person  $person  The person.
      */
-    public function band(Person $person): ?AgeBand;
+    public function getBand(Person $person): ?AgeBand;
 
     /**
      * Today, at midnight in the organization's zone: the day ages count from, for whatever must agree
@@ -57,7 +57,7 @@ interface PersonAges
      *
      * @return list<AgeBand>
      */
-    public function bands(): array;
+    public function listBands(): array;
 
     /**
      * Whether the person is 18 or older today by a recorded date of birth: false without one.

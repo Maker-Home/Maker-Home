@@ -6,7 +6,7 @@ namespace Tests\Support\SignIn;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -65,7 +65,7 @@ final class ConcurrentLinkExchange
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $people = $app->make(PersonRecords::class);
+        $people = $app->make(PersonRepository::class);
         // The recovery part registers its own cases at boot; the stand-in takes their place.
         $app->instance(LinkSubjects::class, new LinkSubjects);
         $app->instance(SinglePurposeLinkTypes::class, new SinglePurposeLinkTypes);

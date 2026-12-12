@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\WebsiteDirectory;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PersonAges;
 use App\Enums\People\WebsiteDirectoryAgeReason;
 use App\Models\People\Person;
@@ -50,7 +50,7 @@ final readonly class WebsiteDirectoryListings
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a change runs in. Its default connection is asked at each call.
-     * @param  MembershipStandings  $standings  Who stands in good standing or grace now.
+     * @param  MembershipStatuses  $standings  Who stands in good standing or grace now.
      * @param  PersonAges  $ages  Who is known to be an adult.
      * @param  PersonPhotos  $photos  Who has a photo.
      * @param  SectionPager  $sections  Pages the shown matches, held whole.
@@ -58,7 +58,7 @@ final readonly class WebsiteDirectoryListings
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private PersonAges $ages,
         private PersonPhotos $photos,
         private SectionPager $sections,
@@ -143,7 +143,7 @@ final readonly class WebsiteDirectoryListings
         if ($listed === []) {
             return [];
         }
-        $standings = $this->standings->peopleNow($listed);
+        $standings = $this->standings->getStatusesNow($listed);
         $listedKeys = array_map(static fn (Person $person): int => $person->id, $listed);
         $photos = $this->photos->given($listedKeys);
         $fields = $this->shownFieldsOf($listedKeys);

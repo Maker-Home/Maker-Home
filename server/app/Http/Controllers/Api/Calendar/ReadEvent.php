@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Calendar;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ReadEventRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -43,13 +43,13 @@ final readonly class ReadEvent
     /**
      * @param  EventAnswers  $answers  The answer.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event, each asked once, and the stamp of a use where a draft or a private event is given.
-     * @param  PersonRecords  $people  The person signed in.
+     * @param  PersonRepository  $people  The person signed in.
      * @param  IncludeReader  $includes  Gives the includes named.
      */
     public function __construct(
         private EventAnswers $answers,
         private EventAudiences $audiences,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IncludeReader $includes,
     ) {}
 

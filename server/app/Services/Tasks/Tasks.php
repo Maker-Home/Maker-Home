@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Tasks;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Tasks\PagedTaskListReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
@@ -75,7 +75,7 @@ final readonly class Tasks
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The time now.
      * @param  RoleHoldings  $roles  Whether an assignee holds one of the task list's roles.
-     * @param  Suspensions  $suspensions  Whether an assignee is suspended.
+     * @param  SuspensionRepository  $suspensions  Whether an assignee is suspended.
      * @param  KeyColumns  $keyColumns  The columns that keep who resolved a task.
      */
     public function __construct(
@@ -84,7 +84,7 @@ final readonly class Tasks
         private CursorPager $pager,
         private ClockInterface $clock,
         private RoleHoldings $roles,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -435,7 +435,7 @@ final readonly class Tasks
             return [];
         }
         $holding = array_values(array_unique(array_map('intval', $this->roles->wholeHoldings()->whereIn('person_id', $people)->whereIn('role_id', $taskList->roleKeys)->pluck('person_id')->all())));
-        $suspended = $this->suspensions->suspendedAt($holding, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
+        $suspended = $this->suspensions->listSuspendedAt($holding, CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable());
 
         return array_values(array_diff($holding, $suspended));
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NoticeValues;
@@ -35,7 +35,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
     /**
      * @param  Certifications  $certifications  Finds the certification.
      * @param  CertificationPermissions  $permissions  How many hold it now.
-     * @param  PersonRecords  $people  Finds the person who changed it.
+     * @param  PersonRepository  $people  Finds the person who changed it.
      * @param  IntegrationKeyService  $keys  Finds the key that changed it.
      * @param  RoleHoldings  $holdings  Who holds the global admin permission.
      * @param  NoticeValues  $values  The values every notice carries.
@@ -43,7 +43,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
     public function __construct(
         private Certifications $certifications,
         private CertificationPermissions $permissions,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IntegrationKeyService $keys,
         private RoleHoldings $holdings,
         private NoticeValues $values,
@@ -56,7 +56,7 @@ final readonly class PermissionsChangedToSystemAdmins implements NotificationRec
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $certificationId = $hook->ids['certificationId'] ?? null;
         $certification = $certificationId === null ? null : $this->certifications->record($certificationId);

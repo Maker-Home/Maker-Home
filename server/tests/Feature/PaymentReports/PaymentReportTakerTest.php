@@ -6,8 +6,8 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\SavedPaymentMethod;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\PaymentDisputeState;
@@ -17,7 +17,7 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsMethodEnd;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -40,7 +40,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
@@ -223,7 +223,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertSame(HookName::PaymentDisputed, $entry->hook);
         $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::PaymentDisputed, HookAnnouncement::VERSION, new \DateTimeImmutable, $ids, [], [], null, null, null);
 
-        $targets = $this->app->make(PayerOfDisputeHook::class)->targets($entry, $hook);
+        $targets = $this->app->make(PayerOfDisputeHook::class)->getTargets($entry, $hook);
 
         $this->assertCount(1, $targets);
         $this->assertSame($paid['payer']->id, $targets[0]->recipient->person?->id);
@@ -234,11 +234,11 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
     {
         $paid = $this->paid([1800]);
         $payer = $paid['payer'];
-        $records = $this->app->make(PersonRecords::class);
-        $signIn = (string) $records->email($payer)?->value;
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($payer, $signIn));
+        $records = $this->app->make(PersonRepository::class);
+        $signIn = (string) $records->getEmail($payer)?->value;
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($payer, $signIn));
         $second = 'second-'.bin2hex(random_bytes(4)).'@example.org';
-        DB::transaction(static fn (): Person|Refusal => $records->changeDetails($payer, new DetailsChange(changesEmail: true, email: $second)));
+        DB::transaction(static fn (): Person|Refusal => $records->updateDetails($payer, new UpdateDetailsRequest(changesEmail: true, email: $second)));
         $this->assertTrue($records->confirmEmail($payer, $second));
         $charge = $paid['charge'];
         $this->report($paid['plugin'], $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-2 hours'));
@@ -247,7 +247,7 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertNotNull($entry);
         $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::PaymentDisputed, HookAnnouncement::VERSION, new \DateTimeImmutable, ['personId' => $payer->public_id, 'disputeId' => $dispute->public_id], [], [], null, null, null);
 
-        $targets = $this->app->make(PayerOfDisputeHook::class)->targets($entry, $hook);
+        $targets = $this->app->make(PayerOfDisputeHook::class)->getTargets($entry, $hook);
 
         $this->assertSame([[$payer->id, null], [$payer->id, $signIn]], array_map(static fn (NotificationTarget $target): array => [$target->recipient->person?->id, $target->recipient->email], $targets), 'Where their messages go, and by email the address they sign in with.');
         $this->assertSame($targets[0]->parameters, $targets[1]->parameters);

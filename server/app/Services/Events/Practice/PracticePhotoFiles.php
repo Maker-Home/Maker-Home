@@ -30,9 +30,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @return array<int, true> By the row keys of those who have.
      */
     #[\Override]
-    public function givenHolders(array $personKeys): array
+    public function getGivenPhotoHolders(array $personKeys): array
     {
-        return $this->photos->givenHolders(self::onRecord($personKeys));
+        return $this->photos->getGivenPhotoHolders(self::onRecord($personKeys));
     }
 
     /**
@@ -42,9 +42,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @return array<int, GivenPhoto> By the row keys of those who have one.
      */
     #[\Override]
-    public function givenPhotos(array $personKeys): array
+    public function getGivenPhotos(array $personKeys): array
     {
-        return $this->photos->givenPhotos(self::onRecord($personKeys));
+        return $this->photos->getGivenPhotos(self::onRecord($personKeys));
     }
 
     /**
@@ -53,9 +53,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function givenDownload(Person $person): StoredFileDownload|Refusal
+    public function downloadGivenPhoto(Person $person): StoredFileDownload|Refusal
     {
-        return $this->photos->givenDownload($person);
+        return $this->photos->downloadGivenPhoto($person);
     }
 
     /**
@@ -65,9 +65,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @return array<int, true> By the row keys of those who have.
      */
     #[\Override]
-    public function rosterHolders(array $personKeys): array
+    public function getRosterPhotoHolders(array $personKeys): array
     {
-        return $this->photos->rosterHolders(self::onRecord($personKeys));
+        return $this->photos->getRosterPhotoHolders(self::onRecord($personKeys));
     }
 
     /**
@@ -77,9 +77,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @return array<int, true> By the row keys of those who have.
      */
     #[\Override]
-    public function privatePhotoHolders(array $personKeys): array
+    public function getPrivatePhotoHolders(array $personKeys): array
     {
-        return $this->photos->privatePhotoHolders(self::onRecord($personKeys));
+        return $this->photos->getPrivatePhotoHolders(self::onRecord($personKeys));
     }
 
     /**
@@ -89,9 +89,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
      */
     #[\Override]
-    public function privatePhotosKeptAt(array $personKeys): array
+    public function getPrivatePhotosUpdatedAt(array $personKeys): array
     {
-        return $this->photos->privatePhotosKeptAt(self::onRecord($personKeys));
+        return $this->photos->getPrivatePhotosUpdatedAt(self::onRecord($personKeys));
     }
 
     /**
@@ -100,9 +100,9 @@ final readonly class PracticePhotoFiles implements PersonPhotoFiles
      * @param  int  $personKey  The row key.
      */
     #[\Override]
-    public function rosterDownload(int $personKey): StoredFileDownload|Refusal
+    public function downloadRosterPhoto(int $personKey): StoredFileDownload|Refusal
     {
-        return $this->photos->rosterDownload($personKey);
+        return $this->photos->downloadRosterPhoto($personKey);
     }
 
     /**

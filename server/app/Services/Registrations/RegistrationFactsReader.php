@@ -121,17 +121,17 @@ final readonly class RegistrationFactsReader implements RegistrationFacts
     #[\Override]
     public function othersOf(Person $person, Event $event, bool $walkIn = false): array
     {
-        $near = array_values(array_filter($this->relationships->near($person->publicId()), static fn (Person $one): bool => $one->id !== $person->id));
+        $near = array_values(array_filter($this->relationships->getRelatedPeople($person->publicId()), static fn (Person $one): bool => $one->id !== $person->id));
         if ($near === []) {
             return [];
         }
         $given = Permission::EventsEventRegistrationMineCreate->builtInRelationships();
-        $held = $this->relationships->betweenMany($person->publicId(), $near);
+        $held = $this->relationships->getRelationshipsByPerson($person->publicId(), $near);
         $others = array_values(array_filter($near, static fn (Person $one): bool => array_intersect(array_map(static fn (Relationship $relationship): string => $relationship->value, $held[$one->id] ?? []), array_map(static fn (Relationship $relationship): string => $relationship->value, $given)) !== []));
         if ($others === []) {
             return [];
         }
-        $ages = $this->minors->agesOnRecord($others);
+        $ages = $this->minors->getAgesOnRecordByPerson($others);
         $now = $this->clock->now();
         $under18 = [];
         foreach ($others as $one) {

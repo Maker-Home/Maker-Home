@@ -40,7 +40,7 @@ final class PhotoStoreInUseLaterTest extends MembershipsTestCase
         $picture->rewind();
 
         $this->assertInstanceOf(StoredFile::class, DB::transaction(static fn (): StoredFile|FileRefused|Refusal => $orientation->put($person, $picture)));
-        $this->assertSame([$person->id => true], $reader->rosterHolders([$person->id]));
-        $this->assertNotInstanceOf(Refusal::class, $reader->rosterDownload($person->id));
+        $this->assertSame([$person->id => true], $reader->getRosterPhotoHolders([$person->id]));
+        $this->assertNotInstanceOf(Refusal::class, $reader->downloadRosterPhoto($person->id));
     }
 }

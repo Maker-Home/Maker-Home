@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\PaymentReports;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\Standing;
@@ -128,7 +128,7 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
         $method = $this->fakeMethod();
         $this->company->methodRefundsEnd[$method->token] = $refunds;
         $this->payments->savedMethod($payer, $plugin, $method);
-        $membership = $this->app->make(Memberships::class)->open(new NewMembership($payer, $this->fixture->plan()));
+        $membership = $this->app->make(MembershipRepository::class)->create(new NewMembership($payer, $this->fixture->plan()));
         $this->assertInstanceOf(Membership::class, $membership);
         $from = $this->ledgerRows->day(-5);
         $invoice = $this->ledger()->raise(new NewInvoice($payer, LedgerInvoiceType::Joining, [
@@ -152,10 +152,10 @@ final class RefundPaidThroughTest extends PaymentReportsTestCase
      */
     private function standingOf(Membership $membership): array
     {
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $stored = $this->stored(Membership::class)->whereKey($membership->id)->sole();
 
-        return [$standings->factsOf([$stored])[$stored->id]->paidThrough(), $standings->membershipAt($stored, $this->app->make(ClockInterface::class)->now())];
+        return [$standings->getFactsByMembership([$stored])[$stored->id]->paidThrough(), $standings->getMembershipStatusAt($stored, $this->app->make(ClockInterface::class)->now())];
     }
 
     /**

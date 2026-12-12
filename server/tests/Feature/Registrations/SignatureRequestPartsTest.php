@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Support\ActedBy;
@@ -87,7 +87,7 @@ final class SignatureRequestPartsTest extends PersonSignatureRequestsTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
     }
 
     /**
@@ -99,7 +99,7 @@ final class SignatureRequestPartsTest extends PersonSignatureRequestsTestCase
     private function onPlan(Person $person, int $ageBand): Person
     {
         $payer = $this->people->person(40);
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->addToPlan($household, $person, $ageBand, ActedBy::person($payer)));

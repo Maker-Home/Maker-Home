@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
@@ -80,8 +80,8 @@ final readonly class MembershipImport
 {
     /**
      * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
-     * @param  Memberships  $memberships  Opens memberships and records their spans.
-     * @param  Households  $households  The household a family plan covers.
+     * @param  MembershipRepository  $memberships  Opens memberships and records their spans.
+     * @param  HouseholdRepository  $households  The household a family plan covers.
      * @param  ImportLinks  $links  The links.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  ImportedMembershipRecords  $records  What the source says of each record, kept.
@@ -89,8 +89,8 @@ final readonly class MembershipImport
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private Memberships $memberships,
-        private Households $households,
+        private MembershipRepository $memberships,
+        private HouseholdRepository $households,
         private ImportLinks $links,
         private MembershipDays $days,
         private ImportedMembershipRecords $records,
@@ -177,7 +177,7 @@ final readonly class MembershipImport
         $membership = $link === null ? null : Membership::query()->whereKey($link->localId())->first();
         $personLink = $this->links->find($pluginId, ImportLinkType::Person, $imported->personReference);
         $holder = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
-        if ($membership !== null && $holder !== null && $membership->household_id !== null && $this->households->of($holder)?->id !== $membership->household_id) {
+        if ($membership !== null && $holder !== null && $membership->household_id !== null && $this->households->findForPerson($holder)?->id !== $membership->household_id) {
             // Linked to the membership of a household its person has left: placed afresh, and the link moved (R207).
             $membership = null;
         }
@@ -189,8 +189,8 @@ final readonly class MembershipImport
             // Linked to a membership the import ended when the source switched the record off, as while the migration that ends its link is pending: switched on again, it is placed afresh.
             $membership = null;
         }
-        $household = $membership === null && $holder !== null && $plan !== null && $plan->isFamilyPlan() ? $this->households->of($holder) : null;
-        $pays = $household !== null && $this->households->payer($household)->id === $holder->id;
+        $household = $membership === null && $holder !== null && $plan !== null && $plan->isFamilyPlan() ? $this->households->findForPerson($holder) : null;
+        $pays = $household !== null && $this->households->getPayer($household)->id === $holder->id;
         $shared = $household === null ? null : $this->householdMembership($household, $plan);
         if ($household !== null && ! $pays && $shared === null && ! $payersPlaced) {
             return false;
@@ -235,7 +235,7 @@ final readonly class MembershipImport
                 return true;
             }
             if (! $pays) {
-                $payerPlaced = $this->links->isLinked($pluginId, ImportLinkType::Person, $this->households->payer($household)->id);
+                $payerPlaced = $this->links->isLinked($pluginId, ImportLinkType::Person, $this->households->getPayer($household)->id);
                 $tally->unplaced(ImportType::Memberships->value, $imported->outsideId, $payerPlaced
                     ? 'Its household has no membership on this plan from the record of the person who pays for it.'
                     : 'The person who pays for its household is not placed.');
@@ -342,7 +342,7 @@ final readonly class MembershipImport
             $written = $this->connections->connection()->transaction(function () use ($membership, $endsOn, $links): bool {
                 $any = false;
                 foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
-                    $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
+                    $any = $this->shorten($period, $this->memberships->getPaidThrough($period), $endsOn) || $any;
                 }
                 $ended = $this->memberships->endFromImport($membership, $endsOn);
                 if ($ended instanceof Refusal) {
@@ -406,7 +406,7 @@ final readonly class MembershipImport
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
         if ($household !== null) {
-            return $this->households->payer($household);
+            return $this->households->getPayer($household);
         }
 
         return Person::query()->whereKey($membership->person_id)->first();
@@ -475,7 +475,7 @@ final readonly class MembershipImport
      */
     private function open(int $pluginId, ImportedMembership $imported, Person $holder, Plan $plan, ?Household $household): array
     {
-        $opened = $this->memberships->open(new NewMembership($holder, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
+        $opened = $this->memberships->create(new NewMembership($holder, $plan, household: $household, billedBy: MembershipBiller::ImportSource));
         if ($opened instanceof Refusal) {
             throw new RecordRefused($opened);
         }
@@ -536,7 +536,7 @@ final readonly class MembershipImport
         $ends = [];
         $sameStart = [];
         foreach ($recorded as $period) {
-            $ends[$period->id] = $this->memberships->paidThrough($period);
+            $ends[$period->id] = $this->memberships->getPaidThrough($period);
             if ($period->starts_on === $imported->startsOn) {
                 $sameStart[] = $ends[$period->id];
             }
@@ -580,7 +580,7 @@ final readonly class MembershipImport
         $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
         $ends = [];
         foreach ($recorded as $period) {
-            $ends[$period->id] = $this->memberships->paidThrough($period);
+            $ends[$period->id] = $this->memberships->getPaidThrough($period);
         }
         $latest = self::latestOf(array_values($ends));
         $seenFrom = min($this->days->today(), $paidThrough);
@@ -692,7 +692,7 @@ final readonly class MembershipImport
                     $ended = $this->connections->connection()->transaction(function () use ($periods, $endsOn, $links): bool {
                         $any = false;
                         foreach ($periods as $period) {
-                            $any = $this->shorten($period, $this->memberships->paidThrough($period), $endsOn) || $any;
+                            $any = $this->shorten($period, $this->memberships->getPaidThrough($period), $endsOn) || $any;
                         }
                         if ($this->links->canEndForMove()) {
                             foreach ($links as $link) {

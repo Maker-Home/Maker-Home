@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Support\Audit\AuditPathViolation;
-use App\Support\People\DetailsChange;
 use App\Support\People\EmergencyContact;
 use App\Support\People\NewPerson;
 use App\Support\People\PostalAddress;
+use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -23,13 +23,13 @@ use Illuminate\Support\Facades\DB;
  */
 final class PersonRecordServiceTest extends PeopleTestCase
 {
-    private PersonRecords $people;
+    private PersonRepository $people;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->people = $this->app->make(PersonRecords::class);
+        $this->people = $this->app->make(PersonRepository::class);
     }
 
     public function test_a_person_is_made_with_their_details_and_no_sign_in(): void
@@ -49,9 +49,9 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertSame($born->format('Y-m-d'), $stored->date_of_birth);
         $this->assertEquals(new PostalAddress(['1 First Line', 'Unit 2'], 'Town', 'Region', '12345', 'US'), $stored->postalAddress());
         $this->assertEquals(new EmergencyContact('Contact Name', '+1 555 010 3000', 'Sibling'), $stored->emergencyContact());
-        $this->assertSame('+1 555 010 2000', $this->people->phone($stored)?->value);
-        $this->assertTrue($this->people->email($stored)?->for_messages);
-        $this->assertNull($this->app->make(SignInAddresses::class)->of($stored));
+        $this->assertSame('+1 555 010 2000', $this->people->getPhone($stored)?->value);
+        $this->assertTrue($this->people->getEmail($stored)?->for_messages);
+        $this->assertNull($this->app->make(SignInAddressRepository::class)->findForPerson($stored));
         $this->assertSame(22, strlen($stored->public_id));
         $this->assertSame([['personId' => $stored->public_id]], $this->announced(HookName::PersonCreated));
         $this->assertSame(1, $this->entries('person', $stored->public_id, 'created'));
@@ -82,14 +82,14 @@ final class PersonRecordServiceTest extends PeopleTestCase
     public function test_changing_details_changes_only_what_is_sent(): void
     {
         $person = $this->fixture->personWithEveryDetail();
-        $email = $this->people->email($person)?->value;
+        $email = $this->people->getEmail($person)?->value;
         $this->hooks->announced = [];
 
-        $this->people->changeDetails($person, new DetailsChange(changesPhone: true, phone: '+1 555 999 0000'));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesPhone: true, phone: '+1 555 999 0000'));
 
         $stored = $this->fresh($person);
-        $this->assertSame('+1 555 999 0000', $this->people->phone($stored)?->value);
-        $this->assertSame($email, $this->people->email($stored)?->value);
+        $this->assertSame('+1 555 999 0000', $this->people->getPhone($stored)?->value);
+        $this->assertSame($email, $this->people->getEmail($stored)?->value);
         $this->assertNotNull($stored->postalAddress());
         $this->assertNotNull($stored->emergencyContact());
         $this->assertSame([['personId' => $person->public_id]], $this->announced(HookName::PersonUpdated));
@@ -101,13 +101,13 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $person = $this->fixture->personWithEveryDetail();
         $this->hooks->announced = [];
 
-        $this->people->changeDetails($person, new DetailsChange(
+        $this->people->updateDetails($person, new UpdateDetailsRequest(
             changesEmail: true, email: 'named-'.bin2hex(random_bytes(4)).'@example.org',
-            changesPhone: true, phone: $this->people->phone($person)?->value,
+            changesPhone: true, phone: $this->people->getPhone($person)?->value,
             changesPostalAddress: true, postalAddress: $this->fresh($person)->postalAddress(),
             changesEmergencyContact: true, emergencyContact: new EmergencyContact('Other Contact', '+1 555 010 3001', 'Friend'),
         ));
-        $this->people->changeDetails($person, new DetailsChange(changesPostalAddress: true));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesPostalAddress: true));
 
         $this->assertSame([['email', 'emergencyContact'], ['postalAddress']], array_column($this->hooks->announced, 2));
     }
@@ -116,23 +116,23 @@ final class PersonRecordServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->personWithEveryDetail();
 
-        $this->people->changeDetails($person, new DetailsChange(
+        $this->people->updateDetails($person, new UpdateDetailsRequest(
             changesEmail: true, changesPhone: true, changesPostalAddress: true, changesEmergencyContact: true,
         ));
 
         $stored = $this->fresh($person);
         $this->assertNull($stored->postalAddress());
         $this->assertNull($stored->emergencyContact());
-        $this->assertSame([], $this->people->contactPoints($stored));
+        $this->assertSame([], $this->people->getContactPoints($stored));
     }
 
     public function test_a_change_that_changes_nothing_writes_and_announces_nothing(): void
     {
         $person = $this->fixture->person();
-        $email = (string) $this->people->email($person)?->value;
+        $email = (string) $this->people->getEmail($person)?->value;
         $this->hooks->announced = [];
 
-        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: $email, changesPostalAddress: true));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: $email, changesPostalAddress: true));
         $this->people->setLegalName($person, $person->display_name);
 
         $this->assertSame([], $this->hooks->announced);
@@ -142,12 +142,12 @@ final class PersonRecordServiceTest extends PeopleTestCase
     public function test_a_new_email_address_replaces_the_old_one_in_place_and_clears_what_belonged_to_it(): void
     {
         $person = $this->fixture->person();
-        $point = $this->people->email($person);
+        $point = $this->people->getEmail($person);
         $this->assertInstanceOf(ContactPoint::class, $point);
 
-        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: 'changed-'.bin2hex(random_bytes(4)).'@example.org'));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: 'changed-'.bin2hex(random_bytes(4)).'@example.org'));
 
-        $after = $this->people->email($person);
+        $after = $this->people->getEmail($person);
         $this->assertInstanceOf(ContactPoint::class, $after);
         $this->assertSame($point->id, $after->id);
         $this->assertStringStartsWith('changed-', $after->value);
@@ -159,27 +159,27 @@ final class PersonRecordServiceTest extends PeopleTestCase
     {
         $person = $this->fixture->person();
         $signIn = 'only-'.bin2hex(random_bytes(4)).'@example.org';
-        $this->people->changeDetails($person, new DetailsChange(changesEmail: true));
-        $this->app->make(SignInAddresses::class)->changeOwn($person, $signIn);
-        $this->assertSame($signIn, $this->people->email($person)?->value);
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true));
+        $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, $signIn);
+        $this->assertSame($signIn, $this->people->getEmail($person)?->value);
 
-        $this->people->changeDetails($person, new DetailsChange(changesEmail: true));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true));
 
-        $this->assertSame($signIn, $this->people->email($person)->value, 'A person who signs in is written at that address where they set no other (MEM-21).');
-        $this->assertSame($signIn, $this->app->make(SignInAddresses::class)->of($person)?->value);
+        $this->assertSame($signIn, $this->people->getEmail($person)->value, 'A person who signs in is written at that address where they set no other (MEM-21).');
+        $this->assertSame($signIn, $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value);
     }
 
     public function test_messages_can_go_to_the_sign_in_address_when_the_person_says_so(): void
     {
         $person = $this->fixture->withSignIn();
-        $signIn = $this->app->make(SignInAddresses::class)->of($person);
+        $signIn = $this->app->make(SignInAddressRepository::class)->findForPerson($person);
         $this->assertNotNull($signIn);
 
-        $this->people->changeDetails($person, new DetailsChange(changesEmail: true, email: strtoupper($signIn->value)));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesEmail: true, email: strtoupper($signIn->value)));
 
-        $email = $this->people->email($person);
+        $email = $this->people->getEmail($person);
         $this->assertSame($signIn->id, $email?->id);
-        $this->assertCount(1, array_filter($this->people->contactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
+        $this->assertCount(1, array_filter($this->people->getContactPoints($person), static fn (ContactPoint $point): bool => $point->type === ContactPointType::Email));
     }
 
     public function test_the_name_is_kept_apart_from_the_trail_like_every_other_detail(): void
@@ -201,12 +201,12 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $line = $person->postal_line_1;
         $stale = $this->fresh($person);
         $this->people->setLegalName($person, 'Changed Meanwhile');
-        $this->people->changeDetails($person, new DetailsChange(changesPostalAddress: true));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(changesPostalAddress: true));
         $this->hooks->announced = [];
 
         $named = $this->people->setLegalName($stale, $name);
         $this->assertInstanceOf(Person::class, $named);
-        $this->people->changeDetails($stale, new DetailsChange(changesPostalAddress: true, postalAddress: new PostalAddress([(string) $line], 'Sample City', 'Sample Region', '00000', 'US')));
+        $this->people->updateDetails($stale, new UpdateDetailsRequest(changesPostalAddress: true, postalAddress: new PostalAddress([(string) $line], 'Sample City', 'Sample Region', '00000', 'US')));
 
         $this->assertSame($name, $this->fresh($person)->display_name, 'Changing back to the value the stale copy held is a change.');
         $this->assertSame($line, $this->fresh($person)->postal_line_1);
@@ -241,14 +241,14 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->people->setLegalName($person, 'Ada Followed');
         $this->assertSame('Ada Followed', $this->fresh($person)->display_name, 'While the two are the same, the display name is written with the legal name.');
 
-        $this->people->changeDetails($person, new DetailsChange(displayName: 'Ada'));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(displayName: 'Ada'));
         $this->people->setLegalName($person, 'Ada Kept Apart');
-        $this->people->changeDetails($chosen, new DetailsChange(legalName: 'Bea Renamed'));
+        $this->people->updateDetails($chosen, new UpdateDetailsRequest(legalName: 'Bea Renamed'));
         $this->assertSame(['Ada Kept Apart', 'Ada'], [$this->fresh($person)->legal_name, $this->fresh($person)->display_name], 'Once the person changed it, the display name stays theirs.');
         $this->assertSame(['Bea Renamed', 'Bee'], [$this->fresh($chosen)->legal_name, $this->fresh($chosen)->display_name]);
 
-        $this->people->changeDetails($person, new DetailsChange(displayName: 'Ada Same', legalName: 'Ada Same'));
-        $this->people->changeDetails($person, new DetailsChange(legalName: 'Ada Same Again'));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(displayName: 'Ada Same', legalName: 'Ada Same'));
+        $this->people->updateDetails($person, new UpdateDetailsRequest(legalName: 'Ada Same Again'));
         $this->assertSame('Ada Same Again', $this->fresh($person)->display_name, 'Made the same again, the display name follows again.');
     }
 }

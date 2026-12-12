@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecurity;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAddressUndos;
 use App\Support\SignInPages\SignInPagesSettings;
@@ -31,7 +31,7 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         $response->assertStatus(200);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([
-            'signInAddress' => $this->app->make(SignInAddresses::class)->of($browser['person'])?->value,
+            'signInAddress' => $this->app->make(SignInAddressRepository::class)->findForPerson($browser['person'])?->value,
             'hasPassword' => true,
             'minPasswordLength' => 11,
             'suggestedPasswordLength' => Passwords::SUGGESTED_LENGTH,
@@ -59,9 +59,9 @@ final class ReadSignInSecurityTest extends FrontendSecurityTestCase
         $browser = $this->throughFrontend();
         $changedAt = CarbonImmutable::now()->utc()->addMinute()->startOfSecond();
         $this->travelTo($changedAt);
-        $addresses = $this->app->make(SignInAddresses::class);
+        $addresses = $this->app->make(SignInAddressRepository::class);
         DB::transaction(function () use ($addresses, $browser): void {
-            $addresses->changeOwn($browser['person'], 'moved-'.bin2hex(random_bytes(4)).'@example.org', $browser['session']->publicId());
+            $addresses->changeOwnAddress($browser['person'], 'moved-'.bin2hex(random_bytes(4)).'@example.org', $browser['session']->publicId());
         });
         $until = $this->app->make(SignInAddressUndos::class)->ownChangeHeldUntil($browser['person']);
         $this->assertNotNull($until);

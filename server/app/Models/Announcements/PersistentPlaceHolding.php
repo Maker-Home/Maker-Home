@@ -10,7 +10,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\WritesMoments;
-use App\Services\Announcements\PersistentPlaceKeeping;
+use App\Services\Announcements\PersistentPlaceSync;
 use App\Support\Audit\AuditReference;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Model;
  * text the place held before, the text last handed to the transport, the text the transport answered it
  * then held, the text being handed while its answer is not kept, when a person was found to have changed
  * it, when and why it failed, and when the stretch ended. At most one stretch of a place is open. What the place should hold is worked out, never kept.
- * Made and changed only by {@see PersistentPlaceKeeping}.
+ * Made and changed only by {@see PersistentPlaceSync}.
  *
  * @property int $id
  * @property string $public_id

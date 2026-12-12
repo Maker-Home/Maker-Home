@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\Access\AccessPresence;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
@@ -300,7 +300,7 @@ final class BuildingRosterTest extends CertificationsTestCase
     {
         $id = $this->ids->next()->value;
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson($name, $born ?? CarbonImmutable::now()->subYears(40)->toDateTimeImmutable(), "person-{$id}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson($name, $born ?? CarbonImmutable::now()->subYears(40)->toDateTimeImmutable(), "person-{$id}@example.org"));
     }
 
     /**

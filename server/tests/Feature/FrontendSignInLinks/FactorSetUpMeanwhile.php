@@ -36,9 +36,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  SignInInProgress  $signIn  The sign-in.
      */
     #[\Override]
-    public function forSignIn(SignInInProgress $signIn): ?string
+    public function getSignInStep(SignInInProgress $signIn): ?string
     {
-        return $this->step->forSignIn($signIn);
+        return $this->step->getSignInStep($signIn);
     }
 
     /**
@@ -47,9 +47,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  Reauthentication  $reauthentication  The reauthentication.
      */
     #[\Override]
-    public function forReauthentication(Reauthentication $reauthentication): ?string
+    public function getReauthenticationStep(Reauthentication $reauthentication): ?string
     {
-        return $this->step->forReauthentication($reauthentication);
+        return $this->step->getReauthenticationStep($reauthentication);
     }
 
     /**
@@ -59,9 +59,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  string  $change  The change.
      */
     #[\Override]
-    public function forChange(SignInSession $session, string $change): ?string
+    public function getChangeStep(SignInSession $session, string $change): ?string
     {
-        return $this->step->forChange($session, $change);
+        return $this->step->getChangeStep($session, $change);
     }
 
     /**
@@ -70,9 +70,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function forLink(SignInLink $link): ?string
+    public function getLinkStep(SignInLink $link): ?string
     {
-        return $this->step->forLink($link);
+        return $this->step->getLinkStep($link);
     }
 
     /**
@@ -81,9 +81,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  SignInLink  $link  The link.
      */
     #[\Override]
-    public function linkReauthentication(SignInLink $link): ?SignInFactor
+    public function pullLinkReauthentication(SignInLink $link): ?SignInFactor
     {
-        $reauthentication = $this->step->linkReauthentication($link);
+        $reauthentication = $this->step->pullLinkReauthentication($link);
         ($this->meanwhile)();
 
         return $reauthentication;
@@ -95,9 +95,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function forSetUp(Person $person): ?string
+    public function getSetUpStep(Person $person): ?string
     {
-        return $this->step->forSetUp($person);
+        return $this->step->getSetUpStep($person);
     }
 
     /**
@@ -107,9 +107,9 @@ final readonly class FactorSetUpMeanwhile implements SecondFactorStep
      * @param  string  $address  The address.
      */
     #[\Override]
-    public function keepSetUpReturn(SignInSession $session, string $address): void
+    public function storeSetUpReturn(SignInSession $session, string $address): void
     {
-        $this->step->keepSetUpReturn($session, $address);
+        $this->step->storeSetUpReturn($session, $address);
     }
 
     /**

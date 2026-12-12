@@ -9,7 +9,7 @@ use App\Http\Requests\ApiRequest;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
-use App\Support\People\DetailsChange;
+use App\Support\People\UpdateDetailsRequest;
 use Illuminate\Validation\Rule;
 
 /**
@@ -67,9 +67,9 @@ final class ChangePersonRequest extends ApiRequest
     /**
      * The change asked for.
      */
-    public function change(): DetailsChange
+    public function change(): UpdateDetailsRequest
     {
-        return new DetailsChange(
+        return new UpdateDetailsRequest(
             changesEmail: $this->sent('email'),
             email: $this->sentEmail(),
             changesPhone: $this->sent('phone'),

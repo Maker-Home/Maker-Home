@@ -7,7 +7,7 @@ namespace App\Services\Courses;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
@@ -40,7 +40,7 @@ final readonly class CourseStudentSets implements CourseStudents
      * @param  ConnectionResolverInterface  $connections  The queries. Its default connection is asked at each use.
      * @param  Teaching  $teaching  The classes an instructor teaches now.
      * @param  CourseInstructorList  $instructors  The courses on whose list of instructors a person is.
-     * @param  MembershipStandings  $standings  Who is in good standing now.
+     * @param  MembershipStatuses  $standings  Who is in good standing now.
      * @param  CertificationStandings  $certificationStandings  Which holdings count.
      * @param  MembershipDays  $days  The organization's today, for which holdings count.
      * @param  RosterScopeColumn  $scopeColumn  Whether a course keeps its roster scope yet.
@@ -50,7 +50,7 @@ final readonly class CourseStudentSets implements CourseStudents
         private ConnectionResolverInterface $connections,
         private Teaching $teaching,
         private CourseInstructorList $instructors,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private CertificationStandings $certificationStandings,
         private MembershipDays $days,
         private RosterScopeColumn $scopeColumn,
@@ -165,7 +165,7 @@ final readonly class CourseStudentSets implements CourseStudents
             $keys = array_map(static fn (Person $person): int => $person->id, $people);
             $onRoster = array_flip(array_map(intval(...), (clone $registered)->whereIn('event_registrations.person_id', $keys)->distinct()->pluck('event_registrations.person_id')->all()));
             $others = array_values(array_filter($people, static fn (Person $person): bool => ! isset($onRoster[$person->id])));
-            $standings = $others === [] ? [] : $this->standings->peopleStandingsNow($others);
+            $standings = $others === [] ? [] : $this->standings->getPersonStatusesNow($others);
 
             // A member whose paid first term waits for a course is a member for classes (EVT-1, MEM-24).
             return array_values(array_filter($people, static fn (Person $person): bool => isset($onRoster[$person->id]) || (isset($standings[$person->id]) && ($standings[$person->id]->standing === Standing::Good || $standings[$person->id]->firstTermWaits))));

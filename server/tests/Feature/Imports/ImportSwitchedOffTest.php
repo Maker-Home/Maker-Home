@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\RefusalCode;
@@ -88,9 +88,9 @@ final class ImportSwitchedOffTest extends ImportsTestCase
 
         $stored = $this->stored(Membership::class)->whereKey($membership->id)->sole();
         $this->assertSame([Standing::Ended, $this->day(-1)], [$this->standingNow($stored), $stored->ends_on]);
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         foreach ($this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->get() as $span) {
-            $this->assertLessThanOrEqual(max($this->day(-1), $span->starts_on), $memberships->paidThrough($span), 'No span reads later than its last day, below its own first day.');
+            $this->assertLessThanOrEqual(max($this->day(-1), $span->starts_on), $memberships->getPaidThrough($span), 'No span reads later than its last day, below its own first day.');
         }
     }
 
@@ -181,7 +181,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('f1', 'Fir Sample'), $this->switchRecord('f1:level', 'f1', 'level', $this->day(15), true));
         $this->importFrom($source);
         $membership = $this->linkedMembership($source, 'f1:level');
-        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(Memberships::class)->changeBiller($membership, MembershipBiller::Here)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($membership, MembershipBiller::Here)));
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('f1', 'Fir Sample'), $this->switchRecord('f1:level', 'f1', 'level', $this->day(15), false));
@@ -204,7 +204,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
         $this->importFrom($source);
         $imported = $this->linkedMembership($source, 'h1:level');
         $here = $this->actors->actingAs(FakeActorContext::person(), fn (): Membership => $this->memberships->inGoodStanding());
-        $memberships = $this->app->make(Memberships::class);
+        $memberships = $this->app->make(MembershipRepository::class);
         $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
 
         $today = $this->actors->actingAs($import, fn (): mixed => DB::transaction(fn (): mixed => $memberships->endFromImport($imported, $this->day(0))));
@@ -255,7 +255,7 @@ final class ImportSwitchedOffTest extends ImportsTestCase
      */
     private function standingNow(Membership $membership): Standing
     {
-        return $this->app->make(MembershipStandings::class)->membershipAt($membership, \DateTimeImmutable::createFromInterface(now()));
+        return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, \DateTimeImmutable::createFromInterface(now()));
     }
 
     /**

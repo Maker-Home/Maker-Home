@@ -82,10 +82,10 @@ final readonly class ImportedChatAccounts
      */
     public function tie(Person $person, InstalledPlugin $transport, string $account, ImportLink $link): array
     {
-        if ($transport->recordId !== null && $this->accounts->wasUntiedByHand($person, $transport->recordId, $account)) {
+        if ($transport->recordId !== null && $this->accounts->wasUnlinkedManually($person, $transport->recordId, $account)) {
             return [false, false, 'Its chat account was unlinked from this person here manually, so it is not linked again; another account the source names would be.'];
         }
-        $answer = $this->accounts->tie($person, $transport, $account, TiedBy::Import);
+        $answer = $this->accounts->link($person, $transport, $account, TiedBy::Import);
         if ($answer instanceof Refusal) {
             return [false, false, match ($answer->code) {
                 RefusalCode::ChatAccountTaken => 'Its chat account is linked to another person here, so it is not linked to this one.',
@@ -113,7 +113,7 @@ final readonly class ImportedChatAccounts
      */
     public function forgetMatches(Person $person): void
     {
-        $this->accounts->untieMatches($person);
+        $this->accounts->unlinkMatches($person);
     }
 
     /**

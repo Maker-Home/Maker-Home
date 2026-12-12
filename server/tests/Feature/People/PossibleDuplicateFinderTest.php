@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\People\PersonMerger;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PossibleDuplicates;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\People\DuplicateReason;
-use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\People\PossibleDuplicate;
 use App\Support\People\PostalAddress;
+use App\Support\People\UpdateDetailsRequest;
 
 /**
  * Likely duplicates are found by name and date of birth, email, phone and postal address, and only
@@ -22,14 +22,14 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
 {
     private PossibleDuplicates $duplicates;
 
-    private PersonRecords $people;
+    private PersonRepository $people;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->duplicates = $this->app->make(PossibleDuplicates::class);
-        $this->people = $this->app->make(PersonRecords::class);
+        $this->people = $this->app->make(PersonRepository::class);
     }
 
     public function test_the_same_name_and_date_of_birth_is_a_duplicate_whatever_the_case(): void
@@ -41,7 +41,7 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $this->people->create(new NewPerson($name, $born->addDay()));
         $this->people->create(new NewPerson($name));
 
-        $this->assertEquals([new PossibleDuplicate($this->fresh($first), [DuplicateReason::NameAndDateOfBirth])], $this->reread($this->duplicates->of($second)));
+        $this->assertEquals([new PossibleDuplicate($this->fresh($first), [DuplicateReason::NameAndDateOfBirth])], $this->reread($this->duplicates->list($second)));
     }
 
     public function test_either_name_of_one_matches_either_name_of_the_other(): void
@@ -53,7 +53,7 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $byShown = $this->people->create(new NewPerson("Shown One {$tag}", $born));
         $this->people->create(new NewPerson("Nobody Alike {$tag}", $born, displayName: "Not Either {$tag}"));
 
-        $found = array_map(static fn (PossibleDuplicate $duplicate): int => $duplicate->person->id, $this->duplicates->of($person));
+        $found = array_map(static fn (PossibleDuplicate $duplicate): int => $duplicate->person->id, $this->duplicates->list($person));
         sort($found);
 
         $this->assertSame([$byLegal->id, $byShown->id], $found, 'A display name matches a legal name, and a legal name a display name.');
@@ -65,7 +65,7 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $first = $this->people->create(new NewPerson('First Person', email: $address));
         $second = $this->people->create(new NewPerson('Second Person', email: strtoupper($address)));
 
-        $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->of($second)));
+        $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->list($second)));
     }
 
     public function test_an_address_nobody_confirmed_never_matches_another_person_s_sign_in_address(): void
@@ -73,25 +73,25 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $address = 'claimed-'.bin2hex(random_bytes(4)).'@example.org';
         $typed = $this->people->create(new NewPerson('Typed Person', email: $address));
         $owner = $this->people->create(new NewPerson('Owner Person'));
-        $this->app->make(SignInAddresses::class)->changeOwn($owner, strtoupper($address));
+        $this->app->make(SignInAddressRepository::class)->changeOwnAddress($owner, strtoupper($address));
 
-        $this->assertSame([], $this->summary($this->duplicates->of($owner)), 'Typing someone\'s sign-in address does not put a person among their duplicates.');
-        $this->assertSame([], $this->summary($this->duplicates->of($typed)));
+        $this->assertSame([], $this->summary($this->duplicates->list($owner)), 'Typing someone\'s sign-in address does not put a person among their duplicates.');
+        $this->assertSame([], $this->summary($this->duplicates->list($typed)));
     }
 
     public function test_a_confirmed_address_matches_another_person_s_sign_in_address(): void
     {
         $address = 'former-'.bin2hex(random_bytes(4)).'@example.org';
-        $signIns = $this->app->make(SignInAddresses::class);
+        $signIns = $this->app->make(SignInAddressRepository::class);
         $first = $this->people->create(new NewPerson('First Person'));
-        $signIns->changeOwn($first, 'later-'.bin2hex(random_bytes(4)).'@example.org');
+        $signIns->changeOwnAddress($first, 'later-'.bin2hex(random_bytes(4)).'@example.org');
         // A change of the sign-in address takes the old point with it (MEM-21), so the address is kept as a separate, confirmed one.
-        $this->people->changeDetails($first, new DetailsChange(changesEmail: true, email: $address));
+        $this->people->updateDetails($first, new UpdateDetailsRequest(changesEmail: true, email: $address));
         $this->assertTrue($this->people->confirmEmail($first, $address));
         $second = $this->people->create(new NewPerson('Second Person'));
-        $signIns->changeOwn($second, $address);
+        $signIns->changeOwnAddress($second, $address);
 
-        $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->of($second)));
+        $this->assertSame([[$first->id, [DuplicateReason::Email]]], $this->summary($this->duplicates->list($second)));
     }
 
     public function test_a_phone_number_in_common_is_compared_by_its_digits(): void
@@ -102,8 +102,8 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $this->people->create(new NewPerson('Short Phone', phone: '12'));
         $short = $this->people->create(new NewPerson('Other Short Phone', phone: '1-2'));
 
-        $this->assertSame([[$first->id, [DuplicateReason::Phone]]], $this->summary($this->duplicates->of($second)));
-        $this->assertSame([], $this->duplicates->of($short));
+        $this->assertSame([[$first->id, [DuplicateReason::Phone]]], $this->summary($this->duplicates->list($second)));
+        $this->assertSame([], $this->duplicates->list($short));
     }
 
     public function test_a_phone_number_with_and_without_its_country_code_is_one_phone(): void
@@ -114,9 +114,9 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $abroad = $this->people->create(new NewPerson('Abroad Phone', phone: '+44 '.$national));
         $other = $this->people->create(new NewPerson('Other Phone', phone: '1'.substr($national, 0, 9)));
 
-        $this->assertEqualsCanonicalizing([$imported->id, $abroad->id], array_map(static fn (array $row): int => $row[0], $this->summary($this->duplicates->of($atTheDoor))));
-        $this->assertEqualsCanonicalizing([$atTheDoor->id, $abroad->id], array_map(static fn (array $row): int => $row[0], $this->summary($this->duplicates->of($imported))));
-        $this->assertSame([], $this->duplicates->of($other));
+        $this->assertEqualsCanonicalizing([$imported->id, $abroad->id], array_map(static fn (array $row): int => $row[0], $this->summary($this->duplicates->list($atTheDoor))));
+        $this->assertEqualsCanonicalizing([$atTheDoor->id, $abroad->id], array_map(static fn (array $row): int => $row[0], $this->summary($this->duplicates->list($imported))));
+        $this->assertSame([], $this->duplicates->list($other));
     }
 
     public function test_the_same_first_line_and_postal_code_is_a_duplicate(): void
@@ -125,7 +125,7 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $first = $this->people->create(new NewPerson('First Address', postalAddress: new PostalAddress([$line], 'Town', 'Region', 'AB1 2CD', 'GB')));
         $second = $this->people->create(new NewPerson('Second Address', postalAddress: new PostalAddress([strtoupper($line), 'Flat 2'], 'Town', 'Region', 'ab12cd', 'GB')));
 
-        $this->assertSame([[$first->id, [DuplicateReason::PostalAddress]]], $this->summary($this->duplicates->of($second)));
+        $this->assertSame([[$first->id, [DuplicateReason::PostalAddress]]], $this->summary($this->duplicates->list($second)));
     }
 
     public function test_every_reason_is_given_once_and_a_merged_person_is_never_a_candidate(): void
@@ -137,10 +137,10 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $second = $this->people->create(new NewPerson($name, $born, strtoupper($address)));
         $third = $this->people->create(new NewPerson($name, $born));
 
-        $this->assertSame([[$first->id, [DuplicateReason::NameAndDateOfBirth, DuplicateReason::Email]], [$third->id, [DuplicateReason::NameAndDateOfBirth]]], $this->summary($this->duplicates->of($second)));
+        $this->assertSame([[$first->id, [DuplicateReason::NameAndDateOfBirth, DuplicateReason::Email]], [$third->id, [DuplicateReason::NameAndDateOfBirth]]], $this->summary($this->duplicates->list($second)));
 
         $this->app->make(PersonMerger::class)->merge($second, $first);
-        $this->assertSame([[$third->id, [DuplicateReason::NameAndDateOfBirth]]], $this->summary($this->duplicates->of($this->fresh($second))));
+        $this->assertSame([[$third->id, [DuplicateReason::NameAndDateOfBirth]]], $this->summary($this->duplicates->list($this->fresh($second))));
     }
 
     public function test_finding_duplicates_writes_nothing(): void
@@ -148,7 +148,7 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $person = $this->fixture->personWithEveryDetail();
         $this->hooks->announced = [];
 
-        $this->duplicates->of($person);
+        $this->duplicates->list($person);
 
         $this->assertSame([], $this->hooks->announced);
     }

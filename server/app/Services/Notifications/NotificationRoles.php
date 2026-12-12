@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -28,11 +28,11 @@ final readonly class NotificationRoles
 {
     /**
      * @param  RoleHoldings  $holdings  The roles in use and the holdings that count.
-     * @param  Suspensions  $suspensions  Who is suspended.
+     * @param  SuspensionRepository  $suspensions  Who is suspended.
      */
     public function __construct(
         private RoleHoldings $holdings,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
     ) {}
 
     /**

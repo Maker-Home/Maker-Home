@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
 use App\Models\Memberships\GraceExtension;
@@ -36,7 +36,7 @@ final class GraceExtensionAccessTest extends AccessTestCase
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
         $this->assertSame([AccessReason::MembershipLapsed], $decision->decide(new AccessQuestion($person, $now->addDays(15), true))->reasons, 'The plan\'s grace alone ends sooner.');
-        $membership = $this->app->make(MembershipStandings::class)->personNow($person)->membership;
+        $membership = $this->app->make(MembershipStatuses::class)->getStatusNow($person)->membership;
         $this->assertInstanceOf(Membership::class, $membership);
         $today = $this->app->make(MembershipDays::class)->today();
 

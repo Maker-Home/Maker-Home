@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Links;
 
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\SignIn\SignInSessionEnd;
 use App\Support\Api\Caller;
 use Illuminate\Http\Request;
@@ -20,9 +20,9 @@ use Illuminate\Http\Request;
 final readonly class EndLinkSession
 {
     /**
-     * @param  SignInSessions  $sessions  Ends the session.
+     * @param  SignInSessionRepository  $sessions  Ends the session.
      */
-    public function __construct(private SignInSessions $sessions) {}
+    public function __construct(private SignInSessionRepository $sessions) {}
 
     /**
      * End it.
@@ -35,7 +35,7 @@ final readonly class EndLinkSession
     public function __invoke(Request $request): null
     {
         $id = Caller::of($request)->signInSessionId ?? throw new \LogicException('A link\'s scope is carried by a token: the scope step refuses a call without one.');
-        $session = $this->sessions->live($id->value) ?? throw new \LogicException('The caller was identified by a live session.');
+        $session = $this->sessions->findLive($id->value) ?? throw new \LogicException('The caller was identified by a live session.');
         $this->sessions->end($session, SignInSessionEnd::SignedOut);
 
         return null;

@@ -109,7 +109,7 @@ final readonly class AuthenticatorPage extends SignInPageController
             return $this->onTo($outcome->next);
         }
         if ($outcome->factorFirst) {
-            return $this->onTo($this->step->forChange($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
+            return $this->onTo($this->step->getChangeStep($session, $outcome->next) ?? SecondFactorPagesAddresses::FACTORS);
         }
         if ($outcome->answer instanceof Refusal && $outcome->back) {
             return $this->backTo($outcome->next, $outcome->answer->fields !== [] ? $outcome->answer->fields : ['code' => $outcome->answer->message], ['name' => $form->name()]);

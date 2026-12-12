@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications\Receivers;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\NoticeValues;
 use App\Support\Hooks\HookAnnouncement;
@@ -21,13 +21,13 @@ use App\Support\Notifications\NotificationEntry;
 final readonly class KeyMakerOfHook implements NotificationReceivers
 {
     /**
-     * @param  PersonRecords  $people  Finds the maker.
+     * @param  PersonRepository  $people  Finds the maker.
      * @param  IntegrationKeyService  $keys  The key's record.
      * @param  PersonOfHook  $person  Tells one person.
      * @param  NoticeValues  $values  The values of the notice.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private IntegrationKeyService $keys,
         private PersonOfHook $person,
         private NoticeValues $values,
@@ -42,14 +42,14 @@ final readonly class KeyMakerOfHook implements NotificationReceivers
      * @throws \LogicException When the hook names neither a maker nor a key.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $makerId = $hook->ids['madeByPersonId'] ?? null;
         if ($makerId === null) {
             $keyId = $hook->ids['integrationKeyId'] ?? throw new \LogicException("The hook {$hook->name->value} names no key, so the notification {$entry->key} has nobody to tell.");
             $makerId = $this->keys->find($keyId)?->made_by_person;
         }
-        $maker = $makerId === null ? null : $this->people->find($this->people->keptFor([$makerId])[$makerId] ?? $makerId);
+        $maker = $makerId === null ? null : $this->people->find($this->people->resolveMergedIds([$makerId])[$makerId] ?? $makerId);
 
         return $maker === null ? [] : $this->person->of($maker, $this->values->of($maker, $hook));
     }

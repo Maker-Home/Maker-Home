@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Samples;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\TaskListKey;
@@ -118,7 +118,7 @@ final class SampleSetWholeTest extends TestCase
      */
     private function assertStands(): void
     {
-        $standings = $this->app->make(MembershipStandings::class);
+        $standings = $this->app->make(MembershipStatuses::class);
         $counted = [];
         foreach (SampleRoster::people() as $sample) {
             $key = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', $sample->email())->value('person_id');
@@ -132,7 +132,7 @@ final class SampleSetWholeTest extends TestCase
                 $sample->standing === SamplePerson::PENDING => Standing::Pending,
                 default => false,
             };
-            $standing = $standings->personNow($person)->standing;
+            $standing = $standings->getStatusNow($person)->standing;
             if ($expected === false) {
                 $this->assertNull($standing, $sample->name());
             } elseif ($expected !== null) {

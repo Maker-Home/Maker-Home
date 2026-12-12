@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\LegacySubscriptions\HeldPaymentReason;
@@ -39,13 +39,13 @@ final readonly class LegacySubscriptions
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  MembershipStandings  $standings  The membership in force that covers a person.
+     * @param  MembershipStatuses  $standings  The membership in force that covers a person.
      * @param  MembershipDays  $days  Now, and the day of a moment, in the organization's days.
      * @param  NamedLock  $locks  Each person's lock while a subscription is linked to them.
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private NamedLock $locks,
         private LoggerInterface $log,
@@ -135,7 +135,7 @@ final readonly class LegacySubscriptions
     {
         $membership = Membership::query()->whereKey($subscription->membership_id)->first();
 
-        return $membership !== null && $this->standings->membershipAt($membership, $this->days->now()) !== Standing::Ended ? $membership : null;
+        return $membership !== null && $this->standings->getMembershipStatusAt($membership, $this->days->now()) !== Standing::Ended ? $membership : null;
     }
 
     /**
@@ -330,12 +330,12 @@ final readonly class LegacySubscriptions
      */
     private function inForceFor(Person $person): ?Membership
     {
-        $standing = $this->standings->personNow($person);
+        $standing = $this->standings->getStatusNow($person);
         $membership = $standing->membership;
         if ($membership === null || $standing->standing === Standing::Ended) {
             return null;
         }
 
-        return $this->standings->membershipAt($membership, $this->days->now()) === Standing::Ended ? null : $membership;
+        return $this->standings->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended ? null : $membership;
     }
 }

@@ -32,7 +32,7 @@ final readonly class UnitStillToClear implements NotificationReason
      * @param  NotificationTarget  $target  The recipient, with the holding's id among the values.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $holdingId = $target->parameters['recurringItemId'] ?? null;
         $holding = is_string($holdingId) ? $this->reader->find($holdingId) : null;

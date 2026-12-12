@@ -29,7 +29,7 @@ final readonly class ClassReviewStillOpen implements NotificationReason
      * @param  NotificationTarget  $target  The recipient, with the review's id among the values.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $reviewId = $target->parameters['classReviewId'] ?? null;
         $review = is_string($reviewId) ? ClassReview::query()->where('public_id', $reviewId)->first() : null;

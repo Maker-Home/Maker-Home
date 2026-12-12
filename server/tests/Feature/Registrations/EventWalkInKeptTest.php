@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventRegistration;
@@ -102,7 +102,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $suspended = $this->member();
         $code = $this->code($event);
         $headers = [...$this->signedIn(person: $suspended)[1], 'Idempotency-Key' => 'register-'.$this->unknownId()->value];
-        $this->app->make(Suspensions::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
+        $this->app->make(SuspensionRepository::class)->suspend($suspended, 'For the test.', ActedBy::person($this->people->withSignIn()));
         $refused = $this->callOperationFromRead('POST', '/api/v1/people/'.$suspended->public_id.'/eventRegistrations', ['eventId' => $event->public_id, 'walkInCode' => $code, 'expectedTotal' => ['amount' => 2500, 'currency' => self::CURRENCY]], $headers);
         $this->assertNotSame(201, $refused->getStatusCode(), 'A suspension is the permission function\'s, and a code does not lift it.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $suspended->id)->count());

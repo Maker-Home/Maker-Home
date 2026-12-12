@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassReviews;
 
-use App\Contracts\SignIn\SignInSessions;
-use App\Contracts\SignIn\SinglePurposeLinks;
+use App\Contracts\SignIn\SignInSessionRepository;
+use App\Contracts\SignIn\SinglePurposeLinkRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
@@ -203,7 +203,7 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
      */
     protected function issued(ClassReview $review): string
     {
-        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:classReviews'), fn (): mixed => $this->app->make(SinglePurposeLinks::class)->issue(SinglePurposeLinkType::ClassReview, $review->public_id));
+        $secret = $this->actors->actingAs(FakeActorContext::job('queuedJob:classReviews'), fn (): mixed => $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::ClassReview, $review->public_id));
         $this->assertIsString($secret);
 
         return $secret;
@@ -293,7 +293,7 @@ abstract class ClassReviewsTestCase extends AttendanceTestCase
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($person, $role, null, ActedBy::system()));
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

@@ -25,7 +25,7 @@ final class RecordingSignInAddressConfirmations implements SignInAddressConfirma
      * @param  SignInAddressCheck  $check  The ID check.
      */
     #[\Override]
-    public function ask(Person $person, string $address, SignInAddressCheck $check): true
+    public function requestConfirmation(Person $person, string $address, SignInAddressCheck $check): true
     {
         $this->asked[] = ['person' => $person, 'address' => $address, 'check' => $check];
 

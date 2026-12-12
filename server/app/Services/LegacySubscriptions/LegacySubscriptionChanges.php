@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
@@ -40,8 +40,8 @@ final readonly class LegacySubscriptionChanges
     private const float LOCK_WAIT_SECONDS = 10.0;
 
     /**
-     * @param  Memberships  $memberships  Finds a membership by its id.
-     * @param  MembershipStandings  $standings  Whether a membership is in force.
+     * @param  MembershipRepository  $memberships  Finds a membership by its id.
+     * @param  MembershipStatuses  $standings  Whether a membership is in force.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  PluginRegistry  $registry  The payment plugins in use.
      * @param  LegacySubscriptionEnds  $ends  Acts on an end, as a report of one is acted on.
@@ -50,8 +50,8 @@ final readonly class LegacySubscriptionChanges
      * @param  LoggerInterface  $log  The log.
      */
     public function __construct(
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private PersonReads $reads,
         private PluginRegistry $registry,
         private LegacySubscriptionEnds $ends,
@@ -195,7 +195,7 @@ final readonly class LegacySubscriptionChanges
         if ($membership === null || $person === null || ! $this->reads->reaches($caller, $person)) {
             return new Refusal(RefusalCode::UnknownReference, 'That names no membership on record.', 'membershipId names no membership the caller may be given.', ['membershipId' => 'No membership has this id.']);
         }
-        if ($this->standings->membershipAt($membership, $this->days->now()) === Standing::Ended) {
+        if ($this->standings->getMembershipStatusAt($membership, $this->days->now()) === Standing::Ended) {
             return new Refusal(RefusalCode::MembershipEnded, 'This membership has ended, so no subscription pays for it now.', 'The membership has ended.', ['membershipId' => 'Ended.']);
         }
 

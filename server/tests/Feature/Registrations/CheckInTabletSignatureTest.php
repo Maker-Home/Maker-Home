@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
@@ -17,7 +17,7 @@ use App\Models\Registrations\SignatureRequest;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Registrations\ClassPasses;
 use App\Services\Registrations\SignatureRequestNotices;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -300,7 +300,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     private function signedAtTablet(Person $person, Person $pointer): void
     {
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $pointer->id)));
+        $signed = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $pointer->id)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
     }
 

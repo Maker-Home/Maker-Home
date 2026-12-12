@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Registrations\RegisterPersonForEventRequest;
@@ -37,7 +37,7 @@ use App\Support\Registrations\RegistrationAsk;
 final readonly class RegisterPersonForEvent
 {
     /**
-     * @param  PersonRecords  $people  The caller and the person.
+     * @param  PersonRepository  $people  The caller and the person.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
@@ -45,7 +45,7 @@ final readonly class RegisterPersonForEvent
      * @param  KeyColumns  $keyColumns  Whether a registration keeps the key that registered it yet.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonReads $reads,
         private Registrations $registrations,
         private RegistrationAnswers $answers,

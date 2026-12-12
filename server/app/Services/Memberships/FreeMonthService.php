@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\FreeMonths;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
@@ -60,7 +60,7 @@ final readonly class FreeMonthService implements FreeMonths
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each write. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The billing schedule's lock of the payer.
-     * @param  MembershipStandings  $standings  Whether the membership has lapsed or ended.
+     * @param  MembershipStatuses  $standings  Whether the membership has lapsed or ended.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  MembershipCoverage  $coverage  Whom a membership covers.
      * @param  ResponsiblePerson  $responsible  The person answerable for the act.
@@ -72,7 +72,7 @@ final readonly class FreeMonthService implements FreeMonths
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private MembershipDays $days,
         private MembershipCoverage $coverage,
         private ResponsiblePerson $responsible,
@@ -97,7 +97,7 @@ final readonly class FreeMonthService implements FreeMonths
      * @throws \LogicException For a count of months or a reason outside its bounds.
      */
     #[\Override]
-    public function give(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal
+    public function grant(Membership $membership, int $months, string $reason, ActedBy $givenBy, ?string $sourceRecord): FreeMonthGrant|Refusal
     {
         $length = mb_strlen(trim($reason));
         if ($months < 1 || $months > self::MOST_MONTHS || $length < 1 || $length > self::MOST_REASON || ($sourceRecord !== null && trim($sourceRecord) === '')) {
@@ -188,7 +188,7 @@ final readonly class FreeMonthService implements FreeMonths
      * @return array<int, int> By the membership's row key.
      */
     #[\Override]
-    public function leftOf(array $memberships): array
+    public function getMonthsLeftByMembership(array $memberships): array
     {
         return $this->counts->leftOf($memberships);
     }
@@ -205,7 +205,7 @@ final readonly class FreeMonthService implements FreeMonths
         if ($answerable !== null && $this->coverage->gainsFrom($membership, $answerable->id)) {
             return new Refusal(RefusalCode::OwnRecord, "You can't give free months to a membership you hold or pay for. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, or they pay for it as its payer or its household\'s, and nobody gives free months to a membership they would gain from (PAY-73).');
         }
-        $standing = $this->standings->factsOf([$membership])[$membership->id]->standingOn($this->days->today(), false);
+        $standing = $this->standings->getFactsByMembership([$membership])[$membership->id]->standingOn($this->days->today(), false);
         if ($standing === Standing::Ended || $standing === Standing::Lapsed) {
             return new Refusal(RefusalCode::MembershipEnded, "You can't give free months to a membership that has lapsed or ended.", "The membership's own standing today is {$standing->value}; a free month covers a renewal, and it has none (PAY-73).");
         }

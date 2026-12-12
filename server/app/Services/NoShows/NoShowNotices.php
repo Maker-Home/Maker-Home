@@ -6,7 +6,7 @@ namespace App\Services\NoShows;
 
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\Notifications\Notifier;
-use App\Contracts\People\Guardianships;
+use App\Contracts\People\GuardianshipRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
@@ -58,7 +58,7 @@ final readonly class NoShowNotices
      * @param  NoShows  $noShows  Whether the no-show still counts, and its step.
      * @param  EventBook  $events  The class's title and its meetings.
      * @param  EventDays  $days  The organization's day of a meeting.
-     * @param  Guardianships  $guardianships  The guardians of today of a person under 18.
+     * @param  GuardianshipRepository  $guardianships  The guardians of today of a person under 18.
      * @param  NoShowAppealLinks  $links  The link of the person's copy.
      * @param  NoShowAppealStandings  $appeals  The last day to appeal.
      * @param  SettingsReader  $settings  The frontend's address.
@@ -68,7 +68,7 @@ final readonly class NoShowNotices
         private NoShows $noShows,
         private EventBook $events,
         private EventDays $days,
-        private Guardianships $guardianships,
+        private GuardianshipRepository $guardianships,
         private NoShowAppealLinks $links,
         private NoShowAppealStandings $appeals,
         private SettingsReader $settings,
@@ -114,7 +114,7 @@ final readonly class NoShowNotices
         if ($registration === null || $person === null) {
             return false;
         }
-        $found = array_values(array_filter($this->noShows->of([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $registration->id));
+        $found = array_values(array_filter($this->noShows->getByPerson([$person])[$person->id], static fn (NoShow $noShow): bool => $noShow->registration->id === $registration->id));
         $step = ($found[0] ?? null)?->step;
         if ($step === null) {
             return false;
@@ -129,7 +129,7 @@ final readonly class NoShowNotices
         ];
         $portal = rtrim($this->settings->text(SystemSettings::FRONTEND_ADDRESS), '/').self::PORTAL_PATH;
         $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($person), $parameters, ['link' => $this->links->link($registration) ?? $portal]), self::RECORDED.'.'.$registration->public_id);
-        foreach ($this->guardianships->guardiansOf($person) as $guardian) {
+        foreach ($this->guardianships->getGuardians($person) as $guardian) {
             $this->notifier->send(self::RECORDED, new NotificationTarget(Recipient::person($guardian), $parameters, ['link' => $portal]), self::RECORDED.'.'.$registration->public_id);
         }
 

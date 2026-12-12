@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Listeners\Notifications;
 
 use App\Contracts\Hooks\HookListener;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\MessageRecords;
 use App\Support\Hooks\HookAnnouncement;
@@ -30,13 +30,13 @@ final readonly class SendInsteadOfBounced implements HookListener
     /**
      * @param  MessageRecords  $records  The bounced message.
      * @param  NotificationCatalogue  $catalogue  The notification it was.
-     * @param  PersonRecords  $people  The person it was for and their address.
+     * @param  PersonRepository  $people  The person it was for and their address.
      * @param  CatalogueNotifier  $notifier  Sends it on the next channel.
      */
     public function __construct(
         private MessageRecords $records,
         private NotificationCatalogue $catalogue,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private CatalogueNotifier $notifier,
     ) {}
 
@@ -58,7 +58,7 @@ final readonly class SendInsteadOfBounced implements HookListener
         if ($message === null || $entry === null || $person === null || $message->test || $entry->secretParameters !== []) {
             return;
         }
-        if ($message->address === null || mb_strtolower($message->address) !== mb_strtolower((string) $this->people->email($person)?->value)) {
+        if ($message->address === null || mb_strtolower($message->address) !== mb_strtolower((string) $this->people->getEmail($person)?->value)) {
             return;
         }
         $this->notifier->sendInstead($entry->key, new NotificationTarget(Recipient::person($person), $message->parameterValues()), $message->public_id, $message->channel);

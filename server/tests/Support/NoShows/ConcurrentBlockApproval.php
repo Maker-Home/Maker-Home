@@ -6,7 +6,7 @@ namespace Tests\Support\NoShows;
 
 use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
 use App\Services\NoShows\RegistrationBlockDecisions;
 use App\Services\NoShows\RegistrationBlockRecords;
@@ -60,7 +60,7 @@ final class ConcurrentBlockApproval
             $settings[$name] = $declaration->default;
         }
         $app->instance(SettingsReader::class, new StaticSettings($settings));
-        $admin = $app->make(PersonRecords::class)->find($adminId) ?? throw new \RuntimeException('The admin is not there.');
+        $admin = $app->make(PersonRepository::class)->find($adminId) ?? throw new \RuntimeException('The admin is not there.');
         $block = $app->make(RegistrationBlockRecords::class)->find($blockId) ?? throw new \RuntimeException('The block is not there.');
         $decisions = $app->make(RegistrationBlockDecisions::class);
 

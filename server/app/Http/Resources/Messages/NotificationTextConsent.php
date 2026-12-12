@@ -54,7 +54,7 @@ final readonly class NotificationTextConsent implements PersonRecordResource
      */
     public static function read(Person $person, TextConsentBook $consents): self
     {
-        return self::of($person->publicId(), $consents->wording(), $consents->wordingVersion(), $consents->standing($person), $consents->numberFor($person) !== null);
+        return self::of($person->publicId(), $consents->wording(), $consents->wordingVersion(), $consents->standing($person), $consents->findNumber($person) !== null);
     }
 
     /**

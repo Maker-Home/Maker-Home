@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactor;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\Permissions\RolePowers;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -161,9 +161,9 @@ final class RolePowersTest extends SecondFactorTestCase
 
         $this->callOperation('GET', '/api/v1/people', headers: $personal['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertInstanceOf(Suspension::class, $this->app->make(Suspensions::class)->suspend($admin, 'For the test.', ActedBy::person($this->people->withSignIn())));
+        $this->assertInstanceOf(Suspension::class, $this->app->make(SuspensionRepository::class)->suspend($admin, 'For the test.', ActedBy::person($this->people->withSignIn())));
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($admin, ActedBy::person($this->people->withSignIn())));
+        $this->assertTrue($this->app->make(SuspensionRepository::class)->reinstate($admin, ActedBy::person($this->people->withSignIn())));
         $this->callOperation('GET', '/api/v1/people/'.$admin->public_id, headers: $personal['headers'])->assertStatus(401);
     }
 

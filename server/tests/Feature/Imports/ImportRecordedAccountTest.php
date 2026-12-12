@@ -7,7 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\PaymentAbility;
@@ -440,6 +440,6 @@ final class ImportRecordedAccountTest extends ImportsTestCase
      */
     private function standingNow(Membership $membership): Standing
     {
-        return $this->app->make(MembershipStandings::class)->membershipAt($membership, \DateTimeImmutable::createFromInterface(now()));
+        return $this->app->make(MembershipStatuses::class)->getMembershipStatusAt($membership, \DateTimeImmutable::createFromInterface(now()));
     }
 }

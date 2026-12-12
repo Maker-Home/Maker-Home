@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\People\Households;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\PagedListRequest;
@@ -154,7 +154,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
     {
         $payer = $this->people->withSignIn();
         $adult = $this->people->withSignIn();
-        $households = $this->app->make(Households::class);
+        $households = $this->app->make(HouseholdRepository::class);
         $household = $households->create($payer);
         $this->assertInstanceOf(Household::class, $household);
         $this->assertTrue($households->add($household, $adult));
@@ -325,7 +325,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
     private function live(Person $person): array
     {
         $made = $this->callers->signedIn($person);
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

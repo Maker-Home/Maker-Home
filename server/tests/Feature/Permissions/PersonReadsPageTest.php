@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Permissions\VisibleClassesOfMany;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
 use App\Enums\CredentialType;
@@ -64,7 +64,7 @@ final class PersonReadsPageTest extends StudentsTestCase
     private function callerFor(Person $person): Caller
     {
         $session = $this->callers->signedIn($person)['session'];
-        $this->app->make(SignInSessions::class)->prove($session, SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($session, SignInFactor::AuthenticatorCode);
 
         return new Caller(CredentialType::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]);
     }

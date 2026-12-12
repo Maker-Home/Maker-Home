@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
@@ -49,13 +49,13 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
     ];
 
     /**
-     * @param  PersonRecords  $people  Makes the people.
+     * @param  PersonRepository  $people  Makes the people.
      * @param  PersonListing  $listing  Finds the people there already.
      * @param  ShadowBillingFixture  $shadow  The source's memberships and invoices.
      * @param  ShadowBillingRun  $run  The job's work.
      */
     public function __construct(
-        private PersonRecords $people,
+        private PersonRepository $people,
         private PersonListing $listing,
         private ShadowBillingFixture $shadow,
         private ShadowBillingRun $run,
@@ -190,7 +190,7 @@ final readonly class ShadowBillingSamples implements SampleChapterOfManyPayers
     {
         $email = strtolower(array_key_first(self::PROFILES).'.'.SampleSetWords::FAMILY_NAME).'@'.SampleSetWords::EMAIL_DOMAIN;
         $people = AreaSamples::every(fn (PageRequest $page): Page|Refusal => $this->listing->page(new PersonFilter([self::ADDRESS_WORD], true), $page));
-        foreach ($this->people->emailsOf($people) as $point) {
+        foreach ($this->people->getEmailsByPerson($people) as $point) {
             if (strtolower($point->value) === $email) {
                 return true;
             }

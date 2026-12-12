@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\NotWorkingReason;
@@ -133,7 +133,7 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertStatus(200)->assertJsonPath('guardians', [['id' => $guardian->public_id, 'name' => $guardian->display_name, 'email' => $this->emailOf($guardian), 'phone' => null]]);
         $this->callOperation('GET', '/api/v1/people/'.$guardian->public_id, headers: $this->signedIn($minor))->assertStatus(403);
         $secondGuardian = $this->person(45);
-        $this->asSomeone(fn (): true|Refusal => $this->app->make(Guardianships::class)->add($secondGuardian, $minor));
+        $this->asSomeone(fn (): true|Refusal => $this->app->make(GuardianshipRepository::class)->add($secondGuardian, $minor));
         $this->assertEqualsCanonicalizing([$guardian->public_id, $secondGuardian->public_id], $this->callOperation('GET', '/api/v1/people/'.$minor->public_id, headers: $this->signedIn($minor))->json('guardians.*.id'));
     }
 
@@ -195,6 +195,6 @@ final class ReadPersonTest extends PeopleOperationsTestCase
      */
     private function emailOf(Person $person): ?string
     {
-        return $this->app->make(PersonRecords::class)->email($person)?->value;
+        return $this->app->make(PersonRepository::class)->getEmail($person)?->value;
     }
 }

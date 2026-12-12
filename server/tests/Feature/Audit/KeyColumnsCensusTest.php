@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Audit;
 
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
@@ -53,9 +53,9 @@ final class KeyColumnsCensusTest extends KeyActsTestCase
         $person = $this->people->withSignIn();
         $other = $this->people->withSignIn();
 
-        $this->whileColumnIsPending('suspensions', 'lifted_by_integration_key_id', [Suspensions::class], function () use ($made, $as, $admin, $person, $other): void {
+        $this->whileColumnIsPending('suspensions', 'lifted_by_integration_key_id', [SuspensionRepository::class], function () use ($made, $as, $admin, $person, $other): void {
             $this->assertUnavailable($this->suspend($person, KeysAlone::headers($made)));
-            $this->assertFalse($this->app->make(Suspensions::class)->isSuspended($person), 'The key suspended nobody.');
+            $this->assertFalse($this->app->make(SuspensionRepository::class)->isSuspended($person), 'The key suspended nobody.');
 
             $this->suspend($other, $as)->assertStatus(200);
             $this->assertSame($admin->id, $this->stored(Suspension::class)->where('person_id', $other->id)->sole()->suspended_by_person_id);

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Integrations\GuardedImportSourcePlugin;
@@ -71,7 +71,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
     {
         $today = $this->billingToday();
         [$person] = $this->switched(MembershipTermDays::after($today, 10), (string) self::MEMBER);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
         $this->assertContains($person->public_id, $this->itemIds());
 
         $this->writing(true);
@@ -100,7 +100,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
         $clock = new SteppingClock(new \DateTimeImmutable('now', new \DateTimeZone('UTC')));
         $account->hold(RecordedAccount::contact(self::MEMBER, 'Ada', $clock->now(), 7, ['Renewal due' => RecordedAccount::renewalDue($clock->now()->modify('+20 days'))]));
         [$person] = $this->switched(MembershipTermDays::after($today, 10), (string) self::MEMBER);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
         $this->standRealPluginOn($account->http, $clock);
         $this->inEnvironment('production');
         $this->writing(true);
@@ -122,7 +122,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
     {
         $today = $this->billingToday();
         [$person] = $this->switched(MembershipTermDays::after($today, 10), (string) self::MEMBER);
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(SuspensionRepository::class)->suspend($person, 'A test of the guard.', ActedBy::person($this->people->person())));
         $http = new Factory;
         $http->preventStrayRequests();
         $http->fake(static fn (Request $request): mixed => Factory::response('', 500));

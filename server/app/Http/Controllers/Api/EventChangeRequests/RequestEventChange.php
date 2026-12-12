@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
@@ -30,13 +30,13 @@ final readonly class RequestEventChange
     /**
      * @param  EventChangeRequests  $requests  Makes the request.
      * @param  EventChangeRequestAnswers  $answers  The answer.
-     * @param  PersonRecords  $people  Who asks.
+     * @param  PersonRepository  $people  Who asks.
      * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private EventChangeRequestAnswers $answers,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Authorizer $permissions,
     ) {}
 

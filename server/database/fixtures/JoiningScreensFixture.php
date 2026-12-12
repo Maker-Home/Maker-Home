@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
@@ -52,8 +52,8 @@ final readonly class JoiningScreensFixture
      * @param  MembershipDays  $days  Today and now.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
-     * @param  SignInAddresses  $signInAddresses  Who signs in with an address.
-     * @param  MembershipStandings  $standings  Where they stand.
+     * @param  SignInAddressRepository  $signInAddresses  Who signs in with an address.
+     * @param  MembershipStatuses  $standings  Where they stand.
      * @param  ConnectionInterface  $database  The transaction the plugin's state is changed in.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      */
@@ -68,8 +68,8 @@ final readonly class JoiningScreensFixture
         private MembershipDays $days,
         private PluginRegistry $registry,
         private PluginAdministration $administration,
-        private SignInAddresses $signInAddresses,
-        private MembershipStandings $standings,
+        private SignInAddressRepository $signInAddresses,
+        private MembershipStatuses $standings,
         private ConnectionInterface $database,
         private PaymentPluginUsesFixture $uses,
     ) {}
@@ -124,9 +124,9 @@ final readonly class JoiningScreensFixture
      */
     public function standingOf(string $email): array
     {
-        $person = $this->signInAddresses->holderOf($email);
+        $person = $this->signInAddresses->findHolder($email);
 
-        return ['standing' => $person === null ? null : $this->standings->personNow($person)->standing?->value];
+        return ['standing' => $person === null ? null : $this->standings->getStatusNow($person)->standing?->value];
     }
 
     /**

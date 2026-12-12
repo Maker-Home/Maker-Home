@@ -41,7 +41,7 @@ final readonly class SignerOfSignatureExpiring implements NotificationReceivers
      * @throws \LogicException When the hook names no person, agreement or day.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $asked = $this->asked->of($hook);
         if ($asked === null || $asked['under18']) {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications\Receivers;
 
 use App\Contracts\Notifications\NotificationReceivers;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Models\People\Person;
 use App\Services\Notifications\ChannelChoice;
 use App\Services\Notifications\NoticeValues;
@@ -53,7 +53,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
 
     /**
      * @param  NotificationRoles  $roles  Who holds the roles, and the system admins.
-     * @param  PersonRecords  $people  The person the hook is about.
+     * @param  PersonRepository  $people  The person the hook is about.
      * @param  NoticeValues  $values  The values every notice carries.
      * @param  RecordNames  $names  What the record the hook is about is called.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
@@ -61,7 +61,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
      */
     public function __construct(
         private NotificationRoles $roles,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private NoticeValues $values,
         private RecordNames $names,
         private LoggerInterface $log,
@@ -75,7 +75,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
      * @param  HookAnnouncement  $hook  The hook.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $about = $this->about($entry, $hook);
         $holders = $this->roles->holdersOf($entry);
@@ -146,7 +146,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
         if ($aboutId === null) {
             return null;
         }
-        $about = $this->people->find($aboutId) ?? $this->people->find($this->people->keptFor([$aboutId])[$aboutId] ?? '');
+        $about = $this->people->find($aboutId) ?? $this->people->find($this->people->resolveMergedIds([$aboutId])[$aboutId] ?? '');
         if ($about === null) {
             $this->log->warning('The person a notice to a role is about cannot be found; the notice names nobody', [
                 'notificationKey' => $entry->key,

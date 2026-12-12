@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\PeopleSets;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Memberships\Standing;
 use App\Models\People\Person;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use Closure;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
  * Where people stand, as the sets of people built on standing read it (docs/design.md MEM-6, P6): asked
- * of {@see MembershipStandings}, the one answer to standing, and never worked out here. Listing everyone
+ * of {@see MembershipStatuses}, the one answer to standing, and never worked out here. Listing everyone
  * of a standing reads the people a page at a time, each page's standing in a few reads.
  */
 final readonly class StandingPeopleReader
@@ -22,9 +22,9 @@ final readonly class StandingPeopleReader
     private const int PAGE = 500;
 
     /**
-     * @param  MembershipStandings  $standings  Where people stand.
+     * @param  MembershipStatuses  $standings  Where people stand.
      */
-    public function __construct(private MembershipStandings $standings) {}
+    public function __construct(private MembershipStatuses $standings) {}
 
     /**
      * Where a person stands at a moment.
@@ -32,9 +32,9 @@ final readonly class StandingPeopleReader
      * @param  Person  $person  The person.
      * @param  \DateTimeImmutable  $at  The moment.
      */
-    public function at(Person $person, \DateTimeImmutable $at): PersonStanding
+    public function at(Person $person, \DateTimeImmutable $at): PersonStatus
     {
-        return $this->standings->personAt($person, $at);
+        return $this->standings->getStatusAt($person, $at);
     }
 
     /**
@@ -52,7 +52,7 @@ final readonly class StandingPeopleReader
      * Everyone who is not merged into another and whose whole standing now passes a test, oldest record
      * first: for a set that reads more of a standing than its value, as the members events count do.
      *
-     * @param  Closure(PersonStanding): bool  $in  Whether a person's standing is in.
+     * @param  Closure(PersonStatus): bool  $in  Whether a person's standing is in.
      * @return list<Person>
      */
     public function everyoneStandingNow(Closure $in): array
@@ -61,7 +61,7 @@ final readonly class StandingPeopleReader
         Person::query()->whereNull('merged_into_person_id')->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
             /** @var list<Person> $page */
             $page = array_values($people->all());
-            $standings = $this->standings->peopleStandingsNow($page);
+            $standings = $this->standings->getPersonStatusesNow($page);
             foreach ($page as $person) {
                 $standing = $standings[$person->id] ?? null;
                 if ($standing !== null && $in($standing)) {
@@ -88,7 +88,7 @@ final readonly class StandingPeopleReader
         Person::query()->whereNull('merged_into_person_id')->where('id', '>', $afterKey)->where('id', '<=', $throughKey)->orderBy('id')->chunkById(self::PAGE, function (Collection $people) use (&$found, $in): void {
             /** @var list<Person> $page */
             $page = array_values($people->all());
-            $standings = $this->standings->peopleNow($page);
+            $standings = $this->standings->getStatusesNow($page);
             foreach ($page as $person) {
                 if ($in($standings[$person->id] ?? null)) {
                     $found[] = $person;

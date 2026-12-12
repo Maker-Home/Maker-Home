@@ -19,7 +19,7 @@ use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use Psr\Clock\ClockInterface;
 use Tests\Support\FixedRandomSource;
-use Tests\Support\SignInPages\RecordingHeldGuesses;
+use Tests\Support\SignInPages\RecordingGuessHolds;
 use Tests\Support\SignInPages\SetRecoveryStamps;
 use Tests\Support\StaticSettings;
 use Tests\TestCase;
@@ -36,7 +36,7 @@ final class WrongPasswordsTest extends TestCase
 
     private KnownBrowsers $known;
 
-    private RecordingHeldGuesses $heldGuesses;
+    private RecordingGuessHolds $heldGuesses;
 
     private AddressFingerprints $fingerprints;
 
@@ -51,7 +51,7 @@ final class WrongPasswordsTest extends TestCase
         $this->fingerprints = $this->app->make(AddressFingerprints::class);
         $this->stamps = new SetRecoveryStamps;
         $this->known = new KnownBrowsers(new FixedRandomSource, $this->fingerprints, $this->stamps);
-        $this->heldGuesses = new RecordingHeldGuesses;
+        $this->heldGuesses = new RecordingGuessHolds;
         $this->wrongPasswords = new WrongPasswords(
             new RateLimiter($cache),
             $cache,

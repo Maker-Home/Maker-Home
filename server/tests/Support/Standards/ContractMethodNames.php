@@ -23,21 +23,13 @@ final class ContractMethodNames
     /** The folders and files still to be renamed to the rule, from the repository's root; each leaves the list as it is renamed. */
     public const array STILL_TO_SWEEP = [
         'server/app/Contracts/Access/',
-        'server/app/Contracts/Agreements/',
         'server/app/Contracts/Certifications/',
         'server/app/Contracts/EventGround/',
         'server/app/Contracts/Includes/',
         'server/app/Contracts/Items/',
         'server/app/Contracts/Ledger/',
-        'server/app/Contracts/Memberships/',
-        'server/app/Contracts/NoShows/',
-        'server/app/Contracts/Notifications/',
         'server/app/Contracts/Payments/',
-        'server/app/Contracts/People/',
-        'server/app/Contracts/PeopleSets/',
         'server/app/Contracts/Search/',
-        'server/app/Contracts/SignIn/',
-        'server/app/Contracts/SignInPages/',
     ];
 
     /**

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Referrals;
 
 use App\Contracts\Memberships\FreeMonths;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Referrals\ReferralRewardType;
@@ -21,7 +21,7 @@ use App\Services\Memberships\MembershipCoverage;
 use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Memberships\Money;
-use App\Support\Memberships\PersonStanding;
+use App\Support\Memberships\PersonStatus;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -44,7 +44,7 @@ use Psr\Log\LoggerInterface;
  * referred, or covered by one membership with them, settles `samePlan`. Otherwise the reward is given, once
  * for the referral by its source record, and the settlement is written in the same transaction:
  * - free months, to the membership that covers the referrer now and renews, through the one door the system
- *   gives them by ({@see FreeMonths::give()}); none such, or a refusal `notRenewing` or `membershipEnded`,
+ *   gives them by ({@see FreeMonths::grant()}); none such, or a refusal `notRenewing` or `membershipEnded`,
  *   settles `referrerNotRenewing`;
  * - credit, to the referrer, only while they are in good standing or grace now ({@see Ledger::giveCredit()});
  *   otherwise it settles `referrerNotMember`. It is ordinary credit from then on.
@@ -64,8 +64,8 @@ final readonly class ReferralSettling
      * @param  ConnectionResolverInterface  $connections  The transaction of each settling. Its default connection is asked at each call.
      * @param  ReferralStanding  $standing  Which referrals have qualified.
      * @param  SettingsReader  $settings  The window, the reward, and whether one household may refer itself.
-     * @param  MembershipStandings  $standings  Where the referrer stands now, and the memberships that cover them.
-     * @param  Households  $households  The household each person is in.
+     * @param  MembershipStatuses  $standings  Where the referrer stands now, and the memberships that cover them.
+     * @param  HouseholdRepository  $households  The household each person is in.
      * @param  MembershipCoverage  $coverage  Whether a membership covers a person.
      * @param  FreeMonths  $freeMonths  Gives free months.
      * @param  Ledger  $ledger  Gives credit.
@@ -78,8 +78,8 @@ final readonly class ReferralSettling
         private ConnectionResolverInterface $connections,
         private ReferralStanding $standing,
         private SettingsReader $settings,
-        private MembershipStandings $standings,
-        private Households $households,
+        private MembershipStatuses $standings,
+        private HouseholdRepository $households,
         private MembershipCoverage $coverage,
         private FreeMonths $freeMonths,
         private Ledger $ledger,
@@ -131,7 +131,7 @@ final readonly class ReferralSettling
             }
             $referrer = Person::query()->whereKey($stored->referrer_person_id)->firstOrFail();
             $referred = Person::query()->whereKey($stored->referred_person_id)->firstOrFail();
-            $standing = $this->standings->personNow($referrer);
+            $standing = $this->standings->getStatusNow($referrer);
             $settlement = ! $this->settings->boolean(ReferralSettings::WITHIN_HOUSEHOLD) && $this->shareHousehold($stored, $referrer, $referred, $standing)
                 ? ReferralSettlement::SamePlan
                 : $this->reward($stored, $referrer, $standing);
@@ -154,10 +154,10 @@ final readonly class ReferralSettling
      *
      * @param  Referral  $referral  The referral, under its lock.
      * @param  Person  $referrer  The referring member.
-     * @param  PersonStanding  $standing  Where they stand now.
+     * @param  PersonStatus  $standing  Where they stand now.
      * @return ?ReferralSettlement How it settles; null where a giver refused for a reason that settles nothing.
      */
-    private function reward(Referral $referral, Person $referrer, PersonStanding $standing): ?ReferralSettlement
+    private function reward(Referral $referral, Person $referrer, PersonStatus $standing): ?ReferralSettlement
     {
         $source = ReferralStanding::sourceRecordOf($referral);
         if (ReferralRewardType::tryFrom($this->settings->text(ReferralSettings::REWARD)) === ReferralRewardType::Credit) {
@@ -178,7 +178,7 @@ final readonly class ReferralSettling
         if ($membership === null) {
             return ReferralSettlement::ReferrerNotRenewing;
         }
-        $grant = $this->freeMonths->give($membership, $this->settings->integer(ReferralSettings::FREE_MONTHS), self::REASON, ActedBy::system(), $source);
+        $grant = $this->freeMonths->grant($membership, $this->settings->integer(ReferralSettings::FREE_MONTHS), self::REASON, ActedBy::system(), $source);
         if (! $grant instanceof Refusal) {
             return ReferralSettlement::Rewarded;
         }
@@ -194,9 +194,9 @@ final readonly class ReferralSettling
      * The membership that covers the referrer now and renews: in good standing or grace for them, neither
      * sponsored nor canceled. The first by row key where several do.
      *
-     * @param  PersonStanding  $standing  Where the referrer stands now.
+     * @param  PersonStatus  $standing  Where the referrer stands now.
      */
-    private function renewingMembership(PersonStanding $standing): ?Membership
+    private function renewingMembership(PersonStatus $standing): ?Membership
     {
         foreach ($standing->covering as ['membership' => $membership, 'standing' => $its]) {
             if ($its->isMember() && ! $membership->isSponsored() && $membership->canceled_at === null) {
@@ -214,12 +214,12 @@ final readonly class ReferralSettling
      * @param  Referral  $referral  The referral.
      * @param  Person  $referrer  The referring member.
      * @param  Person  $referred  The person referred.
-     * @param  PersonStanding  $standing  Where the referrer stands now, with the memberships that cover them.
+     * @param  PersonStatus  $standing  Where the referrer stands now, with the memberships that cover them.
      */
-    private function shareHousehold(Referral $referral, Person $referrer, Person $referred, PersonStanding $standing): bool
+    private function shareHousehold(Referral $referral, Person $referrer, Person $referred, PersonStatus $standing): bool
     {
-        $household = $this->households->of($referred);
-        if ($household !== null && $household->id === $this->households->of($referrer)?->id) {
+        $household = $this->households->findForPerson($referred);
+        if ($household !== null && $household->id === $this->households->findForPerson($referrer)?->id) {
             return true;
         }
         $own = Membership::query()->whereKey($referral->membership_id)->first();

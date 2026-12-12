@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Board;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\Reports\RowPermissionReport;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
@@ -43,7 +43,7 @@ use App\Support\Reports\ReportRowValues;
  * {@see RecoveryResultsReport}, {@see EventActivityReport}, and the demand board's rule
  * ({@see ClassDemand::unmetAt()}). Who is a member, and the joins and the departures, are counted in the
  * one place the reports count them ({@see MemberCounts}), by the one decider of standing
- * ({@see MembershipStandings}), at the three moments the two periods need.
+ * ({@see MembershipStatuses}), at the three moments the two periods need.
  *
  * A row names nobody, and yet tells of everyone's memberships, money and classes, so it is given only to a
  * caller who lists every membership ({@see WholeReport}); a figure of money or of classes is shown only to

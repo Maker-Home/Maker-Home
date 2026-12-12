@@ -11,7 +11,7 @@ use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Models\Announcements\Announcement;
 use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementBook;
-use App\Services\Announcements\PersistentPlaceKeeping;
+use App\Services\Announcements\PersistentPlaceSync;
 use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Announcements\PersistentPlaceRun;
 use App\Support\Integrations\InstalledPlugin;
@@ -157,7 +157,7 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
      */
     protected function listing(string ...$places): void
     {
-        $this->outbox->postPlaces[$this->transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
+        $this->outbox->destinations[$this->transport->name()] = array_map(static fn (string $place): MessageDestination => new MessageDestination($place, 'Name of '.$place, false), array_values($places));
     }
 
     /**
@@ -213,7 +213,7 @@ abstract class AnnouncementsTestCase extends BroadcastsTestCase
      */
     protected function keepPlaces(): PersistentPlaceRun
     {
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceKeeping::class)->run());
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceSync::class)->run());
         $this->assertInstanceOf(PersistentPlaceRun::class, $run);
 
         return $run;

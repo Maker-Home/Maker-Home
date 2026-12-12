@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\SettingsReader;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
@@ -39,7 +39,7 @@ final readonly class LegacySubscriptionAnswers
      * @param  LegacySubscriptionsNotPaid  $notPaid  The day its next payment is expected.
      * @param  LegacySubscriptionEnds  $ends  The saved method the schedule can charge now.
      * @param  MembershipDueItems  $dueItems  The membership's payer.
-     * @param  MembershipStandings  $standings  The membership's paid-through day.
+     * @param  MembershipStatuses  $standings  The membership's paid-through day.
      * @param  PaymentMethods  $methods  The plugin, by its record.
      * @param  MembershipDays  $days  Today, and the day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment is late.
@@ -49,7 +49,7 @@ final readonly class LegacySubscriptionAnswers
         private LegacySubscriptionsNotPaid $notPaid,
         private LegacySubscriptionEnds $ends,
         private MembershipDueItems $dueItems,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private PaymentMethods $methods,
         private MembershipDays $days,
         private SettingsReader $settings,
@@ -71,7 +71,7 @@ final readonly class LegacySubscriptionAnswers
         $method = $this->ends->chargeableMethodOf($this->dueItems->payerOf($membership));
         $savedAt = $method?->saved_at;
         $canceledOn = $subscription->ended_at === null ? null : ($subscription->ended_on ?? $this->days->dayOf($subscription->ended_at));
-        $paidThrough = $canceledOn === null ? null : $this->standings->factsOf([$membership])[$membership->id]->paidThrough();
+        $paidThrough = $canceledOn === null ? null : $this->standings->getFactsByMembership([$membership])[$membership->id]->paidThrough();
         $plugin = $this->methods->installedPlugin($subscription->plugin_id);
 
         return new LegacySubscriptionAnswer(

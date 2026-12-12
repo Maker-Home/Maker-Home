@@ -30,7 +30,7 @@ final readonly class RegistrationBlockReader implements RegistrationBlocks
      * @return array<int, RegistrationBlock> By the row keys of the people a block holds for.
      */
     #[\Override]
-    public function holdingOf(array $personKeys, \DateTimeImmutable $at): array
+    public function getActiveAt(array $personKeys, \DateTimeImmutable $at): array
     {
         if (! $this->table->isThere()) {
             return [];

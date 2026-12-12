@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonRelationships;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Models\People\Guardianship;
@@ -52,8 +52,8 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
             $guardian = $this->tie($child);
             [, $asGuardian] = $this->signedIn(person: $guardian);
 
-            $this->assertSame([$guardian->id], $this->keys($this->guardianships()->guardiansOf($child)), $what);
-            $this->assertSame([$child->id], $this->keys($this->guardianships()->childrenOf($guardian)), $what);
+            $this->assertSame([$guardian->id], $this->keys($this->guardianships()->getGuardians($child)), $what);
+            $this->assertSame([$child->id], $this->keys($this->guardianships()->getChildren($guardian)), $what);
             $this->callOperation('GET', "/api/v1/people/{$child->public_id}", headers: $asGuardian)->assertStatus(200);
             $this->callOperation('POST', "/api/v1/people/{$child->public_id}/agreementSignatures", ['documentId' => $agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Guardian'], $asGuardian)
                 ->assertStatus(201)->assertJsonPath('signer', 'guardian')->assertJsonPath('guardianPersonId', $guardian->public_id);
@@ -94,9 +94,9 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
                 (new Guardianship(['guardian_person_id' => $guardian->id, 'person_id' => $adult->id]))->save();
             });
 
-            $this->assertSame([$child->id => [Relationship::Guardian], $adult->id => [], $stranger->id => []], $relationships->betweenMany($guardian->publicId(), [$child, $adult, $stranger]), $what);
-            $this->assertSame([Relationship::Child], $relationships->between($child, $guardian), $what);
-            $this->assertSame([$guardian->id => [Relationship::Child]], $relationships->betweenMany($child->publicId(), [$guardian]), $what);
+            $this->assertSame([$child->id => [Relationship::Guardian], $adult->id => [], $stranger->id => []], $relationships->getRelationshipsByPerson($guardian->publicId(), [$child, $adult, $stranger]), $what);
+            $this->assertSame([Relationship::Child], $relationships->getRelationships($child, $guardian), $what);
+            $this->assertSame([$guardian->id => [Relationship::Child]], $relationships->getRelationshipsByPerson($child->publicId(), [$guardian]), $what);
         }
     }
 
@@ -157,8 +157,8 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     private function assertReached(Person $guardian, Person $child, bool $holds): void
     {
         [, $asGuardian] = $this->signedIn(person: $guardian);
-        $this->assertSame($holds ? [$guardian->id] : [], $this->keys($this->guardianships()->guardiansOf($child)));
-        $this->assertSame($holds ? [$child->id] : [], $this->keys($this->guardianships()->childrenOf($guardian)));
+        $this->assertSame($holds ? [$guardian->id] : [], $this->keys($this->guardianships()->getGuardians($child)));
+        $this->assertSame($holds ? [$child->id] : [], $this->keys($this->guardianships()->getChildren($guardian)));
         $this->callOperation('GET', "/api/v1/people/{$child->public_id}", headers: $asGuardian)->assertStatus($holds ? 200 : 403);
     }
 
@@ -180,7 +180,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
      */
     private function noAge(): Person
     {
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Person '.bin2hex(random_bytes(4))));
     }
 
     /**
@@ -240,17 +240,17 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
     /**
      * The guardians on record.
      */
-    private function guardianships(): Guardianships
+    private function guardianships(): GuardianshipRepository
     {
-        return $this->app->make(Guardianships::class);
+        return $this->app->make(GuardianshipRepository::class);
     }
 
     /**
      * The households.
      */
-    private function households(): Households
+    private function households(): HouseholdRepository
     {
-        return $this->app->make(Households::class);
+        return $this->app->make(HouseholdRepository::class);
     }
 
     /**

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\SignInPages;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Models\SignInPages\SignInLink;
 use App\Support\Audit\RecordGone;
@@ -26,15 +26,15 @@ final readonly class MessageAddressConfirmations
      * @param  ConnectionResolverInterface  $connections  The one transaction. Its default connection is asked at each call.
      * @param  SignInLinks  $links  Uses the link up.
      * @param  SignInAccounts  $accounts  The person it names, while they may sign in.
-     * @param  PersonRecords  $people  Confirms the address.
-     * @param  SignInAddresses  $signInAddresses  Whether another person signs in with the address.
+     * @param  PersonRepository  $people  Confirms the address.
+     * @param  SignInAddressRepository  $signInAddresses  Whether another person signs in with the address.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private SignInLinks $links,
         private SignInAccounts $accounts,
-        private PersonRecords $people,
-        private SignInAddresses $signInAddresses,
+        private PersonRepository $people,
+        private SignInAddressRepository $signInAddresses,
     ) {}
 
     /**
@@ -59,7 +59,7 @@ final readonly class MessageAddressConfirmations
                 if (! $this->links->claim($link, $pressedIn)) {
                     return false;
                 }
-                if ($this->signInAddresses->isTaken($address, $person)) {
+                if ($this->signInAddresses->isSignInAddressTaken($address, $person)) {
                     return true;
                 }
                 if (! $this->people->confirmEmail($person, $address)) {

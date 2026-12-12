@@ -27,7 +27,7 @@ final readonly class DirectorySyncsReferenceHolder implements PersonReferenceHol
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         return null;
     }

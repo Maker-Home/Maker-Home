@@ -142,7 +142,7 @@ final class PeopleSetsTest extends PermissionsTestCase
         $this->assertTrue($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id)));
         $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $retired->public_id)), 'A role since retired.');
         $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::RoleHolders, $plan->public_id)), 'A plan is no role.');
-        $this->assertFalse($this->app->make(MembersInGoodStanding::class)->choosable($plan->public_id), 'A set that names no record takes none.');
+        $this->assertFalse($this->app->make(MembersInGoodStanding::class)->isChoosable($plan->public_id), 'A set that names no record takes none.');
         $this->assertFalse((new PeopleSets)->choosable(new PeopleSetChoice(PeopleSetKey::GoodStanding)), 'A set nobody registered.');
     }
 

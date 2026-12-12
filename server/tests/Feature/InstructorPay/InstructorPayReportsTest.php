@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorPay;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\InstructorPay\PersonEarningType;
@@ -139,7 +139,7 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
 
         $rows = $this->cellsOf('instructorPaidInYear', $year.'-01-01', $this->today(), [$teacher]);
         $this->assertCount(1, $rows);
-        $this->assertSame([$teacher->legal_name, $this->app->make(PersonRecords::class)->email($teacher)?->value, 2, 8000], [$rows[0]['legalName'], $rows[0]['email'], $rows[0]['payments'], $this->amounts($rows[0], ['totalPaid'])[0]], 'The payment of the year before is left out.');
+        $this->assertSame([$teacher->legal_name, $this->app->make(PersonRepository::class)->getEmail($teacher)?->value, 2, 8000], [$rows[0]['legalName'], $rows[0]['email'], $rows[0]['payments'], $this->amounts($rows[0], ['totalPaid'])[0]], 'The payment of the year before is left out.');
     }
 
     #[Group('slow')]

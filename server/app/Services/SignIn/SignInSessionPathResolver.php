@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\PathRecordResolver;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 
@@ -17,9 +17,9 @@ use App\Models\SignIn\SignInSession;
 final readonly class SignInSessionPathResolver implements PathRecordResolver
 {
     /**
-     * @param  SignInSessions  $sessions  The sessions.
+     * @param  SignInSessionRepository  $sessions  The sessions.
      */
-    public function __construct(private SignInSessions $sessions) {}
+    public function __construct(private SignInSessionRepository $sessions) {}
 
     /**
      * The session an id names.
@@ -34,7 +34,7 @@ final readonly class SignInSessionPathResolver implements PathRecordResolver
         if (! $person instanceof Person) {
             return null;
         }
-        $session = $this->sessions->live($value);
+        $session = $this->sessions->findLive($value);
 
         return $session !== null && $session->person_id === $person->id && $session->isBrowser() ? $session : null;
     }

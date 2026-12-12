@@ -152,13 +152,13 @@ final class TextSendingTest extends NotificationChoicesTestCase
         $book = $this->app->make(TextConsentBook::class);
 
         $this->settings->set(TextSettings::CONSENT_WORDING, 'New words of the consent to texts. Reply STOP to end them.');
-        $afterChange = $book->numberFor($person);
+        $afterChange = $book->findNumber($person);
         $this->sendTo($entry, $person);
         $this->consent($person, $number);
 
         $this->assertNull($afterChange);
         $this->assertSame([['email', $this->emailOf($person)]], $this->carried(), 'Under the changed words nothing was texted.');
-        $this->assertNotNull($book->numberFor($person), 'Agreeing to the words in force answers the number again.');
+        $this->assertNotNull($book->findNumber($person), 'Agreeing to the words in force answers the number again.');
     }
 
     public function test_a_reply_of_stop_withdraws_the_consent_before_the_next_message_and_help_is_answered(): void

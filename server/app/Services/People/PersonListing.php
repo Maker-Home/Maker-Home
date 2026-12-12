@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\People\PossibleDuplicates;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\SavedMethodFilter;
@@ -55,9 +55,9 @@ final readonly class PersonListing
     /**
      * @param  CursorPager  $pager  Seals and opens cursors.
      * @param  SectionPager  $sections  Pages a list held in memory.
-     * @param  MembershipStandings  $standings  Where a person stands now.
+     * @param  MembershipStatuses  $standings  Where a person stands now.
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
-     * @param  Suspensions  $suspensions  Who is suspended now.
+     * @param  SuspensionRepository  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
      * @param  ChargeableMethods  $chargeable  Whose saved payment method can be charged, and whose is at a plugin not offered at checkout.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today.
@@ -68,9 +68,9 @@ final readonly class PersonListing
     public function __construct(
         private CursorPager $pager,
         private SectionPager $sections,
-        private MembershipStandings $standings,
+        private MembershipStatuses $standings,
         private PossibleDuplicates $duplicates,
-        private Suspensions $suspensions,
+        private SuspensionRepository $suspensions,
         private ClockInterface $clock,
         private ChargeableMethods $chargeable,
         private MembershipPlans $plans,
@@ -126,7 +126,7 @@ final readonly class PersonListing
      */
     public function duplicates(Person $person, PageRequest $page, \Closure $given): Page|Refusal
     {
-        $found = $this->duplicates->of($person, self::MOST_DUPLICATES);
+        $found = $this->duplicates->list($person, self::MOST_DUPLICATES);
         $kept = array_flip(array_map(static fn (Person $candidate): int => $candidate->id, $given(array_map(static fn (PossibleDuplicate $duplicate): Person => $duplicate->person, $found))));
         $candidates = array_values(array_filter($found, static fn (PossibleDuplicate $duplicate): bool => isset($kept[$duplicate->person->id])));
 
@@ -163,7 +163,7 @@ final readonly class PersonListing
             $query->whereIn('id', $this->plans->whereOnPlanNow(Membership::query()->select('person_id'), Plan::query()->select('id')->where('public_id', $filter->planId)));
         }
         if ($filter->suspended !== null) {
-            $query->whereIn('id', $this->suspensions->suspendedPeopleAt(CarbonImmutable::instance($this->clock->now())), 'and', ! $filter->suspended);
+            $query->whereIn('id', $this->suspensions->querySuspendedPeopleAt(CarbonImmutable::instance($this->clock->now())), 'and', ! $filter->suspended);
         }
         if ($filter->hasSignIn !== null) {
             $query->whereIn('id', ContactPoint::query()->select('person_id')->where('for_sign_in', true), 'and', ! $filter->hasSignIn);
@@ -216,7 +216,7 @@ final readonly class PersonListing
         $now = CarbonImmutable::instance($at ?? $this->clock->now());
         $standing = $filter->standing;
         if ($standing === Standing::Suspended) {
-            $query->whereIn('id', $this->suspensions->suspendedPeopleAt($now));
+            $query->whereIn('id', $this->suspensions->querySuspendedPeopleAt($now));
             $standing = null;
         }
         $among = $filter->among;
@@ -241,7 +241,7 @@ final readonly class PersonListing
                 break;
             }
             $after = $batch[count($batch) - 1]->id;
-            $standings = $standing === null && $waits === null ? [] : $this->standings->peopleStandingsAt($batch, $now);
+            $standings = $standing === null && $waits === null ? [] : $this->standings->getPersonStatusesAt($batch, $now);
             $standingKept = array_values(array_filter($batch, static fn (Person $person): bool => ($standing === null || ($standings[$person->id] ?? null)?->standing === $standing)
                 && ($waits === null || ($standings[$person->id] ?? null)?->firstTermWaits === $waits)));
             foreach ($among === null ? $standingKept : $among->kept($standingKept) as $person) {

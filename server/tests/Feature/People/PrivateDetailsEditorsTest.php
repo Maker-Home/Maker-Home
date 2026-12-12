@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Agreements\CreatePersonSignatureRequestRequest;
 use App\Models\Documents\Document;
@@ -35,8 +35,8 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
 {
     public function test_an_employee_completes_the_private_details_of_onboarding_and_is_refused_every_other_edit_of_private_details(): void
     {
-        $person = $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: 'Sample Newcomer '.bin2hex(random_bytes(4))));
-        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($person, 'newcomer-'.bin2hex(random_bytes(4)).'@example.org'));
+        $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sample Newcomer '.bin2hex(random_bytes(4))));
+        $this->assertSame(SignInAddressResult::Changed, $this->app->make(SignInAddressRepository::class)->changeOwnAddress($person, 'newcomer-'.bin2hex(random_bytes(4)).'@example.org'));
         $as = $this->holding('Employee');
         $path = '/api/v1/people/'.$person->public_id;
         $agreement = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Membership agreement', 'The agreement text.', false, null));
@@ -113,7 +113,7 @@ final class PrivateDetailsEditorsTest extends PersonProfileTestCase
         $role = $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf($name))->sole();
         $this->assertInstanceOf(Person::class, $made['person']);
         $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($made['person'], $role, null, ActedBy::system()));
-        $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
+        $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
     }

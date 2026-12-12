@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Guardianship;
 use App\Models\People\Person;
@@ -18,13 +18,13 @@ use App\Support\Refusal;
  */
 final class GuardianshipServiceTest extends PeopleTestCase
 {
-    private Guardianships $guardianships;
+    private GuardianshipRepository $guardianships;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->guardianships = $this->app->make(Guardianships::class);
+        $this->guardianships = $this->app->make(GuardianshipRepository::class);
     }
 
     public function test_a_guardian_is_tied_once_and_a_young_person_can_have_two(): void
@@ -36,8 +36,8 @@ final class GuardianshipServiceTest extends PeopleTestCase
         $this->assertTrue($this->guardianships->add($second, $minor));
 
         $this->assertSame(1, $this->stored(Guardianship::class)->where('guardian_person_id', $guardian->id)->where('person_id', $minor->id)->count());
-        $this->assertEqualsCanonicalizing([$guardian->id, $second->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->guardiansOf($minor)));
-        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->childrenOf($guardian)));
+        $this->assertEqualsCanonicalizing([$guardian->id, $second->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->getGuardians($minor)));
+        $this->assertSame([$minor->id], array_map(static fn (Person $person): int => $person->id, $this->guardianships->getChildren($guardian)));
     }
 
     public function test_each_refusal(): void
@@ -46,7 +46,7 @@ final class GuardianshipServiceTest extends PeopleTestCase
         $minor = $this->fixture->person(10);
         $teen = $this->fixture->person(17);
         $grown = $this->fixture->person(18);
-        $unknown = $this->app->make(PersonRecords::class)->create(new NewPerson('Unknown Age'));
+        $unknown = $this->app->make(PersonRepository::class)->create(new NewPerson('Unknown Age'));
 
         $this->assertRefused(RefusalCode::SameRecord, $this->guardianships->add($adult, $adult));
         $this->assertRefused(RefusalCode::GuardianNotAdult, $this->guardianships->add($teen, $minor));
@@ -65,8 +65,8 @@ final class GuardianshipServiceTest extends PeopleTestCase
 
         $this->travelTo($start->addYear());
 
-        $this->assertSame([], $this->guardianships->childrenOf($guardian));
-        $this->assertSame([], $this->guardianships->guardiansOf($minor), 'Neither side names the other from the eighteenth birthday on.');
+        $this->assertSame([], $this->guardianships->getChildren($guardian));
+        $this->assertSame([], $this->guardianships->getGuardians($minor), 'Neither side names the other from the eighteenth birthday on.');
         $this->assertSame(1, $this->stored(Guardianship::class)->where('person_id', $minor->id)->count());
     }
 
@@ -78,7 +78,7 @@ final class GuardianshipServiceTest extends PeopleTestCase
         $this->assertTrue($this->guardianships->remove($guardian, $minor));
         $this->assertFalse($this->guardianships->remove($guardian, $minor));
 
-        $this->assertSame([], $this->guardianships->guardiansOf($minor));
+        $this->assertSame([], $this->guardianships->getGuardians($minor));
         $this->assertSame(1, $this->entries('guardianship', $tie->public_id, 'deleted'));
     }
 

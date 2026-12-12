@@ -6,7 +6,7 @@ namespace App\Services\AccessCards;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
-use App\Contracts\People\ChildrenAwaitingSignIn;
+use App\Contracts\People\ChildrenPendingSignIn;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Reference;
@@ -66,7 +66,7 @@ final readonly class AccessCards
      * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The lock while assigning.
      * @param  AccessCardNumbers  $numbers  The number's digest and its encryption.
-     * @param  ChildrenAwaitingSignIn  $children  Whether a person is a child who has never signed in.
+     * @param  ChildrenPendingSignIn  $children  Whether a person is a child who has never signed in.
      * @param  HookAnnouncer  $hooks  Announces each assignment and unassignment.
      * @param  CursorPager  $pager  Pages a person's cards.
      * @param  ClockInterface  $clock  The time now.
@@ -79,7 +79,7 @@ final readonly class AccessCards
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
         private AccessCardNumbers $numbers,
-        private ChildrenAwaitingSignIn $children,
+        private ChildrenPendingSignIn $children,
         private HookAnnouncer $hooks,
         private CursorPager $pager,
         private ClockInterface $clock,
@@ -113,7 +113,7 @@ final readonly class AccessCards
      */
     public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ActedBy $assignedBy, ?int $importLinkId = null, ?string $importField = null): AccessCard|Refusal
     {
-        if ($this->children->awaitsSignIn($person)) {
+        if ($this->children->isPendingSignIn($person)) {
             return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (D273).');
         }
         $replaced = null;

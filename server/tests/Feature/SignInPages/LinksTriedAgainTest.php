@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignInPages;
 
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\SignInPages\LinkType;
 use App\Models\People\Person;
 use App\Models\People\SignInAddressChange;
@@ -46,11 +46,11 @@ final class LinksTriedAgainTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $old = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $old = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $new = 'moved-'.Str::lower(Str::random(10)).'@example.org';
-        $addresses = $this->app->make(SignInAddresses::class);
-        DB::transaction(fn (): mixed => $addresses->changeOwn($person, $new));
-        $change = $addresses->latestChangeEndingSessions($person);
+        $addresses = $this->app->make(SignInAddressRepository::class);
+        DB::transaction(fn (): mixed => $addresses->changeOwnAddress($person, $new));
+        $change = $addresses->findLatestChangeEndingSessions($person);
         $this->assertNotNull($change);
         $this->outbox->unavailable[$old] = 1;
 
@@ -174,7 +174,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
         $this->transport();
         $this->settings->set(SignInPagesSettings::MESSAGE_ADDRESS_LINKS_PER_PERSON_PER_DAY, 5);
         $person = $this->people->person();
-        $taken = (string) $this->app->make(SignInAddresses::class)->of($this->people->withSignIn())?->value;
+        $taken = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($this->people->withSignIn())?->value;
         $messages = $this->app->make(LinkMessages::class);
         $this->asJob(function () use ($messages, $person, $taken): void {
             $messages->sendMessageAddress($person, $taken, 'the taken ask', null);
@@ -196,7 +196,7 @@ final class LinksTriedAgainTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
-        $address = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
         $this->outbox->unavailable[$address] = 1;
 
         $this->asJob(function () use ($person): void {
@@ -214,10 +214,10 @@ final class LinksTriedAgainTest extends NotificationsTestCase
     private function movedOwnAddress(): array
     {
         $person = $this->people->withSignIn();
-        $addresses = $this->app->make(SignInAddresses::class);
-        $old = (string) $addresses->of($person)?->value;
-        DB::transaction(fn (): mixed => $addresses->changeOwn($person, 'moved-'.Str::lower(Str::random(10)).'@example.org'));
-        $change = $addresses->latestChangeEndingSessions($person);
+        $addresses = $this->app->make(SignInAddressRepository::class);
+        $old = (string) $addresses->findForPerson($person)?->value;
+        DB::transaction(fn (): mixed => $addresses->changeOwnAddress($person, 'moved-'.Str::lower(Str::random(10)).'@example.org'));
+        $change = $addresses->findLatestChangeEndingSessions($person);
         $this->assertNotNull($change);
 
         return [$person, $old, $change];

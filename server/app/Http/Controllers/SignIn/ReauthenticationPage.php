@@ -75,7 +75,7 @@ final readonly class ReauthenticationPage extends SignInPageController
         if (! $reauthentication instanceof Reauthentication) {
             return $this->answer($waiting);
         }
-        $step = $this->secondFactor->forReauthentication($reauthentication);
+        $step = $this->secondFactor->getReauthenticationStep($reauthentication);
         if ($step !== null) {
             return $this->onTo($step);
         }

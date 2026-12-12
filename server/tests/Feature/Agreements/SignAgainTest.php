@@ -13,7 +13,7 @@ use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\PersonAgreementState;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -100,8 +100,8 @@ final class SignAgainTest extends AgreementsTestCase
 
         $this->assertTrue($this->signatures->isCurrent($person, $agreement, $lastBefore));
         $this->assertFalse($this->signatures->isCurrent($person, $agreement, $first));
-        $this->assertSame([$person->id => true], $this->signatures->currentOfEach([$person], $agreement, $lastBefore));
-        $this->assertSame([$person->id => false], $this->signatures->currentOfEach([$person], $agreement, $first));
+        $this->assertSame([$person->id => true], $this->signatures->isCurrentByPerson([$person], $agreement, $lastBefore));
+        $this->assertSame([$person->id => false], $this->signatures->isCurrentByPerson([$person], $agreement, $first));
         $this->assertSame([], $this->toSignOf($person, $agreement, $lastBefore), 'Before the day nothing is still to sign.');
         $this->assertSame([$second->id], $this->toSignOf($person, $agreement, $first), 'From the day the current version is.');
     }
@@ -167,12 +167,12 @@ final class SignAgainTest extends AgreementsTestCase
         $this->book->publish($agreement, 'The fourth text.', $fourthDay);
         $people = [$first, $second, $third];
 
-        $this->assertSame([$first->id => true, $second->id => true, $third->id => true], $this->signatures->currentOfEach($people, $agreement, $this->edgeOf($secondDay)['lastBefore']));
-        $this->assertSame([$first->id => false, $second->id => true, $third->id => true], $this->signatures->currentOfEach($people, $agreement, $this->edgeOf($secondDay)['first']), 'The third version, with no day, lifts nothing of the second\'s.');
-        $this->assertSame([$first->id => false, $second->id => true, $third->id => true], $this->signatures->currentOfEach($people, $agreement, $this->edgeOf($fourthDay)['lastBefore']));
-        $this->assertSame([$first->id => false, $second->id => false, $third->id => false], $this->signatures->currentOfEach($people, $agreement, $this->edgeOf($fourthDay)['first']));
+        $this->assertSame([$first->id => true, $second->id => true, $third->id => true], $this->signatures->isCurrentByPerson($people, $agreement, $this->edgeOf($secondDay)['lastBefore']));
+        $this->assertSame([$first->id => false, $second->id => true, $third->id => true], $this->signatures->isCurrentByPerson($people, $agreement, $this->edgeOf($secondDay)['first']), 'The third version, with no day, lifts nothing of the second\'s.');
+        $this->assertSame([$first->id => false, $second->id => true, $third->id => true], $this->signatures->isCurrentByPerson($people, $agreement, $this->edgeOf($fourthDay)['lastBefore']));
+        $this->assertSame([$first->id => false, $second->id => false, $third->id => false], $this->signatures->isCurrentByPerson($people, $agreement, $this->edgeOf($fourthDay)['first']));
         foreach ($people as $person) {
-            $this->assertSame($this->signatures->currentOfEach([$person], $agreement, $this->edgeOf($fourthDay)['first'])[$person->id], $this->signatures->isCurrent($person, $agreement, $this->edgeOf($fourthDay)['first']));
+            $this->assertSame($this->signatures->isCurrentByPerson([$person], $agreement, $this->edgeOf($fourthDay)['first'])[$person->id], $this->signatures->isCurrent($person, $agreement, $this->edgeOf($fourthDay)['first']));
         }
 
         $this->travelTo($this->edgeOf($fourthDay)['first']);
@@ -216,9 +216,9 @@ final class SignAgainTest extends AgreementsTestCase
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             $statements += str_contains($query->sql, '"agreement_') || str_contains($query->sql, '"document_versions"') ? 1 : 0;
         });
-        $this->signatures->currentOfEach([$people[0]], $agreement, $at);
+        $this->signatures->isCurrentByPerson([$people[0]], $agreement, $at);
         $one = $statements;
-        $judged = $this->signatures->currentOfEach($people, $agreement, $at);
+        $judged = $this->signatures->isCurrentByPerson($people, $agreement, $at);
 
         $this->assertSame($one, $statements - $one, 'Four people cost the statements one does.');
         $this->assertSame([$people[0]->id => false, $people[1]->id => true, $people[2]->id => true, $people[3]->id => false], $judged);
@@ -313,7 +313,7 @@ final class SignAgainTest extends AgreementsTestCase
      */
     private function toSignOf(Person $person, Document $agreement, \DateTimeImmutable $at): array
     {
-        $ofIt = array_filter($this->signatures->stillToSign($person, $at), static fn (DocumentVersion $version): bool => $version->document_id === $agreement->id);
+        $ofIt = array_filter($this->signatures->listUnsigned($person, $at), static fn (DocumentVersion $version): bool => $version->document_id === $agreement->id);
 
         return array_values(array_map(static fn (DocumentVersion $version): int => $version->id, $ofIt));
     }
@@ -360,7 +360,7 @@ final class SignAgainTest extends AgreementsTestCase
      */
     private function signAt(Document $agreement, Person $person, AgreementSigningPlace $place): void
     {
-        $signed = DB::transaction(fn (): object => $this->signatures->record(new SignatureToRecord($this->currentOf($agreement), $person, 'Typed Name', $place)));
+        $signed = DB::transaction(fn (): object => $this->signatures->recordSignature(new RecordSignatureRequest($this->currentOf($agreement), $person, 'Typed Name', $place)));
         $this->assertInstanceOf(AgreementSignature::class, $signed);
     }
 

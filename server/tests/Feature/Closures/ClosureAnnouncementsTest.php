@@ -93,13 +93,13 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $declared = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->declare($new, ActedBy::person($admin), static fn (): null => null));
         $this->assertInstanceOf(Closure::class, $declared);
         $this->keepClosure($declared->public_id);
-        $liftAsked = count($this->outbox->postPlacesLevels);
+        $liftAsked = count($this->outbox->destinationsLevels);
         $lifted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->lift($declared, ActedBy::person($admin), $writing($now->addDays(7)), static fn (): null => null));
         $this->assertInstanceOf(Closure::class, $lifted);
 
-        $this->assertSame([0, 0], [$this->outbox->postPlacesLevels[0], $this->outbox->postPlacesLevels[$liftAsked]], 'A declaration and a lift each check the announcement with no transaction open.');
+        $this->assertSame([0, 0], [$this->outbox->destinationsLevels[0], $this->outbox->destinationsLevels[$liftAsked]], 'A declaration and a lift each check the announcement with no transaction open.');
         $before = [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()];
-        $this->outbox->postPlacesThrow = true;
+        $this->outbox->destinationsThrow = true;
         $this->declareClosure($this->closureBody([[$event, 'cancel']], announcement: ['sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'storm-channel']]]), $this->boardAdmin())
             ->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertSame($before, [$this->stored(Closure::class)->count(), $this->stored(Announcement::class)->count()], 'No closure and no announcement.');

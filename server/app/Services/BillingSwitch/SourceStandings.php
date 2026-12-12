@@ -79,7 +79,7 @@ final readonly class SourceStandings
             $current = $this->runs->currentRun($pluginId);
             $running[$pluginId] = $current !== null && in_array($current->state, [ImportRunState::Waiting, ImportRunState::Running], true);
         }
-        $brought = $this->freshness->lastBroughtAtWhoeverBills($memberships);
+        $brought = $this->freshness->getLastImportedAtByBiller($memberships);
         $standings = [];
         foreach ($memberships as $membership) {
             $theirs = $linked[$membership->id] ?? [];

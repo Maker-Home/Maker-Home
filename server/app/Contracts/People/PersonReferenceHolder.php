@@ -24,7 +24,7 @@ interface PersonReferenceHolder
      *
      * @param  PersonMerge  $merge  The merge.
      */
-    public function refusalToMerge(PersonMerge $merge): ?Refusal;
+    public function checkMerge(PersonMerge $merge): ?Refusal;
 
     /**
      * Move every reference to the person merged to the person kept, through each record's audit path,

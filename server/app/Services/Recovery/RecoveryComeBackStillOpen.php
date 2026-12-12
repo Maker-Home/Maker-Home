@@ -27,7 +27,7 @@ final readonly class RecoveryComeBackStillOpen implements NotificationReason
      * @param  NotificationTarget  $target  The recipient, with the case's id among the values.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $case = $this->reader->find($target->parameters['caseId'] ?? '');
 

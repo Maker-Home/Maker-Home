@@ -27,7 +27,7 @@ final class ScriptedReason implements NotificationReason
      * @param  NotificationTarget  $target  The recipient.
      */
     #[\Override]
-    public function stillHolds(NotificationEntry $entry, NotificationTarget $target): bool
+    public function isStillValid(NotificationEntry $entry, NotificationTarget $target): bool
     {
         $this->asked++;
 

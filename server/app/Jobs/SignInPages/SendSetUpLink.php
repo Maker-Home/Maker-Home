@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\SignInPages;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\SignInPages\LinkLandings;
@@ -34,12 +34,12 @@ final class SendSetUpLink extends QueuedJob
     /**
      * Send the link, while the person may sign in.
      *
-     * @param  PersonRecords  $people  Finds the person.
+     * @param  PersonRepository  $people  Finds the person.
      * @param  SignInAccounts  $accounts  Whether they may sign in.
      * @param  LinkMessages  $messages  Makes and sends the link.
      * @param  LinkLandings  $landings  Where it lands.
      */
-    public function handle(PersonRecords $people, SignInAccounts $accounts, LinkMessages $messages, LinkLandings $landings): void
+    public function handle(PersonRepository $people, SignInAccounts $accounts, LinkMessages $messages, LinkLandings $landings): void
     {
         $found = $people->find($this->personId);
         $person = $found === null ? null : $accounts->byKey($found->id);

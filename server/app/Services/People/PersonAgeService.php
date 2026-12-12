@@ -38,16 +38,16 @@ final readonly class PersonAgeService implements PersonAges
      * The age in whole years on a day.
      *
      * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $day  The day.
+     * @param  \DateTimeImmutable  $date  The day.
      */
     #[\Override]
-    public function ageOn(Person $person, \DateTimeImmutable $day): ?int
+    public function getAgeOnDate(Person $person, \DateTimeImmutable $date): ?int
     {
         $born = $person->dateOfBirth();
         if ($born === null) {
             return null;
         }
-        $today = $day->setTimezone($this->zone());
+        $today = $date->setTimezone($this->zone());
         $age = (int) $today->format('Y') - (int) $born->format('Y');
         if ($today->format('md') < $born->format('md')) {
             $age--;
@@ -62,9 +62,9 @@ final readonly class PersonAgeService implements PersonAges
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function age(Person $person): ?int
+    public function getAge(Person $person): ?int
     {
-        return $this->ageOn($person, $this->clock->now());
+        return $this->getAgeOnDate($person, $this->clock->now());
     }
 
     /**
@@ -73,9 +73,9 @@ final readonly class PersonAgeService implements PersonAges
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function band(Person $person): ?AgeBand
+    public function getBand(Person $person): ?AgeBand
     {
-        return $this->bandOn($person, $this->clock->now());
+        return $this->getBandAt($person, $this->clock->now());
     }
 
     /**
@@ -85,13 +85,13 @@ final readonly class PersonAgeService implements PersonAges
      * @param  \DateTimeImmutable  $at  The moment.
      */
     #[\Override]
-    public function bandOn(Person $person, \DateTimeImmutable $at): ?AgeBand
+    public function getBandAt(Person $person, \DateTimeImmutable $at): ?AgeBand
     {
-        $age = $this->ageOn($person, $at);
+        $age = $this->getAgeOnDate($person, $at);
         if ($age === null) {
             return null;
         }
-        foreach ($this->bands() as $band) {
+        foreach ($this->listBands() as $band) {
             if ($band->contains($age)) {
                 return $band;
             }
@@ -109,7 +109,7 @@ final readonly class PersonAgeService implements PersonAges
      *                         check refuses to store.
      */
     #[\Override]
-    public function bands(): array
+    public function listBands(): array
     {
         $bands = PeopleSettings::ageBands($this->settings->structured(PeopleSettings::AGE_BANDS));
         if (is_string($bands)) {
@@ -136,7 +136,7 @@ final readonly class PersonAgeService implements PersonAges
     #[\Override]
     public function isKnownAdult(Person $person): bool
     {
-        $age = $this->age($person);
+        $age = $this->getAge($person);
 
         return $age !== null && $age >= self::ADULT_AGE;
     }
@@ -149,7 +149,7 @@ final readonly class PersonAgeService implements PersonAges
     #[\Override]
     public function isKnownUnder18(Person $person): bool
     {
-        $age = $this->age($person);
+        $age = $this->getAge($person);
 
         return $age !== null && $age < self::ADULT_AGE;
     }

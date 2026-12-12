@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\ReadIn;
 
 use App\Contracts\Capabilities\ExternalPayment;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\People\SignInAddressRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Services\Memberships\MembershipDays;
@@ -43,7 +43,7 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
         $plugin = $this->fakePlugin();
         $member = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $member);
-        $address = (string) $this->app->make(SignInAddresses::class)->of($member)?->value;
+        $address = (string) $this->app->make(SignInAddressRepository::class)->findForPerson($member)?->value;
         $soldAt = $this->onDay(-5, 10);
         $this->record($plugin, $this->payment('sq-report-a', 2_000, $soldAt, tax: 140, donation: 500, address: $address));
         $this->record($plugin, $this->payment('sq-report-b', 700, $this->onDay(-3, 15)));

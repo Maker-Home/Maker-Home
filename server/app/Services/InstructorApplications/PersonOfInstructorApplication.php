@@ -58,7 +58,7 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
      * @throws \LogicException When the hook names no application.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $applicationId = $hook->ids['instructorApplicationId'] ?? throw new \LogicException("The hook {$hook->name->value} names no instructor application, so the notification {$entry->key} has nobody to tell.");
         $application = $this->reader->find((string) $applicationId);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Requirements;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Models\People\Person;
@@ -24,14 +24,14 @@ final readonly class RequirementsMet
 {
     /**
      * @param  Requirements  $requirements  The agreements a list names.
-     * @param  Agreements  $agreements  Whether each person is asked and current in an agreement.
+     * @param  AgreementRepository  $agreements  Whether each person is asked and current in an agreement.
      * @param  IdentityChecks  $checks  Whose ID check is on record.
      * @param  AccessCards  $cards  Who has a card assigned.
      * @param  BadgeEnrollments  $badges  Who has a badge enrolled and used.
      */
     public function __construct(
         private Requirements $requirements,
-        private Agreements $agreements,
+        private AgreementRepository $agreements,
         private IdentityChecks $checks,
         private AccessCards $cards,
         private BadgeEnrollments $badges,
@@ -68,9 +68,9 @@ final readonly class RequirementsMet
         if ($agreements !== []) {
             $people = self::whole($people);
         }
-        $asked = $agreements === [] ? [] : $this->agreements->askedOf($people, array_values($agreements));
+        $asked = $agreements === [] ? [] : $this->agreements->listRequired($people, array_values($agreements));
         foreach ($agreements as $agreement) {
-            $current[$agreement->id] = $this->agreements->currentOfEach($people, $agreement, $at);
+            $current[$agreement->id] = $this->agreements->isCurrentByPerson($people, $agreement, $at);
         }
         $checked = isset($types[RequirementType::IdentityCheck->value]) ? $this->checks->latestOf($personKeys) : [];
         $wantsCards = isset($accepted[CredentialAccepts::AccessCard->value]) || isset($accepted[CredentialAccepts::Either->value]);

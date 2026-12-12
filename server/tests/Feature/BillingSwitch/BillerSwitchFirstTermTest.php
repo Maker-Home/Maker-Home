@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
@@ -46,7 +46,7 @@ final class BillerSwitchFirstTermTest extends BillingSwitchTestCase
         $legacy = $this->fromSource($legacyPayer, MembershipTermDays::monthBefore($today), $paidThrough);
         $this->heldBySubscription($legacyPayer, $legacy);
         $ending = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $this->asImport(fn (): Membership|Refusal => $this->app->make(Memberships::class)->endFromImport($ending, MembershipTermDays::after($today, -1)));
+        $this->asImport(fn (): Membership|Refusal => $this->app->make(MembershipRepository::class)->endFromImport($ending, MembershipTermDays::after($today, -1)));
 
         $rows = $this->rowsOf([$saved, $none, $byInvoice, $legacy, $ending]);
 
@@ -86,7 +86,7 @@ final class BillerSwitchFirstTermTest extends BillingSwitchTestCase
         $today = $this->billingToday();
         $payer = $this->payer();
         $membership = $this->fromSource($payer, MembershipTermDays::after($today, -32), MembershipTermDays::after($today, -2));
-        $this->asImport(fn (): Membership|Refusal => $this->app->make(Memberships::class)->endFromImport($membership, MembershipTermDays::after($today, -2)));
+        $this->asImport(fn (): Membership|Refusal => $this->app->make(MembershipRepository::class)->endFromImport($membership, MembershipTermDays::after($today, -2)));
 
         $this->assertRowIsWhatTheRunDoes($payer, $membership, 'notRenewed');
     }

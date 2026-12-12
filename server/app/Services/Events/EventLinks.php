@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Events;
 
 use App\Contracts\Authorizer;
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Events\EventLink as EventLinkAnswer;
@@ -53,8 +53,8 @@ final readonly class EventLinks
      * @param  ConnectionResolverInterface  $connections  The transaction a setting runs in. Its default connection is asked at each call.
      * @param  Authorizer  $permissions  Whether the caller may set each event's links.
      * @param  EventAudiences  $audiences  Whether the caller reads every event.
-     * @param  PersonRecords  $people  The person signed in.
-     * @param  Guardianships  $guardianships  The children under 18 of the person signed in.
+     * @param  PersonRepository  $people  The person signed in.
+     * @param  GuardianshipRepository  $guardianships  The children under 18 of the person signed in.
      * @param  RegistrationReader  $registrations  Which events the person, or a child of theirs, is registered for.
      * @param  EventDays  $days  The moment now.
      */
@@ -62,8 +62,8 @@ final readonly class EventLinks
         private ConnectionResolverInterface $connections,
         private Authorizer $permissions,
         private EventAudiences $audiences,
-        private PersonRecords $people,
-        private Guardianships $guardianships,
+        private PersonRepository $people,
+        private GuardianshipRepository $guardianships,
         private RegistrationReader $registrations,
         private EventDays $days,
     ) {}
@@ -204,7 +204,7 @@ final readonly class EventLinks
         if (! $person instanceof Person || $live === []) {
             return [];
         }
-        $registrants = [$person->id, ...array_map(static fn (Person $child): int => $child->id, $this->guardianships->childrenOf($person))];
+        $registrants = [$person->id, ...array_map(static fn (Person $child): int => $child->id, $this->guardianships->getChildren($person))];
         $named = array_values(array_map(intval(...), EventInstructor::query()->where('person_id', $person->id)->whereIn('event_id', $live)->pluck('event_id')->all()));
 
         return array_values(array_unique([...$named, ...$this->registrations->eventsRegisteredForAt($registrants, $live, $this->days->now())]));

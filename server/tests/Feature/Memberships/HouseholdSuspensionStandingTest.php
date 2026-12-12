@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\People\Households;
-use App\Contracts\People\Suspensions;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\SuspensionRepository;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Membership;
 use App\Support\ActedBy;
@@ -20,8 +20,8 @@ final class HouseholdSuspensionStandingTest extends MembershipsTestCase
 {
     public function test_a_households_membership_reads_suspended_from_its_payer_now_and_not_from_a_first_holder_who_left(): void
     {
-        $households = $this->app->make(Households::class);
-        $suspensions = $this->app->make(Suspensions::class);
+        $households = $this->app->make(HouseholdRepository::class);
+        $suspensions = $this->app->make(SuspensionRepository::class);
         [$admin, $as] = $this->signedIn([Permission::MembersMembershipView, Permission::MembersPersonView]);
         $left = $this->fixture->family();
         $paying = $this->fixture->family();

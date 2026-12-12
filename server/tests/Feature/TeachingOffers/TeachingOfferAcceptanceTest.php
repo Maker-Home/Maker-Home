@@ -46,7 +46,7 @@ final class TeachingOfferAcceptanceTest extends TeachingOffersTestCase
         $this->assertSame(EventState::Draft, $class->state());
         $this->assertSame([$teacher->id], array_map(static fn (Person $person): int => $person->id, $this->app->make(EventInstructors::class)->of([$class])[$class->id]));
         $this->assertCount(1, $this->hooksWith(HookName::TeachingOfferAccepted, 'teachingOfferId', $id));
-        $targets = $this->app->make(InstructorOfTeachingOffer::class)->targets($this->notice('teachingOffer.accepted'), $this->hook(HookName::TeachingOfferAccepted, ['teachingOfferId' => $id]));
+        $targets = $this->app->make(InstructorOfTeachingOffer::class)->getTargets($this->notice('teachingOffer.accepted'), $this->hook(HookName::TeachingOfferAccepted, ['teachingOfferId' => $id]));
         $this->assertCount(1, $targets);
         $this->assertSame($teacher->id, $targets[0]->recipient->person?->id);
         $this->assertSame($course->name, $targets[0]->parameters['course']);

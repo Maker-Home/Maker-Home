@@ -286,7 +286,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     protected function tieChat(Person $person): string
     {
         $account = 'U'.strtoupper(bin2hex(random_bytes(5)));
-        $tied = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->tie($person, $this->chat, $account, TiedBy::Hand)));
+        $tied = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => DB::transaction(fn (): mixed => $this->app->make(ChatAccounts::class)->link($person, $this->chat, $account, TiedBy::Hand)));
         $this->assertNotInstanceOf(Refusal::class, $tied);
 
         return $account;

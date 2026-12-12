@@ -434,7 +434,7 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
         $keptTreasurer = $this->people->person();
         $holder = $this->app->make(TimeEntryReferenceHolder::class);
 
-        $this->assertNull($holder->refusalToMerge(new PersonMerge($teacher, $keptTeacher, null)));
+        $this->assertNull($holder->checkMerge(new PersonMerge($teacher, $keptTeacher, null)));
         DB::transaction(static function () use ($holder, $teacher, $keptTeacher, $treasurer, $keptTreasurer): void {
             $holder->moveReferences(new PersonMerge($teacher, $keptTeacher, null));
             $holder->moveReferences(new PersonMerge($treasurer, $keptTreasurer, null));

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\Agreements\Agreements;
+use App\Contracts\Agreements\AgreementRepository;
 use App\Contracts\Ledger\PaidLineHandler;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
@@ -26,7 +26,7 @@ use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Registrations\PricingLevelChanges;
 use App\Services\Registrations\RegistrationPaidLines;
 use App\Services\Registrations\Registrations;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\PricingLevelInput;
@@ -169,7 +169,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $book = $this->app->make(TestAgreements::class);
         $version = $book->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
-        $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
+        $signed = DB::transaction(fn (): object => $this->app->make(AgreementRepository::class)->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
     }
 
@@ -238,7 +238,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
     {
         $tail = bin2hex(random_bytes(4));
 
-        return $this->app->make(PersonRecords::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
+        return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", dateOfBirth: $born, email: "person-{$tail}@example.org"));
     }
 
     /**

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Memberships;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\People\Households;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\People\HouseholdRepository;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -85,7 +85,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     {
         parent::setUp();
         // The run's first test migrates, and what that makes holds the announcer that was bound then.
-        foreach ([PersonRecords::class, PersonRecordService::class] as $holdsAnnouncer) {
+        foreach ([PersonRepository::class, PersonRecordService::class] as $holdsAnnouncer) {
             $this->app->forgetInstance($holdsAnnouncer);
         }
     }
@@ -111,7 +111,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
 
         $ended = $this->stored(Membership::class)->whereKey($own['membership']->id)->sole();
         $this->assertSame([MembershipTermDays::before($own['today']), 'Took a place on another payer\'s plan'], [$ended->ends_on, $ended->end_reason]);
-        $place = $this->app->make(Households::class)->placeOf($own['person']);
+        $place = $this->app->make(HouseholdRepository::class)->findMember($own['person']);
         $this->assertSame([$this->stored(Membership::class)->whereKey($invited['family']->id)->value('household_id'), $own['today']], [$place?->household_id, $place?->first_day], 'The place starts today, the day after the last day of their own.');
         $this->assertCount(1, $this->announced(HookName::MembershipEnded, $own['membership']->public_id));
         $void = $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $own['line']->id)->sole();
@@ -124,10 +124,10 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->assertSame([$own['membership']->id, $own['person']->id], [$invitation->ended_membership_id, $invitation->person_id]);
         $standings = $this->app->make(StandingService::class);
         $midnight = $this->app->make(MembershipDays::class)->startOf($own['today']);
-        $before = $standings->personAt($own['person'], $midnight->modify('-1 second'));
-        $after = $standings->personAt($own['person'], $midnight);
+        $before = $standings->getStatusAt($own['person'], $midnight->modify('-1 second'));
+        $after = $standings->getStatusAt($own['person'], $midnight);
         $this->assertSame([Standing::Good, $own['membership']->id, Standing::Good, $invited['family']->id], [$before->standing, $before->membership?->id, $after->standing, $after->membership?->id], 'The last second of yesterday is theirs by their own membership and the first of today by the plan: no moment without access they paid for.');
-        $this->assertSame(Standing::Ended, $standings->membershipAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
+        $this->assertSame(Standing::Ended, $standings->getMembershipStatusAt($ended, $midnight), 'Their own gives no access from today, which they were refunded.');
 
         $this->work();
 
@@ -438,7 +438,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     public function test_a_person_who_pays_for_two_memberships_of_their_own_is_refused_before_anything_is_written(): void
     {
         $own = $this->ownTerm();
-        $second = $this->app->make(Memberships::class)->open(new NewMembership($own['person'], $own['plan']));
+        $second = $this->app->make(MembershipRepository::class)->create(new NewMembership($own['person'], $own['plan']));
         $this->assertInstanceOf(Membership::class, $second);
         $invoice = $this->ledger()->raise(new NewInvoice($own['person'], LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $second->public_id, 'First term', new Money(2500, self::CURRENCY), new LineTerm($own['today'], $own['last']))),
@@ -533,7 +533,7 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
     {
         $this->assertNull($this->stored(Membership::class)->whereKey($own['membership']->id)->value('ends_on'), 'Their membership has not ended.');
         $this->assertSame(0, $this->stored(InvoiceAdjustment::class)->where('invoice_line_id', $own['line']->id)->count(), 'Nothing is voided.');
-        $this->assertNull($this->app->make(Households::class)->placeOf($own['person']), 'No place is given.');
+        $this->assertNull($this->app->make(HouseholdRepository::class)->findMember($own['person']), 'No place is given.');
         $this->assertNull($this->stored(MembershipInvitation::class)->where('public_id', $invited['id'])->value('accepted_at'));
     }
 

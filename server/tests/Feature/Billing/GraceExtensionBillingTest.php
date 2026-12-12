@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Billing;
 
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\Recovery\RecoveryCases;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\Recovery\RecoveryCaseRepository;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\Standing;
@@ -49,7 +49,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->app->forgetInstance(RecoveryCases::class);
+        $this->app->forgetInstance(RecoveryCaseRepository::class);
         $this->app->forgetInstance(RenewalCases::class);
         $this->app->make(ChargeFollowUps::class)->add(PaymentsChargeOrigin::RecoveryRetry, function (Charge $charge): void {
             $this->app->make(RecoveryRetries::class)->followUp($charge);
@@ -148,7 +148,7 @@ final class GraceExtensionBillingTest extends BillingTestCase
      */
     private function ownStanding(Membership $membership): Standing
     {
-        return $this->app->make(MembershipStandings::class)->ownStandingsAt([$membership], $this->app->make(MembershipDays::class)->now())[$membership->id];
+        return $this->app->make(MembershipStatuses::class)->getOwnStatusesAt([$membership], $this->app->make(MembershipDays::class)->now())[$membership->id];
     }
 
     /**

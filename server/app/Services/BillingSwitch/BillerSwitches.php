@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\BillingSwitch;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipBiller;
@@ -58,7 +58,7 @@ final readonly class BillerSwitches
      * @param  MembershipDueItems  $dueItems  Who pays, and whether a term invoiced here is unpaid.
      * @param  BillerSwitchReadiness  $readiness  The one decider of a switch to this system.
      * @param  BillingDays  $billingDays  Writes the billing day of a membership handed over.
-     * @param  Memberships  $memberships  The one place the biller changes.
+     * @param  MembershipRepository  $memberships  The one place the biller changes.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -67,7 +67,7 @@ final readonly class BillerSwitches
         private MembershipDueItems $dueItems,
         private BillerSwitchReadiness $readiness,
         private BillingDays $billingDays,
-        private Memberships $memberships,
+        private MembershipRepository $memberships,
     ) {}
 
     /**

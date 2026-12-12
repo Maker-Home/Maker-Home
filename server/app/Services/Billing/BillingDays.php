@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\RefusalCode;
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
  * through {@see newestRow()}. Each row names the membership it was written for, and a membership stands on
  * the account's day only where a row of the account names it: one the system never billed, such as one
  * assigned without charge, holds no day. Whether a membership has ended is its own standing, its holder's
- * suspension left out ({@see MembershipStandings::ownStandingsAt()}): good or in grace, it has not;
+ * suspension left out ({@see MembershipStatuses::getOwnStatusesAt()}): good or in grace, it has not;
  * lapsed or ended, it has. A row is written:
  *
  * - by {@see begin()}, the one entry for a paid term here, which decides from what is stored whether the
@@ -65,7 +65,7 @@ use Illuminate\Database\Eloquent\Builder;
  * and a move of it to another account carries the day across.
  *
  * For a membership the import source bills no row is read: its day is the mirror's, read through
- * {@see Memberships::paidThrough()}, so it follows the latest correction of a span, and shadow billing
+ * {@see MembershipRepository::getPaidThrough()}, so it follows the latest correction of a span, and shadow billing
  * asks on the day the source would charge (MIG-15).
  *
  * Every write is made inside the transaction of the paid term or the change of biller it belongs to, and
@@ -92,8 +92,8 @@ final readonly class BillingDays implements PersonReferenceHolder
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every write runs in. Its default connection is asked at each call.
      * @param  NamedLock  $locks  The account's lock.
-     * @param  Memberships  $memberships  A span's paid-through day as read now.
-     * @param  MembershipStandings  $standings  Whether a membership has ended, and its facts.
+     * @param  MembershipRepository  $memberships  A span's paid-through day as read now.
+     * @param  MembershipStatuses  $standings  Whether a membership has ended, and its facts.
      * @param  StandingPeople  $people  The person whose account a write is, held.
      * @param  MembershipDays  $days  Today, in the organization's days.
      * @param  float  $lockWaitSeconds  How long a write waits for another write of the same account, in seconds.
@@ -101,8 +101,8 @@ final readonly class BillingDays implements PersonReferenceHolder
     public function __construct(
         private ConnectionResolverInterface $connections,
         private NamedLock $locks,
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private StandingPeople $people,
         private MembershipDays $days,
         private float $lockWaitSeconds = 10.0,
@@ -154,7 +154,7 @@ final readonly class BillingDays implements PersonReferenceHolder
                 $periods[$period->membership_id][] = $period;
             }
         }
-        $paidThrough = $periods === [] ? [] : $this->memberships->paidThroughOf(array_merge(...array_values($periods)));
+        $paidThrough = $periods === [] ? [] : $this->memberships->getPaidThroughByPeriod(array_merge(...array_values($periods)));
         $accounts = array_map(static fn (Membership $membership): BillingAccount => BillingAccount::of($membership), array_values(array_filter($memberships, static fn (Membership $membership): bool => ! $membership->isInChargeElsewhere())));
         $newest = $this->newestRows($accounts);
         $days = [];
@@ -239,7 +239,7 @@ final readonly class BillingDays implements PersonReferenceHolder
         if (! $isNamed) {
             return $this->write($account, $this->carriedDay($account, $stored) ?? $day, $stored->id);
         }
-        if ($newest->counted_from === $day || ! in_array($this->standings->ownStandingsAt([$stored], $eve)[$stored->id], self::ENDED, true)) {
+        if ($newest->counted_from === $day || ! in_array($this->standings->getOwnStatusesAt([$stored], $eve)[$stored->id], self::ENDED, true)) {
             return new BillingDay($newest->counted_from);
         }
         $paid = $this->lastPaid($this->billedOn($account, $named), $stored, $day);
@@ -310,7 +310,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * fixed number of statements however many memberships there are, twelve in all: one each for whether
      * the table is there, the spans the import recorded, their corrections, the accounts' rows and the
      * memberships on those accounts, and the seven of one read of the other memberships' standings
-     * ({@see MembershipStandings::ownStandingsAt()}), left out where no other is named; none for an
+     * ({@see MembershipStatuses::getOwnStatusesAt()}), left out where no other is named; none for an
      * empty list.
      *
      * @param  list<Membership>  $memberships  The memberships, as stored.
@@ -327,7 +327,7 @@ final readonly class BillingDays implements PersonReferenceHolder
             ->where('recorded_by', PeriodSource::Import)->orderBy('id')->get() as $period) {
             $periods[$period->membership_id][] = $period;
         }
-        $paidThrough = $this->memberships->paidThroughOf(array_merge([], ...array_values($periods)));
+        $paidThrough = $this->memberships->getPaidThroughByPeriod(array_merge([], ...array_values($periods)));
         $accounts = [];
         foreach ($memberships as $membership) {
             $accounts[$membership->id] = BillingAccount::of($membership);
@@ -345,7 +345,7 @@ final readonly class BillingDays implements PersonReferenceHolder
                 $everyOther[$other->id] = $other;
             }
         }
-        $standings = $everyOther === [] ? [] : $this->standings->ownStandingsAt(array_values($everyOther), $this->days->now());
+        $standings = $everyOther === [] ? [] : $this->standings->getOwnStatusesAt(array_values($everyOther), $this->days->now());
         $days = [];
         foreach ($memberships as $membership) {
             $mirrored = self::mirrorDay($periods[$membership->id] ?? [], $paidThrough);
@@ -442,7 +442,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * @param  PersonMerge  $merge  The merge.
      */
     #[\Override]
-    public function refusalToMerge(PersonMerge $merge): ?Refusal
+    public function checkMerge(PersonMerge $merge): ?Refusal
     {
         if (! $this->present()) {
             return null;
@@ -553,7 +553,7 @@ final readonly class BillingDays implements PersonReferenceHolder
             ->whereIn('payer_person_id', [$merge->from->id, $merge->to->id])
             ->where('billed_by', MembershipBiller::Here)->orderBy('id')->get()->all());
         $running = null;
-        foreach ($this->standings->ownStandingsAt($memberships, $this->days->now()) as $id => $standing) {
+        foreach ($this->standings->getOwnStatusesAt($memberships, $this->days->now()) as $id => $standing) {
             if (in_array($standing, self::NOT_ENDED, true)) {
                 foreach ($memberships as $membership) {
                     if ($membership->id === $id) {
@@ -579,7 +579,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     {
         $periods = array_values(MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import)->orderBy('id')->get()->all());
 
-        return self::mirrorDay($periods, $this->memberships->paidThroughOf($periods));
+        return self::mirrorDay($periods, $this->memberships->getPaidThroughByPeriod($periods));
     }
 
     /**
@@ -824,7 +824,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     {
         $others = self::otherBilledOn($this->membershipsOn($account), $membership, $named);
 
-        return self::runningAmong($others, $this->standings->ownStandingsAt($others, $at));
+        return self::runningAmong($others, $this->standings->getOwnStatusesAt($others, $at));
     }
 
     /**
@@ -911,7 +911,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     private function lastPaid(array $memberships, ?Membership $leaveOutOf, ?string $fromDay): array
     {
         $answer = ['open' => false, 'last' => null, 'membership' => null];
-        $facts = $this->standings->factsOf($memberships);
+        $facts = $this->standings->getFactsByMembership($memberships);
         foreach ($memberships as $membership) {
             $own = $facts[$membership->id];
             if ($leaveOutOf !== null && $fromDay !== null && $membership->id === $leaveOutOf->id) {

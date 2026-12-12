@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Purchases;
 
 use App\Contracts\NamedLock;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Purchases\PurchaseType;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Ledger\LedgerInvoiceType;
@@ -71,10 +71,10 @@ final class TestPurchaseType implements PurchaseType
     public int $placedTold = 0;
 
     /**
-     * @param  ?PersonRecords  $people  Puts a buyer not on record on record; null for a test that places nothing.
+     * @param  ?PersonRepository  $people  Puts a buyer not on record on record; null for a test that places nothing.
      * @param  ?NamedLock  $namedLocks  Takes the locks of a test that makes placing a deadlock's victim; null for none.
      */
-    public function __construct(private readonly ?PersonRecords $people = null, private readonly ?NamedLock $namedLocks = null) {}
+    public function __construct(private readonly ?PersonRepository $people = null, private readonly ?NamedLock $namedLocks = null) {}
 
     /**
      * The refusal a test set.

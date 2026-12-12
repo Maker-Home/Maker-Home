@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Items;
 
-use App\Contracts\Memberships\Memberships;
+use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Items\RecurringItemState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipWriter;
@@ -210,7 +210,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $due = (string) $this->app->make(RecurringItemReader::class)->view($coveredOnce)->facts->nextDueOn();
         $dayBefore = CarbonImmutable::parse($due)->subDay()->format('Y-m-d');
         foreach ([$paid, $unpaid] as $membership) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($membership, $this->dayOf(21), $dayBefore, MembershipWriter::Payment));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->dayOf(21), $dayBefore, MembershipWriter::Payment));
         }
         $this->setIncluded($item, [$plan->public_id => 1]);
         $this->travelTo(CarbonImmutable::parse($due)->setTime(12, 0));
@@ -220,7 +220,7 @@ final class IncludedTermsTest extends IncludedUnitsTestCase
         $this->cover();
         $this->assertCount(1, $this->periodsOf($coveredOnce), 'Not covered before the renewal is paid.');
 
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Memberships::class)->recordPeriod($paid, $due, CarbonImmutable::parse($due)->addDays(29)->format('Y-m-d'), MembershipWriter::Payment));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(MembershipRepository::class)->recordPeriod($paid, $due, CarbonImmutable::parse($due)->addDays(29)->format('Y-m-d'), MembershipWriter::Payment));
         $this->cover();
         $this->assertNotNull($this->periodsOf($coveredOnce)[1]->item_included_unit_id ?? null, 'Covered under the row once the renewal is paid.');
         $this->assertSame([], $this->dueFor($renewed->public_id, $due));

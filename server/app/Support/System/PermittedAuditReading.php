@@ -6,7 +6,7 @@ namespace App\Support\System;
 
 use App\Contracts\AuditReadAllowance;
 use App\Contracts\Authorizer;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -29,12 +29,12 @@ final class PermittedAuditReading implements AuditReadAllowance
     /**
      * @param  Caller  $caller  Who is reading.
      * @param  Authorizer  $permissions  The one permission function.
-     * @param  PersonRecords  $people  The person a merged record's id leads to.
+     * @param  PersonRepository  $people  The person a merged record's id leads to.
      */
     public function __construct(
         private readonly Caller $caller,
         private readonly Authorizer $permissions,
-        private readonly PersonRecords $people,
+        private readonly PersonRepository $people,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final class PermittedAuditReading implements AuditReadAllowance
     public function canSee(string $personId, VisibilityClass $class): bool
     {
         if (! isset($this->visible[$personId])) {
-            $kept = PublicId::fromText($this->people->keptFor([$personId])[$personId] ?? $personId);
+            $kept = PublicId::fromText($this->people->resolveMergedIds([$personId])[$personId] ?? $personId);
             $this->visible[$personId] = $kept instanceof PublicId
                 ? array_map(static fn (VisibilityClass $seen): string => $seen->value, $this->permissions->visibleClasses($this->caller, $kept))
                 : [];

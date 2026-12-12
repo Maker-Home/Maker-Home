@@ -69,7 +69,7 @@ final readonly class InstructorsOfAttendanceDue implements NotificationReceivers
      * @throws \LogicException When the hook names no event.
      */
     #[\Override]
-    public function targets(NotificationEntry $entry, HookAnnouncement $hook): array
+    public function getTargets(NotificationEntry $entry, HookAnnouncement $hook): array
     {
         $eventId = $hook->ids['eventId'] ?? throw new \LogicException("The hook {$hook->name->value} names no event, so the notification {$entry->key} has nobody to tell.");
         $event = Event::query()->where('public_id', $eventId)->first();

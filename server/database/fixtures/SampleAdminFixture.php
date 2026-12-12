@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Memberships\Memberships;
-use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\PersonRecords;
-use App\Contracts\People\SignInAddresses;
+use App\Contracts\Memberships\MembershipRepository;
+use App\Contracts\Memberships\MembershipStatuses;
+use App\Contracts\People\PersonRepository;
+use App\Contracts\People\SignInAddressRepository;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\People\SignInAddressOutcome;
+use App\Enums\People\SignInAddressResult;
 use App\Models\Documents\Document;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
@@ -23,7 +23,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\ActedBy;
-use App\Support\Agreements\SignatureToRecord;
+use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\People\NewPerson;
 use App\Support\Permissions\StartingRoles;
@@ -56,14 +56,14 @@ final readonly class SampleAdminFixture
      * @param  RuntimeEnvironment  $environment  Where this runs.
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  SignInAccounts  $accounts  Who signs in with the address.
-     * @param  SignInAddresses  $signInAddresses  Gives a person made here their sign-in address.
-     * @param  PersonRecords  $people  Makes the person.
+     * @param  SignInAddressRepository  $signInAddresses  Gives a person made here their sign-in address.
+     * @param  PersonRepository  $people  Makes the person.
      * @param  SystemAdmins  $systemAdmins  Gives the role.
      * @param  RoleHoldings  $holdings  Who holds it now.
      * @param  Passwords  $passwords  Checks and sets the password.
      * @param  RoleGrantService  $grants  Gives the second sample sign-in their role.
-     * @param  Memberships  $memberships  Assigns their membership.
-     * @param  MembershipStandings  $standings  Whether a membership covers them.
+     * @param  MembershipRepository  $memberships  Assigns their membership.
+     * @param  MembershipStatuses  $standings  Whether a membership covers them.
      * @param  AgreementDocuments  $agreements  The current version of each agreement.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PersonFixture  $personFixture  The day an adult was born on.
@@ -73,14 +73,14 @@ final readonly class SampleAdminFixture
         private RuntimeEnvironment $environment,
         private ConnectionInterface $database,
         private SignInAccounts $accounts,
-        private SignInAddresses $signInAddresses,
-        private PersonRecords $people,
+        private SignInAddressRepository $signInAddresses,
+        private PersonRepository $people,
         private SystemAdmins $systemAdmins,
         private RoleHoldings $holdings,
         private Passwords $passwords,
         private RoleGrantService $grants,
-        private Memberships $memberships,
-        private MembershipStandings $standings,
+        private MembershipRepository $memberships,
+        private MembershipStatuses $standings,
         private AgreementDocuments $agreements,
         private AgreementSignatures $signatures,
         private PersonFixture $personFixture,
@@ -156,7 +156,7 @@ final readonly class SampleAdminFixture
                 $this->passwords->set($person, SampleAdmin::MEMBERSHIP_PASSWORD);
             }
             $now = $this->clock->now();
-            if (! $this->standings->coveredInForceAt($person, $now)) {
+            if (! $this->standings->isCoveredAt($person, $now)) {
                 $membership = $this->memberships->assign($person, $plan, 'The second sample sign-in.', null, ActedBy::person($assigner));
                 if ($membership instanceof Refusal) {
                     throw new \LogicException("The second sample sign-in's membership was refused: {$membership->devMessage}");
@@ -164,7 +164,7 @@ final readonly class SampleAdminFixture
             }
             $toSign = array_values(array_filter($agreements, fn (Document $agreement): bool => ! $this->signatures->isCurrent($person, $agreement, $now)));
             foreach ($toSign === [] ? [] : $this->agreements->currentVersions($toSign) as $version) {
-                $signed = $this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining, null));
+                $signed = $this->signatures->recordSignature(new RecordSignatureRequest($version, $person, $person->display_name, AgreementSigningPlace::Joining, null));
                 if ($signed instanceof Refusal) {
                     throw new \LogicException("The second sample sign-in's signature was refused: {$signed->devMessage}");
                 }
@@ -212,11 +212,11 @@ final readonly class SampleAdminFixture
      */
     private function made(string $address, NewPerson $facts): Person
     {
-        if ($this->signInAddresses->isTaken($address)) {
+        if ($this->signInAddresses->isSignInAddressTaken($address)) {
             throw new \LogicException('A sample admin\'s address is held by somebody who may not sign in.');
         }
         $person = $this->people->create($facts);
-        if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
+        if ($this->signInAddresses->changeOwnAddress($person, $address) !== SignInAddressResult::Changed) {
             throw new \LogicException('A new person is given a sign-in address nobody has.');
         }
 

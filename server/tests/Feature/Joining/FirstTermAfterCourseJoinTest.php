@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Joining;
 
-use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Ledger\InvoiceLineType;
@@ -67,7 +67,7 @@ final class FirstTermAfterCourseJoinTest extends JoiningTestCase
 
         $person = $this->peopleAt($body['email'])[0];
         $membership = $this->stored(Membership::class)->where('person_id', $person->id)->sole();
-        $standing = $this->app->make(MembershipStandings::class)->personNow($person);
+        $standing = $this->app->make(MembershipStatuses::class)->getStatusNow($person);
         $this->assertSame([Standing::Pending, true, true], [$standing->standing, $standing->firstTermWaits, $standing->isEventMember()], 'Pending until the term starts, a member for events meanwhile.');
         $this->assertNotContains(HookName::MembershipStarted, array_map(static fn (array $hook): HookName => $hook[0], $this->hooks->announced), 'Its start is announced when the term starts.');
         $this->assertSame([$person->public_id], $this->joinedAnnounced(), 'Joined at payment, which sends the welcome and the invitation to chat.');

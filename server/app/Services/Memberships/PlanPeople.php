@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\People\Guardianships;
-use App\Contracts\People\Households;
+use App\Contracts\People\GuardianshipRepository;
+use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonAges;
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\People\PlanChildren;
-use App\Contracts\People\SignInAddresses;
-use App\Contracts\SignIn\SignInSessions;
+use App\Contracts\People\SignInAddressRepository;
+use App\Contracts\SignIn\SignInSessionRepository;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\MembershipInvitationState;
@@ -54,17 +54,17 @@ final readonly class PlanPeople
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  MembershipService  $memberships  Holds the membership, and lets it cover the household.
-     * @param  Households  $households  The household and its places.
-     * @param  PersonRecords  $people  Makes a child's record.
-     * @param  SignInAddresses  $signIns  A child's sign-in address, and the caller's own.
-     * @param  Guardianships  $guardians  Makes the payer a child's guardian.
+     * @param  HouseholdRepository  $households  The household and its places.
+     * @param  PersonRepository  $people  Makes a child's record.
+     * @param  SignInAddressRepository  $signIns  A child's sign-in address, and the caller's own.
+     * @param  GuardianshipRepository  $guardians  Makes the payer a child's guardian.
      * @param  SetUpLinks  $setUpLinks  Asks for a set-up link.
      * @param  PlanChildren  $children  Which band makes a child.
      * @param  PersonAges  $ages  The bands as set now.
      * @param  PeopleAnnouncements  $peopleHooks  Announces a person taken off.
      * @param  PlanPlaces  $places  The places a plan has left, and the announcement of a person put on it.
      * @param  MembershipInvitations  $invitations  Invites an adult.
-     * @param  SignInSessions  $sessions  Whether a person has signed in.
+     * @param  SignInSessionRepository  $sessions  Whether a person has signed in.
      * @param  Dispatcher  $jobs  Pushes the notice of a taking off.
      * @param  MembershipDays  $days  Today, and the moment now.
      * @param  IntegrationKeyService  $integrationKeys  The maker of an integration key that acts, whose own address a key may not give.
@@ -72,17 +72,17 @@ final readonly class PlanPeople
     public function __construct(
         private ConnectionResolverInterface $connections,
         private MembershipService $memberships,
-        private Households $households,
-        private PersonRecords $people,
-        private SignInAddresses $signIns,
-        private Guardianships $guardians,
+        private HouseholdRepository $households,
+        private PersonRepository $people,
+        private SignInAddressRepository $signIns,
+        private GuardianshipRepository $guardians,
         private SetUpLinks $setUpLinks,
         private PlanChildren $children,
         private PersonAges $ages,
         private PeopleAnnouncements $peopleHooks,
         private PlanPlaces $places,
         private MembershipInvitations $invitations,
-        private SignInSessions $sessions,
+        private SignInSessionRepository $sessions,
         private Dispatcher $jobs,
         private MembershipDays $days,
         private IntegrationKeyService $integrationKeys,
@@ -104,7 +104,7 @@ final readonly class PlanPeople
      */
     public function add(Membership $membership, PlanPersonAsk $ask, ActedBy $by): true|Refusal
     {
-        $bands = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->bands());
+        $bands = array_map(static fn (AgeBand $band): int => $band->from, $this->ages->listBands());
         if (! in_array($ask->ageBand, $bands, true)) {
             $named = implode(', ', $bands);
 
@@ -206,7 +206,7 @@ final readonly class PlanPeople
             }
             [$stored, $payer] = $held;
             $household = $this->places->householdOf($stored);
-            $place = $this->households->placeOf($person);
+            $place = $this->households->findMember($person);
             if ($household === null || $person->id === $payer->id || $place?->household_id !== $household->id) {
                 return StandardRefusals::notFound();
             }
@@ -220,10 +220,10 @@ final readonly class PlanPeople
             if ($email !== null && $place->link_asked_at !== null) {
                 return StandardRefusals::malformed(['email' => 'An email address was given already. To use another, remove this person and add them again.'], 'An address is given once; after a link was asked, Send again sends to the address on record (MEM-2, SEC-16).');
             }
-            if ($this->sessions->everSignedIn([$person->id]) !== []) {
+            if ($this->sessions->listEverSignedIn([$person->id]) !== []) {
                 return true;
             }
-            $address = $this->signIns->of($person);
+            $address = $this->signIns->findForPerson($person);
             if ($email !== null) {
                 if ($this->isOwnAddress($email, $payer, ...$this->owners($by))) {
                     return StandardRefusals::malformed(['email' => 'Give the person\'s own email address, not yours.'], 'Each person signs in with an address of their own (D124).');
@@ -232,7 +232,7 @@ final readonly class PlanPeople
                     return StandardRefusals::malformed(['email' => 'Their email address is confirmed, so only they change it.'], 'A confirmed sign-in address is the person\'s own to change (MEM-20).');
                 }
                 // An address another record signs in with is not given, and the answer is the same (SEC-16).
-                $this->signIns->giveUnconfirmed($person, $email);
+                $this->signIns->setUnconfirmedAddress($person, $email);
             } elseif ($address === null && $place->link_asked_at === null) {
                 // Once a link was asked for, one is asked again whatever became of the address given, so the
                 // answer never tells whether another record signs in with it (SEC-16).
@@ -268,7 +268,7 @@ final readonly class PlanPeople
         if ($ask->email !== null) {
             // An address another record signs in with is not given, and the link is asked for all the same,
             // so the answer and the work are alike whatever the address (SEC-16).
-            $this->signIns->giveFirst($child, $ask->email);
+            $this->signIns->setFirstAddress($child, $ask->email);
             $this->households->noteLinkAsked($household, $child);
             $this->setUpLinks->send($child);
         }
@@ -289,7 +289,7 @@ final readonly class PlanPeople
         if ($household !== null) {
             return $household;
         }
-        $made = $this->households->of($payer) ?? $this->households->create($payer);
+        $made = $this->households->findForPerson($payer) ?? $this->households->create($payer);
         if ($made instanceof Refusal) {
             return $made;
         }
@@ -309,7 +309,7 @@ final readonly class PlanPeople
      */
     private function isOn(Household $household, Person $person): bool
     {
-        return $this->households->placeOf($person)?->household_id === $household->id;
+        return $this->households->findMember($person)?->household_id === $household->id;
     }
 
     /**
@@ -343,7 +343,7 @@ final readonly class PlanPeople
     private function isOwnAddress(string $email, Person ...$people): bool
     {
         foreach ($people as $person) {
-            foreach ([$this->signIns->of($person)?->value, $this->people->email($person)?->value] as $own) {
+            foreach ([$this->signIns->findForPerson($person)?->value, $this->people->getEmail($person)?->value] as $own) {
                 if ($own !== null && mb_strtolower($own) === mb_strtolower($email)) {
                     return true;
                 }

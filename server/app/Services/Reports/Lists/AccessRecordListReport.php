@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\People\PersonRecords;
+use App\Contracts\People\PersonRepository;
 use App\Contracts\Reports\ListReport;
 use App\Contracts\Reports\WholeReport;
 use App\Enums\Access\AccessAction;
@@ -61,7 +61,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
 
     /**
      * @param  AccessRecords  $records  The list's own query.
-     * @param  PersonRecords  $people  The person a filter names.
+     * @param  PersonRepository  $people  The person a filter names.
      * @param  Tools  $tools  The tool a filter names.
      * @param  Areas  $areas  The area a filter names, and the areas inside it.
      * @param  HardwareService  $hardware  The piece of hardware a filter names.
@@ -69,7 +69,7 @@ final readonly class AccessRecordListReport implements ListReport, WholeReport
      */
     public function __construct(
         private AccessRecords $records,
-        private PersonRecords $people,
+        private PersonRepository $people,
         private Tools $tools,
         private Areas $areas,
         private HardwareService $hardware,
