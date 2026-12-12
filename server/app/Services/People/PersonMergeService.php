@@ -6,6 +6,7 @@ namespace App\Services\People;
 
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\SignInAddresses;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
@@ -13,6 +14,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Ledger\Ledger;
+use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\Caller;
 use App\Support\People\PersonMerge;
 use App\Support\People\PersonReferenceHolders;
@@ -22,9 +24,11 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Merging two people (docs/design.md MEM-14): the one place it is done, in one transaction.
  *
- * Nobody merges their own record (PRM-7): a caller who is one of the two is refused before anything
- * is read, and so is an integration key whose maker is one of the two, read where the maker was merged
- * into another record, since a key acts within its maker's authority. It takes both people's ledger locks
+ * A merge moves the merged record's roles and certifications to the record kept, so a caller who is one
+ * of the two records merges their own record only where the other record holds no permission they lack
+ * (PRM-7): otherwise they are refused before anything is read, and so is an integration key whose maker is
+ * one of the two, read where the maker was merged into another record, since a key acts within its maker's
+ * authority. A holder of the global admin permission lacks none. It takes both people's ledger locks
  * first, the ledger's one order ({@see Ledger}), so a write of either one's money under way finishes first
  * and one that starts meanwhile waits and finds its payer merged; then it locks both people's rows, in
  * row-key order so two merges cannot wait on each other, reads again that both still stand, and reads both rows again under the lock, so what the holders compare
@@ -47,6 +51,7 @@ final readonly class PersonMergeService implements PersonMerger
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      * @param  KeyColumns  $keyColumns  Whether the records a merge changes keep a key yet.
      * @param  Ledger  $ledger  Both people's ledger locks, taken before their rows.
+     * @param  RoleHoldings  $holdings  What each of the two records holds, for a merge of the caller's own.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -57,6 +62,7 @@ final readonly class PersonMergeService implements PersonMerger
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private Ledger $ledger,
+        private RoleHoldings $holdings,
     ) {}
 
     /**
@@ -73,16 +79,23 @@ final readonly class PersonMergeService implements PersonMerger
         if ($kept->id === $merged->id) {
             return new Refusal(RefusalCode::SameRecord, 'A record is not merged into itself.', 'The two records named are one record.');
         }
-        if ($by?->personId !== null && in_array($by->personId->value, [$kept->public_id, $merged->public_id], true)) {
-            return self::own();
+        if ($by?->personId !== null) {
+            $self = match ($by->personId->value) {
+                $kept->public_id => $kept,
+                $merged->public_id => $merged,
+                default => null,
+            };
+            if ($self !== null && ($refusal = $this->own($self, $self->id === $kept->id ? $merged : $kept)) !== null) {
+                return $refusal;
+            }
         }
         $actedBy = $by === null ? null : $this->actors->of($by);
         // A key acts within its maker's authority, so it merges neither its maker's own record, nor the record
         // its maker was merged into (MEM-14, API-22).
         if ($actedBy !== null && $actedBy->isKey()) {
             $maker = $this->responsible->of($actedBy);
-            if ($maker !== null && in_array($maker->id, [$kept->id, $merged->id], true)) {
-                return self::own();
+            if ($maker !== null && in_array($maker->id, [$kept->id, $merged->id], true) && ($refusal = $this->own($maker, $maker->id === $kept->id ? $merged : $kept)) !== null) {
+                return $refusal;
             }
             $pending = $this->keyColumns->refusal($actedBy, 'merge records', ['certification_holdings.revoked_by_integration_key_id']);
             if ($pending !== null) {
@@ -145,11 +158,29 @@ final readonly class PersonMergeService implements PersonMerger
     }
 
     /**
-     * The refusal of a merge of the caller's own record, or of the record of the maker of the key that calls.
+     * The refusal of a merge of the caller's own record, or of the record of the maker of the key that
+     * calls, with a record that holds a permission the caller's record lacks, which would raise the caller
+     * (PRM-7). Null where the other record holds nothing the caller lacks everywhere, a permission held under a
+     * limit alone included, or where the caller holds the global admin permission, which lacks none.
+     *
+     * @param  Person  $self  The caller's own record, one of the two.
+     * @param  Person  $other  The other record.
      */
-    private static function own(): Refusal
+    private function own(Person $self, Person $other): ?Refusal
     {
-        return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record. Another admin does.', 'The caller is one of the two records named, or the key that calls was made by one of them, and nobody merges their own (PRM-7).');
+        $mine = $this->holdings->of($self->id);
+        if ($mine->gives(Permission::SystemGlobalAdmin)) {
+            return null;
+        }
+        $theirs = $this->holdings->of($other->id);
+        $held = [...array_keys($mine->given), ...array_keys($mine->certified)];
+        foreach ([...array_keys($theirs->given), ...array_keys($theirs->certified), ...array_keys($theirs->limited)] as $key) {
+            if (! in_array($key, $held, true)) {
+                return new Refusal(RefusalCode::OwnRecord, 'You cannot merge your own record with one that has permissions you lack. Another admin does.', 'The caller is one of the two records named, or the key that calls was made by one of them, and the other record holds a permission the caller lacks, which nobody gives themselves (PRM-7).');
+            }
+        }
+
+        return null;
     }
 
     /**

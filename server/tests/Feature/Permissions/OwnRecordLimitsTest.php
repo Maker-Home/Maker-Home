@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Permissions;
 
 use App\Contracts\Memberships\Memberships;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\FreeMonthGrant;
@@ -21,7 +22,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * All permissions is every permission a role can give and nothing more (docs/design.md PRM-3, PRM-7, SEC-61,
  * MEM-14, MEM-21): what the code refuses a person on their own record it refuses a holder of the global admin
  * permission too. Each limit is asked through its operation, by a system admin on their own record, and
- * nothing is written: merging their own record by either merge, changing their own sign-in address by the
+ * nothing is written: merging their own record with one that holds a permission they lack, which a
+ * system admin never does, so a system admin merges a record into their own, changing their own sign-in address by the
  * admin's operation, resetting their own second factor, giving free months to their own membership, and
  * extending the grace of their own membership. Their own roles, a raise of a role or a certification they
  * hold, and the five limits of a private photo, a legal name and a date of birth are held where those parts
@@ -33,18 +35,21 @@ final class OwnRecordLimitsTest extends MembershipsTestCase
 {
     private const string REASON = 'Between jobs; will pay at the end of the month.';
 
-    public function test_a_system_admin_does_not_merge_their_own_record_by_either_merge(): void
+    public function test_a_system_admin_merges_a_record_that_holds_a_role_and_a_plain_one_into_their_own(): void
     {
         [$admin, $as] = $this->systemAdmin();
         $other = $this->people->withSignIn();
+        $this->givePermissions($other, self::everyPermissionOf([Area::Events]));
+        $plain = $this->people->person();
 
-        $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/merge', ['mergedPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))
-            ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
-        $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/mergeWithSignIn', ['mergedPersonId' => $admin->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$other->public_id, $as))
-            ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/mergeWithSignIn', ['mergedPersonId' => $other->public_id, 'keepSignInOfPersonId' => $admin->public_id], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))
+            ->assertStatus(200)->assertJsonPath('id', $admin->public_id);
+        $this->callOperation('POST', '/api/v1/people/'.$admin->public_id.'/mergeWithSignIn', ['mergedPersonId' => $plain->public_id, 'keepSignInOfPersonId' => $admin->public_id], $this->withTagOf('/api/v1/people/'.$admin->public_id, $as))
+            ->assertStatus(200)->assertJsonPath('id', $admin->public_id);
 
         $this->assertNull($this->stored(Person::class)->whereKey($admin->id)->value('merged_into_person_id'));
-        $this->assertNull($this->stored(Person::class)->whereKey($other->id)->value('merged_into_person_id'));
+        $this->assertSame($admin->id, $this->stored(Person::class)->whereKey($other->id)->value('merged_into_person_id'));
+        $this->assertSame($admin->id, $this->stored(Person::class)->whereKey($plain->id)->value('merged_into_person_id'));
     }
 
     public function test_a_system_admin_does_not_change_their_own_sign_in_address_by_the_admins_operation(): void

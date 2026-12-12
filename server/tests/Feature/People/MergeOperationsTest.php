@@ -19,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * where neither has a sign-in is a members manager's; one where either has a sign-in belongs to the
  * other operation, a system admin's, with a reauthentication each time, and keeps exactly the sign-in chosen.
  * Both keep both histories, and two people in different households, or with different dates of birth,
- * are not merged. Nobody merges their own record, and a merge that moves a role is a system admin's.
+ * are not merged. Nobody merges their own record with one that holds a permission they lack, and a merge
+ * that moves a role is a system admin's.
  */
 final class MergeOperationsTest extends PeopleOperationsTestCase
 {
@@ -94,11 +95,12 @@ final class MergeOperationsTest extends PeopleOperationsTestCase
         $this->assertNull($this->fresh($elsewhere)->merged_into_person_id);
     }
 
-    public function test_nobody_merges_their_own_record_through_either_operation(): void
+    public function test_nobody_merges_their_own_record_with_one_that_holds_a_permission_they_lack(): void
     {
         $manager = $this->staff(self::everyPermissionOf([Area::Members]));
         $as = $this->signedIn($manager);
         $other = $this->person();
+        $this->give($other, $this->role([Permission::EventsCheckInTabletView]));
         $ownTag = $this->withTagOf('/api/v1/people/'.$manager->public_id, $as);
         $otherTag = $this->withTagOf('/api/v1/people/'.$other->public_id, $as);
         $entries = $this->auditCount();

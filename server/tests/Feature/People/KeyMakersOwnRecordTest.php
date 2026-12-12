@@ -31,8 +31,8 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
  * An integration key acts within its maker's authority (docs/design.md API-22, PRM-7, PRM-10, MEM-13,
  * MEM-14): where a person is refused an act on their own record, a key is refused that act on its maker's
  * record, with the same refusal the maker gets: changing the date of birth, saving the stated age, changing
- * a legal name an ID check locked, and merging the record, with or without its sign-in, the maker followed
- * to the record kept where they were merged. The same key does each on another person's record. A person's
+ * a legal name an ID check locked, and merging the record with one that holds a permission the maker lacks,
+ * with or without its sign-in, the maker followed to the record kept where they were merged. The same key does each on another person's record. A person's
  * own refusal is unchanged.
  */
 final class KeyMakersOwnRecordTest extends KeyActsTestCase
@@ -96,9 +96,10 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $made = $this->key(self::CORRECTS);
         $maker = $this->makerOf($made);
         $other = $this->people->person();
+        $this->give($other, [Permission::EventsCheckInTabletView]);
 
         $this->merge($maker, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord')
-            ->assertJsonPath('error.message', 'You cannot merge your own record. Another admin does.');
+            ->assertJsonPath('error.message', 'You cannot merge your own record with one that has permissions you lack. Another admin does.');
         $this->merge($other, $maker, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->callOperation('POST', '/api/v1/people/'.$other->public_id.'/mergeWithSignIn', ['mergedPersonId' => $maker->public_id, 'keepSignInOfPersonId' => $other->public_id], $this->withTagOf('/api/v1/people/'.$other->public_id, $this->as($made)))
             ->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
@@ -117,8 +118,10 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
         $maker = $this->makerOf($made);
         $kept = $this->people->person();
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $maker));
+        $other = $this->people->person();
+        $this->give($other, [Permission::EventsCheckInTabletView]);
 
-        $this->merge($kept, $this->people->person(), $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
+        $this->merge($kept, $other, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->dateOfBirth($kept, $this->as($made))->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
     }
 
@@ -146,6 +149,7 @@ final class KeyMakersOwnRecordTest extends KeyActsTestCase
     {
         [$admin, $as] = $this->signedIn(self::CORRECTS);
         $other = $this->people->person();
+        $this->give($other, [Permission::EventsCheckInTabletView]);
 
         $this->dateOfBirth($admin, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
         $this->merge($admin, $other, $as)->assertStatus(422)->assertJsonPath('error.code', 'ownRecord');
