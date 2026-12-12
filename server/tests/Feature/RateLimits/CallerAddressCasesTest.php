@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RateLimits;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerAddress;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -53,7 +53,7 @@ final class CallerAddressCasesTest extends TestCase
     public function test_each_case_gives_the_facts_it_expects(array $case): void
     {
         $permissions = new RateLimitsPermissions;
-        $this->swap(PermissionAnswer::class, $permissions);
+        $this->swap(Authorizer::class, $permissions);
         $this->swap(SettingsReader::class, $this->settings([RateLimitSettings::FRONT_ADDRESS_HEADER => self::file()['frontAddressHeader']]));
         $addresses = $this->app->make(CallerAddress::class);
         $this->assertInstanceOf(TrustedCallerAddress::class, $addresses);
@@ -66,9 +66,9 @@ final class CallerAddressCasesTest extends TestCase
         }
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], $server);
 
-        $facts = $addresses->ofConnection($request);
+        $facts = $addresses->getConnectionAddress($request);
         if ($facts instanceof AddressFacts) {
-            $facts = $addresses->ofCaller($request, $facts, $this->caller((string) $case['caller'], $permissions));
+            $facts = $addresses->getCallerAddress($request, $facts, $this->caller((string) $case['caller'], $permissions));
         }
 
         /** @var array<string, ?string> $expect */
@@ -97,12 +97,12 @@ final class CallerAddressCasesTest extends TestCase
     public function test_until_the_front_header_is_set_nothing_a_request_carries_is_believed(): void
     {
         $this->assertSame('', $this->app->make(SettingsReader::class)->text(RateLimitSettings::FRONT_ADDRESS_HEADER));
-        $this->swap(PermissionAnswer::class, new RateLimitsPermissions);
+        $this->swap(Authorizer::class, new RateLimitsPermissions);
         $this->swap(SettingsReader::class, $this->settings([]));
         $header = 'HTTP_'.strtoupper(str_replace('-', '_', self::file()['frontAddressHeader']));
         $request = Request::create('/api/v1/anything', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'MH_LISTENER' => 'connector', $header => '203.0.113.9']);
 
-        $facts = $this->app->make(CallerAddress::class)->ofConnection($request);
+        $facts = $this->app->make(CallerAddress::class)->getConnectionAddress($request);
 
         $this->assertInstanceOf(AddressFacts::class, $facts);
         $this->assertNull($facts->statedAddress);

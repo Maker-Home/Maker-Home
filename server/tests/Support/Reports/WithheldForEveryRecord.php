@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Reports;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
@@ -19,15 +19,15 @@ use Tests\Support\Permissions\AnswersOneKey;
  * missing for every caller: for a test of a caller who holds one permission for everyone and not another,
  * where the catalogue's levels give both together. Every other question is the real function's answer.
  */
-final readonly class WithheldForEveryRecord implements AnswersOneKey, PermissionAnswer
+final readonly class WithheldForEveryRecord implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
     /**
-     * @param  PermissionAnswer  $inner  The real function.
+     * @param  Authorizer  $inner  The real function.
      * @param  list<Permission>  $withheld  The permissions no caller holds for every record.
      */
-    public function __construct(private PermissionAnswer $inner, private array $withheld) {}
+    public function __construct(private Authorizer $inner, private array $withheld) {}
 
     /**
      * The real answer.
@@ -38,7 +38,7 @@ final readonly class WithheldForEveryRecord implements AnswersOneKey, Permission
     #[\Override]
     public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->inner->forOperation($caller, $permission);
+        return $this->inner->checkOperation($caller, $permission);
     }
 
     /**
@@ -51,7 +51,7 @@ final readonly class WithheldForEveryRecord implements AnswersOneKey, Permission
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->inner->forRecord($caller, $permission, $record);
+        return $this->inner->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -61,9 +61,9 @@ final readonly class WithheldForEveryRecord implements AnswersOneKey, Permission
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return in_array($permission, $this->withheld, true) ? StandardRefusals::permissionMissing($permission) : $this->inner->holdsForEveryRecord($caller, $permission);
+        return in_array($permission, $this->withheld, true) ? StandardRefusals::permissionMissing($permission) : $this->inner->checkAllRecords($caller, $permission);
     }
 
     /**

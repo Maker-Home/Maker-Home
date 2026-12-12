@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Reference;
@@ -35,14 +35,14 @@ use App\Support\Refusal;
 final readonly class SavedViewAnswers
 {
     /**
-     * @param  PermissionAnswer  $permissions  Who may change a view, and what the caller holds for everyone.
+     * @param  Authorizer  $permissions  Who may change a view, and what the caller holds for everyone.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ReportDefinitions  $definitions  Each view's report.
      * @param  ReportEngine  $engine  What a run with a parameter or an order asks.
      * @param  MembershipDays  $days  Today, so a view is read as a run of today is asked.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonMentions $mentions,
         private ReportDefinitions $definitions,
         private ReportEngine $engine,
@@ -75,11 +75,11 @@ final readonly class SavedViewAnswers
         $today = $this->days->today();
 
         return function (SavedViewRecord $view) use ($caller, $holds, $today): bool {
-            if ($this->permissions->forRecord($caller, Permission::ReportsSavedViewMineView, $view) === true) {
+            if ($this->permissions->checkRecord($caller, Permission::ReportsSavedViewMineView, $view) === true) {
                 return true;
             }
 
-            return $view->sharedWith() !== null && $this->permissions->forRecord($caller, $view->sharedWith(), $view) === true
+            return $view->sharedPermission() !== null && $this->permissions->checkRecord($caller, $view->sharedPermission(), $view) === true
                 && $this->given($view, $holds, $today)['whole'];
         };
     }
@@ -110,8 +110,8 @@ final readonly class SavedViewAnswers
                 $given['sort'],
                 $maker !== null && $shown($maker) ? Reference::of($maker) : null,
                 new SavedViewYours(
-                    $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineEdit, $view) === true,
-                    $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineDelete, $view) === true,
+                    $this->permissions->checkRecord($caller, Permission::ReportsSavedViewMineEdit, $view) === true,
+                    $this->permissions->checkRecord($caller, Permission::ReportsSavedViewMineDelete, $view) === true,
                 ),
             );
         }
@@ -219,7 +219,7 @@ final readonly class SavedViewAnswers
         $held = [];
 
         return function (Permission $permission) use ($caller, &$held): bool {
-            return $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+            return $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
         };
     }
 

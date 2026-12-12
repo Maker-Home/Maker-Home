@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\System;
 
+use App\Contracts\Authorizer;
 use App\Contracts\DatabaseHostDisk;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\System\DatabaseStatus;
 use App\Http\Resources\System\JobQueueStatus;
@@ -49,7 +49,7 @@ final readonly class ReadSystemStatus
      * @param  JobQueueItems  $queue  The job queue's items.
      * @param  PluginsWaiting  $plugins  What waits on an admin among the plugins.
      * @param  CheckoutVersion  $version  The commit the code is on.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the plugins.
+     * @param  Authorizer  $permissions  Whether the caller may see the plugins.
      * @param  ClockInterface  $clock  The time now.
      */
     public function __construct(
@@ -61,7 +61,7 @@ final readonly class ReadSystemStatus
         private JobQueueItems $queue,
         private PluginsWaiting $plugins,
         private CheckoutVersion $version,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ClockInterface $clock,
     ) {}
 
@@ -76,7 +76,7 @@ final readonly class ReadSystemStatus
         $applied = $this->migrations->applied();
         $watch = $this->health->watch($now);
         $plugins = null;
-        if ($this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemPluginFaultView) === true) {
+        if ($this->permissions->checkAllRecords(Caller::of($request), Permission::SystemPluginFaultView) === true) {
             $plugins = new PluginsStatus(count($this->plugins->plugins()), count($this->plugins->settings()));
         }
 

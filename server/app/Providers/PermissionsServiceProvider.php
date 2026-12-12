@@ -4,27 +4,27 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PeopleSets\PeopleSet;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\FieldsShownByRole;
-use App\Contracts\Permissions\ForOperationOfKeys;
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
+use App\Contracts\Permissions\KeyOperationAuthorization;
 use App\Contracts\Permissions\KeyPermissions;
-use App\Contracts\Permissions\LimitedReach;
-use App\Contracts\Permissions\ListReach;
+use App\Contracts\Permissions\LimitedAuthorization;
+use App\Contracts\Permissions\ListAuthorization;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Contracts\Permissions\PathPersons;
-use App\Contracts\Permissions\PeopleReach;
-use App\Contracts\Permissions\RecordReach;
-use App\Contracts\Permissions\RoleGivings;
+use App\Contracts\Permissions\PeopleAuthorization;
+use App\Contracts\Permissions\RecordAuthorization;
+use App\Contracts\Permissions\RoleGrants;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\Permissions\StandingPermissions;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Contracts\Permissions\VisibleClassesOfMany;
@@ -135,13 +135,13 @@ final class PermissionsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(KeyMakerHoldingsMemo::class);
         $this->app->singleton(HoldingsMemo::class);
-        $this->app->singleton(HoldingsCache::class, HoldingsMemo::class);
+        $this->app->singleton(GrantsCache::class, HoldingsMemo::class);
         $this->app->singleton(CourseListsMemo::class);
         $this->app->singleton(StudentsMemo::class);
         $this->app->singleton(PeopleMemo::class);
         $this->app->singleton(HoldingUses::class);
         $this->app->singleton(RoleHoldings::class);
-        $this->app->singleton(RoleGivings::class, RoleHoldings::class);
+        $this->app->singleton(RoleGrants::class, RoleHoldings::class);
         $this->app->singleton(RoleService::class);
         $this->app->singleton(RoleGrantService::class);
         $this->app->singleton(RoleAnnouncements::class);
@@ -149,19 +149,19 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(NeededByRoles::class, RoleNeeds::class);
         $this->app->singleton(SystemAdmins::class, RoleGrantService::class);
         $this->app->singleton(PermissionFunction::class);
-        $this->app->singleton(PermissionAnswer::class, PermissionFunction::class);
+        $this->app->singleton(Authorizer::class, PermissionFunction::class);
         $this->app->singleton(FieldsShownByRole::class, PermissionFunction::class);
         $this->app->singleton(VisibleClassesOfMany::class, PermissionFunction::class);
-        $this->app->singleton(PeopleReach::class, PermissionFunction::class);
-        $this->app->singleton(ForOperationOfKeys::class, PermissionFunction::class);
+        $this->app->singleton(PeopleAuthorization::class, PermissionFunction::class);
+        $this->app->singleton(KeyOperationAuthorization::class, PermissionFunction::class);
         $this->app->singleton(PathPersons::class, PermissionFunction::class);
-        $this->app->singleton(RecordReach::class, PermissionFunction::class);
-        $this->app->singleton(LimitedReach::class, PermissionFunction::class);
-        $this->app->singleton(ListReach::class, PermissionFunction::class);
+        $this->app->singleton(RecordAuthorization::class, PermissionFunction::class);
+        $this->app->singleton(LimitedAuthorization::class, PermissionFunction::class);
+        $this->app->singleton(ListAuthorization::class, PermissionFunction::class);
         $this->app->singleton(StandingPermissions::class, PermissionFunction::class);
         $this->app->singleton(TaughtRecords::class, PermissionFunction::class);
         $this->app->singleton(CourseFieldDecider::class, PermissionFunction::class);
-        $this->app->singleton(StudentReach::class, PermissionFunction::class);
+        $this->app->singleton(StudentAuthorization::class, PermissionFunction::class);
         // Bound, so the answer writer, which takes it where it may, is given it and asks it of a person read whole.
         $this->app->singleton(PersonReads::class);
         $this->app->singletonIf(KeyPermissions::class, NoKeyPermissions::class);
@@ -219,16 +219,16 @@ final class PermissionsServiceProvider extends ServiceProvider
             } catch (\LogicException) {
                 $caller = Caller::nobody();
             }
-            $answers = $this->app->make(PermissionAnswer::class);
+            $answers = $this->app->make(Authorizer::class);
             $record = $arguments[0] ?? null;
 
             // With no record to ask about, only a yes for every record will do: a relationship reaches nothing.
-            return is_object($record) ? $answers->forRecord($caller, $permission, $record) === true : $answers->holdsForEveryRecord($caller, $permission) === true;
+            return is_object($record) ? $answers->checkRecord($caller, $permission, $record) === true : $answers->checkAllRecords($caller, $permission) === true;
         });
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('roleId', fn (): PathRecordResolver => $this->app->make(RolePathResolver::class));
-        $paths->registerAnswer(RoleRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RoleRecordAnswer::class));
+        $paths->registerResource(RoleRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RoleRecordAnswer::class));
         $paths->register('givenRoleId', fn (): PathRecordResolver => $this->app->make(GivenRolePathResolver::class));
         $paths->register('permissionKey', fn (): PathRecordResolver => $this->app->make(PermissionKeyPathResolver::class));
         $this->app->make(PathParameterSchemas::class)->declare('permissionKey', 'A permission key from the catalogue.', enum: Permission::class);

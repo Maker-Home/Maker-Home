@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Recovery;
 
 use App\Contracts\Includes\RecordIncludeName;
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
@@ -43,7 +43,7 @@ use App\Support\Recovery\RecoveryFollowUp;
  * of its grace and an admin's extension of it: each is what admins record about the payer for their own
  * work, so the payer is not given it, nor the admin's reason for a hold, an extension or a closing.
  */
-final readonly class RecoveryCaseDetail implements PersonRecordAnswer
+final readonly class RecoveryCaseDetail implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The case's id.
@@ -181,7 +181,7 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      * The person whose money it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

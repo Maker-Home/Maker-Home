@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DirectorySyncs;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\DirectorySyncs\DirectorySync;
@@ -20,7 +20,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * directory sync is anyone's who passed the operation's permission, as the real function has a record
  * that is no person's.
  */
-final readonly class DirectorySyncsPermissions implements AnswersOneKey, PermissionAnswer
+final readonly class DirectorySyncsPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -38,7 +38,7 @@ final readonly class DirectorySyncsPermissions implements AnswersOneKey, Permiss
     #[\Override]
     public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->permissions->forOperation($caller, $permission);
+        return $this->permissions->checkOperation($caller, $permission);
     }
 
     /**
@@ -51,7 +51,7 @@ final readonly class DirectorySyncsPermissions implements AnswersOneKey, Permiss
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $record instanceof DirectorySync ? $this->permissions->forOperation($caller, $permission) : $this->permissions->forRecord($caller, $permission, $record);
+        return $record instanceof DirectorySync ? $this->permissions->checkOperation($caller, $permission) : $this->permissions->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -61,9 +61,9 @@ final readonly class DirectorySyncsPermissions implements AnswersOneKey, Permiss
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->permissions->holdsForEveryRecord($caller, $permission);
+        return $this->permissions->checkAllRecords($caller, $permission);
     }
 
     /**

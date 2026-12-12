@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerAddress;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\Permissions\PathPersons;
 use App\Contracts\RateLimits\FailureLimit;
@@ -50,8 +50,8 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\PhpRequestTimeLimit;
 use App\Support\Api\ReadPermission;
 use App\Support\Api\RecordTag;
+use App\Support\Api\RefusingAuthorizer;
 use App\Support\Api\RefusingHookAnnouncer;
-use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\Api\RequestMemo;
 use App\Support\Api\SectionPager;
 use App\Support\Api\SeenClasses;
@@ -115,7 +115,7 @@ final class ApiServiceProvider extends ServiceProvider
 
         $this->app->singletonIf(IntegrationKeyVerifier::class, NoIntegrationKeys::class);
         $this->app->singletonIf(CallerIdentifier::class, KeyOnlyCallerIdentifier::class);
-        $this->app->singletonIf(PermissionAnswer::class, RefusingPermissionAnswer::class);
+        $this->app->singletonIf(Authorizer::class, RefusingAuthorizer::class);
         $this->app->singletonIf(FieldsShownByRole::class, NoFieldsShownByRole::class);
         $this->app->singletonIf(PathPersons::class, NoPathPersons::class);
         $this->app->singletonIf(CallerAddress::class, ConnectionOnlyCallerAddress::class);
@@ -140,7 +140,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(NoTargetLimit::class);
         $this->app->singleton(PhpRequestTimeLimit::class);
         $this->app->singleton(RefusingHookAnnouncer::class);
-        $this->app->singleton(RefusingPermissionAnswer::class);
+        $this->app->singleton(RefusingAuthorizer::class);
         $this->app->singleton(SectionPager::class);
         $this->app->singleton(CheckScope::class);
         $this->app->singleton(ReadPermission::class);

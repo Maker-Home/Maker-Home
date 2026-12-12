@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ClassReviews;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ClassReviews\ListClassReviewsRequest;
@@ -29,7 +29,7 @@ final readonly class ListClassReviews
      * @param  ClassReviewReader  $reader  The reviews.
      * @param  ClassReviewAnswers  $answers  The answer for each.
      * @param  DayRanges  $ranges  Resolves a preset of the moments answered.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees every review's pictures.
+     * @param  Authorizer  $permissions  Whether the caller sees every review's pictures.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
@@ -37,7 +37,7 @@ final readonly class ListClassReviews
         private ClassReviewReader $reader,
         private ClassReviewAnswers $answers,
         private DayRanges $ranges,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -55,7 +55,7 @@ final readonly class ListClassReviews
     {
         $pictures = $request->pictures();
         if ($pictures !== null) {
-            $sees = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsClassReviewPictureView);
+            $sees = $this->permissions->checkAllRecords(Caller::of($request), Permission::EventsClassReviewPictureView);
             if ($sees !== true) {
                 $caller = Caller::of($request);
                 $this->after->run(function () use ($caller): void {

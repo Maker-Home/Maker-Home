@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Support\System;
 
 use App\Contracts\AuditReadAllowance;
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
 use App\Support\PublicId;
@@ -28,12 +28,12 @@ final class PermittedAuditReading implements AuditReadAllowance
 
     /**
      * @param  Caller  $caller  Who is reading.
-     * @param  PermissionAnswer  $permissions  The one permission function.
+     * @param  Authorizer  $permissions  The one permission function.
      * @param  PersonRecords  $people  The person a merged record's id leads to.
      */
     public function __construct(
         private readonly Caller $caller,
-        private readonly PermissionAnswer $permissions,
+        private readonly Authorizer $permissions,
         private readonly PersonRecords $people,
     ) {}
 
@@ -44,7 +44,7 @@ final class PermittedAuditReading implements AuditReadAllowance
      * @param  VisibilityClass  $class  The class of the field.
      */
     #[\Override]
-    public function maySee(string $personId, VisibilityClass $class): bool
+    public function canSee(string $personId, VisibilityClass $class): bool
     {
         if (! isset($this->visible[$personId])) {
             $kept = PublicId::fromText($this->people->keptFor([$personId])[$personId] ?? $personId);

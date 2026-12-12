@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\ReadSignatureRequestRequest;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
@@ -35,12 +35,12 @@ final readonly class ReadSignatureRequest
     /**
      * @param  SignatureRequests  $requests  The secret's check, and the link's.
      * @param  SignatureRequestAnswers  $answers  The answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads the class's roster.
+     * @param  Authorizer  $permissions  Whether the caller reads the class's roster.
      */
     public function __construct(
         private SignatureRequests $requests,
         private SignatureRequestAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -85,10 +85,10 @@ final readonly class ReadSignatureRequest
     {
         $event = $this->requests->eventOf($request);
         if ($event !== null) {
-            return $this->permissions->forRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true;
+            return $this->permissions->checkRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true;
         }
         $subject = $this->requests->subjectOf($request);
 
-        return $subject !== null && $this->permissions->forRecord($caller, Permission::MembersSignatureRequestView, $subject['person']) === true;
+        return $subject !== null && $this->permissions->checkRecord($caller, Permission::MembersSignatureRequestView, $subject['person']) === true;
     }
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Resources\Reference;
@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 
 /**
  * The people an operation's answer held (docs/design.md SEC-10): the distinct people
- * whose records ({@see PersonRecordAnswer}) the answer writer wrote, anywhere in the answer, a page's
+ * whose records ({@see PersonRecordResource}) the answer writer wrote, anywhere in the answer, a page's
  * items included. Only a record that is written counts: one left out, as a whole or of a list, is not
  * there to count. The writer keeps them on the request, each with the visibility classes of their fields
  * that left in it, and the transaction step keeps them with a first answer to an idempotency key, so that a repeat is answered with
@@ -34,7 +34,7 @@ final readonly class PeopleAnswered
      * @param  Request  $request  The request.
      * @param  array<string, list<VisibilityClass>>  $people  Each distinct person whose record was written, by
      *                                                        their public id, with the classes of their fields written.
-     * @param  list<ReachedPerson>  $reached  Each person named whom a rule of their part gave the caller ({@see Reference::onRoster()}).
+     * @param  list<AuthorizedPerson>  $reached  Each person named whom a rule of their part gave the caller ({@see Reference::onRoster()}).
      */
     public static function keep(Request $request, array $people, array $reached = []): void
     {
@@ -47,13 +47,13 @@ final readonly class PeopleAnswered
      * answer was written with a body.
      *
      * @param  Request  $request  The request.
-     * @return list<ReachedPerson>
+     * @return list<AuthorizedPerson>
      */
     public static function reachedOf(Request $request): array
     {
         $reached = $request->attributes->get(self::REACHED);
 
-        return is_array($reached) ? array_values(array_filter($reached, static fn (mixed $person): bool => $person instanceof ReachedPerson)) : [];
+        return is_array($reached) ? array_values(array_filter($reached, static fn (mixed $person): bool => $person instanceof AuthorizedPerson)) : [];
     }
 
     /**

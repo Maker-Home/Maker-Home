@@ -215,10 +215,10 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $this->assertNotContains($made['id'], $this->outliving(), 'Its maker holds what it was given.');
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
-        $this->assertSame([Permission::SystemCallerAddressState], $holds->heldBy($id), 'Its maker\'s role ended.');
+        $this->assertSame([Permission::SystemCallerAddressState], $holds->listGranted($id), 'Its maker\'s role ended.');
         $this->assertContains($made['id'], $this->outliving(), 'It is listed to be replaced once its maker\'s role ended.');
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($by)));
-        $this->assertSame([Permission::SystemCallerAddressState], $holds->heldBy($id), 'Its maker suspended.');
+        $this->assertSame([Permission::SystemCallerAddressState], $holds->listGranted($id), 'Its maker suspended.');
         $this->assertContains($made['id'], $this->outliving(), 'It goes on working, and is listed for a system admin to replace.');
 
         $this->assertTrue($suspensions->reinstate($maker['person'], ActedBy::person($by)));

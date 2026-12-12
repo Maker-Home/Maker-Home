@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Certifications;
 
 use App\Contracts\People\Suspensions;
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
@@ -24,7 +24,7 @@ use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
@@ -129,7 +129,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_a_key_grants_it_where_it_holds_what_it_carries_whatever_its_maker_holds_and_never_to_its_maker(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $carried = array_map(static fn (PermissionGiving $giving): Permission => $giving->permission, $this->app->make(HeldCertificationSources::class)->givings($steward));
+        $carried = array_map(static fn (PermissionGrant $giving): Permission => $giving->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
         $byRole = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $fewer = KeysAlone::make($this->app, $this->people, self::GRANTING);
         $maker = $this->people->person();
@@ -148,7 +148,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
     public function test_a_key_whose_maker_lost_the_role_or_is_suspended_or_gone_still_grants_it_and_one_short_of_it_never_does(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
-        $carried = array_map(static fn (PermissionGiving $giving): Permission => $giving->permission, $this->app->make(HeldCertificationSources::class)->givings($steward));
+        $carried = array_map(static fn (PermissionGrant $giving): Permission => $giving->permission, $this->app->make(CertificationGrantSources::class)->listGrants($steward));
         $leaving = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $suspended = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
         $gone = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
@@ -208,7 +208,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
 
         foreach (['the area retired' => $byArea, 'the course retired' => $byCourse, 'nothing it carries can be limited to its area' => $unlimitable] as $what => $certification) {
-            $this->assertSame([], $this->app->make(HeldCertificationSources::class)->givings($certification), "It gives nothing now: {$what}.");
+            $this->assertSame([], $this->app->make(CertificationGrantSources::class)->listGrants($certification), "It gives nothing now: {$what}.");
             $this->grant($as, $this->people->person(), $certification)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld')
                 ->assertJsonPath('error.message', "You can't grant {$certification->name} now: the permissions it carries don't reach anything at the moment. A system admin changes what it carries first.");
             $this->grant($as, $admin, $certification)->assertJsonPath('error.code', 'ownRecord');

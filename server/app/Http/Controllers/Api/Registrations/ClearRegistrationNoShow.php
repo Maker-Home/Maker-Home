@@ -9,7 +9,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationAnswers;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -24,12 +24,12 @@ final readonly class ClearRegistrationNoShow
     /**
      * @param  CheckIns  $checkIns  Clears it.
      * @param  RegistrationAnswers  $answers  The roster's row.
-     * @param  RosterReach  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
      */
     public function __construct(
         private CheckIns $checkIns,
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
     ) {}
 
     /**

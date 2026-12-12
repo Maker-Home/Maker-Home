@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\NoShows;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Registrations\Registration;
@@ -77,7 +77,7 @@ final class RegistrationBlockPermissionsTest extends RegistrationBlocksTestCase
     {
         [, $block] = $this->waitingBlock();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forOperation($key, Permission::EventsRegistrationBlockApprove));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkOperation($key, Permission::EventsRegistrationBlockApprove));
 
         [, $maker] = $this->signedIn([Permission::SystemIntegrationKeyCreate, Permission::SystemIntegrationKeyDelete, Permission::SystemIntegrationKeyEdit, Permission::SystemIntegrationKeyReplace, Permission::EventsRegistrationBlockView, Permission::EventsNoShowAppealView, Permission::EventsEventRegistrationClearNoShowExcuse, Permission::EventsEventRegistrationExcuseNoShow, Permission::EventsNoShowAppealDecline, Permission::EventsRegistrationBlockApprove, Permission::EventsRegistrationBlockDecline, Permission::EventsRegistrationBlockEnd, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
         $made = $this->callOperationFromRead('POST', '/api/v1/integrationKeys', $this->keyBody([Permission::EventsRegistrationBlockView->value, Permission::EventsNoShowAppealView->value, Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value]), $maker);

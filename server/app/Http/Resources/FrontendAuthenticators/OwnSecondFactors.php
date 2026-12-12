@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * keys, each by id and name, how many of their recovery codes are still unused, and whether they are to
  * set one up now, each of the person's sign-in class. No secret and no code is in it.
  */
-final readonly class OwnSecondFactors implements PersonRecordAnswer
+final readonly class OwnSecondFactors implements PersonRecordResource
 {
     /**
      * @param  list<AuthenticatorApp>  $authenticators  The authenticator apps, the oldest first.
@@ -38,7 +38,7 @@ final readonly class OwnSecondFactors implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

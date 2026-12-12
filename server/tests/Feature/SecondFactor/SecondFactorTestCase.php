@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\SecondFactor;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\ReauthenticationVerifier;
@@ -131,7 +131,7 @@ abstract class SecondFactorTestCase extends ApiTestCase
         // that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
-            SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class,
+            SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class,
             SignInSessions::class, RoleGrantService::class, SystemAdmins::class, RoleService::class,
         ] as $holds) {
             $this->app->forgetInstance($holds);

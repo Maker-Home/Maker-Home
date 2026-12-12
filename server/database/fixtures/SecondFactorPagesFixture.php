@@ -94,7 +94,7 @@ final readonly class SecondFactorPagesFixture
     public function systemAdminWithSetUpLink(): array
     {
         $made = $this->signInPages->withoutPassword();
-        $this->systemAdmins->make($made['person']);
+        $this->systemAdmins->grant($made['person']);
         $link = $this->links->issue($made['person'], LinkType::SetUp)->address;
 
         return [...$made, 'link' => (string) parse_url($link, PHP_URL_PATH).'?'.(string) parse_url($link, PHP_URL_QUERY)];
@@ -115,7 +115,7 @@ final readonly class SecondFactorPagesFixture
         }
         foreach ((new SignInSession)->newQuery()->where('person_id', $person->id)->where('type', SignInSessionType::Browser->value)->whereNull('ended_at')->orderByDesc('id')->get() as $session) {
             if ($this->sessions->isLive($session)) {
-                return $this->rolePowers->areLive(new Caller(CredentialType::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]));
+                return $this->rolePowers->isLive(new Caller(CredentialType::Token, $person->publicId(), $session->publicId(), [TokenScope::Everything]));
             }
         }
 

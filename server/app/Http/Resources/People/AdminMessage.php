@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Notifications\AdminMessageSentAs;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * and when. Its deliveries are messages to the person, read in the one list of messages, where each names
  * this message's writer. Its writer is a reference to a person, given as every reference is (SEC-10).
  */
-final readonly class AdminMessage implements PersonRecordAnswer
+final readonly class AdminMessage implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The message's id.
@@ -44,7 +44,7 @@ final readonly class AdminMessage implements PersonRecordAnswer
      * The person it was written to.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

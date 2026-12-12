@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Registrations;
 
 use App\Contracts\Agreements\Agreements;
+use App\Contracts\Authorizer;
 use App\Contracts\Events\Teaching;
 use App\Contracts\People\Minors;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\ForOperationOfKeys;
+use App\Contracts\Permissions\KeyOperationAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Contracts\RandomSource;
 use App\Contracts\RateLimits\FailureLimit;
@@ -104,9 +104,9 @@ final readonly class SignatureRequests
      * @param  ScopeSubjects  $subjects  The request a link's token was issued for.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      * @param  SentToPersonColumn  $columns  Whether a request names its person and agreement yet.
-     * @param  PermissionAnswer  $permissions  Whether a key that made a request still may let a person sign.
+     * @param  Authorizer  $permissions  Whether a key that made a request still may let a person sign.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
-     * @param  ForOperationOfKeys  $keysMay  Whether each of the keys that made some requests still may let a person sign, asked at once.
+     * @param  KeyOperationAuthorization  $keysMay  Whether each of the keys that made some requests still may let a person sign, asked at once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -126,9 +126,9 @@ final readonly class SignatureRequests
         private ScopeSubjects $subjects,
         private AgreementSignatures $signatures,
         private SentToPersonColumn $columns,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private KeyColumns $keyColumns,
-        private ForOperationOfKeys $keysMay,
+        private KeyOperationAuthorization $keysMay,
     ) {}
 
     /**
@@ -457,7 +457,7 @@ final readonly class SignatureRequests
         if (! in_array(TokenScope::SignatureRequestLink, $caller->scopes, true)) {
             return null;
         }
-        $subject = $this->subjects->subjectOf($caller);
+        $subject = $this->subjects->getSubject($caller);
 
         return $subject instanceof SignatureRequest && $subject->id === $request->id ? true : StandardRefusals::notFound();
     }
@@ -1016,7 +1016,7 @@ final readonly class SignatureRequests
             return [];
         }
         $keys = IntegrationKey::query()->whereKey($keyKeys)->get(['id', 'public_id'])->all();
-        $may = array_flip($this->keysMay->forOperationOfKeys(array_values(array_map(static fn (IntegrationKey $key): PublicId => $key->publicId(), $keys)), $permission));
+        $may = array_flip($this->keysMay->listAuthorizedKeys(array_values(array_map(static fn (IntegrationKey $key): PublicId => $key->publicId(), $keys)), $permission));
         $answers = [];
         foreach ($keys as $key) {
             if (isset($may[$key->public_id])) {
@@ -1044,7 +1044,7 @@ final readonly class SignatureRequests
         foreach ($pairs as [$keyKey, $eventKey]) {
             $key = $keys[$keyKey] ?? null;
             $event = $events[$eventKey] ?? null;
-            if ($key !== null && $event !== null && $this->permissions->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInSignatureRequestCreate, $event) === true) {
+            if ($key !== null && $event !== null && $this->permissions->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsCheckInSignatureRequestCreate, $event) === true) {
                 $may[$eventKey.':'.$keyKey] = true;
             }
         }

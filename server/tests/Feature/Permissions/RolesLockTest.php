@@ -54,7 +54,7 @@ final class RolesLockTest extends PermissionsTestCase
                 'give' => fn (): RoleGrant|Refusal => $grants->give($this->person(), $role, null, ActedBy::person($admin)),
                 'changeEnd' => fn (): RoleGrant|Refusal => $grants->changeEnd($grant, CarbonImmutable::now()->addDay(), ActedBy::person($admin)),
                 'end' => fn (): true|Refusal => $grants->end($grant, ActedBy::person($admin)),
-                'make' => fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($this->person()),
+                'make' => fn (): RoleGrant => $this->app->make(SystemAdmins::class)->grant($this->person()),
                 'merge' => fn (): Person|Refusal => $this->app->make(PersonMerger::class)->merge($person, $merged),
             ];
             foreach ($changes as $name => $change) {

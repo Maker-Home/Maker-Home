@@ -6,11 +6,11 @@ namespace App\Services\Api;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\PersonReachType;
+use App\Enums\PersonAuthorizationType;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
+use App\Support\Api\AuthorizedPerson;
 use App\Support\Api\IdempotencyClaim;
-use App\Support\Api\ReachedPerson;
 use App\Support\Api\StoredAnswer;
 use App\Support\PublicId;
 use App\Support\Secrets\KeyPurpose;
@@ -111,7 +111,7 @@ final readonly class IdempotencyKeyStore
      * whose people cannot be asked about.
      *
      * @param  ?string  $written  The column's text, a JSON list of objects, or null for a row kept before it was recorded.
-     * @return ?list<ReachedPerson>
+     * @return ?list<AuthorizedPerson>
      */
     private static function reached(?string $written): ?array
     {
@@ -119,12 +119,12 @@ final readonly class IdempotencyKeyStore
         $reached = [];
         foreach (is_array($decoded) ? $decoded : [] as $entry) {
             $personId = is_array($entry) && is_string($entry['personId'] ?? null) ? PublicId::fromText($entry['personId']) : null;
-            $type = is_array($entry) && is_string($entry['type'] ?? null) ? PersonReachType::tryFrom($entry['type']) : null;
+            $type = is_array($entry) && is_string($entry['type'] ?? null) ? PersonAuthorizationType::tryFrom($entry['type']) : null;
             $reference = is_array($entry) && is_string($entry['reference'] ?? null) ? $entry['reference'] : null;
             if (! $personId instanceof PublicId || $type === null || $reference === null) {
                 return null;
             }
-            $reached[] = new ReachedPerson($personId, $type, $reference);
+            $reached[] = new AuthorizedPerson($personId, $type, $reference);
         }
 
         return $reached;
@@ -138,7 +138,7 @@ final readonly class IdempotencyKeyStore
      * @param  Response  $response  The answer.
      * @param  array<string, list<VisibilityClass>>  $people  The people whose records it held, by their public
      *                                                        id, with the classes of their fields it showed.
-     * @param  list<ReachedPerson>  $reached  The people it named whom a rule of their part gave the caller.
+     * @param  list<AuthorizedPerson>  $reached  The people it named whom a rule of their part gave the caller.
      *
      * @throws \LogicException When the answer's body cannot be read, as a streamed file's cannot: an empty
      *                         answer is never kept to answer a repeat (API-4).
@@ -161,7 +161,7 @@ final readonly class IdempotencyKeyStore
             'content_type' => $contentType,
             'body' => $this->keyring->encrypt(self::purpose(), $content),
             'answered_people' => json_encode((object) array_map(static fn (array $classes): array => array_map(static fn (VisibilityClass $class): string => $class->value, $classes), $people), JSON_THROW_ON_ERROR),
-            ...($reachesKept ? ['answered_reaches' => json_encode(array_map(static fn (ReachedPerson $person): array => ['personId' => $person->personId->value, 'type' => $person->type->value, 'reference' => $person->reference], $reached), JSON_THROW_ON_ERROR)] : []),
+            ...($reachesKept ? ['answered_reaches' => json_encode(array_map(static fn (AuthorizedPerson $person): array => ['personId' => $person->personId->value, 'type' => $person->type->value, 'reference' => $person->reference], $reached), JSON_THROW_ON_ERROR)] : []),
             'created_at' => $this->clock->now()->format('Y-m-d H:i:s.uP'),
         ];
         $this->working->write(WorkingTable::IdempotencyKeys, static fn (Builder $table): int => $table->upsert(

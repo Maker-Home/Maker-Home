@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -71,8 +71,8 @@ final class MailingListsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
-        $paths->registerAnswer('mailingListId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListAnswers::class)->view($list)));
-        $paths->registerAnswer(AddressSubscriptionsAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(AddressSubscriptionsAnswer::class));
+        $paths->registerResource('mailingListId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListAnswers::class)->view($list)));
+        $paths->registerResource(AddressSubscriptionsAnswer::NAME, fn (): PathRecordResource => $this->app->make(AddressSubscriptionsAnswer::class));
 
         $subjects = $this->app->make(LinkSubjects::class);
         $subjects->add(SinglePurposeLinkSubject::SubscriptionRequest, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->requestSubject($id));

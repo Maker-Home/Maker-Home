@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\EventListings;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\EventListings\ListEventPublishers;
 use App\Http\Resources\EventListings\EventPublisher;
 use App\Models\Integrations\PluginRecord;
@@ -20,7 +20,7 @@ use App\Support\Integrations\InstalledPlugin;
  * It has no read of one, so its tag is its row's. A caller without the list's permission drew no version, and is
  * asked no tag, and a plugin that is no place an event can be posted to now is given to nobody.
  */
-final readonly class EventPublisherRecordAnswer implements PathRecordAnswer
+final readonly class EventPublisherRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a place. */
     public const string PARAMETER = 'publisherId';
@@ -44,7 +44,7 @@ final readonly class EventPublisherRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?EventPublisher
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?EventPublisher
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof InstalledPlugin || $named->recordId === null || ! $this->reads->holds($caller, ListEventPublishers::class)) {

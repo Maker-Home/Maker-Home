@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\NoShows;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\NoShows\RegistrationBlockStatus;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * and its end are what an approval would write now. It is its person's record, given only to a caller who
  * may see that person's name (SEC-10).
  */
-final readonly class RegistrationBlock implements PersonRecordAnswer
+final readonly class RegistrationBlock implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The block's id.
@@ -60,7 +60,7 @@ final readonly class RegistrationBlock implements PersonRecordAnswer
      * The person blocked.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

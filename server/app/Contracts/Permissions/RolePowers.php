@@ -22,5 +22,5 @@ interface RolePowers
      *
      * @param  Caller  $caller  A caller who came with a person's token.
      */
-    public function areLive(Caller $caller): bool;
+    public function isLive(Caller $caller): bool;
 }

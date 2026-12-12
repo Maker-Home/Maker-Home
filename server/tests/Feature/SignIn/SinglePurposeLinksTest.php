@@ -158,11 +158,11 @@ final class SinglePurposeLinksTest extends SignInTestCase
         $subjects = $this->app->make(ScopeSubjects::class);
 
         $this->assertSame($receiver->id, $session->person_id, 'The session is the receiver\'s.');
-        $subject = $subjects->subjectOf(new Caller(CredentialType::Link, $receiver->publicId(), $session->publicId(), [TokenScope::PayLink]));
+        $subject = $subjects->getSubject(new Caller(CredentialType::Link, $receiver->publicId(), $session->publicId(), [TokenScope::PayLink]));
         $this->assertInstanceOf(Person::class, $subject);
         $this->assertTrue($subject->is($record), 'The subject is the record, not the person the link went to.');
-        $this->assertNull($subjects->subjectOf($this->callers->caller($receiver)));
-        $this->assertNull($subjects->subjectOf(Caller::nobody()));
+        $this->assertNull($subjects->getSubject($this->callers->caller($receiver)));
+        $this->assertNull($subjects->getSubject(Caller::nobody()));
     }
 
     public function test_a_links_token_reaches_its_record_and_not_the_receivers_own_records(): void

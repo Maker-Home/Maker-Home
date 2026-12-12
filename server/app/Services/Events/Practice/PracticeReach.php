@@ -64,7 +64,7 @@ final readonly class PracticeReach
      */
     public function lapsed(Caller $caller, ?Permission $permission): ?Refusal
     {
-        if ($permission === null || $this->powers->areLive($caller)) {
+        if ($permission === null || $this->powers->isLive($caller)) {
             return null;
         }
 

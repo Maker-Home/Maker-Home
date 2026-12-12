@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\NoShows\RegistrationBlocks;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -137,8 +137,8 @@ final class NoShowsServiceProvider extends ServiceProvider
 
         $this->app->make(PathRecords::class)->register('registrationBlockId', fn (): PathRecordResolver => $this->app->make(RegistrationBlockPathResolver::class));
         $this->app->make(PathRecords::class)->register('noShowAppealId', fn (): PathRecordResolver => $this->app->make(NoShowAppealPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(RegistrationBlockRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RegistrationBlockRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerAnswer(NoShowAppealRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(NoShowAppealRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RegistrationBlockRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RegistrationBlockRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(NoShowAppealRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(NoShowAppealRecordAnswer::class));
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::NoShow, fn (string $id): ?LinkSubject => $this->app->make(NoShowAppealLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::NoShowAppeal, fn (string $id): bool => $this->app->make(NoShowAppealLinks::class)->stands($id));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(NoShowReferenceHolder::class));

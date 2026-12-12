@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
@@ -27,12 +27,12 @@ final readonly class CertificationReferences
     /**
      * @param  Certifications  $certifications  Finds a certification.
      * @param  Courses  $courses  Finds a course.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches a certification.
+     * @param  Authorizer  $permissions  Whether the caller reaches a certification.
      */
     public function __construct(
         private Certifications $certifications,
         private Courses $courses,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -48,7 +48,7 @@ final readonly class CertificationReferences
     public function certification(Caller $caller, Permission $permission, string $certificationId, string $field): Certification|Refusal
     {
         $certification = $this->certifications->inUseForUpdate($certificationId);
-        $answer = $certification === null ? null : $this->permissions->forRecord($caller, $permission, $certification);
+        $answer = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
         if ($answer === true) {
             return $certification;
         }
@@ -78,7 +78,7 @@ final readonly class CertificationReferences
         $certifications = [];
         foreach ($certificationIds as $certificationId) {
             $certification = $found[$certificationId] ?? null;
-            $answer = $certification === null ? null : $this->permissions->forRecord($caller, $permission, $certification);
+            $answer = $certification === null ? null : $this->permissions->checkRecord($caller, $permission, $certification);
             if ($answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded) {
                 return $answer;
             }

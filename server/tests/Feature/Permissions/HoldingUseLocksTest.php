@@ -42,7 +42,7 @@ final class HoldingUseLocksTest extends CertificationSourcesTestCase
         $answers = $this->freshAnswers();
 
         DB::transaction(function () use ($caller, $answers, $holding, $other, $old): void {
-            $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+            $this->assertTrue($answers->checkOperation($caller, Permission::MembersPersonListView));
             $other->beginTransaction();
             $locked = $other->prepare('SELECT certification_holding_id FROM certification_holding_uses WHERE certification_holding_id = ? FOR UPDATE NOWAIT');
             $locked->execute([$holding->id]);
@@ -67,7 +67,7 @@ final class HoldingUseLocksTest extends CertificationSourcesTestCase
 
         try {
             DB::statement("SET lock_timeout = '2s'");
-            $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+            $this->assertTrue($answers->checkOperation($caller, Permission::MembersPersonListView));
         } finally {
             DB::statement('RESET lock_timeout');
             $other->rollBack();

@@ -117,7 +117,7 @@ abstract class SignInTestCase extends ApiTestCase
     protected function systemAdmin(): array
     {
         $person = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
 
         return $this->callers->admin($person);
     }

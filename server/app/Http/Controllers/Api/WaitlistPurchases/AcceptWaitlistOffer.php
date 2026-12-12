@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\WaitlistPurchases;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\WaitlistPurchases\AcceptWaitlistOfferRequest;
@@ -31,12 +31,12 @@ final readonly class AcceptWaitlistOffer
 {
     /**
      * @param  EventPurchases  $purchases  Opens the purchase.
-     * @param  PermissionAnswer  $permissions  Whether the caller may register each other person named, by their own credential (PRM-15).
+     * @param  Authorizer  $permissions  Whether the caller may register each other person named, by their own credential (PRM-15).
      * @param  WaitlistReader  $reader  The place's event and person.
      */
     public function __construct(
         private EventPurchases $purchases,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private WaitlistReader $reader,
     ) {}
 
@@ -70,7 +70,7 @@ final readonly class AcceptWaitlistOffer
             // Whom the offer seats besides its person is decided by the caller's own credential, as their own
             // registration asks it (EVT-3, PRM-15), never by the place's person's relationships: the token of
             // the emailed link reaches its one place, so it seats the place's person alone.
-            $theirs = $attendee !== null && $buyer !== null && $attendee->id !== $buyer->id && $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) === true;
+            $theirs = $attendee !== null && $buyer !== null && $attendee->id !== $buyer->id && $this->permissions->checkRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) === true;
             if (! $theirs) {
                 return ResolveInputIds::unknown("attendeeIds.{$place}");
             }

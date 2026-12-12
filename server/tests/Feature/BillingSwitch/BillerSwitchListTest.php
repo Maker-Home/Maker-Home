@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
 use App\Models\Memberships\Membership;
@@ -17,7 +17,7 @@ use App\Support\BillingSwitch\BillerSwitchFilter;
 use Database\Fixtures\ShadowBillingFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Feature\Billing\MembershipTermDays;
-use Tests\Support\BillingSwitch\EveryClassPermissionAnswer;
+use Tests\Support\BillingSwitch\EveryClassAuthorizer;
 use Tests\Support\FakeActorContext;
 
 /**
@@ -139,7 +139,7 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->runSchedule();
         // The permission function is asked of each person a row names, as every list's answer is; here it
         // asks nothing, so what is counted is the list's own reads.
-        $this->swap(PermissionAnswer::class, new EveryClassPermissionAnswer);
+        $this->swap(Authorizer::class, new EveryClassAuthorizer);
         $this->forgetPart();
         $this->statementsOf();
         $before = $this->statementsOf();

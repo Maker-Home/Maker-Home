@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
@@ -41,8 +41,8 @@ final readonly class ChangePerson
      * @param  PersonRecords  $people  Changes the details.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge.
      * @param  PersonViews  $views  Reads what the answer says.
-     * @param  RecordReach  $reach  Whether the caller is the person or a guardian.
-     * @param  PermissionAnswer  $permissions  Whether anyone else may correct the person's record.
+     * @param  RecordAuthorization  $reach  Whether the caller is the person or a guardian.
+     * @param  Authorizer  $permissions  Whether anyone else may correct the person's record.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
      */
@@ -50,8 +50,8 @@ final readonly class ChangePerson
         private PersonRecords $people,
         private ContactDetailsCharge $charge,
         private PersonViews $views,
-        private RecordReach $reach,
-        private PermissionAnswer $permissions,
+        private RecordAuthorization $reach,
+        private Authorizer $permissions,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
     ) {}
@@ -117,7 +117,7 @@ final readonly class ChangePerson
      */
     private function mayChangeStatedAge(Caller $caller, PersonRecord $person): true|Refusal
     {
-        $correct = $this->permissions->forRecord($caller, Permission::MembersDateOfBirthEdit, $person);
+        $correct = $this->permissions->checkRecord($caller, Permission::MembersDateOfBirthEdit, $person);
         if ($correct !== true && $correct->code !== RefusalCode::SecondFactorNeeded) {
             return StandardRefusals::permissionMissing(Permission::MembersDateOfBirthEdit);
         }
@@ -142,10 +142,10 @@ final readonly class ChangePerson
      */
     private function mayChangeLegalName(Caller $caller, PersonRecord $person): true|Refusal
     {
-        if ($this->reach->reachedThrough($caller, Permission::MembersPersonMineEdit, $person) !== []) {
+        if ($this->reach->listGrantingRelationships($caller, Permission::MembersPersonMineEdit, $person) !== []) {
             return true;
         }
-        $correct = $this->permissions->forRecord($caller, Permission::MembersLegalNameEdit, $person);
+        $correct = $this->permissions->checkRecord($caller, Permission::MembersLegalNameEdit, $person);
         if ($correct === true || $correct->code === RefusalCode::SecondFactorNeeded) {
             return $correct;
         }

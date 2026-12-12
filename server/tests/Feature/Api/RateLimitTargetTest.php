@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -41,8 +41,8 @@ use Tests\Support\Api\People\AimSample;
 use Tests\Support\Api\People\AimSampleRequest;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\StaticSettings;
 
 /**
@@ -68,7 +68,7 @@ final class RateLimitTargetTest extends ApiTestCase
 
     private ScriptedCallerIdentifier $callers;
 
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     #[\Override]
     protected function setUp(): void
@@ -91,10 +91,10 @@ final class RateLimitTargetTest extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->callers->accept('member', new Caller(CredentialType::Token, $this->memberId, $this->ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->permissions->hold($this->memberId, Permission::SystemGlobalAdmin);
         $this->permissions->reach($this->memberId, $this->sample->id);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
 
         $declared = [CheckPermission::allPermissions(), RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $public = [CheckPermission::public(), RateLimit::using(RateLimitClass::PublicWriting), CheckReauthentication::using(Reauthentication::None), CheckScope::none()];

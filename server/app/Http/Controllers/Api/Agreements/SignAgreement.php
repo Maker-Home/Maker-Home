@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\Agreements;
 
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -29,7 +29,7 @@ use App\Support\Refusal;
  * it commits.
  *
  * Who signs is read from the relationship through which the permission function says the caller reached
- * the person ({@see RecordReach}), never from the token's scopes by itself: through the subject of a
+ * the person ({@see RecordAuthorization}), never from the token's scopes by itself: through the subject of a
  * hand-over's token it is the person's own hand on a handed-over screen, through `own` the person signs for
  * themselves, and through `guardian` the caller signs as the person's guardian.
  */
@@ -39,13 +39,13 @@ final readonly class SignAgreement
      * @param  AgreementDocuments  $book  The agreements and their versions.
      * @param  AgreementSignatures  $signatures  Records the signature.
      * @param  PersonRecords  $people  The guardian, by the caller's id.
-     * @param  RecordReach  $reach  Through which relationship the caller reached the person.
+     * @param  RecordAuthorization  $reach  Through which relationship the caller reached the person.
      */
     public function __construct(
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private PersonRecords $people,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -76,7 +76,7 @@ final readonly class SignAgreement
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
         $caller = Caller::of($request);
-        $through = $this->reach->reachedThrough($caller, Permission::MembersAgreementSignatureMineCreate, $personId);
+        $through = $this->reach->listGrantingRelationships($caller, Permission::MembersAgreementSignatureMineCreate, $personId);
         $guardian = null;
         $place = AgreementSigningPlace::Portal;
         if (in_array(Relationship::ScopeSubject, $through, true)) {

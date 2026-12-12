@@ -41,7 +41,7 @@ final readonly class ReimbursementReceiptPathResolver implements PathRecordResol
      * The record it is a part of: it narrows to the `reimbursementRequestId` before it, and answers another's as none.
      */
     #[\Override]
-    public function partOf(): string
+    public function parentParameter(): string
     {
         return 'reimbursementRequestId';
     }

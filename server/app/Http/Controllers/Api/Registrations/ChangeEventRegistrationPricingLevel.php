@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -68,7 +68,7 @@ final readonly class ChangeEventRegistrationPricingLevel
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
      * @param  PricingLevelChangeRules  $rules  Who pays the registration.
      * @param  RegistrationReader  $reader  The registration's lines.
-     * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer may charge any invoice.
+     * @param  Authorizer  $permissions  Whether a caller who is not the payer may charge any invoice.
      * @param  ChargeMatters  $matters  Whether that caller may charge for a class.
      * @param  ReauthenticationVerifier  $reauthentications  Whether that caller gave a recent reauthentication.
      * @param  PaymentsReader  $payments  The charge ordered, for the answer.
@@ -79,7 +79,7 @@ final readonly class ChangeEventRegistrationPricingLevel
         private ActedByCaller $actors,
         private PricingLevelChangeRules $rules,
         private RegistrationReader $reader,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ChargeMatters $matters,
         private ReauthenticationVerifier $reauthentications,
         private PaymentsReader $payments,
@@ -155,7 +155,7 @@ final readonly class ChangeEventRegistrationPricingLevel
         if ($by->isPerson($this->rules->payerOf($registration, $this->reader->linesOf($registration)))) {
             return null;
         }
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+        $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
         if ($everyRecord !== true) {
             return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
         }

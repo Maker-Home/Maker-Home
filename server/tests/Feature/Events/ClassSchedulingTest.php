@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -178,7 +178,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $body = ['meetings' => [['startsAt' => self::iso($this->at(5)), 'areas' => [['areaId' => $this->ground->area()->id]]]]];
 
         $this->assertSame(403, $this->schedule($course, $body, $this->eventsKey())->status());
-        $this->assertSame($this->app->make(PermissionFunction::class)->reachedThrough($this->callers->caller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), $this->app->make(PermissionFunction::class)->reachedThrough($this->callers->personalTokenCaller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), 'A personal token is on the course\'s list as its person is.');
+        $this->assertSame($this->app->make(PermissionFunction::class)->listGrantingRelationships($this->callers->caller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), $this->app->make(PermissionFunction::class)->listGrantingRelationships($this->callers->personalTokenCaller($teacher), Permission::EventsEventMineCreate, $this->courseRecord($course)), 'A personal token is on the course\'s list as its person is.');
     }
 
     public function test_no_role_gives_it_so_an_admin_who_manages_events_makes_a_class_by_create_event_alone(): void
@@ -196,16 +196,16 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $others = $this->events->event('Another class', [$this->ground->category()], self::elsewhere(), $this->at(9), ['courseId' => $course->id]);
         $this->onCourseList($others, [$colleague = $this->people->person()]);
         $this->assertTrue($this->app->make(EventInstructors::class)->set($others, [$colleague]));
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $caller = $this->callers->caller($teacher);
 
-        $this->assertTrue($answers->forRecord($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
-        $this->assertSame([Relationship::CourseInstructor], $this->app->make(PermissionFunction::class)->reachedThrough($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
+        $this->assertTrue($answers->checkRecord($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
+        $this->assertSame([Relationship::CourseInstructor], $this->app->make(PermissionFunction::class)->listGrantingRelationships($caller, Permission::EventsEventMineCreate, $this->courseRecord($course)));
         foreach ([Permission::EventsEventRosterView, Permission::EventsEventSubmitAttendance, Permission::EventsEventAttendanceEdit, Permission::EventsEventCheckInDelete, Permission::EventsEventCheckInEdit, Permission::EventsEventCancel, Permission::EventsEventCreate, Permission::EventsEventEdit, Permission::EventsEventPublish, Permission::EventsEventRepeat, Permission::EventsEventAreaView, Permission::EventsEventChangeRequestListView, Permission::EventsEventPublisherEdit, Permission::EventsEventView, Permission::EventsEventPublisherView] as $permission) {
-            $this->assertNotTrue($answers->forRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
+            $this->assertNotTrue($answers->checkRecord($caller, $permission, $others), "{$permission->value} of another's class of the course");
         }
         foreach ([Permission::EventsCourseCreate, Permission::EventsCourseDelete, Permission::EventsCourseEdit, Permission::EventsCourseInstructorCreate, Permission::EventsCourseInstructorDelete, Permission::EventsCourseView] as $permission) {
-            $this->assertNotTrue($answers->forRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
+            $this->assertNotTrue($answers->checkRecord($caller, $permission, $this->courseRecord($course)), "{$permission->value} of the course");
         }
         $this->callOperation('GET', '/api/v1/events/'.$others->public_id.'/registrations', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('PATCH', '/api/v1/events/'.$others->public_id, ['note' => 'Changed.'], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');

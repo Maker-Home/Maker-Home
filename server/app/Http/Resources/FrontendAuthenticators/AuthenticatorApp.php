@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Models\SecondFactor\Authenticator;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * its id, what they call it, when it was set up and when it was last used, each of the person's sign-in class. Its secret never
  * leaves the server again.
  */
-final readonly class AuthenticatorApp implements PersonRecordAnswer
+final readonly class AuthenticatorApp implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The app's id, which removing it names.
@@ -50,7 +50,7 @@ final readonly class AuthenticatorApp implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

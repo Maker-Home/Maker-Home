@@ -38,7 +38,7 @@ final class SampleGivenToSomeInclude implements GivenToSome, RecordInclude
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function givenTo(object $record, Caller $caller): bool
+    public function isGrantedTo(object $record, Caller $caller): bool
     {
         $this->asked++;
 

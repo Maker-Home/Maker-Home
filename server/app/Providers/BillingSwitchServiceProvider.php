@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Console\Commands\OneOff\BringRecurringItemsCommand;
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
@@ -86,7 +86,7 @@ final class BillingSwitchServiceProvider extends ServiceProvider
     {
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::SourceOutOfStep, 'Out of step with the source', [TaskListKey::SourceOutOfStep->startingRole()], fn (): TaskListReader => $this->app->make(SourceOutOfStepTaskList::class)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SourceRollWriteLog::class));
-        $this->app->make(PathRecords::class)->registerAnswer(BillerSwitchRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(BillerSwitchRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(BillerSwitchRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(BillerSwitchRecordAnswer::class));
         foreach (BillingSwitchSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }

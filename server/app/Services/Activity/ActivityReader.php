@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Activity;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Reauthentication;
@@ -52,7 +52,7 @@ final readonly class ActivityReader
 
     /**
      * @param  ActivitySources  $sources  Every type and its source.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds a type's permission for the person.
+     * @param  Authorizer  $permissions  Whether the caller holds a type's permission for the person.
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  CursorPager  $cursors  Counts under the count's time limit.
      * @param  MergedPager  $pager  Pages the merged lines.
@@ -61,7 +61,7 @@ final readonly class ActivityReader
      */
     public function __construct(
         private ActivitySources $sources,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ReauthenticationVerifier $reauthentications,
         private CursorPager $cursors,
         private MergedPager $pager,
@@ -90,7 +90,7 @@ final readonly class ActivityReader
         foreach ($this->sources->types() as $type) {
             $source = $this->sources->sourceOf($type);
             // A personal token its person narrowed reads only the sources of the areas it was given (API-18).
-            if (! TokenChoice::givesAreaOf($caller, ...$source->permissions()) || $this->permissions->forRecord($caller, $source->permissions(), $person) !== true) {
+            if (! TokenChoice::givesAreaOf($caller, ...$source->permissions()) || $this->permissions->checkRecord($caller, $source->permissions(), $person) !== true) {
                 continue;
             }
             $offered[] = $type;

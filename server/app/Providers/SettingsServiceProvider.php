@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Console\Commands\OneOff\ReencryptSecretsCommand;
 use App\Console\Commands\OneOff\RemoveUnreadableValueCommand;
 use App\Console\Commands\Scheduling\RunScheduledJobCommand;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\SettingsReader;
 use App\Services\Api\IdempotentAnswerSecrets;
 use App\Services\Audit\AuditSensitiveValueSecrets;
@@ -138,7 +138,7 @@ final class SettingsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('settingKey', fn (): PathRecordResolver => $this->app->make(SettingPathResolver::class));
-        $paths->registerAnswer(SettingRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(SettingRecordAnswer::class));
+        $paths->registerResource(SettingRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(SettingRecordAnswer::class));
         $this->app->make(PathParameterSchemas::class)->declare('settingKey', "The setting's key.", pattern: self::KEY_PATTERN, maxLength: self::KEY_MAX_LENGTH);
     }
 }

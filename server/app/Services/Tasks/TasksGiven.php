@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TaskListKey;
@@ -28,11 +28,11 @@ use App\Support\Tasks\TaskFactsShown;
 final readonly class TasksGiven
 {
     /**
-     * @param  PermissionAnswer  $permissions  Says which classes the caller sees.
+     * @param  Authorizer  $permissions  Says which classes the caller sees.
      * @param  VisibleClassesOfMany  $many  Says it for many people at once.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private VisibleClassesOfMany $many,
     ) {}
 
@@ -44,9 +44,9 @@ final readonly class TasksGiven
     public function factsFor(Caller $caller): TaskFactsShown
     {
         return new TaskFactsShown(
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemSecurityEventView) === true,
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemPluginFaultView) === true,
-            $this->permissions->holdsForEveryRecord($caller, Permission::SystemBackupView) === true,
+            $this->permissions->checkAllRecords($caller, Permission::SystemSecurityEventView) === true,
+            $this->permissions->checkAllRecords($caller, Permission::SystemPluginFaultView) === true,
+            $this->permissions->checkAllRecords($caller, Permission::SystemBackupView) === true,
         );
     }
 
@@ -66,7 +66,7 @@ final readonly class TasksGiven
         $tells = $taskList->tells();
         $everyone = true;
         foreach ($tells as $class) {
-            $everyone = $everyone && $this->permissions->holdsForEveryRecord($caller, $class->seenWith()) === true;
+            $everyone = $everyone && $this->permissions->checkAllRecords($caller, $class->seenWith()) === true;
         }
         if ($everyone) {
             return null;
@@ -79,7 +79,7 @@ final readonly class TasksGiven
                     $people[$fact->person->public_id] = $fact->person;
                 }
             }
-            $visible = $this->many->visibleClassesOfMany($caller, array_values($people));
+            $visible = $this->many->listVisibleClasses($caller, array_values($people));
 
             return array_values(array_filter($facts, static fn (TaskFact $fact): bool => $fact->person === null || ToldClasses::allSeen($tells, $visible[$fact->person->public_id] ?? [])));
         };

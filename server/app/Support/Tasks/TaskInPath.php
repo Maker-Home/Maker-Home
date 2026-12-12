@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Tasks;
 
-use App\Contracts\Permissions\RoleReachedRecord;
-use App\Contracts\Permissions\TellsOfPerson;
+use App\Contracts\Permissions\PersonDisclosure;
+use App\Contracts\Permissions\RoleAuthorizedRecord;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\PublicId;
 
@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * about a person only by a caller who may see all its task list tells of that person (R106), so a task the
  * caller is not given is not found before its input is read.
  */
-final readonly class TaskInPath implements RoleReachedRecord, TellsOfPerson
+final readonly class TaskInPath implements PersonDisclosure, RoleAuthorizedRecord
 {
     /**
      * @param  TaskListInPath  $taskList  The task list it is in.
@@ -41,7 +41,7 @@ final readonly class TaskInPath implements RoleReachedRecord, TellsOfPerson
      * The person the task is about.
      */
     #[\Override]
-    public function toldOf(): ?PublicId
+    public function subjectId(): ?PublicId
     {
         return $this->fact->person?->publicId();
     }
@@ -52,7 +52,7 @@ final readonly class TaskInPath implements RoleReachedRecord, TellsOfPerson
      * @return list<VisibilityClass>
      */
     #[\Override]
-    public function tells(): array
+    public function disclosures(): array
     {
         return $this->taskList->declaration->key->tells();
     }

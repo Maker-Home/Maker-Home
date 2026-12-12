@@ -46,8 +46,8 @@ final class CertificationPermissionsNoticeTest extends NotificationsTestCase
         $holder = $this->knownPerson();
         $bystander = $this->knownPerson();
         DB::transaction(static function () use ($admins, $changer, $other): void {
-            $admins->make($changer);
-            $admins->make($other);
+            $admins->grant($changer);
+            $admins->grant($other);
         });
         $certification = $this->certificationHeldBy($holder);
         $before = count($this->hooks->announced);

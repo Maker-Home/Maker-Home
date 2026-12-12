@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
 use App\Http\Resources\PaymentReports\PaymentReportsRefundOrder;
 use App\Models\Ledger\Payment;
@@ -23,7 +23,7 @@ use App\Support\Api\ResolvedPath;
  * read now, and settling it by hand, which waits for the same lock, is refused. Nothing to a caller without
  * the permission the read declares ({@see ReadPermission}).
  */
-final readonly class RefundOrderRecordAnswer implements PathRecordAnswer
+final readonly class RefundOrderRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a refund order. */
     public const string PARAMETER = 'refundOrderId';
@@ -48,7 +48,7 @@ final readonly class RefundOrderRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another write holds a ledger lock too long.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PaymentReportsRefundOrder
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PaymentReportsRefundOrder
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof RefundOrder || ! $this->reads->holdsFor($caller, ReadRefundOrder::class, $named)) {

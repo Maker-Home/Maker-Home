@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\Search\SearchSource;
@@ -216,7 +216,7 @@ final class SignInServiceProvider extends ServiceProvider
         $paths->register('signInSessionId', fn (): PathRecordResolver => $this->app->make(SignInSessionPathResolver::class));
         $paths->register('personalTokenId', fn (): PathRecordResolver => $this->app->make(PersonalTokenPathResolver::class));
         $paths->register('clientId', fn (): PathRecordResolver => $this->app->make(ClientPathResolver::class));
-        $paths->registerAnswer('clientId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
+        $paths->registerResource('clientId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'clientId', Client::class, ReadClient::class, static fn (Client $client): ClientAnswer => ClientAnswer::of($client)));
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SignInReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(SignInSession::class);

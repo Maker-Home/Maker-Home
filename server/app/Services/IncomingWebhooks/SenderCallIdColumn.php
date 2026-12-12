@@ -28,7 +28,7 @@ final class SenderCallIdColumn implements SenderCallIds
      * @throws \LogicException When the connection is not one of Laravel's.
      */
     #[\Override]
-    public function areKept(): bool
+    public function isKept(): bool
     {
         if (! $this->found) {
             if (! $this->connections->connection() instanceof Connection) {

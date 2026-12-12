@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Places;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Areas\ChangeArea;
 use App\Http\Controllers\Api\Areas\ReadArea;
 use App\Http\Controllers\Api\Areas\RetireArea;
@@ -29,7 +29,7 @@ use Illuminate\Routing\Route;
  * so for those two the lock of the tree of areas is taken first, as their own code takes it, before the area's
  * row.
  */
-final readonly class PlaceRecordAnswer implements PathRecordAnswer
+final readonly class PlaceRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a tool. */
     public const string TOOL = 'toolId';
@@ -62,7 +62,7 @@ final readonly class PlaceRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another change of the areas holds their tree past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ToolAnswer|AccessArea|null
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ToolAnswer|AccessArea|null
     {
         $named = $path->records[$this->parameter] ?? null;
         if ($named instanceof Tool) {

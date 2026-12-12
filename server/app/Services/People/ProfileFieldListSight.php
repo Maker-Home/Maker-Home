@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
@@ -18,9 +18,9 @@ use App\Support\Api\Caller;
 final readonly class ProfileFieldListSight
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller sees the admins' class, or manages the fields.
+     * @param  Authorizer  $permissions  Whether the caller sees the admins' class, or manages the fields.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private Authorizer $permissions) {}
 
     /**
      * Whether the caller is given the fields of the admins' class.
@@ -29,7 +29,7 @@ final readonly class ProfileFieldListSight
      */
     public function withAdminFields(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Admin->seenWith()) === true
-            || $this->permissions->forOperation($caller, Permission::MembersProfileFieldEdit) === true;
+        return $this->permissions->checkAllRecords($caller, VisibilityClass::Admin->seenWith()) === true
+            || $this->permissions->checkOperation($caller, Permission::MembersProfileFieldEdit) === true;
     }
 }

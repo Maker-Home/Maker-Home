@@ -24,7 +24,6 @@ final class ContractMethodNames
     public const array STILL_TO_SWEEP = [
         'server/app/Contracts/Access/',
         'server/app/Contracts/Agreements/',
-        'server/app/Contracts/CallerAddress.php',
         'server/app/Contracts/Certifications/',
         'server/app/Contracts/EventGround/',
         'server/app/Contracts/Includes/',
@@ -36,8 +35,6 @@ final class ContractMethodNames
         'server/app/Contracts/Payments/',
         'server/app/Contracts/People/',
         'server/app/Contracts/PeopleSets/',
-        'server/app/Contracts/PermissionAnswer.php',
-        'server/app/Contracts/Permissions/',
         'server/app/Contracts/Search/',
         'server/app/Contracts/SignIn/',
         'server/app/Contracts/SignInPages/',

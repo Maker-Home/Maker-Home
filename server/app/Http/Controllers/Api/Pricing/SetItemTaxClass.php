@@ -64,7 +64,7 @@ final readonly class SetItemTaxClass
         if (! $itemId->offered && ! $this->answers->wholeFor($caller)) {
             return RecordPermissions::notPermitted($request, Permission::MembersItemEdit);
         }
-        if ($this->reads->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
+        if ($this->reads->lockAndGet(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }
         $item = $this->items->setTaxClass($itemId, $request->taxClassKey(), $request->advisedBy());

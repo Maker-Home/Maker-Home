@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Api;
 
 use App\Contracts\Permissions\RecordOfPerson;
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\Catalogue\CredentialChange;
 use App\Enums\Catalogue\Permission;
@@ -64,7 +64,7 @@ use Illuminate\Validation\Rules\In;
  *
  * Whether an operation is about the person its path names (R129, SEC-10) is read once here, for the step
  * for records and the contract alike. An operation whose answer is one person's record
- * ({@see PersonRecordAnswer}) that is not given to every caller, and whose path names a person or a record
+ * ({@see PersonRecordResource}) that is not given to every caller, and whose path names a person or a record
  * of one person ({@see RecordOfPerson}), as its controller's parameters say, is about that person, and a caller must see what {@see FieldPresence::classesToGive()} says of them to
  * be answered at all: that is read
  * from the return type of its controller, and never marked. An operation whose answer is not one
@@ -707,7 +707,7 @@ final readonly class OperationDeclarations
      * person ({@see RecordOfPerson}) or a household for a parameter of its path; none for any other.
      *
      * @param  Route  $route  The route.
-     * @return list<class-string<PersonRecordAnswer>>
+     * @return list<class-string<PersonRecordResource>>
      */
     private function personRecordsAnswered(Route $route): array
     {
@@ -718,7 +718,7 @@ final readonly class OperationDeclarations
         $type = (new \ReflectionMethod($controller, '__invoke'))->getReturnType();
         $records = [];
         foreach ($type instanceof \ReflectionUnionType ? $type->getTypes() : [$type] as $one) {
-            if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin() && is_a($one->getName(), PersonRecordAnswer::class, true)) {
+            if ($one instanceof \ReflectionNamedType && ! $one->isBuiltin() && is_a($one->getName(), PersonRecordResource::class, true)) {
                 $records[] = $one->getName();
             }
         }

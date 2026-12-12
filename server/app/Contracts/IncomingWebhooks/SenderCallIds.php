@@ -16,5 +16,5 @@ interface SenderCallIds
     /**
      * Whether the column for the sender's id is there.
      */
-    public function areKept(): bool;
+    public function isKept(): bool;
 }

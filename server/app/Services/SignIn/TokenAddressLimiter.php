@@ -170,7 +170,7 @@ final readonly class TokenAddressLimiter
         if ($key === null) {
             return $this->failures->refusedCredential(RateLimitClass::SignIn, $connection->callerAddress()) ?? new RefusalResponse(StandardRefusals::noCredential());
         }
-        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
+        $facts = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
         return $facts instanceof Refusal ? new RefusalResponse($facts) : $facts;
     }

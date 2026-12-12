@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\CheckoutGuard;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\CheckoutGuard\ReadCheckoutState;
 use App\Http\Resources\CheckoutGuard\CheckoutState;
 use App\Support\Api\Caller;
@@ -19,7 +19,7 @@ use App\Support\Api\ResolvedPath;
  * and left out of the tag, and the check issues none. Nothing to a caller without the permission the read
  * declares ({@see ReadPermission}).
  */
-final readonly class CheckoutStateAnswer implements PathRecordAnswer
+final readonly class CheckoutStateAnswer implements PathRecordResource
 {
     /** The name the record is answered under. */
     public const string NAME = 'checkoutState';
@@ -42,7 +42,7 @@ final readonly class CheckoutStateAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?CheckoutState
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CheckoutState
     {
         if (! $this->reads->holds($caller, ReadCheckoutState::class)) {
             return null;

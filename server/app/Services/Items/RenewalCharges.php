@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Services\Payments\ChargeMatters;
 use App\Support\Api\Caller;
@@ -21,11 +21,11 @@ use App\Support\Refusal;
 final readonly class RenewalCharges
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether a caller who does not pay may charge every record.
+     * @param  Authorizer  $permissions  Whether a caller who does not pay may charge every record.
      * @param  ChargeMatters  $matters  Whether that caller may charge for the holding's line.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ChargeMatters $matters,
     ) {}
 
@@ -43,7 +43,7 @@ final readonly class RenewalCharges
         if ($narrowed !== null || ($caller->personId !== null && $caller->personId->value === $view->payer->public_id)) {
             return $narrowed;
         }
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+        $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
         if ($everyRecord !== true) {
             return $everyRecord;
         }

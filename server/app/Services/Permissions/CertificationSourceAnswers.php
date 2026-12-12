@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Permissions\HoldingType;
 use App\Http\Resources\Roles\PermissionCertification;
@@ -23,14 +23,14 @@ use App\Support\Permissions\CertificationGiven;
 final readonly class CertificationSourceAnswers
 {
     /**
-     * @param  HeldCertificationSources  $certifications  Until when each holding counts, and the holding to ask of.
+     * @param  CertificationGrantSources  $certifications  Until when each holding counts, and the holding to ask of.
      * @param  HoldingUses  $uses  When each holding was last used.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see a holding.
+     * @param  Authorizer  $permissions  Whether the caller may see a holding.
      */
     public function __construct(
-        private HeldCertificationSources $certifications,
+        private CertificationGrantSources $certifications,
         private HoldingUses $uses,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class CertificationSourceAnswers
             }
         }
         $keys = array_values($keys);
-        $counting = $this->certifications->countingUntil($keys);
+        $counting = $this->certifications->getCountingHoldings($keys);
         $used = $this->uses->lastUsedAt(HoldingType::CertificationHolding, $keys);
         $seen = [];
         $answers = [];
@@ -62,7 +62,7 @@ final readonly class CertificationSourceAnswers
                 if ($holding === null) {
                     continue;
                 }
-                $seen[$given->holdingKey] ??= $this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $holding->holding) === true;
+                $seen[$given->holdingKey] ??= $this->permissions->checkRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $holding->holding) === true;
                 $answers[$row][] = new PermissionCertification(
                     $given->certification->publicId(),
                     $seen[$given->holdingKey] ? $given->certification->name : null,

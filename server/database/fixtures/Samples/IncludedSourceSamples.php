@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Contracts\Certifications\HeldCertifications;
+use App\Contracts\Certifications\GrantedCertifications;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Items\IncludedUnitType;
@@ -59,7 +59,7 @@ final readonly class IncludedSourceSamples
      * @param  RoleService  $roles  Finds or makes the role.
      * @param  RoleGrantService  $grants  Gives it.
      * @param  Courses  $courses  The course whose instructor certification includes a locker.
-     * @param  HeldCertifications  $certifications  That certification's id.
+     * @param  GrantedCertifications  $certifications  That certification's id.
      */
     public function __construct(
         private Items $items,
@@ -67,7 +67,7 @@ final readonly class IncludedSourceSamples
         private RoleService $roles,
         private RoleGrantService $grants,
         private Courses $courses,
-        private HeldCertifications $certifications,
+        private GrantedCertifications $certifications,
     ) {}
 
     /**

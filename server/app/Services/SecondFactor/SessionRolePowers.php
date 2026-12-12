@@ -52,7 +52,7 @@ final readonly class SessionRolePowers implements RolePowers
      * @param  Caller  $caller  A caller who came with a person's token.
      */
     #[\Override]
-    public function areLive(Caller $caller): bool
+    public function isLive(Caller $caller): bool
     {
         return $this->answers[$caller] ??= $this->answer($caller);
     }

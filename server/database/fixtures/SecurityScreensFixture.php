@@ -78,7 +78,7 @@ final readonly class SecurityScreensFixture
     public function systemAdmin(string $password): array
     {
         $made = $this->signIns->withPassword($password);
-        $this->systemAdmins->make($made['person']);
+        $this->systemAdmins->grant($made['person']);
         $app = $this->secondFactors->authenticatorFor($made['person']);
 
         return ['person' => $made['person'], 'name' => $made['person']->display_name, 'address' => $made['address'], 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];
@@ -132,7 +132,7 @@ final readonly class SecurityScreensFixture
     public function integrationKey(): IntegrationKey
     {
         $maker = $this->people->person();
-        $this->systemAdmins->make($maker);
+        $this->systemAdmins->grant($maker);
 
         return $this->keys->make('Sample key '.$this->tail(), [Permission::SystemRoleView], null, null, $maker->publicId())->key;
     }

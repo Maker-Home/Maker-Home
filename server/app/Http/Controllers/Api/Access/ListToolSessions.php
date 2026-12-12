@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListToolSessionsRequest;
@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * opened it, how it runs, its start and limit, and where it stands now. An admin reads it to see who used
  * a tool and for how long, and an area's steward to see their own area's tools: a caller whose holding is
  * limited to an area is given the sessions at the tools of that area and of every area inside it, and no
- * other, by the list's reach (`RowsReach`), cut in the query. It reads as the access record's own list does: a
+ * other, by the list's reach (`RowsAuthorization`), cut in the query. It reads as the access record's own list does: a
  * filter by id only narrows the rows the caller reads, so a filter on nobody, on a tool that is not there or on a
  * tool the caller's holdings do not reach keeps none, the three alike. A filter on a tool shows which sessions
  * were at it, so it is taken only from a caller who may view tools somewhere: from anyone else it is refused,
@@ -41,7 +41,7 @@ final readonly class ListToolSessions
      * @param  ToolSessionAnswers  $answers  Their answers.
      * @param  AccessRecords  $records  What the caller's limits reach.
      * @param  PersonRecords  $people  A person a filter names.
-     * @param  PermissionAnswer  $permissions  Whether the caller may view tools anywhere.
+     * @param  Authorizer  $permissions  Whether the caller may view tools anywhere.
      * @param  Tools  $tools  A tool a filter names.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
@@ -52,7 +52,7 @@ final readonly class ListToolSessions
         private ToolSessionAnswers $answers,
         private AccessRecords $records,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private Tools $tools,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
@@ -72,7 +72,7 @@ final readonly class ListToolSessions
     {
         $caller = Caller::of($request);
         if ($request->toolId() !== null) {
-            $somewhere = $this->permissions->forOperation($caller, Permission::AccessToolView);
+            $somewhere = $this->permissions->checkOperation($caller, Permission::AccessToolView);
             if ($somewhere !== true) {
                 return $this->refused($caller, $somewhere);
             }

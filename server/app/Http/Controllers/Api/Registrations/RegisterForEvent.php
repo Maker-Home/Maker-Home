@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventState;
@@ -80,7 +80,7 @@ final readonly class RegisterForEvent
 {
     /**
      * @param  PersonRecords  $people  The caller and the other people named.
-     * @param  PermissionAnswer  $permissions  Whether the caller may register each other person named.
+     * @param  Authorizer  $permissions  Whether the caller may register each other person named.
      * @param  Registrations  $registrations  Registers them.
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  EventWalkInCodes  $walkInCodes  The event walk-in code sent, its secret proven.
@@ -90,7 +90,7 @@ final readonly class RegisterForEvent
      */
     public function __construct(
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private Registrations $registrations,
         private RegistrationAnswers $answers,
         private EventWalkInCodes $walkInCodes,
@@ -136,7 +136,7 @@ final readonly class RegisterForEvent
         $attendees = [];
         foreach (array_keys($request->attendeeIds()) as $place) {
             $attendee = $named->one("attendeeIds.{$place}", Person::class);
-            if ($attendee === null || $attendee->id === $personId->id || $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
+            if ($attendee === null || $attendee->id === $personId->id || $this->permissions->checkRecord($caller, Permission::EventsEventRegistrationMineCreate, $attendee) !== true) {
                 return ResolveInputIds::unknown("attendeeIds.{$place}");
             }
             $attendees[] = $attendee;

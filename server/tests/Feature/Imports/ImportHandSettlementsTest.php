@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -511,9 +511,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
      */
     private function realAdmin(): array
     {
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $admin = $this->people->person();
-        $this->actors->actingAs(FakeActorContext::person(), fn (): RoleGrant => DB::transaction(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($admin)));
+        $this->actors->actingAs(FakeActorContext::person(), fn (): RoleGrant => DB::transaction(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->grant($admin)));
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->actors->actingAs(FakeActorContext::person(), fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin, TokenScope::Everything)));
 

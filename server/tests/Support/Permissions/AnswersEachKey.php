@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -31,7 +31,7 @@ trait AnswersEachKey
      * @throws \LogicException When no key is asked, which no operation does.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal
+    public function checkOperation(Caller $caller, Permission ...$permissions): true|Refusal
     {
         return $this->firstYes($caller, array_values($permissions), null);
     }
@@ -46,7 +46,7 @@ trait AnswersEachKey
      * @throws \LogicException When no key is asked, which no operation does.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
+    public function checkRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
         $keys = is_array($permission) ? $permission : [$permission];
         $answer = $this->firstYes($caller, $keys, $record);
@@ -61,13 +61,13 @@ trait AnswersEachKey
     /**
      * Whether a caller holds a key for every record, as a permission function answers it.
      *
-     * @param  PermissionAnswer  $answers  The test's function.
+     * @param  Authorizer  $answers  The test's function.
      * @param  Caller  $caller  Who is calling.
      * @return \Closure(Permission): (true|Refusal)
      */
-    private static function heldForEveryRecord(PermissionAnswer $answers, Caller $caller): \Closure
+    private static function heldForEveryRecord(Authorizer $answers, Caller $caller): \Closure
     {
-        return static fn (Permission $key): true|Refusal => $answers->holdsForEveryRecord($caller, $key);
+        return static fn (Permission $key): true|Refusal => $answers->checkAllRecords($caller, $key);
     }
 
     /**
@@ -79,22 +79,22 @@ trait AnswersEachKey
      * @return list<Relationship>
      */
     #[\Override]
-    public function reachedThrough(Caller $caller, Permission|array $permission, object $record): array
+    public function listGrantingRelationships(Caller $caller, Permission|array $permission, object $record): array
     {
         return [];
     }
 
     /**
-     * The record question, as {@see self::forRecord()} answers it.
+     * The record question, as {@see self::checkRecord()} answers it.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Permission|list<Permission>  $permission  The permission, or an every-record key and its mine twin.
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
+    public function checkRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return $this->forRecord($caller, $permission, $record);
+        return $this->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -104,9 +104,9 @@ trait AnswersEachKey
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecordsUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->holdsForEveryRecord($caller, $permission);
+        return $this->checkAllRecords($caller, $permission);
     }
 
     /**
@@ -117,7 +117,7 @@ trait AnswersEachKey
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function pointedAt(Caller $caller, Permission $permission, object $record): bool
+    public function isPointedAt(Caller $caller, Permission $permission, object $record): bool
     {
         return false;
     }

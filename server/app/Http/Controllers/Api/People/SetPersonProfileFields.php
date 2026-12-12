@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Http\Requests\People\SetPersonProfileFieldsRequest;
 use App\Http\Resources\People\Person;
 use App\Models\People\Person as PersonRecord;
@@ -25,12 +25,12 @@ final readonly class SetPersonProfileFields
 {
     /**
      * @param  ProfileFields  $fields  The fields and their values.
-     * @param  PermissionAnswer  $permissions  Which classes of the person's fields the caller sees.
+     * @param  Authorizer  $permissions  Which classes of the person's fields the caller sees.
      * @param  PersonViews  $views  Reads what the answer says.
      */
     public function __construct(
         private ProfileFields $fields,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonViews $views,
     ) {}
 

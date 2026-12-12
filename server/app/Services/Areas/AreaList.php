@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Areas;
 
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
@@ -30,12 +30,12 @@ final readonly class AreaList
 {
     /**
      * @param  Areas  $areas  The areas' query, an area a filter names, and the areas a limited caller reaches.
-     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas a limited caller's holdings name.
      * @param  CursorPager  $pager  The page, and the neighbors.
      */
     public function __construct(
         private Areas $areas,
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private CursorPager $pager,
     ) {}
 
@@ -85,10 +85,10 @@ final readonly class AreaList
      */
     private function query(AreaListFilters $filters, Caller $caller): Builder
     {
-        $within = $this->limits->limitedTo($caller, Permission::AccessAreaView, HoldingLimitType::Area);
+        $within = $this->limits->listLimitedRecordIds($caller, Permission::AccessAreaView, HoldingLimitType::Area);
         $keys = $within === null ? null : $this->areas->keysWithin($within);
         if ($filters->manageable) {
-            $managed = $this->limits->limitedTo($caller, Permission::AccessAreaEdit, HoldingLimitType::Area);
+            $managed = $this->limits->listLimitedRecordIds($caller, Permission::AccessAreaEdit, HoldingLimitType::Area);
             if ($managed !== null) {
                 $managedKeys = $this->areas->keysWithin($managed);
                 $keys = $keys === null ? $managedKeys : array_values(array_intersect($keys, $managedKeys));

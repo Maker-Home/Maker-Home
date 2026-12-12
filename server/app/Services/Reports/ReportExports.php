@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\HookName;
@@ -52,7 +52,7 @@ final readonly class ReportExports
     /**
      * @param  StoredFiles  $files  Keeps a download's file.
      * @param  ReportEngine  $engine  The caller's row and key.
-     * @param  PermissionAnswer  $permissions  Whether a caller holds the permission to export personal data.
+     * @param  Authorizer  $permissions  Whether a caller holds the permission to export personal data.
      * @param  ConnectionResolverInterface  $connections  The transaction an export is recorded in. Its default connection is asked at each call.
      * @param  HookAnnouncer  $hooks  Announces each export.
      * @param  ReportDefinitions  $definitions  The name of an export's report.
@@ -60,7 +60,7 @@ final readonly class ReportExports
     public function __construct(
         private StoredFiles $files,
         private ReportEngine $engine,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ConnectionResolverInterface $connections,
         private HookAnnouncer $hooks,
         private ReportDefinitions $definitions,
@@ -148,7 +148,7 @@ final readonly class ReportExports
      */
     public function mayExportPersonalData(Caller $caller): bool
     {
-        return $this->permissions->forOperation($caller, Permission::ReportsReportRunExportPersonalData) === true;
+        return $this->permissions->checkOperation($caller, Permission::ReportsReportRunExportPersonalData) === true;
     }
 
     /**

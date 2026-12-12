@@ -147,7 +147,7 @@ final class AdminRevokesSignInTest extends IntegrationKeysTestCase
     public function test_the_system_admin_the_global_admin_a_key_given_the_permission_and_an_admins_personal_token_may_do_it_all(): void
     {
         $systemAdmin = $this->callers->signedIn()['person'];
-        $this->app->make(SystemAdmins::class)->make($systemAdmin);
+        $this->app->make(SystemAdmins::class)->grant($systemAdmin);
         $global = $this->admin([Permission::SystemGlobalAdmin]);
         $key = $this->makeKey($global['headers'], [Permission::MembersPersonView->value, Permission::MembersPersonPhotoView->value, Permission::MembersPersonalTokenDelete->value, Permission::MembersPersonalTokenView->value, Permission::MembersSignInSessionDelete->value, Permission::MembersSignInSessionView->value], ['expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')]);
         $revoker = $this->revoker();

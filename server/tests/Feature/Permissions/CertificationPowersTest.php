@@ -42,11 +42,11 @@ final class CertificationPowersTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
         $this->powers->live = false;
 
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::MembersPersonListView));
-        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->forRecord($this->callerNow($holder), Permission::AccessAreaView, $area), 'Within its limit as everywhere.');
+        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkAllRecords($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertRefusedWith('secondFactorNeeded', $this->answers()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area), 'Within its limit as everywhere.');
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->forRecord($this->callerNow($holder), Permission::AccessAreaView, $area));
+        $this->assertTrue($this->answers()->checkRecord($this->callerNow($holder), Permission::AccessAreaView, $area));
     }
 
     public function test_the_sign_in_step_leads_a_holder_of_powers_through_a_certification_alone_to_set_up_a_second_factor(): void

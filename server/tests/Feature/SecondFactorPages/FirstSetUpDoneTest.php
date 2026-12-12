@@ -89,7 +89,7 @@ final class FirstSetUpDoneTest extends SecondFactorPagesTestCase
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $client = $this->callers->client();
         $this->browse('GET', '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',

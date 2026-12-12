@@ -128,7 +128,7 @@ final class CourseFieldSetTest extends CourseFieldsTestCase
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(CertificationPermissions::class)->set($certification, new CertificationPermissionSet([Permission::MembersCourseFieldEdit], GivenWithin::Everywhere), ActedBy::system()));
         [$granter] = $this->signedIn([Permission::MembersCourseFieldEdit, Permission::CertificationsCertificationHoldingCreate, Permission::MembersPersonView]);
 
-        $this->assertSame([], $this->app->make(CertificationSources::class)->givings($certification), 'Held everywhere, it gives nothing.');
+        $this->assertSame([], $this->app->make(CertificationSources::class)->listGrants($certification), 'Held everywhere, it gives nothing.');
         $granted = $this->app->make(CertificationHoldings::class)->grant($this->member(null), $certification, GrantMethod::Hand, ActedBy::person($granter), 'Checked.');
         $this->assertInstanceOf(Refusal::class, $granted);
         $this->assertSame(RefusalCode::PermissionNotHeld, $granted->code);

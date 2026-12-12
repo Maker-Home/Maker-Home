@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendSecurity;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * the address they sign in with, whether they have a password, how long a new one must be, and until
  * when a further change of their own sign-in address waits for the undo of their last one.
  */
-final readonly class SignInSecurity implements PersonRecordAnswer
+final readonly class SignInSecurity implements PersonRecordResource
 {
     /**
      * @param  ?string  $signInAddress  The address the person signs in with; null where they have none.
@@ -45,7 +45,7 @@ final readonly class SignInSecurity implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

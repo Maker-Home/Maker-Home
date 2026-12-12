@@ -21,7 +21,7 @@ use Symfony\Component\HttpFoundation\Response;
  * A write that changes, replaces, clears or removes a record or a part of one, or acts on the version a person
  * was shown, declares `RequireIfMatch::of('documentId')`, naming the path parameter whose record the tag is
  * of, or, for a record named by nothing of its own, the name its part registers for it
- * ({@see PathRecords::registerAnswer()}). The header as sent, or that none was, is kept on the request
+ * ({@see PathRecords::registerResource()}). The header as sent, or that none was, is kept on the request
  * ({@see IfMatchTag}), and the transaction's first act decides on it ({@see IfMatchCheck}). It is asked of a
  * caller who is given the record: a caller whom its read would give no answer drew no version, so nothing is
  * asked of them and a header they send is ignored. Which of the two a caller is, is known only once the record

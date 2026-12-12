@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\DeferredStepScheduler;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Jobs\ListScheduledJobs;
 use App\Http\Resources\Jobs\ScheduledJob;
 use App\Jobs\Scheduling\PurgeSchedulerRuns;
@@ -90,7 +90,7 @@ final class SchedulingServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('scheduledJobId', fn (): PathRecordResolver => $this->app->make(ScheduledJobPathResolver::class));
-        $paths->registerAnswer('scheduledJobId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'scheduledJobId', ScheduledJobRecord::class, ListScheduledJobs::class, fn (ScheduledJobRecord $job): ScheduledJob => $this->app->make(ScheduledJobAnswers::class)->one($job)));
+        $paths->registerResource('scheduledJobId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'scheduledJobId', ScheduledJobRecord::class, ListScheduledJobs::class, fn (ScheduledJobRecord $job): ScheduledJob => $this->app->make(ScheduledJobAnswers::class)->one($job)));
 
         Event::listen(ScheduledTaskStarting::class, [RecordSchedulerRuns::class, 'starting']);
         Event::listen(ScheduledTaskFinished::class, [RecordSchedulerRuns::class, 'finished']);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Audit;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Http\Requests\Audit\ListAuditEntriesRequest;
 use App\Http\Resources\Audit\AuditEntry;
 use App\Http\Resources\Audit\AuditEntryList;
@@ -43,14 +43,14 @@ final readonly class ListAuditEntries
     /**
      * @param  AuditReader  $reader  The trail.
      * @param  PersonRecords  $people  The person a merged record's id leads to, and the records merged into a person.
-     * @param  PermissionAnswer  $permissions  Which of a person's fields the caller may see.
+     * @param  Authorizer  $permissions  Which of a person's fields the caller may see.
      * @param  DayRanges  $ranges  Resolves a preset of days.
      * @param  PersonalTokenService  $tokens  The names of the personal tokens entries were made with.
      */
     public function __construct(
         private AuditReader $reader,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private DayRanges $ranges,
         private PersonalTokenService $tokens,
     ) {}

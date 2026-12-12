@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -29,11 +29,11 @@ final readonly class PayerSight
     public const array NEEDED = [VisibilityClass::Money];
 
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  VisibleClassesOfMany  $many  Says it for many payers at once.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private VisibleClassesOfMany $many,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class PayerSight
     {
         $needed = array_map(static fn (VisibilityClass $class): string => $class->value, self::NEEDED);
         $shown = [];
-        foreach ($this->many->visibleClassesOfMany($caller, $payers) as $payerId => $seen) {
+        foreach ($this->many->listVisibleClasses($caller, $payers) as $payerId => $seen) {
             $shown[(string) $payerId] = array_diff($needed, array_map(static fn (VisibilityClass $class): string => $class->value, $seen)) === [];
         }
 
@@ -104,7 +104,7 @@ final readonly class PayerSight
     public function forEveryone(Caller $caller): true|Refusal
     {
         foreach (self::NEEDED as $class) {
-            $held = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+            $held = $this->permissions->checkAllRecords($caller, $class->seenWith());
             if ($held !== true) {
                 return $held;
             }

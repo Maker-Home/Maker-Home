@@ -29,7 +29,7 @@ interface PathPersons
      * @param  object  $record  The record a path id was resolved to.
      * @return ?PublicId Null for a record about no one person.
      */
-    public function personOf(object $record): ?PublicId;
+    public function getPersonId(object $record): ?PublicId;
 
     /**
      * The person a record a path names is billed to, where it is billed to a person of its own
@@ -40,7 +40,7 @@ interface PathPersons
      * @param  object  $record  The record a path id was resolved to.
      * @return ?PublicId Null for a record billed to nobody of its own.
      */
-    public function payerOf(object $record): ?PublicId;
+    public function getPayerId(object $record): ?PublicId;
 
     /**
      * The visibility classes of one person's fields the caller would see were their role's powers live:
@@ -64,5 +64,5 @@ interface PathPersons
      * @param  Permission  $permission  What the operation requires.
      * @param  object  $record  The record a path id was resolved to.
      */
-    public function teachesClassOf(Caller $caller, Permission $permission, object $record): bool;
+    public function isInstructorOf(Caller $caller, Permission $permission, object $record): bool;
 }

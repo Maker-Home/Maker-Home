@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -15,8 +15,8 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 
 /**
  * A token of any scope may call a public operation (docs/design.md API-24; decision 39 of the plan): the
@@ -37,10 +37,10 @@ final class PublicOperationScopesTest extends ApiTestCase
             $callers->accept($scope->value, new Caller($credential, $personId, $ids->next(), [$scope]));
         }
         $this->swap(CallerIdentifier::class, $callers);
-        $permissions = new ScriptedPermissionAnswer;
+        $permissions = new ScriptedAuthorizer;
         $permissions->hold($personId, Permission::MembersPersonView);
         $permissions->reach($personId, $sample->id);
-        $this->swap(PermissionAnswer::class, $permissions);
+        $this->swap(Authorizer::class, $permissions);
 
         foreach (TokenScope::cases() as $scope) {
             $this->callOperation('GET', '/api/v1/sampleStatus', headers: ['Authorization' => 'Bearer '.$scope->value])->assertStatus(200);

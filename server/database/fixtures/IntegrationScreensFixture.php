@@ -54,7 +54,7 @@ final readonly class IntegrationScreensFixture
     public function admin(string $password): array
     {
         $made = $this->signIns->withPassword($password);
-        $this->systemAdmins->make($made['person']);
+        $this->systemAdmins->grant($made['person']);
         $app = $this->secondFactors->authenticatorFor($made['person']);
 
         return [...$made, 'authenticatorSecret' => $app['secret'], 'recoveryCodes' => $app['recoveryCodes']];

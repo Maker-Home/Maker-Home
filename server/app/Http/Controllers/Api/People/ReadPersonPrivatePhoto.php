@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -30,13 +30,13 @@ final readonly class ReadPersonPrivatePhoto
 {
     /**
      * @param  PersonPrivatePhotos  $photos  Gives the photo.
-     * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
-     * @param  StudentReach  $students  Whether the caller is the person's instructor.
+     * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
+     * @param  StudentAuthorization  $students  Whether the caller is the person's instructor.
      */
     public function __construct(
         private PersonPrivatePhotos $photos,
-        private PermissionAnswer $permissions,
-        private StudentReach $students,
+        private Authorizer $permissions,
+        private StudentAuthorization $students,
     ) {}
 
     /**
@@ -56,7 +56,7 @@ final readonly class ReadPersonPrivatePhoto
             return $this->photos->shownDownload($personId);
         }
         $seesPhoto = in_array(VisibilityClass::Private, $this->permissions->visibleClasses($caller, $personId->publicId()), true);
-        $asInstructor = ! $seesPhoto && $this->students->studentsAmong($caller, [$personId]) !== [];
+        $asInstructor = ! $seesPhoto && $this->students->listStudentsAmong($caller, [$personId]) !== [];
         $download = $asInstructor ? $this->photos->shownDownload($personId) : $this->photos->download($personId);
         // A photo that is not there is refused as one there is, to a caller who may not see it (SEC-10).
         if (! $seesPhoto && ! $asInstructor && $download instanceof Refusal && $download->code === RefusalCode::NotFound) {

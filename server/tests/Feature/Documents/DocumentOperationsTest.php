@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Documents;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -23,7 +23,7 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use Tests\Support\Documents\CountingPermissionAnswer;
+use Tests\Support\Documents\CountingAuthorizer;
 
 /**
  * The operations on documents (docs/design.md CNT-1 to CNT-4): making a document and publishing its text keeps
@@ -463,8 +463,8 @@ final class DocumentOperationsTest extends DocumentsTestCase
             $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
             $this->documents->document(new PeopleSetChoice(PeopleSetKey::OnPlan, $plan->public_id));
         }
-        $counting = new CountingPermissionAnswer($this->app->make(PermissionAnswer::class));
-        $this->swap(PermissionAnswer::class, $counting);
+        $counting = new CountingAuthorizer($this->app->make(Authorizer::class));
+        $this->swap(Authorizer::class, $counting);
 
         $this->callOperation('GET', '/api/v1/documents?limit=200', headers: $good)->assertStatus(200);
 

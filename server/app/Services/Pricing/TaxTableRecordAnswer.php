@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Resources\Pricing\TaxTable as TaxTableAnswer;
 use App\Support\Api\Caller;
@@ -19,7 +19,7 @@ use App\Support\Pricing\LineTypeInPath;
  * names it, so the table is answered under its type, `taxTable`. Nothing to a caller without the permission the
  * read declares ({@see ReadPermission}).
  */
-final readonly class TaxTableRecordAnswer implements PathRecordAnswer
+final readonly class TaxTableRecordAnswer implements PathRecordResource
 {
     /** The name the table is answered under. */
     public const string NAME = 'taxTable';
@@ -47,7 +47,7 @@ final readonly class TaxTableRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another request placing the same type holds it past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?TaxTableAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxTableAnswer
     {
         if (! $this->reads->holds($caller, ReadTaxTable::class)) {
             return null;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Tools;
 
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Tools\Tool;
@@ -32,13 +32,13 @@ final readonly class ToolList
     /**
      * @param  Tools  $tools  The tools' query, by name and then by row key.
      * @param  Areas  $areas  An area a filter names, and the areas a limited caller reaches.
-     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas a limited caller's holdings name.
      * @param  CursorPager  $pager  The page, and the neighbors.
      */
     public function __construct(
         private Tools $tools,
         private Areas $areas,
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private CursorPager $pager,
     ) {}
 
@@ -88,7 +88,7 @@ final readonly class ToolList
      */
     private function query(ToolListFilters $filters, Caller $caller): Builder
     {
-        $within = $this->limits->limitedTo($caller, Permission::AccessToolView, HoldingLimitType::Area);
+        $within = $this->limits->listLimitedRecordIds($caller, Permission::AccessToolView, HoldingLimitType::Area);
         $area = $filters->areaId === null ? null : $this->areas->record($filters->areaId);
         $query = $this->tools->listQuery(
             $within === null ? null : $this->areas->keysWithin($within),

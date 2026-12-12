@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -134,33 +134,33 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $this->assertSame([], $this->leave($household, $adult));
         $this->assertSame([], $this->seenOf($caller, $payer), 'The household left, the payer is nobody of theirs.');
 
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $membership = $this->asSomeone(fn (): Membership => $this->app->make(MembershipFixture::class)->inGoodStanding());
         $holder = $this->stored(Person::class)->findOrFail($membership->person_id);
         $member = $this->callerOf($holder);
-        $this->assertTrue($answers->forOperation($member, Permission::AccessToolView));
+        $this->assertTrue($answers->checkOperation($member, Permission::AccessToolView));
         $ended = $this->asSomeone(fn (): Membership|Refusal => $this->app->make(Memberships::class)->end($membership, null, 'Ended by the test.', ActedBy::person($this->person())));
         $this->assertInstanceOf(Membership::class, $ended);
-        $this->assertNotTrue($answers->forOperation($member, Permission::AccessToolView), 'The membership ended, they no longer hold what good standing gives.');
+        $this->assertNotTrue($answers->checkOperation($member, Permission::AccessToolView), 'The membership ended, they no longer hold what good standing gives.');
 
-        $this->assertNotTrue($answers->forOperation($member, Permission::MembersPersonCreate));
+        $this->assertNotTrue($answers->checkOperation($member, Permission::MembersPersonCreate));
         $this->give($holder, $this->role(self::everyPermissionOf([Area::Members])));
-        $this->assertTrue($answers->forOperation($member, Permission::MembersPersonCreate), 'The role given, they hold what it gives.');
+        $this->assertTrue($answers->checkOperation($member, Permission::MembersPersonCreate), 'The role given, they hold what it gives.');
     }
 
     public function test_the_callers_own_person_merged_into_another_is_left_out_as_it_now_stands(): void
     {
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         [$merged, $kept] = [$this->person(), $this->person()];
         $this->give($merged, $this->role(self::everyPermissionOf([Area::Members])));
         $caller = $this->callerOf($merged);
-        $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonCreate));
-        $this->assertTrue($answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)));
+        $this->assertTrue($answers->checkOperation($caller, Permission::MembersPersonCreate));
+        $this->assertTrue($answers->checkRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)));
 
         $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMergeService::class)->merge($kept, $merged, $merged)));
 
-        $this->assertNotTrue($answers->forOperation($caller, Permission::MembersPersonCreate), 'Merged into another, the caller\'s own person is nobody, and holds nothing.');
-        $this->assertNotTrue($answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)), 'Nor is the merged record their own any more.');
+        $this->assertNotTrue($answers->checkOperation($caller, Permission::MembersPersonCreate), 'Merged into another, the caller\'s own person is nobody, and holds nothing.');
+        $this->assertNotTrue($answers->checkRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)), 'Nor is the merged record their own any more.');
         $this->assertSame([], $this->seenOf($caller, $merged), 'The merged person is left out.');
     }
 
@@ -172,12 +172,12 @@ final class PeopleReadOnceTest extends PermissionsTestCase
      */
     private function peopleReadsOf(Caller $caller, array $people): int
     {
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         DB::flushQueryLog();
         DB::enableQueryLog();
         try {
             foreach ($people as $person) {
-                $answers->forRecord($caller, Permission::MembersPersonMineView, new SharedOwnRecord($person->id, null));
+                $answers->checkRecord($caller, Permission::MembersPersonMineView, new SharedOwnRecord($person->id, null));
             }
             $log = DB::getQueryLog();
         } finally {
@@ -197,7 +197,7 @@ final class PeopleReadOnceTest extends PermissionsTestCase
      */
     private function seenOf(Caller $caller, Person $person): array
     {
-        return $this->app->make(PermissionAnswer::class)->visibleClasses($caller, $person->publicId());
+        return $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
     }
 
     /**

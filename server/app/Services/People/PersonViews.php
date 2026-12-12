@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\Notifications\DoNotSend;
@@ -18,10 +19,9 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SecondFactorStates;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\CourseFieldDecider;
-use App\Contracts\Permissions\RecordReach;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Permissions\RecordAuthorization;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\Referrals\PersonReferrals;
 use App\Enums\Catalogue\Permission;
@@ -49,7 +49,7 @@ use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
 use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
-use App\Support\Permissions\CourseFieldReach;
+use App\Support\Permissions\CourseFieldAccess;
 use App\Support\Referrals\PersonReferralFacts;
 use Psr\Clock\ClockInterface;
 
@@ -112,7 +112,7 @@ final readonly class PersonViews
      * @param  ChatAccounts  $chatAccounts  Accounts at chat transports.
      * @param  SecondFactorStates  $secondFactors  Whether a second factor is set up.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge, and when it last brought the person.
-     * @param  PermissionAnswer  $permissions  Which classes of a person's fields the caller sees.
+     * @param  Authorizer  $permissions  Which classes of a person's fields the caller sees.
      * @param  DoNotSend  $doNotSend  Whether the email address may be sent to.
      * @param  MembershipStandings  $standings  Where the person stands now.
      * @param  TextConsents  $consents  Whether the person may be texted now.
@@ -126,9 +126,9 @@ final readonly class PersonViews
      * @param  Minors  $minors  Whether a person is under 18, the one place it is decided.
      * @param  IntegrationKeyService  $keys  The integration key that suspended a person, where a key did.
      * @param  PersonPhotoFiles  $photos  Who has given a photo.
-     * @param  StudentReach  $students  Whose instructor the caller is, who is given what a roster shows of them.
+     * @param  StudentAuthorization  $students  Whose instructor the caller is, who is given what a roster shows of them.
      * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
-     * @param  RecordReach  $reach  Whether the caller may set the private photo, asked without counting as a use.
+     * @param  RecordAuthorization  $reach  Whether the caller may set the private photo, asked without counting as a use.
      * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      * @param  PersonReads  $reads  Whether the caller may address a person, or read one whole.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given: the guardians and children a row names.
@@ -144,7 +144,7 @@ final readonly class PersonViews
         private ChatAccounts $chatAccounts,
         private SecondFactorStates $secondFactors,
         private ContactDetailsCharge $charge,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private DoNotSend $doNotSend,
         private MembershipStandings $standings,
         private TextConsents $consents,
@@ -158,9 +158,9 @@ final readonly class PersonViews
         private Minors $minors,
         private IntegrationKeyService $keys,
         private PersonPhotoFiles $photos,
-        private StudentReach $students,
+        private StudentAuthorization $students,
         private CourseFieldDecider $courseFields,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
         private PersonReferrals $referrals,
         private PersonReads $reads,
         private PersonMentions $mentions,
@@ -186,20 +186,20 @@ final readonly class PersonViews
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
         $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::Private, $visible, true));
-        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['photoUrl', 'privatePhoto'] : [];
+        $beyond = $asStudent && $this->students->listStudentsAmong($caller, [$person]) !== [] ? ['photoUrl', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
-            && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckCreate, $person) === true) {
+            && $this->permissions->checkRecord($caller, Permission::MembersIdentityCheckCreate, $person) === true) {
             $beyond[] = 'legalName';
         }
         // Whoever may set the private photo is told whether one is on record, so nobody is offered to set one over a photo they cannot see; asked only where it is not given anyway, and without stamping a role as used or noting a course, since working out what to show is no use.
         if (! in_array(VisibilityClass::Private, $visible, true) && ! in_array('privatePhoto', $beyond, true)
-            && $this->reach->forRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
+            && $this->reach->checkRecordUnstamped($caller, Permission::MembersPrivatePhotoEdit, $person) === true) {
             $beyond[] = 'privatePhoto';
         }
         // A field a course the caller teaches the person in lists is given alone, and nothing else of its class (EVT-1).
         $unseen = array_filter([VisibilityClass::Private, VisibilityClass::Profile, VisibilityClass::Admin], static fn (VisibilityClass $class): bool => ! in_array($class, $visible, true));
-        $listed = $unseen !== [] ? $this->courseFields->courseFields($caller, $person) : CourseFieldReach::none();
+        $listed = $unseen !== [] ? $this->courseFields->getCourseFieldAccess($caller, $person) : CourseFieldAccess::none();
         if ($listed->gives(InstructorEditableField::DateOfBirth) && ! in_array(VisibilityClass::Private, $visible, true)) {
             $beyond[] = 'dateOfBirth';
         }
@@ -240,7 +240,7 @@ final readonly class PersonViews
             }
         }
         $plans = $this->plans->plansNow(array_values($memberships));
-        $seen = $people === [] ? [] : $this->many->visibleClassesOfMany($caller, $people);
+        $seen = $people === [] ? [] : $this->many->listVisibleClasses($caller, $people);
         // Each row is checked against its caller as it is written: the people are not read again to do it.
         $this->reads->known($people);
         // A person the caller sees nothing private of, as an instructor sees a student, is read no further.
@@ -259,7 +259,7 @@ final readonly class PersonViews
         $locked = $this->locks->lockedOf($keys);
         $photos = $this->privatePhotos->viewsOf($keys);
         $given = $this->photos->givenPhotos($keys);
-        $students = $people === [] ? [] : array_flip($this->students->studentsAmong($caller, $people));
+        $students = $people === [] ? [] : array_flip($this->students->listStudentsAmong($caller, $people));
         $referrals = $this->referrals->factsOf($keys);
         $pictured = $this->pictures->picturesGiven($caller, $people, $seen);
 

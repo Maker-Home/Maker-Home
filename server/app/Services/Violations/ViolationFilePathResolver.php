@@ -41,7 +41,7 @@ final readonly class ViolationFilePathResolver implements PathRecordResolver
      * It narrows to the `violationId` before it.
      */
     #[\Override]
-    public function partOf(): string
+    public function parentParameter(): string
     {
         return 'violationId';
     }

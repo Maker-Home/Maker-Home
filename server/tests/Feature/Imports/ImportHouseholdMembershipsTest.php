@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Households;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkEnd;
@@ -129,7 +129,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame(Standing::Good, $this->standings->personOn($leaver, MembershipFacts::addDays($today, -10))->standing, 'A past day is read as it was.');
         $this->assertSame([$leaver->id => Standing::Good, $payer->id => Standing::Good], $this->standings->peopleNow([$leaver, $payer]), 'A list half an hour before midnight reads their last day.');
 
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $asLeaver = $this->as($leaver);
         $asPayer = $this->as($payer);
         $this->callOperation('GET', '/api/v1/memberships/'.$shared->public_id, headers: $asPayer)->assertStatus(200)

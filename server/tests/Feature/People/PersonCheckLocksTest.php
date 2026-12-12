@@ -53,7 +53,7 @@ final class PersonCheckLocksTest extends PeopleOperationsTestCase
                 $locks[] = [(int) $query->bindings[0], $mode[1]];
             }
         });
-        $answer = $connection->transaction(fn (): ?object => $this->app->make(PersonReadAnswer::class)->lockAndAnswer(new ResolvedPath([PersonReadAnswer::PARAMETER => $person], [$person->public_id]), $caller));
+        $answer = $connection->transaction(fn (): ?object => $this->app->make(PersonReadAnswer::class)->lockAndGet(new ResolvedPath([PersonReadAnswer::PARAMETER => $person], [$person->public_id]), $caller));
         $this->assertNotNull($answer, 'The caller is given the person.');
 
         return $locks;

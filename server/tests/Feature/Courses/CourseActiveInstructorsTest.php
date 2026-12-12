@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Courses;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\Certifications\Certification;
@@ -114,7 +114,7 @@ final class CourseActiveInstructorsTest extends CoursesTestCase
         $refused = $this->change($course, $teacher, ['active' => false], $lapsed)->assertStatus(403)->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertSame('Verify with your second factor to mark yourself active or not active for a course you teach, or set one up on the security page if you have none.', $refused->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsCourseInstructorMineEdit, $course), 'A key without the permission.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsCourseInstructorMineEdit, $course), 'A key without the permission.');
         $this->assertTrue($this->isActive($course, $teacher));
 
         $this->change($course, $teacher, ['active' => false], $this->key([Permission::EventsCourseInstructorEdit, Permission::MembersPersonView]))->assertStatus(200)->assertJsonPath('active', false);

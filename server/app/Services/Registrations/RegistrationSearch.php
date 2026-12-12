@@ -19,7 +19,7 @@ use App\Support\Api\Caller;
  * waiting list holds no registration and is not found, and nothing is listed without a name, so the roster
  * is never read through it. What was typed is measured as it is matched, folded and trimmed, so spaces and
  * hyphens alone are no name. A person the caller is not given by the roster's one rule
- * ({@see RosterReach::shown()}) is not found, and the matches are kept to those before they are cut, as a
+ * ({@see RosterAuthorization::shown()}) is not found, and the matches are kept to those before they are cut, as a
  * list is before its page is cut.
  */
 final readonly class RegistrationSearch
@@ -31,9 +31,9 @@ final readonly class RegistrationSearch
     private const string FOLDED = "regexp_replace(regexp_replace(normalize(lower(%s), NFD), '[\\u0300-\\u036f]', '', 'g'), '[\\s\\-]+', ' ', 'g')";
 
     /**
-     * @param  RosterReach  $reach  Whose people the caller is given.
+     * @param  RosterAuthorization  $reach  Whose people the caller is given.
      */
-    public function __construct(private RosterReach $reach) {}
+    public function __construct(private RosterAuthorization $reach) {}
 
     /**
      * What was typed as it is matched: each run of spaces and hyphens one space, and none at either end.

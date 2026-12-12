@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\GravatarLookup;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
@@ -122,9 +122,9 @@ final class PersonProfileServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));
         // A field has no read of one: its answer is its row of the list of fields.
-        $paths->registerAnswer('profileFieldKey', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field, $this->app->make(ProfileFields::class)->valueCount($field))));
+        $paths->registerResource('profileFieldKey', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'profileFieldKey', ProfileField::class, ListProfileFields::class, fn (ProfileField $field): ProfileFieldAnswer => ProfileFieldAnswer::of($field, $this->app->make(ProfileFields::class)->valueCount($field))));
         // A person's listing is named by nothing of its own, and is answered under its type, held by the person's row.
-        $paths->registerAnswer('websiteDirectoryListing', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadWebsiteDirectoryListing::class, fn (Person $person): WebsiteDirectoryListing => WebsiteDirectoryListing::read($person, $this->app->make(WebsiteDirectoryListings::class))));
+        $paths->registerResource('websiteDirectoryListing', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadWebsiteDirectoryListing::class, fn (Person $person): WebsiteDirectoryListing => WebsiteDirectoryListing::read($person, $this->app->make(WebsiteDirectoryListings::class))));
         $this->app->make(PathParameterSchemas::class)->declare('profileFieldKey', 'The key of a field in use.', pattern: ProfileFieldPathResolver::KEY_PATTERN, maxLength: ProfileFieldPathResolver::KEY_MAX_LENGTH);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PersonProfileReferenceHolder::class));

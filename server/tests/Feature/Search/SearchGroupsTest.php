@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Search;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TokenScope;
@@ -109,7 +109,7 @@ final class SearchGroupsTest extends SearchTestCase
         [, $contacts] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView]);
         $namesId = PublicId::fromText($namesPerson->public_id);
         $this->assertInstanceOf(PublicId::class, $namesId);
-        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(PermissionAnswer::class), $namesId)]);
+        $sight = $this->app->make(PersonListSight::class, ['permissions' => new ContactDetailsHidden($this->app->make(Authorizer::class), $namesId)]);
         $this->useSources($this->app->make(PeopleTestSource::class, ['sight' => $sight]));
         $suspended = $this->people->suspended();
         $this->peopleSource->offer($suspended);

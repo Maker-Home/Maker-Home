@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PathRecordAnswer;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
+use App\Contracts\PathRecordResource;
 use App\Http\Middleware\CheckScope;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -13,7 +13,7 @@ use Illuminate\Routing\Router;
 /**
  * Whether a caller holds the permission a record's read declares on its route (docs/design.md API-10, API-26),
  * read from that declaration and asked of the permission function as the read's own step asks it, so a record's
- * answer for the check of `If-Match` ({@see PathRecordAnswer}) gives nothing to a caller the read would refuse,
+ * answer for the check of `If-Match` ({@see PathRecordResource}) gives nothing to a caller the read would refuse,
  * and follows the read wherever its declaration moves.
  */
 final readonly class ReadPermission
@@ -21,13 +21,13 @@ final readonly class ReadPermission
     /**
      * @param  Router  $router  The application's routes, the read's among them.
      * @param  OperationDeclarations  $operations  Reads what the read declares.
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  CheckScope  $scopes  The step for scopes, whose one decision says whether a token reaches the read.
      */
     public function __construct(
         private Router $router,
         private OperationDeclarations $operations,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CheckScope $scopes,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class ReadPermission
     {
         $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
-        return $permissions === [] || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, ...$permissions) === true);
+        return $permissions === [] || ($this->reachedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true);
     }
 
     /**
@@ -64,7 +64,7 @@ final readonly class ReadPermission
         $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
         return $permissions === []
-            || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, ...$permissions) === true && $this->permissions->forRecord($caller, $permissions, $record) === true);
+            || ($this->reachedByToken($caller, $readController) && $this->permissions->checkOperation($caller, ...$permissions) === true && $this->permissions->checkRecord($caller, $permissions, $record) === true);
     }
 
     /**

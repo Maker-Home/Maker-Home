@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\SignInAddressConfirmations;
 use App\Contracts\People\SignInAddresses;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\SignIn\ChangeSignInAddressForPersonRequest;
 use App\Models\People\Person;
@@ -43,14 +43,14 @@ final readonly class ChangeSignInAddressForPerson
      * @param  SignInAddressConfirmations  $confirmations  Asks the new address to confirm.
      * @param  ActedByCaller  $actors  The admin, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether an ID check keeps the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
+     * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private SignInAddresses $signIns,
         private SignInAddressConfirmations $confirmations,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -73,7 +73,7 @@ final readonly class ChangeSignInAddressForPerson
         if ($pending !== null) {
             return $pending;
         }
-        $bySystemAdmin = $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::SystemGlobalAdmin) === true;
+        $bySystemAdmin = $this->permissions->checkAllRecords(Caller::of($request), Permission::SystemGlobalAdmin) === true;
         $refusal = $this->signIns->refusalForAnother($personId, $bySystemAdmin);
         if ($refusal !== null) {
             return $refusal;

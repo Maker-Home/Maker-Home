@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Notifications\ChatAccount;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\Api\HidingAuthorizer;
 
 /**
  * Tying a chat account to a person the caller reaches and may not name (docs/design.md R129, SEC-10):
@@ -24,9 +24,9 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         [$admin, $as] = $this->signedIn([Permission::MessagesChatAccountCreate, Permission::MessagesChatAccountDelete, Permission::MessagesChatTransportView]);
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
-        $hiding = new HidingPermissionAnswer($this->permissions);
+        $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($person->publicId());
-        $this->swap(PermissionAnswer::class, $hiding);
+        $this->swap(Authorizer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('POST', '/api/v1/people/'.$person->public_id.'/chatAccounts', ['pluginId' => $chat->id->value, 'account' => ''], $as);
@@ -46,9 +46,9 @@ final class TieChatAccountHiddenPersonTest extends NotificationsTestCase
         $person = $this->people->person();
         $this->permissions->reach($admin->publicId(), $person->public_id);
         $this->tieChat($person, $chat);
-        $hiding = new HidingPermissionAnswer($this->permissions);
+        $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($person->publicId());
-        $this->swap(PermissionAnswer::class, $hiding);
+        $this->swap(Authorizer::class, $hiding);
         $entries = DB::table('audit_entries')->where('record_type', 'chatAccount')->count();
 
         $badInput = $this->callOperation('DELETE', '/api/v1/people/'.$person->public_id.'/chatAccounts/'.$chat->id->value.'?force=1', headers: $as);

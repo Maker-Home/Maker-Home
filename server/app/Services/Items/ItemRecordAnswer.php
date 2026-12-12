@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Items\ReadItem;
 use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Models\Items\Item;
@@ -19,7 +19,7 @@ use App\Support\Api\ResolvedPath;
  * as its read answers it, only to a caller given items whole: anyone else drew no version of it and is asked
  * no tag, as is a caller without the permission the read declares ({@see ReadPermission}).
  */
-final readonly class ItemRecordAnswer implements PathRecordAnswer
+final readonly class ItemRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names an item. */
     public const string PARAMETER = 'itemId';
@@ -40,7 +40,7 @@ final readonly class ItemRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?ItemAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Item || ! $this->reads->holdsFor($caller, ReadItem::class, $named)) {

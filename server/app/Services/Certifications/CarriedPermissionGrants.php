@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\KeyPermissions;
-use App\Contracts\Permissions\RoleGivings;
+use App\Contracts\Permissions\RoleGrants;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -16,7 +16,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Support\ActedBy;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Refusal;
 
 /**
@@ -45,13 +45,13 @@ final readonly class CarriedPermissionGrants
 {
     /**
      * @param  CertificationSources  $sources  What a certification carries as stored, and what it gives its holders now.
-     * @param  RoleGivings  $roles  What a person holds through their roles alone.
+     * @param  RoleGrants  $roles  What a person holds through their roles alone.
      * @param  KeyPermissions  $keys  What a key holds now.
      * @param  ResponsiblePerson  $responsible  The person a key acts for, its maker, read only so that a key never grants one to its maker.
      */
     public function __construct(
         private CertificationSources $sources,
-        private RoleGivings $roles,
+        private RoleGrants $roles,
         private KeyPermissions $keys,
         private ResponsiblePerson $responsible,
     ) {}
@@ -94,7 +94,7 @@ final readonly class CarriedPermissionGrants
         if ($renewal) {
             return null;
         }
-        $givings = $this->sources->givings($certification);
+        $givings = $this->sources->listGrants($certification);
         if ($givings === []) {
             return new Refusal(
                 RefusalCode::PermissionNotHeld,
@@ -103,8 +103,8 @@ final readonly class CarriedPermissionGrants
             );
         }
         $covered = $by->key === null
-            ? $actor !== null && $this->coveredByRoles($givings, $this->roles->givenByRoles($actor->id))
-            : $this->coveredForKey($givings, $this->keys->heldBy($by->key->publicId()));
+            ? $actor !== null && $this->coveredByRoles($givings, $this->roles->listGrantedByRoles($actor->id))
+            : $this->coveredForKey($givings, $this->keys->listGranted($by->key->publicId()));
 
         return $covered ? null : self::notHeld($certification);
     }
@@ -139,8 +139,8 @@ final readonly class CarriedPermissionGrants
     /**
      * Whether some roles' givings cover each of a certification's givings.
      *
-     * @param  list<PermissionGiving>  $givings  What the certification gives.
-     * @param  list<PermissionGiving>  $byRole  What the actor's roles give.
+     * @param  list<PermissionGrant>  $givings  What the certification gives.
+     * @param  list<PermissionGrant>  $byRole  What the actor's roles give.
      */
     private function coveredByRoles(array $givings, array $byRole): bool
     {
@@ -159,11 +159,11 @@ final readonly class CarriedPermissionGrants
      * Whether one of a certification's givings is covered by the actor's roles: one held everywhere; or,
      * for a giving under a limit, one held under the same limit or, for an area, under an area above it.
      *
-     * @param  PermissionGiving  $giving  The certification's giving.
-     * @param  list<PermissionGiving>  $byRole  What the actor's roles give.
+     * @param  PermissionGrant  $giving  The certification's giving.
+     * @param  list<PermissionGrant>  $byRole  What the actor's roles give.
      * @param  array<string, list<string>>  $chains  The chains of areas read already, added to.
      */
-    private function covers(PermissionGiving $giving, array $byRole, array &$chains): bool
+    private function covers(PermissionGrant $giving, array $byRole, array &$chains): bool
     {
         $limits = [];
         foreach ($byRole as $held) {
@@ -199,7 +199,7 @@ final readonly class CarriedPermissionGrants
      * Whether a key covers each of a certification's givings: it holds the permission now, given to it or
      * through the global admin permission. Its maker is not read.
      *
-     * @param  list<PermissionGiving>  $givings  What the certification gives.
+     * @param  list<PermissionGrant>  $givings  What the certification gives.
      * @param  list<Permission>  $held  What the key holds now.
      */
     private function coveredForKey(array $givings, array $held): bool

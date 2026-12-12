@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Hardware;
 
 use App\Contracts\Access\AccessUnlocks;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Calendar\CalendarMeeting;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
@@ -90,7 +90,7 @@ final readonly class HardwareAnswers
 {
     /**
      * @param  HardwareService  $hardware  What its keys say of each piece.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see keys, and hardware.
+     * @param  Authorizer  $permissions  Whether the caller may see keys, and hardware.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  ClockInterface  $clock  The moment of the answer.
      * @param  IntegrationKeyService  $keys  The integration key that added a piece, where a key did.
@@ -109,7 +109,7 @@ final readonly class HardwareAnswers
      */
     public function __construct(
         private HardwareService $hardware,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonMentions $mentions,
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
@@ -181,11 +181,11 @@ final readonly class HardwareAnswers
                 $piece->knowChain($chains[$piece->id]);
             }
         }
-        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
-        $seesAll = $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareView) === true;
+        $seesKeys = $this->permissions->checkAllRecords($caller, Permission::SystemIntegrationKeyView) === true;
+        $seesAll = $this->permissions->checkAllRecords($caller, Permission::AccessHardwareView) === true;
         $seesAdder = [];
         foreach ($hardware as $piece) {
-            $seesAdder[$piece->id] = $seesAll || $this->permissions->forRecord($caller, Permission::AccessHardwareView, $piece) === true;
+            $seesAdder[$piece->id] = $seesAll || $this->permissions->checkRecord($caller, Permission::AccessHardwareView, $piece) === true;
         }
         $adders = [];
         $ids = array_values(array_unique(array_filter(array_map(static fn (Hardware $piece): ?int => $seesAdder[$piece->id] ? $piece->added_by_person_id : null, $hardware), static fn (?int $id): bool => $id !== null)));

@@ -23,7 +23,7 @@ interface StandingPermissions
      * @param  Person  $person  The person.
      * @return list<Permission>
      */
-    public function heldByStanding(Person $person): array;
+    public function listGrantedByStatus(Person $person): array;
 
     /**
      * The permissions the caller holds apart from any one record, in the catalogue's order, each once:
@@ -35,5 +35,5 @@ interface StandingPermissions
      * @param  Caller  $caller  Who is calling.
      * @return list<Permission>
      */
-    public function heldApartFromRecords(Caller $caller): array;
+    public function listGrantedWithoutRecords(Caller $caller): array;
 }

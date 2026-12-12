@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Charges;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Payments\PaymentsSavedMethod;
@@ -26,11 +26,11 @@ final readonly class ListPersonPaymentMethods
 {
     /**
      * @param  AccountPaymentMethodsInclude  $methods  Builds a page, as the include of the account's read does.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees the person's money.
+     * @param  Authorizer  $permissions  Whether the caller sees the person's money.
      */
     public function __construct(
         private AccountPaymentMethodsInclude $methods,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**

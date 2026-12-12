@@ -39,7 +39,7 @@ final class FixedScopeSubjects implements ScopeSubjects
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function subjectOf(Caller $caller): ?Model
+    public function getSubject(Caller $caller): ?Model
     {
         return $caller->signInSessionId === null ? null : ($this->subjects[$caller->signInSessionId->value] ?? null);
     }

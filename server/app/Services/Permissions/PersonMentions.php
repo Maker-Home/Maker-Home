@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\CallerType;
 use App\Models\People\Person;
@@ -24,12 +24,12 @@ use App\Support\PublicId;
 final readonly class PersonMentions
 {
     /**
-     * @param  PermissionAnswer  $permissions  Says which classes a caller not signed in sees of a person.
+     * @param  Authorizer  $permissions  Says which classes a caller not signed in sees of a person.
      * @param  SeenClasses  $seen  Keeps what the caller sees of each person for their request, so the answer does not ask it again.
      * @param  ?VisibleClassesOfMany  $many  Says it for many people at once; null to ask once a person.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private SeenClasses $seen,
         private ?VisibleClassesOfMany $many = null,
     ) {}
@@ -84,7 +84,7 @@ final readonly class PersonMentions
         if ($this->many === null) {
             return array_values(array_filter($people, fn (Person $person): bool => $this->given($caller, $person->publicId())));
         }
-        $classes = $this->many->visibleClassesOfMany($caller, $people);
+        $classes = $this->many->listVisibleClasses($caller, $people);
 
         return array_values(array_filter($people, static fn (Person $person): bool => ($classes[$person->public_id] ?? []) !== []));
     }

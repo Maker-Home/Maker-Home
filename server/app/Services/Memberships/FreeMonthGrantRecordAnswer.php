@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Memberships\ListFreeMonthGrants;
 use App\Http\Resources\Memberships\FreeMonthGrant as Answer;
 use App\Models\Memberships\FreeMonthGrant;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * and the row {@see ListFreeMonthGrants} gives, since a grant has no read of one. A caller the list would refuse
  * for the grant's membership drew no version, and is asked no tag.
  */
-final readonly class FreeMonthGrantRecordAnswer implements PathRecordAnswer
+final readonly class FreeMonthGrantRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a grant. */
     public const string PARAMETER = 'freeMonthGrantId';
@@ -44,7 +44,7 @@ final readonly class FreeMonthGrantRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Answer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Answer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         $membership = $named instanceof FreeMonthGrant ? Membership::query()->whereKey($named->membership_id)->first() : null;

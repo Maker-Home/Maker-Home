@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -32,7 +32,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Feature\Areas\AreasTestCase;
-use Tests\Support\Access\WithheldReach;
+use Tests\Support\Access\WithheldAuthorization;
 use Tests\Support\Activity\ReadsUnderMirrors;
 use Tests\Support\Badges\BadgeCodes;
 
@@ -109,7 +109,7 @@ final class ScanActivityTest extends AreasTestCase
         $person = $this->member();
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'tool', $toolId)['key']);
         $this->scan($this->badgeOf($person), $this->readerAt($admin['headers'], 'area', $areaId)['key']);
-        $this->swap(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView]));
+        $this->swap(LimitedAuthorization::class, new WithheldAuthorization($this->app->make(LimitedAuthorization::class), [Permission::AccessToolView, Permission::AccessAreaView]));
 
         $items = (array) $this->activity($person, $admin['headers'])->assertStatus(200)->json('items');
 
@@ -232,7 +232,7 @@ final class ScanActivityTest extends AreasTestCase
 
         $offered = $this->activity($person, $steward['headers'])->assertStatus(200);
         $stewardCaller = $this->callers->caller($steward['person']);
-        $source = new ScanActivitySource($this->app->make(AccessRecords::class), $this->app->make(PermissionAnswer::class), fn (): Caller => $stewardCaller);
+        $source = new ScanActivitySource($this->app->make(AccessRecords::class), $this->app->make(Authorizer::class), fn (): Caller => $stewardCaller);
         $lines = $source->lines($person, MergedBound::newest(), 10);
 
         // A holding limited to areas reaches no person, so the list does not offer the scans to a steward.

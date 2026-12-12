@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Tasks;
 
-use App\Contracts\Permissions\RoleReachedRecord;
+use App\Contracts\Permissions\RoleAuthorizedRecord;
 use App\Models\Tasks\TaskList;
 use App\Support\PublicId;
 
@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * `taskListRole` for a caller who holds one of them, and a task list given to none of the caller's roles is
  * answered as not found.
  */
-final readonly class TaskListInPath implements RoleReachedRecord
+final readonly class TaskListInPath implements RoleAuthorizedRecord
 {
     /**
      * @param  TaskListDeclaration  $declaration  The task list.

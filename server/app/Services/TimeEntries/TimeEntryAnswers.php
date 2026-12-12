@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\TimeEntries;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Http\Resources\Reference;
@@ -37,15 +37,15 @@ final readonly class TimeEntryAnswers
      * @param  EventInstructors  $instructors  Who teaches the class.
      * @param  CursorPager  $pager  Pages the list.
      * @param  IntegrationKeyService  $keys  The id of a key that corrected an entry.
-     * @param  RecordReach  $reach  Whether a reader reaches the class through teaching it.
-     * @param  PermissionAnswer  $permissions  Whether a reader reads every class's times by a role.
+     * @param  RecordAuthorization  $reach  Whether a reader reaches the class through teaching it.
+     * @param  Authorizer  $permissions  Whether a reader reads every class's times by a role.
      */
     public function __construct(
         private EventInstructors $instructors,
         private CursorPager $pager,
         private IntegrationKeyService $keys,
-        private RecordReach $reach,
-        private PermissionAnswer $permissions,
+        private RecordAuthorization $reach,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -59,10 +59,10 @@ final readonly class TimeEntryAnswers
      */
     public function onlyPersonOf(Caller $caller, Event $event): ?string
     {
-        if (! in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
+        if (! in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsTimeEntryView, Permission::EventsTimeEntryMineView], $event), true)) {
             return null;
         }
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsTimeEntryView) === true) {
+        if ($this->permissions->checkAllRecords($caller, Permission::EventsTimeEntryView) === true) {
             return null;
         }
 

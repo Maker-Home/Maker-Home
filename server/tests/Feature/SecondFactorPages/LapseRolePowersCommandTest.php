@@ -26,7 +26,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
     public function test_the_persons_powers_lapse_at_once_and_come_back_with_the_second_factor_given_again(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $session = $this->signInWithCode($made);
         [$headers, $againAddress] = $this->tokenFor($session);
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
@@ -47,7 +47,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
     public function test_the_fixture_lapses_them_through_the_same_service(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         [$headers] = $this->tokenFor($this->signInWithCode($made));
 
         $this->assertSame(1, $this->app->make(SecondFactorPagesFixture::class)->lapseRolePowers($this->addressOf($made['person'])));
@@ -58,7 +58,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
     public function test_production_refuses_the_command_and_nothing_changes(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         [$headers] = $this->tokenFor($this->signInWithCode($made));
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment(EnvironmentName::Production));
 
@@ -73,7 +73,7 @@ final class LapseRolePowersCommandTest extends SecondFactorPagesTestCase
     public function test_with_production_bound_the_service_itself_refuses_and_no_stamp_changes(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $session = $this->signInWithCode($made);
         [$headers] = $this->tokenFor($session);
         $sessions = $this->app->make(SignInSessions::class);

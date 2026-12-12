@@ -186,7 +186,7 @@ final class FrontendCodesTest extends SignInTestCase
         $client = $this->callers->client();
         [, $challenge] = $this->pkce();
         $withNone = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($withNone);
+        $this->app->make(SystemAdmins::class)->grant($withNone);
         $this->browserSignedIn($withNone);
 
         $due = $this->codes()->issue($client['client'], $client['returnAddress'], $challenge);
@@ -195,7 +195,7 @@ final class FrontendCodesTest extends SignInTestCase
         $this->assertTrue($due->secondFactorSetUpDue);
 
         $withFactor = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($withFactor);
+        $this->app->make(SystemAdmins::class)->grant($withFactor);
         $signedIn = $this->callers->admin($withFactor);
         $this->browserSignedIn($withFactor, $signedIn['session']);
 

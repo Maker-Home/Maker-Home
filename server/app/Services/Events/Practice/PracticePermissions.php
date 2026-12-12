@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events\Practice;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\PeopleReach;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\PeopleAuthorization;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
@@ -27,17 +27,17 @@ use Illuminate\Database\Eloquent\Model;
  * on the practice class, and no other. It answers the writing of an answer alone, and is never the guard of an
  * act, which the steps of the layer and {@see PracticeReach} are.
  */
-final readonly class PracticePermissions implements PeopleReach, PermissionAnswer, RecordReach
+final readonly class PracticePermissions implements Authorizer, PeopleAuthorization, RecordAuthorization
 {
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
-     * @param  PeopleReach  $people  The permission function's reach over many people.
-     * @param  RecordReach  $records  The permission function's answers that stamp no use.
+     * @param  Authorizer  $permissions  The permission function.
+     * @param  PeopleAuthorization  $people  The permission function's reach over many people.
+     * @param  RecordAuthorization  $records  The permission function's answers that stamp no use.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
-        private PeopleReach $people,
-        private RecordReach $records,
+        private Authorizer $permissions,
+        private PeopleAuthorization $people,
+        private RecordAuthorization $records,
     ) {}
 
     /**
@@ -47,9 +47,9 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  Permission  ...$permissions  The permissions, any one of which is enough.
      */
     #[\Override]
-    public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal
+    public function checkOperation(Caller $caller, Permission ...$permissions): true|Refusal
     {
-        return $this->permissions->forOperation($caller, ...$permissions);
+        return $this->permissions->checkOperation($caller, ...$permissions);
     }
 
     /**
@@ -60,9 +60,9 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
+    public function checkRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
-        return self::ofPractice($record) ? self::gives($permission) : $this->permissions->forRecord($caller, $permission, $record);
+        return self::ofPractice($record) ? self::gives($permission) : $this->permissions->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -72,9 +72,9 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->permissions->holdsForEveryRecord($caller, $permission);
+        return $this->permissions->checkAllRecords($caller, $permission);
     }
 
     /**
@@ -99,11 +99,11 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @return array<int, true> By the row keys of those held.
      */
     #[\Override]
-    public function heldForPeopleUnstamped(Caller $caller, Permission $every, array $people): array
+    public function listAuthorizedPeopleUnstamped(Caller $caller, Permission $every, array $people): array
     {
         $made = array_filter($people, static fn (Person $person): bool => PracticeIds::is((string) $person->public_id));
         $real = array_values(array_filter($people, static fn (Person $person): bool => ! PracticeIds::is((string) $person->public_id)));
-        $held = $real === [] ? [] : $this->people->heldForPeopleUnstamped($caller, $every, $real);
+        $held = $real === [] ? [] : $this->people->listAuthorizedPeopleUnstamped($caller, $every, $real);
         foreach ($made as $person) {
             $held[(int) $person->id] = true;
         }
@@ -120,13 +120,13 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @return list<Relationship>
      */
     #[\Override]
-    public function reachedThrough(Caller $caller, Permission|array $permission, object $record): array
+    public function listGrantingRelationships(Caller $caller, Permission|array $permission, object $record): array
     {
         if (self::ofPractice($record)) {
             return self::gives($permission) === true ? [Relationship::Instructor] : [];
         }
 
-        return $this->records->reachedThrough($caller, $permission, $record);
+        return $this->records->listGrantingRelationships($caller, $permission, $record);
     }
 
     /**
@@ -137,13 +137,13 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function forRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
+    public function checkRecordUnstamped(Caller $caller, Permission|array $permission, object $record): true|Refusal
     {
         if (self::ofPractice($record)) {
             return self::gives($permission);
         }
 
-        return $this->records->forRecordUnstamped($caller, $permission, $record);
+        return $this->records->checkRecordUnstamped($caller, $permission, $record);
     }
 
     /**
@@ -153,9 +153,9 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecordUnstamped(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecordsUnstamped(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->records->holdsForEveryRecordUnstamped($caller, $permission);
+        return $this->records->checkAllRecordsUnstamped($caller, $permission);
     }
 
     /**
@@ -166,9 +166,9 @@ final readonly class PracticePermissions implements PeopleReach, PermissionAnswe
      * @param  object  $record  The record.
      */
     #[\Override]
-    public function pointedAt(Caller $caller, Permission $permission, object $record): bool
+    public function isPointedAt(Caller $caller, Permission $permission, object $record): bool
     {
-        return ! self::ofPractice($record) && $this->records->pointedAt($caller, $permission, $record);
+        return ! self::ofPractice($record) && $this->records->isPointedAt($caller, $permission, $record);
     }
 
     /**

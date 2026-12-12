@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Reference;
@@ -29,12 +29,12 @@ final readonly class ListPossibleDuplicates
     /**
      * @param  PersonListing  $listing  Pages the candidates.
      * @param  PersonViews  $views  Whom the caller reaches, as the list of people does.
-     * @param  PermissionAnswer  $permissions  Whether the caller lists every person.
+     * @param  Authorizer  $permissions  Whether the caller lists every person.
      */
     public function __construct(
         private PersonListing $listing,
         private PersonViews $views,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -49,7 +49,7 @@ final readonly class ListPossibleDuplicates
     public function __invoke(PagedListRequest $request, Person $personId): Page|Refusal
     {
         $caller = Caller::of($request);
-        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView);
+        $everyone = $this->permissions->checkAllRecords($caller, Permission::MembersPersonListView);
         if ($everyone !== true) {
             return $everyone;
         }

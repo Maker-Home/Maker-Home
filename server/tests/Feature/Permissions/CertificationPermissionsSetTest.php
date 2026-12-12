@@ -73,14 +73,14 @@ final class CertificationPermissionsSetTest extends CertificationSourcesTestCase
         $answer = $this->set($certification, [$seen, Permission::MembersPersonChangeSignInAddress], 'everywhere', $as)->assertStatus(200);
         $this->assertEqualsCanonicalizing([$seen->value, Permission::MembersPersonChangeSignInAddress->value], $answer->json('permissions'));
         $this->assertSame('everywhere', $answer->json('permissionsWithin'));
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), $seen), 'The holder holds it at the next call.');
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress), 'And one of account recovery.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), $seen), 'The holder holds it at the next call.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress), 'And one of account recovery.');
         $read = $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $as)->assertStatus(200);
         $this->assertContains($seen->value, $read->json('permissions'), 'The read shows what it carries.');
 
         $this->set($certification, [Permission::AccessAreaView], 'area', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'area');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), $seen), 'What it no longer carries is gone at the next call.');
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress));
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), $seen), 'What it no longer carries is gone at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonChangeSignInAddress));
         $this->assertSame([[HoldingLimitType::Area, $area->public_id]], $this->limitsOf($holder, Permission::AccessAreaView), 'Within its area, it gives under the area.');
 
         $this->set($certification, [Permission::CertificationsCertificationHoldingView], 'course', $as)->assertStatus(200)->assertJsonPath('permissionsWithin', 'course');

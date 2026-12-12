@@ -7,12 +7,12 @@ namespace App\Http\Resources\People;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Http\Resources\Courses\EditableField;
 use App\Support\Courses\EditableFieldItem;
-use App\Support\Permissions\CourseFieldReach;
+use App\Support\Permissions\CourseFieldAccess;
 
 /**
  * Which of the fields a course lists the caller may set for the person now, as the person's read answers
  * it for the course it names (docs/design.md EVT-1, MEM-13): the one decider's answer
- * ({@see CourseFieldDecider::settableThrough()}), which the set through the course
+ * ({@see CourseFieldDecider::getSettableAccess()}), which the set through the course
  * asks again. It names fields and never their values.
  */
 final readonly class PersonCourseFields
@@ -30,9 +30,9 @@ final readonly class PersonCourseFields
      * The answer for a course named, as the decider answers it.
      *
      * @param  string  $course  The course's id, as named.
-     * @param  CourseFieldReach  $reach  What the caller may set of the person through it.
+     * @param  CourseFieldAccess  $reach  What the caller may set of the person through it.
      */
-    public static function of(string $course, CourseFieldReach $reach): self
+    public static function of(string $course, CourseFieldAccess $reach): self
     {
         return new self($course, array_map(static fn (EditableFieldItem $item): EditableField => EditableField::of($item), $reach->items));
     }

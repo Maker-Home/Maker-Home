@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendPasskeys;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\FrontendAuthenticators\ListedPasskey;
 use App\Models\People\Person;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * of the person's sign-in class. Every factor set up comes with a new set of codes, which replaces the set
  * before it; they are in this answer and nowhere else, and are never shown again.
  */
-final readonly class RegisteredPasskey implements PersonRecordAnswer
+final readonly class RegisteredPasskey implements PersonRecordResource
 {
     /**
      * @param  ListedPasskey  $passkey  The passkey, which belongs to the frontend's address and works there alone.
@@ -49,7 +49,7 @@ final readonly class RegisteredPasskey implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

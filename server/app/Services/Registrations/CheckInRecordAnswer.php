@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Registrations\ListEventCheckIns;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Models\Registrations\EventCheckIn;
@@ -20,19 +20,19 @@ use App\Support\Api\ResolvedPath;
  * changes of a check-in lock them. Nothing is answered to a caller the list would not give it: one without
  * the permission the list declares for the event, or one the roster does not give the person registered.
  */
-final readonly class CheckInRecordAnswer implements PathRecordAnswer
+final readonly class CheckInRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a check-in. */
     public const string PARAMETER = 'eventCheckInId';
 
     /**
      * @param  RegistrationAnswers  $answers  The list's row.
-     * @param  RosterReach  $reach  Whether the roster gives the caller the person registered.
+     * @param  RosterAuthorization  $reach  Whether the roster gives the caller the person registered.
      * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares for the event.
      */
     public function __construct(
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private ReadPermission $reads,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class CheckInRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?CheckInAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CheckInAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof EventCheckIn) {

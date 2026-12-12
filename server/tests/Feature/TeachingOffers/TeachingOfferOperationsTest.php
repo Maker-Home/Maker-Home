@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TeachingOffers;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
@@ -128,7 +128,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         [$teacher] = $this->teacherOf($course);
 
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTeachingOfferMineCreate, $teacher));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsTeachingOfferMineCreate, $teacher));
     }
 
     public function test_an_instructor_lists_their_own_and_an_admin_every_one_filtered_newest_first(): void

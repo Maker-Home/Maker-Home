@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Includes;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\NoShows\NoShows;
-use App\Contracts\PermissionAnswer;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Billing\AccountInclude;
@@ -104,7 +104,7 @@ final class ListIncludesTest extends ApiTestCase
             $value = (string) $name->value;
             $read = '/api/v1/people/'.$person->public_id.($name instanceof AccountInclude ? '/account' : '');
             // Counted before the person is read, so nothing of theirs is remembered from a read before.
-            $this->app->make(PermissionAnswer::class)->visibleClasses($caller, $person->publicId());
+            $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
             $statements = $this->statementsOf(fn (): object => $include->give($person, $caller));
             $answer = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$listPath.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);

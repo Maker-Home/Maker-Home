@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use Closure;
 
 /**
@@ -18,7 +18,7 @@ use Closure;
  * route walk fails an operation whose path has a parameter that nothing resolves.
  *
  * Beside its resolver, a part registers the answer of each record a write's `If-Match` may name
- * ({@see PathRecordAnswer}, docs/design.md API-26): under the path parameter that names the record, or, for a
+ * ({@see PathRecordResource}, docs/design.md API-26): under the path parameter that names the record, or, for a
  * record named by nothing of its own, under its type in lowerCamelCase (`checkoutState`). One name means one
  * thing everywhere here too, so it is registered once, and the route walk fails a write that declares
  * `If-Match` of a name with no answer.
@@ -31,7 +31,7 @@ final class PathRecords
     /** @var array<string, PathRecordResolver> */
     private array $made = [];
 
-    /** @var array<string, Closure(): PathRecordAnswer> */
+    /** @var array<string, Closure(): PathRecordResource> */
     private array $answerFactories = [];
 
     /**
@@ -81,12 +81,12 @@ final class PathRecords
      *
      * @param  string  $name  The path parameter that names the record, `documentId`, or the record's type in
      *                        lowerCamelCase where nothing of its own names it, `checkoutState`.
-     * @param  Closure(): PathRecordAnswer  $factory  Makes the answer each time a write needs it, so it is built
-     *                                                from the services as they stand.
+     * @param  Closure(): PathRecordResource  $factory  Makes the answer each time a write needs it, so it is built
+     *                                                  from the services as they stand.
      *
      * @throws \LogicException When the name is registered already.
      */
-    public function registerAnswer(string $name, Closure $factory): void
+    public function registerResource(string $name, Closure $factory): void
     {
         if (isset($this->answerFactories[$name])) {
             throw new \LogicException("The record {$name} is answered twice.");
@@ -99,7 +99,7 @@ final class PathRecords
      *
      * @param  string  $name  The path parameter, or the record's type.
      */
-    public function hasAnswer(string $name): bool
+    public function hasResource(string $name): bool
     {
         return isset($this->answerFactories[$name]);
     }
@@ -111,7 +111,7 @@ final class PathRecords
      *
      * @throws \LogicException When nothing answers it: the operation is not whole.
      */
-    public function answerFor(string $name): PathRecordAnswer
+    public function getResource(string $name): PathRecordResource
     {
         if (! isset($this->answerFactories[$name])) {
             throw new \LogicException("Nothing answers the record {$name}.");

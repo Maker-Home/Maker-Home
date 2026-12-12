@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Checkouts;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -60,8 +60,8 @@ final readonly class StartCheckout
      * @param  CheckoutCallers  $callers  The caller and the guard's attempt.
      * @param  PaymentPluginOffers  $offers  The plugins offered for what it pays.
      * @param  LedgerReader  $ledger  The invoices and their payer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may pay each invoice.
-     * @param  RecordReach  $reach  How the caller reaches them.
+     * @param  Authorizer  $permissions  Whether the caller may pay each invoice.
+     * @param  RecordAuthorization  $reach  How the caller reaches them.
      * @param  PaymentMethods  $methods  Whether the payer has a saved method.
      * @param  KeyColumns  $keyColumns  Whether the checkout and its charge keep the key yet.
      */
@@ -70,8 +70,8 @@ final readonly class StartCheckout
         private CheckoutCallers $callers,
         private PaymentPluginOffers $offers,
         private LedgerReader $ledger,
-        private PermissionAnswer $permissions,
-        private RecordReach $reach,
+        private Authorizer $permissions,
+        private RecordAuthorization $reach,
         private PaymentMethods $methods,
         private KeyColumns $keyColumns,
     ) {}
@@ -107,7 +107,7 @@ final readonly class StartCheckout
                 return ResolveInputIds::unknown("invoiceIds.{$place}");
             }
             // An invoice the caller may not pay is answered as an id of none is, by the step that resolved it.
-            $may = $this->permissions->forRecord($caller, [Permission::MoneyCheckoutCreate, Permission::MoneyCheckoutMineCreate], $invoice);
+            $may = $this->permissions->checkRecord($caller, [Permission::MoneyCheckoutCreate, Permission::MoneyCheckoutMineCreate], $invoice);
             if ($may instanceof Refusal) {
                 return $may->code === RefusalCode::SecondFactorNeeded ? $may : ResolveInputIds::unknown("invoiceIds.{$place}");
             }
@@ -125,7 +125,7 @@ final readonly class StartCheckout
                 return StandardRefusals::malformed(['invoiceIds' => 'The invoices of one checkout are all of one payer.']);
             }
         }
-        $reached = $this->reach->reachedThrough($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);
+        $reached = $this->reach->listGrantingRelationships($caller, Permission::MoneyCheckoutMineCreate, $invoices[0]);
         $own = in_array(Relationship::Own, $reached, true);
         $lines = [];
         foreach ($invoices as $invoice) {

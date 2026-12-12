@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\SignInSessions;
@@ -51,7 +51,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     public function test_powers_lapsed_idle_come_back_when_the_factor_is_given_again_and_the_browser_goes_back_with_the_state(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $session = $this->signInWithCode($made);
         [$headers, $client] = $this->tokenFor($session);
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
@@ -139,7 +139,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $this->signInWithPassword($this->addressOf($admin));
         [$headers, $client] = $this->tokenFor($this->sessionsOf($admin)[0]);
         $expected = $client->redirect_uris[0].'?'.http_build_query(['state' => self::STATE]);
@@ -241,7 +241,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     public function test_on_a_development_machine_a_person_with_an_authenticator_brings_the_powers_back_with_the_password(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
         $this->assertSame('/signIn/security', $this->pathOf($this->signInWithPassword($this->addressOf($made['person']))));
         $sessions = $this->sessionsOf($made['person']);
@@ -291,7 +291,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $this->signInWithPassword($this->addressOf($admin));
         [, $client] = $this->tokenFor($this->sessionsOf($admin)[0]);
         $this->assertSame('/signIn/security/secondFactor', $this->pathOf($this->browse('GET', $this->againAddress($client))));
@@ -346,7 +346,7 @@ final class AgainStepTest extends SecondFactorPagesTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

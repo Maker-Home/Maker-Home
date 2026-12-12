@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
@@ -32,18 +32,18 @@ final readonly class PersonReads
     private const string PERSON = self::class.'::person';
 
     /**
-     * @param  RecordReach  $reach  The permission function, asked without stamping a use.
+     * @param  RecordAuthorization  $reach  The permission function, asked without stamping a use.
      * @param  SeenClasses  $seen  What the request's caller was already answered.
-     * @param  PermissionAnswer  $classes  The classes a token issued for one record sees of its own subject. Where it
-     *                                     answers records too, as the permission function does, it is the one asked
-     *                                     in place of `$reach`, so the person check and the rest of the request ask
-     *                                     one answer.
+     * @param  Authorizer  $classes  The classes a token issued for one record sees of its own subject. Where it
+     *                               answers records too, as the permission function does, it is the one asked
+     *                               in place of `$reach`, so the person check and the rest of the request ask
+     *                               one answer.
      * @param  RequestMemo  $memo  Keeps the people a request that only reads has read already.
      */
     public function __construct(
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
         private SeenClasses $seen,
-        private PermissionAnswer $classes,
+        private Authorizer $classes,
         private RequestMemo $memo,
     ) {}
 
@@ -69,7 +69,7 @@ final readonly class PersonReads
     public function reaches(Caller $caller, Person $person): bool
     {
         // A link's or a hand-over's token reaches its own subject as it always did, by the classes it sees of them (SEC-32).
-        return $this->seen->holds($caller, $person, Permission::MembersPersonMineView, fn (): bool => $this->reach()->forRecordUnstamped($caller, self::KEYS, $person) === true
+        return $this->seen->holds($caller, $person, Permission::MembersPersonMineView, fn (): bool => $this->reach()->checkRecordUnstamped($caller, self::KEYS, $person) === true
             || ($caller->type() === CallerType::Nobody && $caller->personId !== null && $this->classes->visibleClasses($caller, $person->publicId()) !== []));
     }
 
@@ -84,7 +84,7 @@ final readonly class PersonReads
      */
     public function reachesId(Caller $caller, PublicId $personId): bool
     {
-        if ($this->seen->holdsForEvery($caller, Permission::MembersPersonView, false, fn (): bool => $this->reach()->holdsForEveryRecordUnstamped($caller, Permission::MembersPersonView) === true)) {
+        if ($this->seen->holdsForEvery($caller, Permission::MembersPersonView, false, fn (): bool => $this->reach()->checkAllRecordsUnstamped($caller, Permission::MembersPersonView) === true)) {
             return true;
         }
         $read = static fn (): ?Person => Person::query()->where('public_id', $personId->value)->first();
@@ -100,8 +100,8 @@ final readonly class PersonReads
     /**
      * The answer that reaches records: the permission answer where it reaches them, else the permission function.
      */
-    private function reach(): RecordReach
+    private function reach(): RecordAuthorization
     {
-        return $this->classes instanceof RecordReach ? $this->classes : $this->reach;
+        return $this->classes instanceof RecordAuthorization ? $this->classes : $this->reach;
     }
 }

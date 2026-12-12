@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * to reach them. Its fields belong to the guardian and are judged for the guardian, so their child sees
  * the name and the contact details, and a caller who may see neither of the guardian sees no entry.
  */
-final readonly class Guardian implements PersonRecordAnswer
+final readonly class Guardian implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The guardian's id (SSO-12).
@@ -47,7 +47,7 @@ final readonly class Guardian implements PersonRecordAnswer
      * The guardian.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->id;
     }

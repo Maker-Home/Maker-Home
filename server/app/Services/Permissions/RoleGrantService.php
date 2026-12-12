@@ -264,7 +264,7 @@ final readonly class RoleGrantService implements SystemAdmins
      * @param  Person  $person  The person.
      */
     #[\Override]
-    public function make(Person $person): RoleGrant
+    public function grant(Person $person): RoleGrant
     {
         return $this->connections->connection()->transaction(function () use ($person): RoleGrant {
             $this->standing->hold($person);

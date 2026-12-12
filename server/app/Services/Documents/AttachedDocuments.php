@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
@@ -46,13 +46,13 @@ final readonly class AttachedDocuments
 
     /**
      * @param  AttachedDocumentsTables  $tables  Whether the tables are there yet.
-     * @param  PermissionAnswer  $permissions  Whether a caller manages documents, or writes one.
+     * @param  Authorizer  $permissions  Whether a caller manages documents, or writes one.
      * @param  DocumentVersions  $versions  Whether a document is in the menu, and the version each stands at.
      * @param  ReadableDocuments  $readable  Which documents a caller reads by their audience.
      */
     public function __construct(
         private AttachedDocumentsTables $tables,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private DocumentVersions $versions,
         private ReadableDocuments $readable,
     ) {}
@@ -86,14 +86,14 @@ final readonly class AttachedDocuments
         // is given its one answer in order and the place a refusal names tells nothing of a document further on.
         $carried = array_map(static fn (Document $document): int => $document->id, ($record instanceof Course ? $this->ofCourses([$record->id]) : $this->ofCertifications([$record->id]))[$record->id] ?? []);
         $added = array_values(array_filter($found, static fn (Document $document): bool => ! in_array($document->id, $carried, true)));
-        $managesDocuments = $added === [] || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
+        $managesDocuments = $added === [] || $this->permissions->checkAllRecords($caller, Permission::MessagesDocumentEdit) === true;
         $readable = [];
         $writes = [];
         if (! $managesDocuments) {
             $readable = array_map(static fn (Document $document): int => $document->id, $this->readable->among($caller, $added, $this->versions->currentOf($added)));
             $this->readStewards($added);
             foreach ($added as $document) {
-                $writes[$document->id] = $this->permissions->forRecord($caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit], $document) === true;
+                $writes[$document->id] = $this->permissions->checkRecord($caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit], $document) === true;
             }
         }
         $documents = [];
@@ -265,7 +265,7 @@ final readonly class AttachedDocuments
             $document->readsStewardsBy(function (Document $asked) use ($unread): array {
                 $this->readStewards($unread);
 
-                return $asked->stewardedBy();
+                return $asked->stewardCertifications();
             });
         }
     }

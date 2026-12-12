@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Http\Resources\Reference;
@@ -30,14 +30,14 @@ final readonly class MessageAnswers
      * @param  MessageSources  $sources  Where each came from.
      * @param  MessageOrigins  $origins  Who wrote each.
      * @param  BroadcastBook  $broadcasts  The broadcasts they were of.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read broadcasts.
+     * @param  Authorizer  $permissions  Whether the caller may read broadcasts.
      * @param  IntegrationKeyService  $integrationKeys  The keys among the writers.
      */
     public function __construct(
         private MessageSources $sources,
         private MessageOrigins $origins,
         private BroadcastBook $broadcasts,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private IntegrationKeyService $integrationKeys,
     ) {}
 
@@ -107,7 +107,7 @@ final readonly class MessageAnswers
         $people = Person::query()->whereIn('id', array_values(array_unique($personKeys)))->get()->keyBy('id')->all();
         $keys = $this->integrationKeys->referencesOf(array_values(array_map(static fn (MessageWriter $writer): ?int => $writer->integrationKeyKey, $writers)));
         $broadcastKeys = array_values(array_unique(array_filter(array_map(static fn (Message $message): ?int => $message->broadcast_id, $messages))));
-        $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
+        $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->checkAllRecords($caller, Permission::MessagesBroadcastView) === true;
         $broadcasts = $seesBroadcasts ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
 
         $answers = [];

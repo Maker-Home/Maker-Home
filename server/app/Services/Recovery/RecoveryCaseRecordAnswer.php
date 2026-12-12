@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Recovery;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Recovery\ReadRecoveryCase;
 use App\Http\Resources\Recovery\RecoveryCaseDetail;
 use App\Models\Recovery\RecoveryCase;
@@ -18,7 +18,7 @@ use App\Support\Api\ResolvedPath;
  * first, and what {@see ReadRecoveryCase} answers without an include. A caller without the read's permission
  * drew no version, and is asked no tag.
  */
-final readonly class RecoveryCaseRecordAnswer implements PathRecordAnswer
+final readonly class RecoveryCaseRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a case. */
     public const string PARAMETER = 'recoveryCaseId';
@@ -41,7 +41,7 @@ final readonly class RecoveryCaseRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?RecoveryCaseDetail
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecoveryCaseDetail
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof RecoveryCase || ! $this->reads->holdsFor($caller, ReadRecoveryCase::class, $named)) {

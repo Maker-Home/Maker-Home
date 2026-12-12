@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Closures;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\DeclareClosureRequest;
 use App\Http\Resources\Closures\Closure;
@@ -37,14 +37,14 @@ final readonly class DeclareClosure
      * @param  ClosureAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declares it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
+     * @param  Authorizer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
         private ClosureBook $closures,
         private ClosureAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -67,7 +67,7 @@ final readonly class DeclareClosure
     public function __invoke(DeclareClosureRequest $request): Closure|Refusal
     {
         $caller = Caller::of($request);
-        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
+        $mayPost = $this->permissions->checkAllRecords($caller, Permission::MessagesBroadcastSend);
         if ($mayPost instanceof Refusal) {
             return $mayPost;
         }
@@ -80,7 +80,7 @@ final readonly class DeclareClosure
             return $pending;
         }
         $declared = $this->closures->declare($request->closure(), $by, function (Broadcast $broadcast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
+            $allowed = $this->permissions->checkAllRecords($caller, Permission::MessagesBroadcastSend);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

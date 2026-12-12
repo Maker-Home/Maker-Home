@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * their number for messages in full form, as texts go to it; whether it is confirmed as theirs and texts
  * reach it; and when the code just asked for stops working. Never the code.
  */
-final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
+final readonly class NotificationPhoneConfirmation implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  Whose number it is; not a field.
@@ -49,7 +49,7 @@ final readonly class NotificationPhoneConfirmation implements PersonRecordAnswer
      * The person whose number it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

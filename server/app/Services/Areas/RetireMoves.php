@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Areas;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -47,13 +47,13 @@ final readonly class RetireMoves
     /**
      * @param  Router  $router  The routes of the operations that move each type by hand.
      * @param  OperationDeclarations  $operations  Reads what each declares.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds each permission for each record.
+     * @param  Authorizer  $permissions  Whether the caller holds each permission for each record.
      * @param  ReauthenticationVerifier  $reauthentications  Whether a reauthentication that counts is there.
      */
     public function __construct(
         private Router $router,
         private OperationDeclarations $operations,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ReauthenticationVerifier $reauthentications,
     ) {}
 
@@ -104,7 +104,7 @@ final readonly class RetireMoves
     {
         $permission = $declared->permission ?? throw new \LogicException('A move by hand is never public.');
         foreach ([...$moving, $moveTo] as $record) {
-            $answer = $this->permissions->forRecord($caller, $permission, $record);
+            $answer = $this->permissions->checkRecord($caller, $permission, $record);
             if ($answer instanceof Refusal) {
                 return $answer->code === RefusalCode::SecondFactorNeeded ? $answer : StandardRefusals::permissionMissing($permission);
             }

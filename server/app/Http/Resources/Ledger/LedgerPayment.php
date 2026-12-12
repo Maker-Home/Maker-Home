@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -34,7 +34,7 @@ use App\Support\Purchases\PaidPurchase;
  * PAY-16). The payer is named whole, by id and name, so it is given only to a caller who may see both
  * (R129).
  */
-final readonly class LedgerPayment implements PersonRecordAnswer
+final readonly class LedgerPayment implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The payment's id.
@@ -136,7 +136,7 @@ final readonly class LedgerPayment implements PersonRecordAnswer
      * The person who paid.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

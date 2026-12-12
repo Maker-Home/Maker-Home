@@ -11,9 +11,9 @@ use App\Contracts\Access\AccessHours;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\UnlockChanges;
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Authorizer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Activity\ActivityType;
 use App\Jobs\Access\AnnounceEndedToolSessions;
 use App\Jobs\Access\AnnounceUnlockChanges;
@@ -125,13 +125,13 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessReferenceHolder::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Scan, fn (): ActivitySource => new ScanActivitySource(
             $this->app->make(AccessRecords::class),
-            $this->app->make(PermissionAnswer::class),
+            $this->app->make(Authorizer::class),
             fn (): Caller => Caller::of($this->app->make(Request::class)),
         ));
         $this->app->make(ActivitySources::class)->add(ActivityType::ToolSession, fn (): ActivitySource => new ToolSessionActivitySource(
             $this->app->make(AccessRecords::class),
             $this->app->make(ToolSessionsTable::class),
-            $this->app->make(PermissionAnswer::class),
+            $this->app->make(Authorizer::class),
             fn (): Caller => Caller::of($this->app->make(Request::class)),
             $this->app->make(ClockInterface::class),
         ));

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\ClassRequests;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\ClassRequests\ClassRequestsFrom;
@@ -151,15 +151,15 @@ final class CourseReadersTest extends ClassRequestsTestCase
         $course = $this->course();
         $person = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->firstOrFail();
         $record = new CourseForAudience($this->stored(Course::class)->where('public_id', $course->id)->firstOrFail());
-        $permissions = $this->app->make(PermissionAnswer::class);
+        $permissions = $this->app->make(Authorizer::class);
         $link = new Caller(CredentialType::Link, $person->publicId(), $this->unknownId(), [TokenScope::ManageRegistrationLink]);
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach ([$link, $key] as $caller) {
-            $this->assertNotTrue($permissions->forRecord($caller, Permission::EventsCourseMineView, $record));
-            $this->assertSame([], $permissions->reachedThrough($caller, Permission::EventsCourseMineView, $record));
+            $this->assertNotTrue($permissions->checkRecord($caller, Permission::EventsCourseMineView, $record));
+            $this->assertSame([], $permissions->listGrantingRelationships($caller, Permission::EventsCourseMineView, $record));
         }
-        $this->assertTrue($permissions->forRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseMineView, $record));
+        $this->assertTrue($permissions->checkRecord($this->app->make(CallerFixture::class)->caller($person), Permission::EventsCourseMineView, $record));
         // A key alone without the permission is answered as a visitor is, and never through the audience.
         $keyHeaders = $this->key([]);
         $this->callOperation('GET', '/api/v1/courses', headers: $keyHeaders)->assertStatus(200);

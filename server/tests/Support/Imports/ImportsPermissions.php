@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Imports;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -23,7 +23,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * role over the whole system gives it; a person only when the test says so. Anything not said is
  * refused.
  */
-final class ImportsPermissions implements AnswersOneKey, PermissionAnswer
+final class ImportsPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -104,7 +104,7 @@ final class ImportsPermissions implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -117,7 +117,7 @@ final class ImportsPermissions implements AnswersOneKey, PermissionAnswer
      */
     private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
-        return $this->forOperation($caller, $permission) === true;
+        return $this->checkOperation($caller, $permission) === true;
     }
 
     /**

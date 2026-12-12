@@ -9,7 +9,7 @@ use App\Http\Resources\Registrations\EventCheckInList;
 use App\Models\Events\Event;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationAnswers;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -19,19 +19,19 @@ use App\Support\Refusal;
  * roster's page: at every meeting, or at one asked for, each with who, how many guests they bring, when
  * they arrived and were checked in, what they have left to sign and whether they came late or left early. A caller who
  * reads the roster as an instructor of the class is given every person by name and nothing more of them;
- * anyone else who reads the roster is given every person too, as a reference ({@see RosterReach::shown()}). A meeting of another event lists nothing.
+ * anyone else who reads the roster is given every person too, as a reference ({@see RosterAuthorization::shown()}). A meeting of another event lists nothing.
  */
 final readonly class ListEventCheckIns
 {
     /**
      * @param  CheckIns  $checkIns  The check-ins.
      * @param  RegistrationAnswers  $answers  The answer for each.
-     * @param  RosterReach  $reach  Whose check-ins the caller is given.
+     * @param  RosterAuthorization  $reach  Whose check-ins the caller is given.
      */
     public function __construct(
         private CheckIns $checkIns,
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
     ) {}
 
     /**

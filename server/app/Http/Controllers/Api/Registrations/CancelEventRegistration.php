@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -61,16 +61,16 @@ final readonly class CancelEventRegistration
      * @param  RegistrationAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who cancels: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a cancel writes keep the key yet.
-     * @param  RecordReach  $reach  Whether the caller cancels as its person or guardian, or as an admin.
-     * @param  PermissionAnswer  $permissions  Which registrations linked to it the caller could cancel directly.
+     * @param  RecordAuthorization  $reach  Whether the caller cancels as its person or guardian, or as an admin.
+     * @param  Authorizer  $permissions  Which registrations linked to it the caller could cancel directly.
      */
     public function __construct(
         private Registrations $registrations,
         private RegistrationAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private RecordReach $reach,
-        private PermissionAnswer $permissions,
+        private RecordAuthorization $reach,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -98,7 +98,7 @@ final readonly class CancelEventRegistration
             return $pending;
         }
         // A key reaches no registration as its person or guardian, so it cancels as an admin.
-        $through = $by->isKey() ? [] : $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId);
+        $through = $by->isKey() ? [] : $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $eventRegistrationId);
         $asAdmin = $through === [];
         $reason = $request->reason() ?? match (true) {
             $asAdmin => 'Canceled by an admin.',
@@ -108,7 +108,7 @@ final readonly class CancelEventRegistration
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true);
         // Of the registrations linked to this one, the cancel takes only those the caller could cancel
         // directly, so whoever registered and paid this seat leaves the person's own untouched.
-        $mayCancel = fn (Registration $linked): bool => $this->permissions->forRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $linked) === true;
+        $mayCancel = fn (Registration $linked): bool => $this->permissions->checkRecord($caller, [Permission::EventsEventRegistrationCancel, Permission::EventsEventRegistrationMineCancel], $linked) === true;
         $canceled = $this->registrations->cancel($eventRegistrationId, $by, $asAdmin, $reason, $request->cancelLinked(), $byLink, $mayCancel);
 
         return $canceled instanceof Refusal ? $canceled : $this->answers->canceled($canceled, $byLink);

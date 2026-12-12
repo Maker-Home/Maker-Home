@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\SignIn;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Contracts\SettingsReader;
 use App\Contracts\SignIn\SignInSessions;
@@ -57,7 +57,7 @@ final readonly class PersonalTokenService
      * @param  PersonalTokenScopesColumn  $scopesColumn  Whether a token's record keeps its choice yet.
      * @param  HookAnnouncer  $hooks  Announces each token revoked.
      * @param  VisibleClassesOfMany  $visible  Whose sign-in the caller is shown, for the list of every token.
-     * @param  RecordReach  $reach  Whether the caller is shown everyone's sign-in, for the list of every token.
+     * @param  RecordAuthorization  $reach  Whether the caller is shown everyone's sign-in, for the list of every token.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -69,7 +69,7 @@ final readonly class PersonalTokenService
         private PersonalTokenScopesColumn $scopesColumn,
         private HookAnnouncer $hooks,
         private VisibleClassesOfMany $visible,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -188,7 +188,7 @@ final readonly class PersonalTokenService
      */
     public function pageOfEveryone(?string $personId, PageRequest $page, Caller $caller): Page|Refusal
     {
-        if ($this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Private->seenWith()) === true) {
+        if ($this->reach->checkAllRecordsUnstamped($caller, VisibilityClass::Private->seenWith()) === true) {
             $tokens = $this->live();
             if ($personId !== null) {
                 $tokens->whereIn('person_id', Person::query()->select('id')->where('public_id', $personId));
@@ -201,7 +201,7 @@ final readonly class PersonalTokenService
             $holders->where('public_id', $personId);
         }
         $people = array_values($holders->get()->all());
-        $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, $people);
+        $seen = $people === [] ? [] : $this->visible->listVisibleClasses($caller, $people);
         $shown = array_values(array_map(
             static fn (Person $person): int => $person->id,
             array_filter($people, static fn (Person $person): bool => in_array(VisibilityClass::Private, $seen[$person->public_id] ?? [], true)),

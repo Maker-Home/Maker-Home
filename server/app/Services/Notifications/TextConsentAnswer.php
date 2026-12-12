@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\TextConsents\ReadPersonTextConsent;
 use App\Http\Resources\Messages\NotificationTextConsent;
 use App\Models\People\Person;
@@ -19,7 +19,7 @@ use App\Support\Api\ResolvedPath;
  * path names: what {@see ReadPersonTextConsent} answers, and nothing to a caller the read's permission does not
  * reach for that person ({@see ReadPermission}), who so drew no version.
  */
-final readonly class TextConsentAnswer implements PathRecordAnswer
+final readonly class TextConsentAnswer implements PathRecordResource
 {
     /** The name a write of a person's consent declares its `If-Match` of. */
     public const string NAME = 'textConsent';
@@ -41,7 +41,7 @@ final readonly class TextConsentAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?NotificationTextConsent
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?NotificationTextConsent
     {
         $person = $path->records['personId'] ?? null;
         if (! $person instanceof Person || ! $this->reads->holdsFor($caller, ReadPersonTextConsent::class, $person)) {

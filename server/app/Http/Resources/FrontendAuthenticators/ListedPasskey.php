@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Models\People\Person;
@@ -22,7 +22,7 @@ use App\Support\PublicId;
  * apps and as registering one answers it. One of another address still counts as a second factor and can
  * be removed there.
  */
-final readonly class ListedPasskey implements PersonRecordAnswer
+final readonly class ListedPasskey implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The passkey's id.
@@ -59,7 +59,7 @@ final readonly class ListedPasskey implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

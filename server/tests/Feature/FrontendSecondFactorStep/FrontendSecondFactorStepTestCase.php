@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSecondFactorStep;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\SecondFactorStates;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SecondFactor\SecondFactorChecks;
 use App\Enums\AddressVoucher;
@@ -98,7 +98,7 @@ abstract class FrontendSecondFactorStepTestCase extends FirstPartyTestCase
         // What the run's first test made holds the announcer, the settings and the log that were bound then.
         foreach ([
             SecondFactorService::class, SecondFactorStates::class, SecondFactorCheckService::class, SecondFactorChecks::class, WrongAnswers::class,
-            SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class,
+            SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class,
         ] as $holds) {
             $this->app->forgetInstance($holds);
         }

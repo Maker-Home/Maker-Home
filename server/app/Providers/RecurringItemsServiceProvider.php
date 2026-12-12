@@ -9,8 +9,8 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Items\UnitOccupancy;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Ledger\ReceiptSentence;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -99,7 +99,7 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PathRecords::class)->register('recurringItemId', fn (): PathRecordResolver => $this->app->make(RecurringItemPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(RecurringItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RecurringItemRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RecurringItemRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RecurringItemRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
 
         foreach (RecurringItemSettings::declarations() as $declaration) {

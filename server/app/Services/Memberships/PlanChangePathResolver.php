@@ -33,7 +33,7 @@ final readonly class PlanChangePathResolver implements PathRecordResolver
      * The record it is a part of: it narrows to the `membershipId` before it, and answers another's as none.
      */
     #[\Override]
-    public function partOf(): string
+    public function parentParameter(): string
     {
         return 'membershipId';
     }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
@@ -53,14 +53,14 @@ use Closure;
 final readonly class KeyGrantRules
 {
     /**
-     * @param  PermissionAnswer  $permissions  What the maker holds for every record.
+     * @param  Authorizer  $permissions  What the maker holds for every record.
      * @param  RoleHoldings  $holdings  What a person named on the command line holds by their roles.
      * @param  Suspensions  $suspensions  Whether that person is suspended.
      * @param  ClientService  $clients  Whether a client a marked key names is registered.
      * @param  PersonRecords  $people  Finds the maker's person, whose roles give what a key may be given.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
         private ClientService $clients,
@@ -82,7 +82,7 @@ final readonly class KeyGrantRules
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
         $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
 
-        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->holdsForEveryRecord($maker, $permission) === true, $given);
+        return $this->rules(fn (Permission $permission): bool => $byRoles->gives($permission) && $this->permissions->checkAllRecords($maker, $permission) === true, $given);
     }
 
     /**

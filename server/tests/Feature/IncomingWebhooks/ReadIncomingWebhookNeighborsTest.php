@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Requests\Hooks\ReadIncomingWebhookNeighborsRequest;
@@ -49,7 +49,7 @@ final class ReadIncomingWebhookNeighborsTest extends IncomingWebhooksTestCase
             $keys->make();
         }
         $this->app->forgetInstance(CallerIdentifier::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $this->app->make(ActorContext::class)->actAs(FakeActorContext::person());
     }
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\NoShows;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\RegistrationNoShow;
 use App\Support\Contract\AlwaysPresent;
@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * ladder now, why an admin excused it, and the block it called for. One that no longer counts is history
  * all the same. It is its person's record, given only to a caller who may see that person's name (SEC-10).
  */
-final readonly class PersonNoShow implements PersonRecordAnswer
+final readonly class PersonNoShow implements PersonRecordResource
 {
     /**
      * @param  RegistrationBlockRegistration  $registration  The registration, its class and the day the class ended.
@@ -37,7 +37,7 @@ final readonly class PersonNoShow implements PersonRecordAnswer
      * The person whose no-show it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

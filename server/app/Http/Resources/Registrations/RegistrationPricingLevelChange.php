@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\BilledRecordAnswer;
+use App\Contracts\BilledRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * when it succeeds. The same answer is given however often it is asked. It is the registered person's record; what is
  * given back is given only to a caller who may see their money, and to the payer it goes back to (SEC-10).
  */
-final readonly class RegistrationPricingLevelChange implements BilledRecordAnswer
+final readonly class RegistrationPricingLevelChange implements BilledRecordResource
 {
     /**
      * @param  Registration  $registration  The registration as it stands: at its new level where it changed, at its own where a purchase is to be paid first.
@@ -48,16 +48,16 @@ final readonly class RegistrationPricingLevelChange implements BilledRecordAnswe
      * The person it belongs to: the person registered.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
-        return $this->registration->belongsTo();
+        return $this->registration->personId();
     }
 
     /**
      * The person it is billed to: the registration's payer.
      */
     #[\Override]
-    public function billedTo(): ?PublicId
+    public function payerId(): ?PublicId
     {
         return $this->payerId;
     }

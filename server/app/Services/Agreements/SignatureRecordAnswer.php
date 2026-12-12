@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Agreements\ListPersonAgreements;
 use App\Http\Resources\Agreements\AgreementSignature as SignatureAnswer;
 use App\Models\Agreements\AgreementSignature;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * agreement's signatures, and nothing to a caller the list's permission does not reach for its person
  * ({@see ReadPermission}), who so drew no version.
  */
-final readonly class SignatureRecordAnswer implements PathRecordAnswer
+final readonly class SignatureRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a signature. */
     public const string PARAMETER = 'agreementSignatureId';
@@ -42,7 +42,7 @@ final readonly class SignatureRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?SignatureAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?SignatureAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         $person = $named instanceof AgreementSignature ? Person::query()->find($named->person_id) : null;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Certifications;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\ListReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\ListAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Certifications\ListCertificationHoldingsRequest;
 use App\Http\Resources\Certifications\CertificationHolding;
@@ -14,7 +14,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationLimits;
 use App\Services\Certifications\Certifications;
 use App\Services\Certifications\CertificationSources;
-use App\Services\Permissions\RowsReach;
+use App\Services\Permissions\RowsAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Refusal;
@@ -35,18 +35,18 @@ final readonly class ListCertificationHoldings
      * @param  CertificationHoldings  $holdings  The holdings.
      * @param  Certifications  $certifications  The certification a filter names.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
-     * @param  PermissionAnswer  $permissions  Whether a caller with no limit holds the permission for every record.
+     * @param  Authorizer  $permissions  Whether a caller with no limit holds the permission for every record.
      * @param  CertificationAnswers  $answers  Each row.
-     * @param  ListReach  $rows  The holdings the caller reaches, a course limit's students among them.
+     * @param  ListAuthorization  $rows  The holdings the caller reaches, a course limit's students among them.
      * @param  CertificationSources  $sources  Which certifications carry permissions.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private Certifications $certifications,
         private CertificationLimits $limits,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationAnswers $answers,
-        private ListReach $rows,
+        private ListAuthorization $rows,
         private CertificationSources $sources,
     ) {}
 
@@ -65,7 +65,7 @@ final readonly class ListCertificationHoldings
         $caller = Caller::of($request);
         $reach = $this->limits->reach($caller, Permission::CertificationsCertificationHoldingView);
         if ($reach !== null && $reach->areaKeys === [] && $reach->courseKeys === []) {
-            $every = $this->permissions->holdsForEveryRecord($caller, Permission::CertificationsCertificationHoldingView);
+            $every = $this->permissions->checkAllRecords($caller, Permission::CertificationsCertificationHoldingView);
             if ($every instanceof Refusal) {
                 return $every;
             }
@@ -74,7 +74,7 @@ final readonly class ListCertificationHoldings
         $carries = null;
         $carrying = $request->carriesPermissions();
         if ($carrying !== null) {
-            $roles = $this->permissions->holdsForEveryRecord($caller, Permission::SystemRoleView);
+            $roles = $this->permissions->checkAllRecords($caller, Permission::SystemRoleView);
             if ($roles !== true) {
                 return $roles;
             }
@@ -84,7 +84,7 @@ final readonly class ListCertificationHoldings
         if ($request->certificationId() !== null && $certification === null) {
             return Page::empty($request->page());
         }
-        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), $reach === null ? RowsReach::every() : $this->rows->rowsReach($caller, Permission::CertificationsCertificationHoldingView), $carries);
+        $page = $this->holdings->page($request->page(), $reach, $certification, $request->state(), $reach === null ? RowsAuthorization::every() : $this->rows->getRowsAuthorization($caller, Permission::CertificationsCertificationHoldingView), $carries);
         if ($page instanceof Refusal) {
             return $page;
         }

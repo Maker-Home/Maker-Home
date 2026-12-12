@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Console\Commands\OneOff\PeopleThroughKeyCommand;
 use App\Contracts\IntegrationKeys\KeySecretCheck;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -121,7 +121,7 @@ final class IntegrationKeysServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('integrationKeyId', fn (): PathRecordResolver => $this->app->make(IntegrationKeyPathResolver::class));
-        $paths->registerAnswer('integrationKeyId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyAnswers::class)->one($key, $caller)));
+        $paths->registerResource('integrationKeyId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'integrationKeyId', IntegrationKey::class, ReadIntegrationKey::class, fn (IntegrationKey $key, Caller $caller): IntegrationKeyAnswer => $this->app->make(KeyAnswers::class)->one($key, $caller)));
 
         $this->app->make(SchedulableJobs::class)->register(AnnounceQuietKeys::class);
         $this->app->make(NotificationCatalogue::class)->declare(KeySummaries::notification());

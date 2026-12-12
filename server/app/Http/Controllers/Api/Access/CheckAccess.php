@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\Permission;
@@ -70,11 +70,11 @@ final readonly class CheckAccess
 
     /**
      * @param  AccessCheck  $check  The check.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches the place, and sees the person.
+     * @param  Authorizer  $permissions  Whether the caller reaches the place, and sees the person.
      */
     public function __construct(
         private AccessCheck $check,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -173,7 +173,7 @@ final readonly class CheckAccess
         // The step that resolves the input's ids found the place, so it is not looked up a second time.
         $found = InputRecords::of($request);
         $place = $toolId !== null ? $found->one('toolId', Tool::class) : $found->one('areaId', Area::class);
-        if ($place === null || $place->retired_at !== null || $this->permissions->forRecord($caller, Permission::AccessAccessCheck, $place) !== true) {
+        if ($place === null || $place->retired_at !== null || $this->permissions->checkRecord($caller, Permission::AccessAccessCheck, $place) !== true) {
             return $toolId !== null
                 ? new Refusal(RefusalCode::UnknownReference, 'That tool could not be found.', 'toolId names no tool in use that the caller reaches.', ['toolId' => 'No tool with this id could be found.'])
                 : new Refusal(RefusalCode::UnknownReference, 'That area could not be found.', 'areaId names no area in use that the caller reaches.', ['areaId' => 'No area with this id could be found.']);

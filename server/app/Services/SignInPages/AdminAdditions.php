@@ -127,7 +127,7 @@ final readonly class AdminAdditions
             if ($this->signInAddresses->changeOwn($person, $address) !== SignInAddressOutcome::Changed) {
                 throw new \LogicException('A new person is given a sign-in address nobody has.');
             }
-            $this->systemAdmins->make($person);
+            $this->systemAdmins->grant($person);
 
             return ['person' => $person, 'link' => $this->setUpLink($person), 'reset' => false];
         }));
@@ -156,7 +156,7 @@ final readonly class AdminAdditions
         }
 
         return $this->actors->actingAs($this->commandLine->forPerson($for ?? $person->publicId()), fn (): array => $this->connections->connection()->transaction(function () use ($person): array {
-            $this->systemAdmins->make($person);
+            $this->systemAdmins->grant($person);
             $reset = $this->secondFactors->resetFromCommandLine($person);
 
             return ['person' => $person, 'link' => $this->setUpLink($person), 'reset' => $reset];

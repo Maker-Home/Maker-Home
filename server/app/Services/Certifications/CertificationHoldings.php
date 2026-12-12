@@ -6,7 +6,7 @@ namespace App\Services\Certifications;
 
 use App\Contracts\Certifications\NewlyCertified;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
@@ -19,7 +19,7 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Permissions\RowsReach;
+use App\Services\Permissions\RowsAuthorization;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -78,7 +78,7 @@ final readonly class CertificationHoldings
      * @param  CertificationRequirements  $requirements  What each certification's joined list asks, and who does not meet it.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
-     * @param  HoldingsCache  $holdingsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
+     * @param  GrantsCache  $grantsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
      * @param  NeededByRoles  $neededBy  Which roles of the grantee need the certification, and announces a system admin's role kept working past a revocation of one it needs.
      * @param  ResponsiblePerson  $responsible  The person a grant is answerable to: the person, or a key's maker.
@@ -93,7 +93,7 @@ final readonly class CertificationHoldings
         private CertificationRequirements $requirements,
         private NewlyCertified $newlyCertified,
         private KeyColumns $keyColumns,
-        private HoldingsCache $holdingsCache,
+        private GrantsCache $grantsCache,
         private CarriedPermissionGrants $carried,
         private NeededByRoles $neededBy,
         private ResponsiblePerson $responsible,
@@ -211,7 +211,7 @@ final readonly class CertificationHoldings
                 'renewal' => $renewal,
                 'periodStartsOn' => $startsOn,
             ]);
-            $this->holdingsCache->forget();
+            $this->grantsCache->forget();
 
             return $holding;
         });
@@ -268,7 +268,7 @@ final readonly class CertificationHoldings
                 'period_starts_on' => $periodStartsOn,
             ]))->save();
             $this->newlyCertified->certified($certification->id, $person->id);
-            $this->holdingsCache->forget();
+            $this->grantsCache->forget();
 
             return true;
         });
@@ -358,8 +358,8 @@ final readonly class CertificationHoldings
                 'certificationId' => $locked->certification->public_id,
                 'certificationHoldingId' => $locked->public_id,
             ]);
-            $this->neededBy->revoked($locked->person_id, $locked->certification_id);
-            $this->holdingsCache->forget();
+            $this->neededBy->handleCertificationRevoked($locked->person_id, $locked->certification_id);
+            $this->grantsCache->forget();
 
             return $locked;
         });
@@ -617,11 +617,11 @@ final readonly class CertificationHoldings
      * @param  ?CertificationReach  $reach  Only the holdings of the certifications a caller's limits reach; null for every holding.
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so today; null for any.
-     * @param  RowsReach  $rows  The rows the caller reaches by the list's permission ({@see listQuery()}).
+     * @param  RowsAuthorization  $rows  The rows the caller reaches by the list's permission ({@see listQuery()}).
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Page<CertificationHolding>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, RowsReach $rows, ?string $carries = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, RowsAuthorization $rows, ?string $carries = null): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
         $ordered = $this->listQuery($reach, $certification, $state, $this->days->today(), $rows, $carries);
@@ -639,11 +639,11 @@ final readonly class CertificationHoldings
      * @param  ?Certification  $certification  Only the holdings of this certification; null for any.
      * @param  ?CertificationState  $state  Only the holdings that stand so on the day; null for any.
      * @param  string  $day  The day a state is asked about, `Y-m-d`.
-     * @param  ?RowsReach  $rows  The rows a caller reaches by the list's permission, which keeps a holding of a certification under a course's limit to that course's students, both together (PRM-5); null for every holding the certifications reached give.
+     * @param  ?RowsAuthorization  $rows  The rows a caller reaches by the list's permission, which keeps a holding of a certification under a course's limit to that course's students, both together (PRM-5); null for every holding the certifications reached give.
      * @param  ?literal-string  $carries  Only the holdings of the certifications that carry any permission, as this SQL condition on `certifications` says; null for any.
      * @return Builder<CertificationHolding>
      */
-    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsReach $rows, ?string $carries = null): Builder
+    public function listQuery(?CertificationReach $reach, ?Certification $certification, ?CertificationState $state, string $day, ?RowsAuthorization $rows, ?string $carries = null): Builder
     {
         $query = CertificationHolding::query()
             ->join('certifications', 'certifications.id', '=', 'certification_holdings.certification_id')
@@ -676,9 +676,9 @@ final readonly class CertificationHoldings
      *
      * @param  QueryBuilder  $query  The query, which joins `certifications`; changed in place.
      * @param  ?CertificationReach  $reach  The certifications the caller's limits reach.
-     * @param  RowsReach  $rows  The rows the caller reaches.
+     * @param  RowsAuthorization  $rows  The rows the caller reaches.
      */
-    private static function keepReached(QueryBuilder $query, ?CertificationReach $reach, RowsReach $rows): void
+    private static function keepReached(QueryBuilder $query, ?CertificationReach $reach, RowsAuthorization $rows): void
     {
         $query->where(static function (QueryBuilder $reached) use ($reach, $rows): void {
             $reached->whereRaw('false');
@@ -780,7 +780,7 @@ final readonly class CertificationHoldings
             $grant->granted_by_person_id = $to->id;
             $grant->save();
         }
-        $this->holdingsCache->forget();
+        $this->grantsCache->forget();
     }
 
     /**
@@ -890,7 +890,7 @@ final readonly class CertificationHoldings
         if ($by->isSystem() || ! $this->responsible->is($by, $person->id)) {
             return null;
         }
-        if (($this->neededBy->rolesNeeding([$person->id], [$certification->id])[$person->id][$certification->id] ?? []) === []) {
+        if (($this->neededBy->listRolesRequiring([$person->id], [$certification->id])[$person->id][$certification->id] ?? []) === []) {
             return null;
         }
 

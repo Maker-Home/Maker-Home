@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\InstructorPay;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
 use App\Http\Resources\InstructorPay\PersonEarning as Answer;
 use App\Models\Events\Event;
@@ -21,7 +21,7 @@ use App\Support\Api\ResolvedPath;
  * read of one. A caller who may not read the line, as the person's list asks, drew no version, and is asked
  * no tag.
  */
-final readonly class PersonEarningRecordAnswer implements PathRecordAnswer
+final readonly class PersonEarningRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a line. */
     public const string PARAMETER = 'personEarningId';
@@ -43,7 +43,7 @@ final readonly class PersonEarningRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Answer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Answer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof PersonEarning || ! $this->reads->holdsFor($caller, ListPersonPersonEarnings::class, $named)) {

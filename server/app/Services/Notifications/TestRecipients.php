@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
@@ -26,12 +26,12 @@ final readonly class TestRecipients
 {
     /**
      * @param  PersonRecords  $people  The person named, and the caller's own.
-     * @param  PermissionAnswer  $permissions  Whether the caller may send to another person and see them.
+     * @param  Authorizer  $permissions  Whether the caller may send to another person and see them.
      * @param  PersonReads  $reads  Whether the caller may address the person the call names.
      */
     public function __construct(
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonReads $reads,
     ) {}
 
@@ -55,7 +55,7 @@ final readonly class TestRecipients
 
             return $own ?? new Refusal(RefusalCode::Malformed, 'Name the person the test goes to.', 'A caller with no person has no address; toPersonId names the person the test goes to.', ['toPersonId' => 'Needed where no person is signed in.']);
         }
-        $mayReach = $this->permissions->holdsForEveryRecord($caller, $toAnother);
+        $mayReach = $this->permissions->checkAllRecords($caller, $toAnother);
         if ($mayReach !== true) {
             return $mayReach;
         }

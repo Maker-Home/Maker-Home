@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Notifications\MessageOriginReader;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastAnswer;
@@ -77,7 +77,7 @@ final class BroadcastsServiceProvider extends ServiceProvider
         $this->app->make(MessageOrigins::class)->addForBroadcasts(fn (): MessageOriginReader => $this->app->make(BroadcastBook::class));
         $paths = $this->app->make(PathRecords::class);
         $paths->register('broadcastId', fn (): PathRecordResolver => $this->app->make(BroadcastPathResolver::class));
-        $paths->registerAnswer('broadcastId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'broadcastId', Broadcast::class, ReadBroadcast::class, fn (Broadcast $broadcast, Caller $caller): BroadcastAnswer => $this->app->make(BroadcastAnswers::class)->one($broadcast, $caller)));
+        $paths->registerResource('broadcastId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'broadcastId', Broadcast::class, ReadBroadcast::class, fn (Broadcast $broadcast, Caller $caller): BroadcastAnswer => $this->app->make(BroadcastAnswers::class)->one($broadcast, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(BroadcastReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(SendDueBroadcasts::class);

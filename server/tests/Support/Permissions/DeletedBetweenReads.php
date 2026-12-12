@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use Illuminate\Database\Query\Builder;
@@ -16,13 +16,13 @@ use Illuminate\Support\Facades\DB;
  * certifications are asked, one certification is deleted first, as another request might delete it
  * between a reader's read of the certifications and its read of the standings.
  */
-final readonly class DeletedBetweenReads implements HeldCertificationSources
+final readonly class DeletedBetweenReads implements CertificationGrantSources
 {
     /**
-     * @param  HeldCertificationSources  $real  The real sources, asked for everything.
+     * @param  CertificationGrantSources  $real  The real sources, asked for everything.
      * @param  Certification  $deleted  The certification deleted before the standings are read.
      */
-    public function __construct(private HeldCertificationSources $real, private Certification $deleted) {}
+    public function __construct(private CertificationGrantSources $real, private Certification $deleted) {}
 
     /**
      * As the real sources say.
@@ -30,9 +30,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function countingHoldingsOf(int $personKey): ?Builder
+    public function getCountingHoldingsQuery(int $personKey): ?Builder
     {
-        return $this->real->countingHoldingsOf($personKey);
+        return $this->real->getCountingHoldingsQuery($personKey);
     }
 
     /**
@@ -42,9 +42,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  array<int, int>  $holdings  The holding's row key to its certification's.
      */
     #[\Override]
-    public function sources(int $personKey, array $holdings): array
+    public function listSourcesForHoldings(int $personKey, array $holdings): array
     {
-        return $this->real->sources($personKey, $holdings);
+        return $this->real->listSourcesForHoldings($personKey, $holdings);
     }
 
     /**
@@ -53,9 +53,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function of(int $personKey): array
+    public function listSources(int $personKey): array
     {
-        return $this->real->of($personKey);
+        return $this->real->listSources($personKey);
     }
 
     /**
@@ -64,9 +64,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdersOf(Permission $permission): array
+    public function listHolders(Permission $permission): array
     {
-        return $this->real->holdersOf($permission);
+        return $this->real->listHolders($permission);
     }
 
     /**
@@ -75,9 +75,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  Certification  $certification  The certification.
      */
     #[\Override]
-    public function givings(Certification $certification): array
+    public function listGrants(Certification $certification): array
     {
-        return $this->real->givings($certification);
+        return $this->real->listGrants($certification);
     }
 
     /**
@@ -86,9 +86,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  list<int>  $holdingKeys  The holdings' row keys.
      */
     #[\Override]
-    public function countingUntil(array $holdingKeys): array
+    public function getCountingHoldings(array $holdingKeys): array
     {
-        return $this->real->countingUntil($holdingKeys);
+        return $this->real->getCountingHoldings($holdingKeys);
     }
 
     /**
@@ -98,9 +98,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  Permission  $permission  The permission refused.
      */
     #[\Override]
-    public function stoppedGiving(int $personKey, Permission $permission): array
+    public function listStoppedSources(int $personKey, Permission $permission): array
     {
-        return $this->real->stoppedGiving($personKey, $permission);
+        return $this->real->listStoppedSources($personKey, $permission);
     }
 
     /**
@@ -111,9 +111,9 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  ?string  $day  The day asked about; null for today.
      */
     #[\Override]
-    public function countingHoldingOf(string $personColumn, string $certificationColumn, ?string $day = null): Builder
+    public function getCountingHoldingCondition(string $personColumn, string $certificationColumn, ?string $day = null): Builder
     {
-        return $this->real->countingHoldingOf($personColumn, $certificationColumn, $day);
+        return $this->real->getCountingHoldingCondition($personColumn, $certificationColumn, $day);
     }
 
     /**
@@ -123,7 +123,7 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
      * @param  list<int>  $certificationKeys  The certifications' row keys.
      */
     #[\Override]
-    public function neededStandings(array $personKeys, array $certificationKeys): array
+    public function getNeededStandings(array $personKeys, array $certificationKeys): array
     {
         $deleted = $this->deleted;
         DB::transaction(static function () use ($deleted): void {
@@ -131,7 +131,7 @@ final readonly class DeletedBetweenReads implements HeldCertificationSources
             $deleted->save();
         });
 
-        return $this->real->neededStandings($personKeys, $certificationKeys);
+        return $this->real->getNeededStandings($personKeys, $certificationKeys);
     }
 
     /**

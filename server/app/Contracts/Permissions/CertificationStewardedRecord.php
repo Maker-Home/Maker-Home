@@ -20,5 +20,5 @@ interface CertificationStewardedRecord
      *
      * @return list<object>
      */
-    public function stewardedBy(): array;
+    public function stewardCertifications(): array;
 }

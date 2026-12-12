@@ -49,7 +49,7 @@ final readonly class EventWalkInCodeAnswers
      * @param  EventWalkInCodes  $codes  Where each stands, and whether one would let a person in.
      * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and what is still to sign.
      * @param  EventPurchases  $purchases  Whether a payment for seats the caller bought at the event is going through.
-     * @param  RosterReach  $reach  Whose registrations the caller is given, as the roster gives them.
+     * @param  RosterAuthorization  $reach  Whose registrations the caller is given, as the roster gives them.
      * @param  EventAnswers  $events  The event, as reading it by its id answers it.
      * @param  EventAudiences  $audiences  Which price the caller would pay, and whether they are a member.
      * @param  EventBook  $book  The event's prices as they stand.
@@ -63,7 +63,7 @@ final readonly class EventWalkInCodeAnswers
         private EventWalkInCodes $codes,
         private RegistrationChecks $checks,
         private EventPurchases $purchases,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private EventAnswers $events,
         private EventAudiences $audiences,
         private EventBook $book,
@@ -174,7 +174,7 @@ final readonly class EventWalkInCodeAnswers
         };
         $toSign = $this->checks->toSign($event, $person);
         $others = $this->facts->othersOf($person, $event, walkIn: true);
-        $seen = $others === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_map(static fn (RegistrationOther $other): Person => $other->person, $others));
+        $seen = $others === [] ? [] : $this->visible->listVisibleClasses($caller, array_map(static fn (RegistrationOther $other): Person => $other->person, $others));
 
         return new EventWalkInCodeYours(
             $refusal === null,
@@ -186,7 +186,7 @@ final readonly class EventWalkInCodeAnswers
 
     /**
      * The answers of a list of an event's codes, in the order given. Each confirmed registration made with
-     * a used code is named only where the roster gives the caller its person ({@see RosterReach::shown()}),
+     * a used code is named only where the roster gives the caller its person ({@see RosterAuthorization::shown()}),
      * in the order made; the code is `used` either way.
      *
      * @param  list<EventWalkInCode>  $codes  The codes, all of the event.

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
-use App\Contracts\Permissions\RoleReachedRecord;
+use App\Contracts\Permissions\RoleAuthorizedRecord;
 
 /**
  * A record given to some roles, as a queue is: the shape the permission function reads.
  */
-final readonly class GivenToRoles implements RoleReachedRecord
+final readonly class GivenToRoles implements RoleAuthorizedRecord
 {
     /**
      * @param  list<int>  $roleKeys  The roles' row keys.

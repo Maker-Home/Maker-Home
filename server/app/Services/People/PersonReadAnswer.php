@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\People\ReadPerson;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\People\Person;
@@ -25,7 +25,7 @@ use App\Support\Audit\RecordGone;
  * hold then asks for rows the transaction holds already, and no two writers wait on each other. A person
  * merged away is no record to answer, and is refused as the writer would refuse them.
  */
-final readonly class PersonReadAnswer implements PathRecordAnswer
+final readonly class PersonReadAnswer implements PathRecordResource
 {
     /** The path parameter that names a person. */
     public const string PARAMETER = 'personId';
@@ -51,7 +51,7 @@ final readonly class PersonReadAnswer implements PathRecordAnswer
      * @throws RecordGone When the person, or the caller's own person, was merged into another.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PersonAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Person || ! $this->readsFor($caller, $named)) {

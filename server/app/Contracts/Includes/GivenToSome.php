@@ -23,5 +23,5 @@ interface GivenToSome
      * @param  object  $record  The record its read answers, which the caller may read.
      * @param  Caller  $caller  Who is calling.
      */
-    public function givenTo(object $record, Caller $caller): bool;
+    public function isGrantedTo(object $record, Caller $caller): bool;
 }

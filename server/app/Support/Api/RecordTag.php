@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\TextAnswer;
+use App\Contracts\TextResource;
 use App\Enums\Files\StoredFileType;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Contract\Derived;
@@ -418,7 +418,7 @@ final class RecordTag
                 continue;
             }
             if (in_array($name, [Refusal::class, RefusalResponse::class, StoredFileDownload::class, ServedDocument::class, OpaqueAnswer::class], true)
-                || is_a($name, TextAnswer::class, true) || is_a($name, Response::class, true) || ! class_exists($name)) {
+                || is_a($name, TextResource::class, true) || is_a($name, Response::class, true) || ! class_exists($name)) {
                 continue;
             }
             $answered[$name] = false;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
@@ -59,7 +59,7 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class FirstPartyOnly
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the key, asked alone, holds the mark.
+     * @param  Authorizer  $permissions  Whether the key, asked alone, holds the mark.
      * @param  IntegrationKeyService  $keys  The key's record, with the client it names.
      * @param  ClientService  $clients  Whether that client is registered.
      * @param  OperationDeclarations  $operations  Whether the operation takes the key alone.
@@ -67,7 +67,7 @@ final readonly class FirstPartyOnly
      * @param  SignIns  $signIns  The sign-in session the browser is signed in to.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private IntegrationKeyService $keys,
         private ClientService $clients,
         private OperationDeclarations $operations,
@@ -139,7 +139,7 @@ final readonly class FirstPartyOnly
             return null;
         }
         $alone = new Caller(CredentialType::IntegrationKey, integrationKeyId: $caller->integrationKeyId);
-        if ($this->permissions->forOperation($alone, Permission::SystemSignInPass) !== true) {
+        if ($this->permissions->checkOperation($alone, Permission::SystemSignInPass) !== true) {
             return null;
         }
         $key = $this->keys->find($caller->integrationKeyId->value);

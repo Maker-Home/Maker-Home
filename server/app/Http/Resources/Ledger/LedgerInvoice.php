@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerInvoiceState;
@@ -34,7 +34,7 @@ use App\Support\PublicId;
  * credit would come off paying it with the saved method now, and what the method would be charged (PAY-32),
  * which payInvoiceWithSavedMethod is sent as `expectedTotal`.
  */
-final readonly class LedgerInvoice implements PersonRecordAnswer
+final readonly class LedgerInvoice implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The invoice's id.
@@ -131,7 +131,7 @@ final readonly class LedgerInvoice implements PersonRecordAnswer
      * The person it belongs to now.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Pricing;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Pricing\ReadTaxTable;
 use App\Http\Resources\Pricing\TaxClass;
 use App\Support\Api\Caller;
@@ -19,7 +19,7 @@ use App\Support\Pricing\TaxClassInPath;
  * yet names no record a caller drew, so setting it makes one and is asked no tag; nor is a caller without the
  * permission the read declares ({@see ReadPermission}).
  */
-final readonly class TaxClassAnswer implements PathRecordAnswer
+final readonly class TaxClassAnswer implements PathRecordResource
 {
     /** The path parameter that names a tax class. */
     public const string PARAMETER = 'taxClassKey';
@@ -42,7 +42,7 @@ final readonly class TaxClassAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another request setting the same class holds it past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?TaxClass
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaxClass
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof TaxClassInPath || ! $this->reads->holds($caller, ReadTaxTable::class)) {

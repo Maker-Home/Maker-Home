@@ -34,12 +34,12 @@ final readonly class EventRegistrationsInclude implements RecordInclude
     /**
      * @param  RegistrationReader  $reader  The registrations.
      * @param  RegistrationAnswers  $answers  The answer for each.
-     * @param  RosterReach  $reach  Whom the caller is given, and how much of each.
+     * @param  RosterAuthorization  $reach  Whom the caller is given, and how much of each.
      */
     public function __construct(
         private RegistrationReader $reader,
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
     ) {}
 
     /**

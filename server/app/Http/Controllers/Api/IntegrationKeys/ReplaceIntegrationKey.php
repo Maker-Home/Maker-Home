@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\IntegrationKeys;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Http\Requests\IntegrationKeys\ReplaceIntegrationKeyRequest;
@@ -45,7 +45,7 @@ final readonly class ReplaceIntegrationKey
      * @param  KeyAnswers  $answers  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware the key is tied to.
      * @param  HardwareKeySend  $send  Sends the new key to a piece whose type says its key is sent.
-     * @param  PermissionAnswer  $permissions  Whether the replacer may manage the piece a key is sent to.
+     * @param  Authorizer  $permissions  Whether the replacer may manage the piece a key is sent to.
      */
     public function __construct(
         private IntegrationKeyService $keys,
@@ -53,7 +53,7 @@ final readonly class ReplaceIntegrationKey
         private KeyAnswers $answers,
         private HardwareService $hardware,
         private HardwareKeySend $send,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -89,7 +89,7 @@ final readonly class ReplaceIntegrationKey
             $sendable = match (true) {
                 $hardware === null => StandardRefusals::malformed([HardwareKeySend::FIELD => 'A key tied to no hardware is not sent.'], 'sendTo is taken only for a key tied to hardware (HW-4).'),
                 // Sending asks what making the piece's key asks: the permission to manage that piece (HW-4).
-                ($manages = $this->permissions->forRecord($replacer, Permission::AccessHardwareEdit, $hardware)) instanceof Refusal => $manages,
+                ($manages = $this->permissions->checkRecord($replacer, Permission::AccessHardwareEdit, $hardware)) instanceof Refusal => $manages,
                 default => $this->send->check($hardware, $sendTo),
             };
             if ($sendable instanceof Refusal) {

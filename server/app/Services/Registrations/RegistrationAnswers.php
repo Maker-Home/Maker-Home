@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\People\PersonPhotoFiles;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -88,12 +88,12 @@ final readonly class RegistrationAnswers
      * @param  EmailHints  $hints  Where a link to sign what the event asks would go, in part.
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CourseStudents  $courseStudents  Who has completed a class's course.
-     * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what the course grants.
-     * @param  RosterReach  $rosterReach  Whose private photo the roster gives the caller.
+     * @param  Authorizer  $permissions  Whether the caller may view the holdings of what the course grants.
+     * @param  RosterAuthorization  $rosterReach  Whose private photo the roster gives the caller.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
-     * @param  RecordReach  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
+     * @param  RecordAuthorization  $reach  Whether the caller reads a registration only as the person who registered it, or as an instructor of its class.
      * @param  PricingLevelChangeRules  $changes  Whether each registration's pricing level may be changed now, and what a change costs.
      * @param  ListedItems  $items  The Store items each event lists.
      * @param  RegistrationMessages  $messages  Whether each one's person's side may write to its class's instructors now, and how many messages each has.
@@ -119,12 +119,12 @@ final readonly class RegistrationAnswers
         private EmailHints $hints,
         private RefundsNotMade $refundsNotMade,
         private CourseStudents $courseStudents,
-        private PermissionAnswer $permissions,
-        private RosterReach $rosterReach,
+        private Authorizer $permissions,
+        private RosterAuthorization $rosterReach,
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
         private EventLinks $links,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
         private PricingLevelChangeRules $changes,
         private ListedItems $items,
         private RegistrationMessages $messages,
@@ -145,8 +145,8 @@ final readonly class RegistrationAnswers
     {
         $byLink = in_array(TokenScope::ManageRegistrationLink, $caller->scopes, true) || in_array(TokenScope::NoShowAppealLink, $caller->scopes, true);
         $registrarAlone = ! $byLink
-            && $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
-            && $this->reach->forRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
+            && $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationView, Permission::EventsEventRegistrationMineView], $registration) === [Relationship::Registrar]
+            && $this->reach->checkRecordUnstamped($caller, Permission::EventsEventRegistrationView, $registration) !== true;
 
         $answer = $this->registrations([$registration], $byLink, linkedGiven: ! $registrarAlone, changer: $byLink ? null : $caller, teachingAsked: true)[0];
 
@@ -187,7 +187,7 @@ final readonly class RegistrationAnswers
     private function changesAsAdmin(Caller $caller): bool
     {
         return ($caller->integrationKeyId !== null && $caller->personId === null)
-            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventRegistrationChangePricingLevel) === true;
+            || $this->permissions->checkAllRecords($caller, Permission::EventsEventRegistrationChangePricingLevel) === true;
     }
 
     /**
@@ -201,7 +201,7 @@ final readonly class RegistrationAnswers
     public function changesAsStaff(Caller $caller, Registration $registration): bool
     {
         return $this->changesAsAdmin($caller)
-            || in_array(Relationship::Instructor, $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationMineChangePricingLevel], $registration), true);
+            || in_array(Relationship::Instructor, $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationChangePricingLevel, Permission::EventsEventRegistrationMineChangePricingLevel], $registration), true);
     }
 
     /**
@@ -386,11 +386,11 @@ final readonly class RegistrationAnswers
         foreach ($registrations as $registration) {
             $byPerson[$registration->person_id][] = $registration;
         }
-        $mayRead = $this->permissions->forOperation($caller, Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView) === true;
+        $mayRead = $this->permissions->checkOperation($caller, Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView) === true;
         $toSign = [];
         foreach ($byPerson as $personKey => $theirs) {
             $person = $people[$personKey] ?? throw new \LogicException('A registration names a person on file.');
-            if (! $mayRead || $this->permissions->forRecord($caller, [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView], $person) !== true) {
+            if (! $mayRead || $this->permissions->checkRecord($caller, [Permission::MembersAgreementSignatureView, Permission::MembersAgreementSignatureMineView], $person) !== true) {
                 continue;
             }
             $coming = array_values(array_filter($theirs, fn (Registration $registration): bool => $registration->canceled_at === null && ! $this->events->isOver($meetings[$registration->event_id] ?? [])));
@@ -455,7 +455,7 @@ final readonly class RegistrationAnswers
                     $each->refund === null ? null : Money::of(new MoneyValue($each->refund->amount, $each->refund->currency)),
                     $each->refund?->publicId(),
                     $heldOf($each->registration),
-                    $answer->belongsTo(),
+                    $answer->personId(),
                     count($payers) === 1 ? $payerOf($payers[0]) : null,
                 );
             }, $every, $answers),
@@ -502,7 +502,7 @@ final readonly class RegistrationAnswers
     /**
      * The roster of an event, in the order given: who is registered, with what is left for them to sign of
      * what it asks, the address of the roster's photo of them where it is given (only for a registration confirmed, of a person
-     * with a photo they gave or a private photo the caller is given, {@see RosterReach::privatePhotosGiven()}), whether they attended and when they were last checked
+     * with a photo they gave or a private photo the caller is given, {@see RosterAuthorization::privatePhotosGiven()}), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
      * registration rests on and which registrations are linked to it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
@@ -656,7 +656,7 @@ final readonly class RegistrationAnswers
             return null;
         }
         foreach ($granted as $certification) {
-            if ($this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $certification) !== true) {
+            if ($this->permissions->checkRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $certification) !== true) {
                 return null;
             }
         }

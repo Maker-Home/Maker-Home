@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Ledger\LedgerPayoutOrderState;
@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * it are the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a
  * caller who may see both (R129).
  */
-final readonly class LedgerPayoutOrder implements PersonRecordAnswer
+final readonly class LedgerPayoutOrder implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The order's id.
@@ -72,7 +72,7 @@ final readonly class LedgerPayoutOrder implements PersonRecordAnswer
      * The person whose credit is paid out.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

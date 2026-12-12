@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Tasks\ListTasks;
 use App\Http\Resources\Tasks\Task;
 use App\Services\Permissions\PersonMentions;
@@ -19,7 +19,7 @@ use App\Support\Tasks\TaskInPath;
  * QUE-2): the lock each holds, and the row {@see ListTasks} gives, since a task has no read of one. A caller without the list's
  * permission drew no version, and is asked no tag.
  */
-final readonly class TaskRecordAnswer implements PathRecordAnswer
+final readonly class TaskRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a task of a task list. */
     public const string PARAMETER = 'taskId';
@@ -44,7 +44,7 @@ final readonly class TaskRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Task
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Task
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof TaskInPath || ! $this->reads->holdsFor($caller, ListTasks::class, $named)) {

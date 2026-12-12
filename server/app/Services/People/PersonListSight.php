@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -25,12 +25,12 @@ use App\Support\Refusal;
 final readonly class PersonListSight
 {
     /**
-     * @param  PermissionAnswer  $permissions  Which fields the caller may see for everyone.
+     * @param  Authorizer  $permissions  Which fields the caller may see for everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -50,7 +50,7 @@ final readonly class PersonListSight
     {
         $needed = [Permission::MembersPersonView, ...array_map(static fn (VisibilityClass $class): Permission => $class->seenWith(), $asked), ...$permissions];
         foreach ($needed as $permission) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $permission);
+            $everyone = $this->permissions->checkAllRecords($caller, $permission);
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());
@@ -71,6 +71,6 @@ final readonly class PersonListSight
      */
     public function searchesProfile(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Profile->seenWith()) === true;
+        return $this->permissions->checkAllRecords($caller, VisibilityClass::Profile->seenWith()) === true;
     }
 }

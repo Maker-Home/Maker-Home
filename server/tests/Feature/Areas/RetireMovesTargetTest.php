@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -90,7 +90,7 @@ final class RetireMovesTargetTest extends AreasTestCase
      */
     private function moves(Permission $refused, AreaRecord $for): RetireMoves
     {
-        $permissions = new readonly class($refused, $for) implements AnswersOneKey, PermissionAnswer
+        $permissions = new readonly class($refused, $for) implements AnswersOneKey, Authorizer
         {
             use AnswersEachKey;
 
@@ -132,7 +132,7 @@ final class RetireMovesTargetTest extends AreasTestCase
              * @param  Permission  $permission  The permission.
              */
             #[\Override]
-            public function holdsForEveryRecord(Caller $caller, Permission $permission): true
+            public function checkAllRecords(Caller $caller, Permission $permission): true
             {
                 return true;
             }

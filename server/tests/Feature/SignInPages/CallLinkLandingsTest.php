@@ -258,7 +258,7 @@ final class CallLinkLandingsTest extends SignInPagesTestCase
     private function unmarkedKeyHeaders(): array
     {
         $maker = $this->people->person();
-        $this->app->make(SystemAdmins::class)->make($maker);
+        $this->app->make(SystemAdmins::class)->grant($maker);
         $made = $this->app->make(IntegrationKeyService::class)->make('App '.Str::random(8), [Permission::SystemCallerAddressState], null, null, $maker->publicId());
 
         return [KeyOnlyCallerIdentifier::KEY_HEADER => $made->text->text(), TrustedCallerAddress::STATED_ADDRESS_HEADER => '203.0.113.41'];

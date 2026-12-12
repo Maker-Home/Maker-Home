@@ -139,7 +139,7 @@ final class AuditReaderTest extends TestCase
              * @param  VisibilityClass  $class  The class.
              */
             #[\Override]
-            public function maySee(string $personId, VisibilityClass $class): bool
+            public function canSee(string $personId, VisibilityClass $class): bool
             {
                 $this->asked[] = [$personId, $class];
 
@@ -269,7 +269,7 @@ final class AuditReaderTest extends TestCase
              * @param  VisibilityClass  $class  The class.
              */
             #[\Override]
-            public function maySee(string $personId, VisibilityClass $class): bool
+            public function canSee(string $personId, VisibilityClass $class): bool
             {
                 return $personId === $this->allowedId;
             }

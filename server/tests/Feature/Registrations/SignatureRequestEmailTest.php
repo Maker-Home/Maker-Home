@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -140,7 +140,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $otherTeacher)[1]), 403, 'an instructor of another class')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->email($at['checkInId'], $this->signedIn(person: $at['person'])[1]), 403, 'the attendee')->assertJsonPath('error.code', 'permissionMissing');
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, [Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInSignatureRequestMineCreate], $this->checkInNow($at['checkInId'])), 'A key alone reaches no check-in.');
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'email' => 'someone@example.org']), 400, 'an address with a code')->assertJsonPath('error.code', 'malformed');
         $this->answered($this->email($at['checkInId'], $at['as'], 'not an address'), 400, 'a malformed address')->assertJsonPath('error.code', 'malformed');
         $this->assertSame($before, $this->stored(SignatureRequest::class)->count(), 'Nothing refused is stored.');

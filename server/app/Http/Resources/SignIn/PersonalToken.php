@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * token, which is shown once when it is made, with whose it is and what it may do as its person chose it
  * then.
  */
-final readonly class PersonalToken implements PersonRecordAnswer
+final readonly class PersonalToken implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The personal token's id. It is not the token.
@@ -67,7 +67,7 @@ final readonly class PersonalToken implements PersonRecordAnswer
      * The member it belongs to.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

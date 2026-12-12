@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\Role;
@@ -89,7 +89,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $admin = $this->admin();
         $this->withOnlyAdmin($admin, function () use ($admin): void {
             $second = $this->person();
-            $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($second));
+            $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->grant($second));
             $grant = $this->adminGrantOf($admin->id);
 
             $this->assertTrue($this->asSomeone(fn (): true|Refusal => $this->grants->end($grant, ActedBy::person($second))));
@@ -147,8 +147,8 @@ final class RoleRulesTest extends PermissionsTestCase
         $person = $this->person();
         $admins = $this->app->make(SystemAdmins::class);
 
-        $grant = $this->asSomeone(fn (): RoleGrant => $admins->make($person));
-        $again = $this->asSomeone(fn (): RoleGrant => $admins->make($person));
+        $grant = $this->asSomeone(fn (): RoleGrant => $admins->grant($person));
+        $again = $this->asSomeone(fn (): RoleGrant => $admins->grant($person));
 
         $this->assertSame($grant->id, $again->id);
         $this->assertNull($grant->given_by_person_id);
@@ -158,7 +158,7 @@ final class RoleRulesTest extends PermissionsTestCase
 
         $ending = $this->limitedAdmin();
         $limited = $this->stored(RoleGrant::class)->where('person_id', $ending->id)->firstOrFail();
-        $restored = $this->asSomeone(fn (): RoleGrant => $admins->make($ending));
+        $restored = $this->asSomeone(fn (): RoleGrant => $admins->grant($ending));
         $this->assertSame($limited->id, $restored->id);
         $this->assertNull($limited->fresh()?->ends_at, 'Made a system admin again, the holding has no end.');
         $this->assertContains($ending->id, $this->app->make(RoleHoldings::class)->lastingSystemAdmins());
@@ -203,7 +203,7 @@ final class RoleRulesTest extends PermissionsTestCase
             }
             $person = $this->person();
 
-            $grant = $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($person));
+            $grant = $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->grant($person));
 
             $role = $this->stored(Role::class)->findOrFail($grant->role_id);
             $this->assertSame(StartingRoles::SYSTEM_ADMIN, $role->name);
@@ -218,7 +218,7 @@ final class RoleRulesTest extends PermissionsTestCase
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
         $this->app->forgetInstance(RoleHoldings::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
         $person = $this->person();
         $role = $this->role([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate]);
@@ -230,7 +230,7 @@ final class RoleRulesTest extends PermissionsTestCase
             $holdings = $this->app->make(RoleHoldings::class);
 
             $this->assertEqualsCanonicalizing([Permission::MembersPersonListView, Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], $holdings->heldOf([$role])[$role->id]);
-            $this->assertTrue($this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPersonListView));
+            $this->assertTrue($this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPersonListView));
             $this->assertTrue($log->has('warning', 'A role carries a permission the catalogue no longer holds'));
 
             $changed = $this->asSomeone(fn (): Role|Refusal => $this->roles->change($role, null, [Permission::MembersPersonSuspend, Permission::MembersPersonReinstate], ActedBy::system()));

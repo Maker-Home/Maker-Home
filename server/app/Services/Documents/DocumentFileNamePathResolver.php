@@ -36,7 +36,7 @@ final readonly class DocumentFileNamePathResolver implements PathRecordResolver
      * None: it reads the record before it only to join its own to it, so its id is judged as a first record.
      */
     #[\Override]
-    public function partOf(): ?string
+    public function parentParameter(): ?string
     {
         return null;
     }

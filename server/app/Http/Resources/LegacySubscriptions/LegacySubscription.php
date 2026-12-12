@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\LegacySubscriptions;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\LegacySubscriptions\LegacySubscriptionLinkedBy;
@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * no company (P3). Every field is the money of the person it pays for, who is named whole; the note of an
  * end an admin recorded is what admins record for their own work.
  */
-final readonly class LegacySubscription implements PersonRecordAnswer
+final readonly class LegacySubscription implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The subscription's id.
@@ -78,7 +78,7 @@ final readonly class LegacySubscription implements PersonRecordAnswer
      * The person it pays for.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

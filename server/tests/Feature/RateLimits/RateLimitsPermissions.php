@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\RateLimits;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\RateLimits\BlockedAddress;
@@ -22,7 +22,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * is shown. A permission for a person only (PRM-14) is refused to a caller with no person, whatever the
  * test gave the key, as the permission function refuses it.
  */
-final class RateLimitsPermissions implements AnswersOneKey, PermissionAnswer
+final class RateLimitsPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -112,7 +112,7 @@ final class RateLimitsPermissions implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -125,7 +125,7 @@ final class RateLimitsPermissions implements AnswersOneKey, PermissionAnswer
      */
     private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
-        return $this->forOperation($caller, $permission) === true;
+        return $this->checkOperation($caller, $permission) === true;
     }
 
     /**

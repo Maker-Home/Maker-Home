@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Certifications\Certification;
@@ -29,12 +29,12 @@ final readonly class CertificationReferenceHolder implements PersonReferenceHold
     /**
      * @param  CertificationHoldings  $holdings  Moves the holdings and grants.
      * @param  CertificationSources  $sources  Whether a certification carries permissions as stored.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
+     * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private CertificationSources $sources,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -53,7 +53,7 @@ final readonly class CertificationReferenceHolder implements PersonReferenceHold
             ->whereIn('id', CertificationHolding::query()->where('person_id', $merge->from->id)->whereNull('revoked_at')->select('certification_id'))
             ->orderBy('name')->orderBy('id')->get()->all();
         $carrying = array_values(array_filter($held, fn (Certification $certification): bool => $this->sources->carriesAsStored($certification)));
-        if ($carrying === [] || $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemGlobalAdmin) === true) {
+        if ($carrying === [] || $this->permissions->checkAllRecords($merge->by, Permission::SystemGlobalAdmin) === true) {
             return null;
         }
 

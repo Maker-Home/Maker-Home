@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\PublicId;
@@ -13,7 +13,7 @@ use Tests\Support\Api\SampleRecord;
 /**
  * A sample as an answer: one person's record, every field with its visibility class.
  */
-final readonly class SampleAnswer implements PersonRecordAnswer
+final readonly class SampleAnswer implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The sample's id.
@@ -42,7 +42,7 @@ final readonly class SampleAnswer implements PersonRecordAnswer
      * The person whose fields these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->id;
     }

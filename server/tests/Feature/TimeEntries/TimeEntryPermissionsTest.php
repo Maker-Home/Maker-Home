@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\TimeEntries;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Models\TimeEntries\EventTimeEntry;
@@ -59,7 +59,7 @@ final class TimeEntryPermissionsTest extends TimeEntriesTestCase
         $this->answered($this->start($meeting, $teacher, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('record or read the times of a class you teach', (string) $this->start($meeting, $teacher, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsTimeEntryMineStart, $meeting));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsTimeEntryMineStart, $meeting));
         $this->assertSame(0, $this->stored(EventTimeEntry::class)->where('meeting_id', $meeting->id)->count());
         $this->travelBack();
     }

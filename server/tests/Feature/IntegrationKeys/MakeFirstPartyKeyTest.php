@@ -182,7 +182,7 @@ final class MakeFirstPartyKeyTest extends IntegrationKeysTestCase
         $client = $this->client();
         $made = $this->makeKey($maker['headers'], ['system.callerAddress.state', 'system.signIn.pass'], ['clientId' => $client->public_id]);
         $replacer = $this->callers->admin();
-        $this->app->make(SystemAdmins::class)->make($replacer['person']);
+        $this->app->make(SystemAdmins::class)->grant($replacer['person']);
 
         $replaced = $this->callOperation('POST', '/api/v1/integrationKeys/'.$made['id'].'/replace', headers: $replacer['headers']);
 

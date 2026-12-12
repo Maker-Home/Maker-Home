@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Hardware;
 
-use App\Contracts\TextAnswer;
+use App\Contracts\TextResource;
 use App\Support\HardwareReleases\ReleaseStatement;
 
 /**
@@ -14,7 +14,7 @@ use App\Support\HardwareReleases\ReleaseStatement;
  * every byte before it ({@see ReleaseStatement}). The piece checks it byte for byte against the public key
  * installed on it.
  */
-final readonly class HardwareReleaseStatement implements TextAnswer
+final readonly class HardwareReleaseStatement implements TextResource
 {
     /** The media type of the statement. */
     public const string MEDIA_TYPE = 'text/plain';

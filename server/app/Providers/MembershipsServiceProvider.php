@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Access\AccessPlans;
 use App\Contracts\Activity\ActivitySource;
+use App\Contracts\Authorizer;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\FreeMonths;
 use App\Contracts\Memberships\GraceExtensions;
@@ -14,10 +15,9 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermPlans;
 use App\Contracts\Metrics\MetricSource;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Activity\ActivityType;
@@ -235,11 +235,11 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->register('planChangeId', fn (): PathRecordResolver => $this->app->make(PlanChangePathResolver::class));
         $paths->register('membershipInvitationId', fn (): PathRecordResolver => $this->app->make(MembershipInvitationPathResolver::class));
         $paths->register(FreeMonthGrantRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(FreeMonthGrantPathResolver::class));
-        $paths->registerAnswer(MembershipRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipRecordAnswer::class));
-        $paths->registerAnswer(MembershipInvitationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipInvitationRecordAnswer::class));
-        $paths->registerAnswer(FreeMonthGrantRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(FreeMonthGrantRecordAnswer::class));
+        $paths->registerResource(MembershipRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(MembershipRecordAnswer::class));
+        $paths->registerResource(MembershipInvitationRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(MembershipInvitationRecordAnswer::class));
+        $paths->registerResource(FreeMonthGrantRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(FreeMonthGrantRecordAnswer::class));
         // A plan is answered as its read answers it: to a caller who may not view every plan, only one joined online.
-        $paths->registerAnswer('planId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanAnswers::class)->one($plan) : null));
+        $paths->registerResource('planId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(Authorizer::class)->checkOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanAnswers::class)->one($plan) : null));
 
         $this->app->make(LinkSubjects::class)->add(SinglePurposeLinkSubject::MembershipInvitation, fn (string $id): ?LinkSubject => $this->app->make(MembershipInvitationLinks::class)->subject($id));
         $this->app->make(SinglePurposeLinkTypes::class)->own(SinglePurposeLinkType::MembershipInvitation, fn (string $id): bool => $this->app->make(MembershipInvitationLinks::class)->stands($id));

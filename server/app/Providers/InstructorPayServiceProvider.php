@@ -7,8 +7,8 @@ namespace App\Providers;
 use App\Contracts\ChangedRecordsListener;
 use App\Contracts\EventGround\ClassEnding;
 use App\Contracts\EventGround\TimedClasses;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -111,7 +111,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PayShareReferenceHolder::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PersonEarningReferenceHolder::class));
         $this->app->make(PathRecords::class)->register('personEarningId', fn (): PathRecordResolver => $this->app->make(PersonEarningPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(PersonEarningRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PersonEarningRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(PersonEarningRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonEarningRecordAnswer::class));
         $this->app->make(PathRecords::class)->register('personPaymentId', fn (): PathRecordResolver => $this->app->make(PersonPaymentPathResolver::class));
         $this->app->make(ChangedRecordsListeners::class)->add(fn (): ChangedRecordsListener => $this->app->make(EarningFactsListener::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorPay, 'Instructor pay', [TaskListKey::InstructorPay->startingRole()], fn (): TaskListReader => $this->app->make(InstructorPayTaskList::class)));

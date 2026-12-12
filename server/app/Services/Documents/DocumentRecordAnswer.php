@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Documents;
 
 use App\Contracts\Documents\DocumentLocks;
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\Documents\ReadDocument;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
@@ -20,7 +20,7 @@ use App\Support\Documents\DocumentForAudience;
  * {@see ReadDocument} answers, nothing where the read would refuse: a caller who may not read the document drew
  * no version of it, and is asked no tag.
  */
-final readonly class DocumentRecordAnswer implements PathRecordAnswer
+final readonly class DocumentRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a document. */
     public const string PARAMETER = 'documentId';
@@ -43,7 +43,7 @@ final readonly class DocumentRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?DocumentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Document && ! $named instanceof DocumentForAudience) {

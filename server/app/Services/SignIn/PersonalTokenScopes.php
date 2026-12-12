@@ -63,7 +63,7 @@ final class PersonalTokenScopes
     public function usable(Person $person): array
     {
         $holdings = $this->holdings->of($person->id);
-        $byStanding = $this->standing->heldByStanding($person);
+        $byStanding = $this->standing->listGrantedByStatus($person);
         $held = static fn (Permission $permission): bool => $holdings->gives($permission) || $holdings->givesWithin($permission) !== []
             || in_array($permission, $byStanding, true)
             || array_filter(TokenChoice::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => $relationship !== Relationship::ScopeSubject && $relationship !== Relationship::TaskListRole && $relationship !== Relationship::AgreementManager && $relationship !== Relationship::CertificationSteward) !== [];

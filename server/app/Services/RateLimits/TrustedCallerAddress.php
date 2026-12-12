@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\RateLimits;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerAddress;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\AddressVoucher;
 use App\Enums\Catalogue\Permission;
@@ -51,13 +51,13 @@ final readonly class TrustedCallerAddress implements CallerAddress
 
     /**
      * @param  SettingsReader  $settings  The front's header name.
-     * @param  PermissionAnswer  $permissions  Whether a key may state an address.
+     * @param  Authorizer  $permissions  Whether a key may state an address.
      * @param  BlockedAddresses  $blocks  The blocks that hold.
      * @param  SecurityEvents  $events  Counts a blocked request.
      */
     public function __construct(
         private SettingsReader $settings,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private BlockedAddresses $blocks,
         private SecurityEvents $events,
     ) {}
@@ -71,7 +71,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
      *                              address, or `addressBlocked` when the address is blocked.
      */
     #[\Override]
-    public function ofConnection(Request $request): AddressFacts|Refusal
+    public function getConnectionAddress(Request $request): AddressFacts|Refusal
     {
         $connection = $this->connectionAddress($request);
         if ($request->server->get('MH_LISTENER') !== self::CONNECTOR_LISTENER) {
@@ -95,13 +95,13 @@ final readonly class TrustedCallerAddress implements CallerAddress
      * the caller's or, for a key carried for a browser, the frontend's that carries it.
      *
      * @param  Request  $request  The request, as it arrived.
-     * @param  AddressFacts  $connection  What {@see ofConnection()} gave.
+     * @param  AddressFacts  $connection  What {@see getConnectionAddress()} gave.
      * @param  Caller  $caller  Who is calling.
      * @return AddressFacts|Refusal A refusal with code `malformed` when a key that may state an address
      *                              states something else, or `addressBlocked` when the address is blocked.
      */
     #[\Override]
-    public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal
+    public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal
     {
         $sent = $request->headers->get(self::STATED_ADDRESS_HEADER);
         $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request)->id ?? $caller->integrationKeyId;
@@ -129,7 +129,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
     {
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
 
-        return $this->permissions->forOperation($key, Permission::SystemCallerAddressState) === true;
+        return $this->permissions->checkOperation($key, Permission::SystemCallerAddressState) === true;
     }
 
     /**

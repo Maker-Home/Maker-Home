@@ -43,8 +43,8 @@ final class ResetNoticesTest extends NotificationsTestCase
         $otherAdmin = $this->knownPerson();
         $bystander = $this->knownPerson();
         DB::transaction(static function () use ($admins, $resetBy, $otherAdmin): void {
-            $admins->make($resetBy);
-            $admins->make($otherAdmin);
+            $admins->grant($resetBy);
+            $admins->grant($otherAdmin);
         });
         $before = count($this->hooks->announced);
 

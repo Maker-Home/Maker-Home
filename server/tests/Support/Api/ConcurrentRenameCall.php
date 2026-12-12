@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\NamedLock;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -62,7 +62,7 @@ final class ConcurrentRenameCall
         $ids = $app->make(PublicIdGenerator::class);
         $callers->accept('memberToken', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
         $app->instance(CallerIdentifier::class, $callers);
-        $app->instance(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
+        $app->instance(Authorizer::class, new EveryRecordAuthorizer(true));
         $app->instance(ReauthenticationVerifier::class, new ScriptedReauthentications);
         $script = RunAgainOperations::register($app);
         $script->holdsSecond = ['row' => $given['second'], 'mine' => $given['mine'], 'partner' => $given['partner'], 'nested' => ($given['nested'] ?? false) === true];

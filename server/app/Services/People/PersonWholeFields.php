@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\Households;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Events\Event;
 use App\Models\People\Person;
@@ -38,7 +38,7 @@ final readonly class PersonWholeFields
     private const array PROFILE_CLASSES = [VisibilityClass::Profile, VisibilityClass::Admin];
 
     /**
-     * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
+     * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
      * @param  ProfileFields  $fields  The values of the organization's fields.
      * @param  Households  $households  The household and its people.
      * @param  MembershipStandings  $standings  The plan the household's account is on.
@@ -52,7 +52,7 @@ final readonly class PersonWholeFields
      * @param  Violations  $violations  Their tally of violations.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ProfileFields $fields,
         private Households $households,
         private MembershipStandings $standings,

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageSource;
@@ -23,7 +23,7 @@ use App\Support\PublicId;
  * was a message of, for a caller who may read broadcasts, and the registration whose thread it is of. Its read
  * gives its text as it was sent as well. It never gives the address it went to.
  */
-final readonly class MessageRecord implements PersonRecordAnswer
+final readonly class MessageRecord implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  Whose message it is; not a field.
@@ -69,7 +69,7 @@ final readonly class MessageRecord implements PersonRecordAnswer
      * The person the message was for.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

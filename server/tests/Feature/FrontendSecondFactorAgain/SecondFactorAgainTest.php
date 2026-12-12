@@ -116,7 +116,7 @@ final class SecondFactorAgainTest extends AgainTestCase
     public function test_a_role_holder_with_no_second_factor_is_told_a_set_up_is_due(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $browser = $this->signedInAs($person, secondFactor: false);
 
         $this->begin($browser)->assertStatus(200)->assertExactJson(['state' => 'setUpDue', 'ways' => [], 'passkeyOptions' => null, 'elsewhere' => false]);
@@ -142,7 +142,7 @@ final class SecondFactorAgainTest extends AgainTestCase
     public function test_a_passkey_of_the_frontends_address_is_offered_with_its_challenge_and_its_answer_brings_the_powers_back(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $device = $this->passkeyAt($person, $this->frontend->origin);
         $browser = $this->signedInAs($person);
         $this->idleUntilPowersPause();
@@ -160,7 +160,7 @@ final class SecondFactorAgainTest extends AgainTestCase
     public function test_a_passkey_answer_with_no_challenge_begun_is_malformed_and_a_challenge_answers_once(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $device = $this->passkeyAt($person, $this->frontend->origin);
         $browser = $this->signedInAs($person);
         $this->idleUntilPowersPause();

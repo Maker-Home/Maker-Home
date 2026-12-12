@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Settings;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Settings\ReadSetting;
 use App\Http\Resources\Settings\Setting;
 use App\Support\Api\Caller;
@@ -17,7 +17,7 @@ use App\Support\SettingDeclaration;
  * check of a write's `If-Match` (docs/design.md API-26, OPS-9): what {@see ReadSetting} answers, and nothing to a
  * caller without the permission the read declares ({@see ReadPermission}), who so drew no version.
  */
-final readonly class SettingRecordAnswer implements PathRecordAnswer
+final readonly class SettingRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a setting. */
     public const string PARAMETER = 'settingKey';
@@ -38,7 +38,7 @@ final readonly class SettingRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Setting
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Setting
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof SettingDeclaration || ! $this->reads->holds($caller, ReadSetting::class)) {

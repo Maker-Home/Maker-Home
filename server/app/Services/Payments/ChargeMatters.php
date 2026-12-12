@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -28,9 +28,9 @@ final readonly class ChargeMatters
     private const Permission EVERY_MATTER = Permission::MoneyAccountChargeDue;
 
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller holds a matter's permission for every record.
+     * @param  Authorizer  $permissions  Whether the caller holds a matter's permission for every record.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private Authorizer $permissions) {}
 
     /**
      * The permission of the matter a type of line belongs to; the treasurer's for one that belongs to none.
@@ -71,12 +71,12 @@ final readonly class ChargeMatters
         if ($matters === []) {
             return true;
         }
-        $every = $this->permissions->holdsForEveryRecord($caller, self::EVERY_MATTER);
+        $every = $this->permissions->checkAllRecords($caller, self::EVERY_MATTER);
         if ($every === true || $every->code === RefusalCode::SecondFactorNeeded) {
             return $every;
         }
         foreach ($matters as $permission) {
-            $held = $this->permissions->holdsForEveryRecord($caller, $permission);
+            $held = $this->permissions->checkAllRecords($caller, $permission);
             if ($held !== true) {
                 return $held;
             }

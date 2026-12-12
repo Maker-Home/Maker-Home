@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Includes;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
@@ -20,7 +20,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * for every record, held by a role whose powers are not live, or not held, whoever calls. Every caller
  * sees every class of every person but those hidden, and holds nothing apart from a record.
  */
-final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
+final class RecordPermissionsByKey implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -95,7 +95,7 @@ final class RecordPermissionsByKey implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  What is required.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): Refusal
     {
         return StandardRefusals::permissionMissing($permission);
     }

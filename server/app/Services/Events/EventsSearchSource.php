@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\Authorizer;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -71,7 +71,7 @@ final readonly class EventsSearchSource implements SearchSource
     private const string WHEN = 'D j M Y, g:i a';
 
     /**
-     * @param  PermissionAnswer  $permissions  Who may see every event.
+     * @param  Authorizer  $permissions  Who may see every event.
      * @param  EventAudiences  $audiences  Whether the caller is a member, and whether they read every event.
      * @param  EventAnswers  $answers  The calendar's and the admins' answers.
      * @param  EventBook  $book  The meetings, and whether an event is over.
@@ -83,7 +83,7 @@ final readonly class EventsSearchSource implements SearchSource
      * @param  ConnectionResolverInterface  $connections  The links of courses to categories. Its default connection is asked at each call.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private EventAudiences $audiences,
         private EventAnswers $answers,
         private EventBook $book,
@@ -381,7 +381,7 @@ final readonly class EventsSearchSource implements SearchSource
      */
     private function seesAll(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true;
     }
 
     /**

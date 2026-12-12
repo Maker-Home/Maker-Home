@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MembershipPlanChanges;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -59,7 +59,7 @@ final readonly class ChangeMembershipPlan
     /**
      * @param  MembershipPlanChanges  $changes  Makes the change.
      * @param  MembershipPlans  $views  Reads it back for the answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
+     * @param  Authorizer  $permissions  Whether the caller may choose any plan, make a move down, and charge for another.
      * @param  ActedByCaller  $actors  Who asks: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records a change writes keep the key yet.
      * @param  ReauthenticationVerifier  $reauthentications  Whether a recent reauthentication was given, for a refund to the caller's own payment method.
@@ -67,7 +67,7 @@ final readonly class ChangeMembershipPlan
     public function __construct(
         private MembershipPlanChanges $changes,
         private MembershipPlans $views,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private ReauthenticationVerifier $reauthentications,
@@ -112,8 +112,8 @@ final readonly class ChangeMembershipPlan
         if ($plan === null) {
             return ResolveInputIds::unknown('planId');
         }
-        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
-        $mayMoveDown = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangeCreate);
+        $anyPlan = $this->permissions->checkAllRecords($caller, Permission::MembersMembershipCreate) === true;
+        $mayMoveDown = $this->permissions->checkAllRecords($caller, Permission::MembersMembershipPlanChangeCreate);
         $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $mayMoveDown);
         if ($preview instanceof Refusal) {
             return $preview;
@@ -124,7 +124,7 @@ final readonly class ChangeMembershipPlan
             return $unpaid;
         }
         if ($preview->dueNow() > 0 && ! $by->isPerson($preview->payer)) {
-            $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+            $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord;
             }
@@ -132,7 +132,7 @@ final readonly class ChangeMembershipPlan
         $refundAmount = $request->refundAmount();
         if ($refundAmount !== null && $refundAmount->amount > 0) {
             // A refund is the refunds part's act: its permission, and a recent reauthentication, an admin's own membership included.
-            $mayRefund = TokenChoice::refusal($caller, Permission::MoneyRefundOrderCreate, true) ?? $this->permissions->holdsForEveryRecord($caller, Permission::MoneyRefundOrderCreate);
+            $mayRefund = TokenChoice::refusal($caller, Permission::MoneyRefundOrderCreate, true) ?? $this->permissions->checkAllRecords($caller, Permission::MoneyRefundOrderCreate);
             if ($mayRefund !== true) {
                 return $mayRefund;
             }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Support\Search;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -40,14 +40,14 @@ final class PeopleTestSource implements SearchSource
 
     /**
      * @param  PersonRecords  $people  Finds a person who stands.
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  PersonListSight  $sight  Whether a caller searches email addresses.
      * @param  SuspensionService  $suspensions  Whether a person is suspended.
      * @param  bool  $withPhone  Whether its collection declares a field for a phone number too, as a new version's fields would.
      */
     public function __construct(
         private readonly PersonRecords $people,
-        private readonly PermissionAnswer $permissions,
+        private readonly Authorizer $permissions,
         private readonly PersonListSight $sight,
         private readonly SuspensionService $suspensions,
         public bool $withPhone = false,
@@ -180,7 +180,7 @@ final class PeopleTestSource implements SearchSource
     #[\Override]
     public function ask(Caller $caller, string $words, int $limit, int $offset): ?SearchAsk
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView) !== true) {
+        if ($this->permissions->checkAllRecords($caller, Permission::MembersPersonListView) !== true) {
             return null;
         }
         $weights = [new SearchWeight('name', 2)];
@@ -204,7 +204,7 @@ final class PeopleTestSource implements SearchSource
         $lines = [];
         foreach ($hits as $hit) {
             $person = $this->people->find($hit->id);
-            if ($person === null || $this->permissions->forRecord($caller, Permission::MembersPersonListView, $person) !== true) {
+            if ($person === null || $this->permissions->checkRecord($caller, Permission::MembersPersonListView, $person) !== true) {
                 continue;
             }
             $detail = $this->suspensions->isSuspended($person) ? new MarkedText('Suspended') : null;

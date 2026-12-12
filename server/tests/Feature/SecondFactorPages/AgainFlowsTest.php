@@ -76,7 +76,7 @@ final class AgainFlowsTest extends FlowsTestCase
         $signedIn = $this->browserSignedIn();
 
         $nothing = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
-        $this->app->make(SystemAdmins::class)->make($signedIn['person']);
+        $this->app->make(SystemAdmins::class)->grant($signedIn['person']);
         $due = $this->firstParty(fn (Request $request): AgainOutcome => $this->flows()->begin($request));
 
         $this->assertNull($nothing->state);

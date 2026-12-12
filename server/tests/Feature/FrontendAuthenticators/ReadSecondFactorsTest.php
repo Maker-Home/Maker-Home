@@ -64,7 +64,7 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
     {
         $as = $this->signedIn(secondFactor: false);
         $member = $this->signedIn(secondFactor: false);
-        $this->app->make(SystemAdmins::class)->make($as['person']);
+        $this->app->make(SystemAdmins::class)->grant($as['person']);
 
         $this->as('GET', $this->of($as['person'], 'secondFactors'), $as)
             ->assertStatus(200)->assertJsonPath('authenticators', [])->assertJsonPath('passkeys', [])

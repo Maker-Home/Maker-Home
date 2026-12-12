@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Scheduling;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -55,7 +55,7 @@ abstract class JobsTestCase extends ApiTestCase
         $this->permissions = new JobsPermissions;
         $this->reauthentications = new ScriptedReauthentications;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         $this->app->make(SchedulableJobs::class)->register(RecordingSchedulableJob::class);

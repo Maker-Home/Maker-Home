@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
@@ -114,7 +114,7 @@ abstract class ImportsTestCase extends ApiTestCase
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $this->held = new HeldRecords;
         $this->swap(HeldRecords::class, $this->held);

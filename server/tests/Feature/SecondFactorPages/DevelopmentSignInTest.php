@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Contracts\SignIn\Reauthentications;
@@ -87,7 +87,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     public function test_on_a_developers_machine_another_role_holder_with_the_sample_password_is_not_given_live_powers(): void
     {
         $other = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($other);
+        $this->app->make(SystemAdmins::class)->grant($other);
         $this->givePassword($other, SampleAdmin::PASSWORD);
         $this->inEnvironment(EnvironmentName::Local);
 
@@ -101,7 +101,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     public function test_on_a_development_machine_a_role_holder_with_an_authenticator_signs_in_with_the_password_alone_and_live_powers(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
 
         $signedIn = $this->signInWithPassword($this->addressOf($made['person']));
@@ -117,7 +117,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     public function test_outside_a_development_machine_a_role_holder_with_an_authenticator_is_asked_for_it(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Testing);
 
         $asked = $this->signInWithPassword($this->addressOf($made['person']));
@@ -160,7 +160,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     public function test_on_a_development_machine_a_person_with_an_authenticator_gives_a_reauthentication_with_the_password(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
         $this->signInWithPassword($this->addressOf($made['person']));
         [$headers, $returnAddress] = $this->tokenAndReturnFor($this->newestSessionOf($made['person']));
@@ -209,7 +209,7 @@ final class DevelopmentSignInTest extends SecondFactorPagesTestCase
     private function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class, ReauthenticationService::class, Reauthentications::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class, ReauthenticationService::class, Reauthentications::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

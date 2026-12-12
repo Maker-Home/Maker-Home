@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventWaitlistEntries;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Registrations\ListWaitlistEntriesRequest;
 use App\Http\Resources\Registrations\WaitlistEntryList;
@@ -22,12 +22,12 @@ final readonly class ListPersonEventWaitlistEntries
     /**
      * @param  WaitlistReader  $reader  The places.
      * @param  WaitlistAnswers  $answers  The answer for each.
-     * @param  PermissionAnswer  $permissions  Whether the caller lists who is registered.
+     * @param  Authorizer  $permissions  Whether the caller lists who is registered.
      */
     public function __construct(
         private WaitlistReader $reader,
         private WaitlistAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -44,6 +44,6 @@ final readonly class ListPersonEventWaitlistEntries
             return $page;
         }
 
-        return new WaitlistEntryList($this->answers->of($page->items, true, $this->permissions->holdsForEveryRecord(Caller::of($request), Permission::EventsEventWaitlistEntryView) === true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
+        return new WaitlistEntryList($this->answers->of($page->items, true, $this->permissions->checkAllRecords(Caller::of($request), Permission::EventsEventWaitlistEntryView) === true), $page->nextCursor, $page->previousCursor, $page->totalSize, $page->totalSizeIsMore);
     }
 }

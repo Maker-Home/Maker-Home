@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Services\Areas\AreaAccessHours;
@@ -71,7 +71,7 @@ final class PlacesServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         foreach ([PlaceRecordAnswer::TOOL, PlaceRecordAnswer::AREA] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(PlacePathResolver::class, ['parameter' => $parameter]));
-            $paths->registerAnswer($parameter, fn (): PathRecordAnswer => $this->app->make(PlaceRecordAnswer::class, ['parameter' => $parameter]));
+            $paths->registerResource($parameter, fn (): PathRecordResource => $this->app->make(PlaceRecordAnswer::class, ['parameter' => $parameter]));
         }
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Area, fn (string $id): bool => $this->app->make(Areas::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PlaceReferenceHolder::class));

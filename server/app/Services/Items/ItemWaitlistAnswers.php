@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\ItemSummary;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryAnswer;
@@ -25,11 +25,11 @@ final readonly class ItemWaitlistAnswers
 {
     /**
      * @param  ItemWaitlistReader  $reader  Where each entry stands, and its position.
-     * @param  PermissionAnswer  $permissions  Whether the caller may list the holdings of items.
+     * @param  Authorizer  $permissions  Whether the caller may list the holdings of items.
      */
     public function __construct(
         private ItemWaitlistReader $reader,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -44,7 +44,7 @@ final readonly class ItemWaitlistAnswers
         if ($entries === []) {
             return [];
         }
-        $managed = $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemWaitlistEntryView) === true;
+        $managed = $this->permissions->checkAllRecords($caller, Permission::MembersItemWaitlistEntryView) === true;
         /** @var array<int, Item> $items */
         $items = Item::query()->whereIn('id', array_unique(array_map(static fn (ItemWaitlistEntry $entry): int => $entry->item_id, $entries)))->get()->keyBy('id')->all();
         /** @var array<int, Person> $people */

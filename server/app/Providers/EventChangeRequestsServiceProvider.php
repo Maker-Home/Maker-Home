@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -68,7 +68,7 @@ final class EventChangeRequestsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('eventChangeRequestId', fn (): PathRecordResolver => $this->app->make(EventChangeRequestPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer('eventChangeRequestId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer => $this->app->make(EventChangeRequestAnswers::class)->read($request, $caller)));
+        $this->app->make(PathRecords::class)->registerResource('eventChangeRequestId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'eventChangeRequestId', EventChangeRequest::class, ReadEventChangeRequest::class, fn (EventChangeRequest $request, Caller $caller): ?EventChangeRequestAnswer => $this->app->make(EventChangeRequestAnswers::class)->read($request, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventChangeRequestReferenceHolder::class));
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::InstructorRequests, 'Requests from instructors', [TaskListKey::InstructorRequests->startingRole()], fn (): TaskListReader => $this->app->make(InstructorRequestsTaskList::class)));
         $catalogue = $this->app->make(NotificationCatalogue::class);

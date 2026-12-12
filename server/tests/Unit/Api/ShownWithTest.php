@@ -15,7 +15,7 @@ use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SketchReview;
 use Tests\Unit\Contract\Samples\SketchReviewAlways;
@@ -33,7 +33,7 @@ final class ShownWithTest extends TestCase
         $caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
         $none = new SketchReview('A sketch', null);
         $some = new SketchReview('A sketch', 'The reviewer\'s note.');
-        $permissions = new ScriptedPermissionAnswer;
+        $permissions = new ScriptedAuthorizer;
 
         $this->assertSame(['title' => 'A sketch'], (new AnswerWriter($permissions))->fields($some, $caller));
 
@@ -52,7 +52,7 @@ final class ShownWithTest extends TestCase
              */
             public function __construct(#[ShownWith(Permission::EventsCourseView, Permission::EventsCourseEdit)] public string $review) {}
         };
-        $permissions = new ScriptedPermissionAnswer;
+        $permissions = new ScriptedAuthorizer;
 
         $this->assertSame([], (new AnswerWriter($permissions))->fields($answer, $caller));
 

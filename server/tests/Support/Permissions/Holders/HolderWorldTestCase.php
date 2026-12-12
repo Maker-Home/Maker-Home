@@ -8,7 +8,7 @@ use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HostResolver;
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
@@ -596,8 +596,8 @@ abstract class HolderWorldTestCase extends ApiTestCase
                 $this->app->forgetInstance($abstract);
             }
         }
-        if ($this->app->bound(HoldingsCache::class)) {
-            $this->app->make(HoldingsCache::class)->forget();
+        if ($this->app->bound(GrantsCache::class)) {
+            $this->app->make(GrantsCache::class)->forget();
         }
     }
 

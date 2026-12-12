@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Tasks;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Tasks\TaskListList;
@@ -31,14 +31,14 @@ final readonly class ListTaskLists
     /**
      * @param  TaskListSettings  $settings  The task lists.
      * @param  Tasks  $items  Counts each task list's tasks and finds the oldest.
-     * @param  PermissionAnswer  $permissions  Says which task lists the caller reaches.
+     * @param  Authorizer  $permissions  Says which task lists the caller reaches.
      * @param  TasksGiven  $shown  Which tasks the caller is given.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private TaskListSettings $settings,
         private Tasks $items,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private TasksGiven $shown,
         private CursorPager $pager,
     ) {}
@@ -54,7 +54,7 @@ final readonly class ListTaskLists
         $caller = Caller::of($request);
         $taskLists = array_values(array_filter(
             $this->settings->all(),
-            fn (TaskListInPath $taskList): bool => $this->permissions->forRecord($caller, Permission::SystemTaskMineView, $taskList) === true,
+            fn (TaskListInPath $taskList): bool => $this->permissions->checkRecord($caller, Permission::SystemTaskMineView, $taskList) === true,
         ));
         $sliced = $this->pager->slice($taskLists, $request->page(), static fn (TaskListInPath $taskList): string => $taskList->declaration->key->value, boundTo: 'taskLists');
         if ($sliced instanceof Refusal) {

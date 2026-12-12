@@ -132,7 +132,7 @@ final class PasswordSignInTest extends SignInPagesTestCase
     {
         $person = $this->people->withSignIn();
         $this->givePassword($person);
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $client = $this->callers->client();
         $authorize = '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',

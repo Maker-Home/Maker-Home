@@ -16,7 +16,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\CheckInScans;
 use App\Services\Registrations\RegistrationAnswers;
 use App\Services\Registrations\RegistrationReader;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -57,7 +57,7 @@ final readonly class CheckInRegistration
      * @param  RegistrationReader  $registrations  Finds the registration.
      * @param  CheckIns  $checkIns  Checks it in.
      * @param  RegistrationAnswers  $answers  The answer.
-     * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
+     * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
      * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
      * @param  CheckInScans  $scans  The registration a scanned code names.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
@@ -67,7 +67,7 @@ final readonly class CheckInRegistration
         private RegistrationReader $registrations,
         private CheckIns $checkIns,
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private AnswerWriter $writer,
         private CheckInScans $scans,
         private LoggerInterface $log,

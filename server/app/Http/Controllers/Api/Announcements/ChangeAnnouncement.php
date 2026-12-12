@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Announcements;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
@@ -33,13 +33,13 @@ final readonly class ChangeAnnouncement
      * @param  AnnouncementBook  $announcements  The announcements.
      * @param  AnnouncementAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
-     * @param  PermissionAnswer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
+     * @param  Authorizer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
         private AnnouncementBook $announcements,
         private AnnouncementAnswers $answers,
         private ActedByCaller $actors,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class ChangeAnnouncement
             return StandardRefusals::noCredential();
         }
         $changed = $this->announcements->change($announcementId, $request->change(), $changer, function (Broadcast $broadcast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesAnnouncementEdit);
+            $allowed = $this->permissions->checkAllRecords($caller, Permission::MessagesAnnouncementEdit);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

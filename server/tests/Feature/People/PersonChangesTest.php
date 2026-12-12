@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -94,7 +94,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersPersonCreate]]));
         $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $name = 'Sample Keyed '.$this->ids->next()->value;
 
         $this->callOperation('POST', '/api/v1/people', ['legalName' => $name], ['Authorization' => 'Bearer '.$token])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -161,7 +161,7 @@ final class PersonChangesTest extends PeopleOperationsTestCase
         ]));
         $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $as = function (PublicId $keyId): array {
             $token = $this->ids->next()->value;
             $this->callers->accept($token, new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));

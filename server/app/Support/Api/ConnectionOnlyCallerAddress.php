@@ -19,7 +19,7 @@ final readonly class ConnectionOnlyCallerAddress implements CallerAddress
      * @param  Request  $request  The request.
      */
     #[\Override]
-    public function ofConnection(Request $request): AddressFacts
+    public function getConnectionAddress(Request $request): AddressFacts
     {
         $address = $request->server->get('REMOTE_ADDR');
 
@@ -34,7 +34,7 @@ final readonly class ConnectionOnlyCallerAddress implements CallerAddress
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+    public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
     {
         return $connection;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -45,7 +45,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * registration of this class is then the one checked in; a pass names its own registration.
  *
  * A person is named only where checking them in by hand would name them: a registration whose person the
- * caller is not given ({@see RosterReach::shown()}) is answered as a person not registered, and so is a
+ * caller is not given ({@see RosterAuthorization::shown()}) is answered as a person not registered, and so is a
  * person on the waiting list whom the roster would not give the caller. A person not registered, and a
  * code not taken, name nobody, whoever calls. Nothing of the text is kept, logged or put in a refusal.
  */
@@ -59,8 +59,8 @@ final readonly class CheckInScans
      * @param  CredentialScan  $scan  Whose the text is, and its use.
      * @param  EventDays  $days  The moment now, and the organization's days.
      * @param  ClassPasses  $passes  The registration a pass is for.
-     * @param  RosterReach  $reach  Whose people the caller is given.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every event.
+     * @param  RosterAuthorization  $reach  Whose people the caller is given.
+     * @param  Authorizer  $permissions  Whether the caller reads every event.
      * @param  EventBook  $events  An event's seats, as its rules read them.
      * @param  SeatsTaken  $taken  The seats taken.
      * @param  RegistrationChecks  $checks  Whether registering for the class is open now.
@@ -70,8 +70,8 @@ final readonly class CheckInScans
         private CredentialScan $scan,
         private EventDays $days,
         private ClassPasses $passes,
-        private RosterReach $reach,
-        private PermissionAnswer $permissions,
+        private RosterAuthorization $reach,
+        private Authorizer $permissions,
         private EventBook $events,
         private SeatsTaken $taken,
         private RegistrationChecks $checks,
@@ -186,7 +186,7 @@ final readonly class CheckInScans
     private function otherClass(Caller $caller, Registration $registration): Refusal
     {
         $other = Event::query()->whereKey($registration->event_id)->firstOrFail();
-        $readable = ($other->published_at !== null && ! $other->private) || $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
+        $readable = ($other->published_at !== null && ! $other->private) || $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true;
         if (! $readable) {
             return CheckIns::notValid('This pass is for another class.');
         }

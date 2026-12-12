@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\System;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
@@ -20,7 +20,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * person holds and which settings they reach.
  * Anything not said is refused, and no field of a person is shown unless the test says which.
  */
-final class SystemPermissions implements AnswersOneKey, PermissionAnswer
+final class SystemPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -120,7 +120,7 @@ final class SystemPermissions implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -133,7 +133,7 @@ final class SystemPermissions implements AnswersOneKey, PermissionAnswer
      */
     private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
-        return $this->forOperation($caller, $permission) === true;
+        return $this->checkOperation($caller, $permission) === true;
     }
 
     /**

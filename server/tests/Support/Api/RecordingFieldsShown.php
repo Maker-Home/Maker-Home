@@ -26,7 +26,7 @@ final class RecordingFieldsShown implements FieldsShownByRole
      * @param  list<VisibilityClass>  $classes  The classes written.
      */
     #[\Override]
-    public function shown(Caller $caller, PublicId $personId, array $classes): void
+    public function recordShown(Caller $caller, PublicId $personId, array $classes): void
     {
         $this->told[] = [$personId->value, array_map(static fn (VisibilityClass $class): string => $class->value, $classes)];
     }

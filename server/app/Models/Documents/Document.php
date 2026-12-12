@@ -110,7 +110,7 @@ final class Document extends Model implements AgreementManagedRecord, AuditedRec
      * @return list<object>
      */
     #[\Override]
-    public function stewardedBy(): array
+    public function stewardCertifications(): array
     {
         if ($this->stewards === null && $this->stewardsReader !== null) {
             $this->stewards = ($this->stewardsReader)($this);

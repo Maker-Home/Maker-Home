@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\Households;
 use App\Contracts\People\PersonMerger;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Ledger\InvoiceLineType;
@@ -29,7 +29,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Activity\ReadsUnderMirrors;
-use Tests\Support\Ledger\WithholdingPermissionAnswer;
+use Tests\Support\Ledger\WithholdingAuthorizer;
 
 /**
  * The ledger's lines of a person's activity (docs/design.md ADM-2, R525, PAY-5, PAY-10, MEM-14, P6), read
@@ -230,7 +230,7 @@ final class LedgerActivityTest extends LedgerTestCase
         $payer = $this->people->person();
         $this->ledgerRows->pay($this->ledgerRows->invoice($payer));
         [, $as] = $this->signedIn(self::READER);
-        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), $permission, $class));
+        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), $permission, $class));
 
         return $this->callOperation('GET', $this->activityOf($payer), headers: $as)->assertStatus(200);
     }

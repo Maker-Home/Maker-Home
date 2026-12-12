@@ -22,7 +22,7 @@ final readonly class NoPathPersons implements PathPersons
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
-    public function personOf(object $record): ?PublicId
+    public function getPersonId(object $record): ?PublicId
     {
         return $record instanceof Person ? $record->publicId() : null;
     }
@@ -33,7 +33,7 @@ final readonly class NoPathPersons implements PathPersons
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
-    public function payerOf(object $record): ?PublicId
+    public function getPayerId(object $record): ?PublicId
     {
         return null;
     }
@@ -59,7 +59,7 @@ final readonly class NoPathPersons implements PathPersons
      * @param  object  $record  The record a path id was resolved to.
      */
     #[\Override]
-    public function teachesClassOf(Caller $caller, Permission $permission, object $record): bool
+    public function isInstructorOf(Caller $caller, Permission $permission, object $record): bool
     {
         return false;
     }

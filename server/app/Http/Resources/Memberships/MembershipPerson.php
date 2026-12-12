@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\MembershipPersonState;
 use App\Http\Resources\Reference;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * who has not signed in yet comes in with the payer and is given no access card. It is part of the record of
  * the person the membership belongs to: the account class, which the payer and an admin who may see it read.
  */
-final readonly class MembershipPerson implements PersonRecordAnswer
+final readonly class MembershipPerson implements PersonRecordResource
 {
     /**
      * @param  Reference  $person  The person.
@@ -50,7 +50,7 @@ final readonly class MembershipPerson implements PersonRecordAnswer
      * The person the membership belongs to now.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->belongsTo;
     }

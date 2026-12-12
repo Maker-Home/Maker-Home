@@ -27,7 +27,7 @@ final readonly class SystemAdminFor
     {
         return $app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($app): Person {
             $person = $app->make(PersonFixture::class)->person();
-            $app->make(SystemAdmins::class)->make($person);
+            $app->make(SystemAdmins::class)->grant($person);
 
             return $person;
         });

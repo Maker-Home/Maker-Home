@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\SignIn;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\SignIn\TemporaryPassword;
 use App\Models\People\Person;
@@ -35,12 +35,12 @@ final readonly class SetTemporaryPassword
     /**
      * @param  TemporaryPasswords  $temporaryPasswords  Sets it.
      * @param  ActedByCaller  $actors  The admin who sets it.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
+     * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      */
     public function __construct(
         private TemporaryPasswords $temporaryPasswords,
         private ActedByCaller $actors,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -58,7 +58,7 @@ final readonly class SetTemporaryPassword
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $bySystemAdmin = $this->permissions->holdsForEveryRecord($caller, Permission::SystemGlobalAdmin) === true;
+        $bySystemAdmin = $this->permissions->checkAllRecords($caller, Permission::SystemGlobalAdmin) === true;
         $made = $this->temporaryPasswords->set($personId, $by, $bySystemAdmin);
 
         return $made instanceof Refusal ? $made : TemporaryPassword::of($made);

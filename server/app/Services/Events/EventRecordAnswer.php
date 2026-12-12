@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Calendar\ReadEvent;
 use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
@@ -19,7 +19,7 @@ use App\Support\Api\ResolvedPath;
  * ({@see ReadPermission}, {@see EventReadAnswers::readable()}), who so drew no version: a draft or a
  * private event to a caller who does not read every event.
  */
-final readonly class EventRecordAnswer implements PathRecordAnswer
+final readonly class EventRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names an event. */
     public const string PARAMETER = 'eventId';
@@ -41,7 +41,7 @@ final readonly class EventRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?CalendarEvent
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CalendarEvent
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Event || ! $this->reads->holdsFor($caller, ReadEvent::class, $named)) {

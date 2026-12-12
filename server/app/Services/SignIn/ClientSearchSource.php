@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\SignIn;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -29,11 +29,11 @@ use App\Support\Search\SearchWeight;
 final readonly class ClientSearchSource implements SearchSource
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may view clients.
+     * @param  Authorizer  $permissions  Whether the caller may view clients.
      * @param  ClientService  $clients  The registered clients.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ClientService $clients,
     ) {}
 
@@ -172,6 +172,6 @@ final readonly class ClientSearchSource implements SearchSource
      */
     private function mayView(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::SystemClientView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::SystemClientView) === true;
     }
 }

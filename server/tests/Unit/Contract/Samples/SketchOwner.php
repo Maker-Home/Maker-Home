@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Contract\Samples;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Support\Api\Visibility;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * and the name, which every caller of a sketch sees, always there.
  */
 #[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'name' => 'Example Person'])]
-final readonly class SketchOwner implements PersonRecordAnswer
+final readonly class SketchOwner implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The person's id.
@@ -35,7 +35,7 @@ final readonly class SketchOwner implements PersonRecordAnswer
      * The person whose fields these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->id;
     }

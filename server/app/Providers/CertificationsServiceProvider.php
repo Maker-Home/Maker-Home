@@ -7,12 +7,12 @@ namespace App\Providers;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\Certifications\ClassCertifications;
-use App\Contracts\Certifications\HeldCertifications;
+use App\Contracts\Certifications\GrantedCertifications;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -46,8 +46,8 @@ use App\Services\Certifications\CertificationsSearchSource;
 use App\Services\Certifications\CertificationStandings;
 use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\CourseChannelRemovalColumn;
+use App\Services\Certifications\GrantedCertificationReader;
 use App\Services\Certifications\HandGrants;
-use App\Services\Certifications\HeldCertificationReader;
 use App\Services\Certifications\HolderOfCertificationHook;
 use App\Services\Certifications\HolderOfCertificationMoment;
 use App\Services\Certifications\OnboardingReads;
@@ -103,14 +103,14 @@ final class CertificationsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(CertificationGrants::class, HandGrants::class);
         $this->app->singleton(ClassCertifications::class, ClassGrants::class);
-        $this->app->singleton(HeldCertifications::class, HeldCertificationReader::class);
+        $this->app->singleton(GrantedCertifications::class, GrantedCertificationReader::class);
         // Made at its first use, not when artisan lists its commands: the permissions part's holdings take it, and
         // the organization's today it reads needs the settings, which a machine with no master key yet cannot read.
         $this->app->singleton(CertificationSources::class, static fn (Application $app): CertificationSources => (new \ReflectionClass(CertificationSources::class))
             ->newLazyGhost(static function (CertificationSources $sources) use ($app): void {
                 $app->call([$sources, '__construct']);
             }));
-        $this->app->singleton(HeldCertificationSources::class, CertificationSources::class);
+        $this->app->singleton(CertificationGrantSources::class, CertificationSources::class);
         $this->app->singleton(CourseChannelRemovalColumn::class);
         $this->app->singleton(PermissionsColumns::class);
         $this->app->singleton(CarriedPermissionGrants::class);
@@ -130,7 +130,7 @@ final class CertificationsServiceProvider extends ServiceProvider
         $this->app->singleton(CertificationsSearchSource::class);
         $this->app->singleton(ClassGrants::class);
         $this->app->singleton(HandGrants::class);
-        $this->app->singleton(HeldCertificationReader::class);
+        $this->app->singleton(GrantedCertificationReader::class);
         $this->app->singleton(HolderOfCertificationHook::class);
         $this->app->singleton(HolderOfCertificationMoment::class);
         $this->app->singleton(OnboardingReads::class);
@@ -150,8 +150,8 @@ final class CertificationsServiceProvider extends ServiceProvider
         foreach (['certificationId', 'certificationHoldingId'] as $parameter) {
             $paths->register($parameter, fn (): PathRecordResolver => $this->app->make(CertificationPathResolver::class, ['parameter' => $parameter]));
         }
-        $paths->registerAnswer('certificationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationAnswer => $this->app->make(CertificationAnswers::class)->certification($certification, $caller, true)));
-        $paths->registerAnswer('certificationHoldingId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingAnswer => $this->app->make(CertificationAnswers::class)->holding($holding, $caller)));
+        $paths->registerResource('certificationId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationId', Certification::class, ReadCertification::class, fn (Certification $certification, Caller $caller): CertificationAnswer => $this->app->make(CertificationAnswers::class)->certification($certification, $caller, true)));
+        $paths->registerResource('certificationHoldingId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'certificationHoldingId', CertificationHolding::class, ReadCertificationHolding::class, fn (CertificationHolding $holding, Caller $caller): HoldingAnswer => $this->app->make(CertificationAnswers::class)->holding($holding, $caller)));
         $this->app->make(RecordNames::class)->add('certificationId', fn (string $id): ?string => $this->app->make(Certifications::class)->record($id)?->name);
         $this->app->make(HoldingLimitRecords::class)->add(HoldingLimitType::Course, fn (string $id): bool => $this->app->make(Courses::class)->record($id) !== null);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(CertificationReferenceHolder::class));

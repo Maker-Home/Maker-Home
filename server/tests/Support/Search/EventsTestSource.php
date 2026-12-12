@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Search;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -40,11 +40,11 @@ final class EventsTestSource implements SearchSource
     private array $events = [];
 
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  ClockInterface  $clock  Whether an event is over.
      */
     public function __construct(
-        private readonly PermissionAnswer $permissions,
+        private readonly Authorizer $permissions,
         private readonly ClockInterface $clock,
     ) {}
 
@@ -220,6 +220,6 @@ final class EventsTestSource implements SearchSource
      */
     private function seesAll(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true;
     }
 }

@@ -111,7 +111,7 @@ final class SavedView extends Model implements AuditedRecord, RecordOfPerson, Sh
      * The permission of its report's list where its maker shares it and that is set; null otherwise.
      */
     #[\Override]
-    public function sharedWith(): ?Permission
+    public function sharedPermission(): ?Permission
     {
         return $this->shared === true ? $this->listPermission : null;
     }

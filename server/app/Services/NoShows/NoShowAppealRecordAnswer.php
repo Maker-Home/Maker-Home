@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\NoShows;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\NoShows\ReadNoShowAppeal;
 use App\Http\Resources\NoShows\NoShowAppeal as NoShowAppealAnswer;
 use App\Models\NoShows\NoShowAppeal;
@@ -20,7 +20,7 @@ use App\Support\Audit\RecordGone;
  * check takes them in the order an excuse of the same no-show takes them, and what {@see ReadNoShowAppeal}
  * answers. A caller without the read's permission drew no version, and is asked no tag.
  */
-final readonly class NoShowAppealRecordAnswer implements PathRecordAnswer
+final readonly class NoShowAppealRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names an appeal. */
     public const string PARAMETER = 'noShowAppealId';
@@ -46,7 +46,7 @@ final readonly class NoShowAppealRecordAnswer implements PathRecordAnswer
      * @throws RecordGone When the appeal's person was merged into another.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?NoShowAppealAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?NoShowAppealAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof NoShowAppeal || ! $this->reads->holdsFor($caller, ReadNoShowAppeal::class, $named)) {

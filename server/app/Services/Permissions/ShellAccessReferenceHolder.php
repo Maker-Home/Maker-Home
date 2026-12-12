@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Services\Settings\SettingsStore;
@@ -32,9 +32,9 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
 {
     /**
      * @param  SettingsStore  $store  Reads the list as stored now and changes it in place.
-     * @param  PermissionAnswer  $permissions  Whether the caller may change system settings.
+     * @param  Authorizer  $permissions  Whether the caller may change system settings.
      */
-    public function __construct(private SettingsStore $store, private PermissionAnswer $permissions) {}
+    public function __construct(private SettingsStore $store, private Authorizer $permissions) {}
 
     /**
      * Refused where the merged person is on the list and the caller does not hold `system.setting.edit`
@@ -53,7 +53,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
         if ($merge->by === null || ! self::lists($this->store->storedValue($this->declaration()), $merge->from->public_id)) {
             return null;
         }
-        $held = $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemSettingEdit);
+        $held = $this->permissions->checkAllRecords($merge->by, Permission::SystemSettingEdit);
         if ($held === true) {
             return null;
         }

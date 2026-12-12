@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Support\Integrations\InstalledPlugin;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\Api\HidingAuthorizer;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
@@ -32,9 +32,9 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $run = $this->importFrom($source);
         $hidden = $this->linked($source, 'h1');
         $this->permissions->reach($adminId, $hidden->public_id);
-        $hiding = new HidingPermissionAnswer($this->permissions);
+        $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($hidden->publicId());
-        $this->swap(PermissionAnswer::class, $hiding);
+        $this->swap(Authorizer::class, $hiding);
         $unknown = $this->ids->next()->value;
         $calls = [
             'refreshPersonFromImport' => ['POST', '/importRefreshes', null],
@@ -69,10 +69,10 @@ final class ImportHiddenPersonTest extends ImportsTestCase
         $refreshed = $this->linked($source, 'r1');
         $this->permissions->reach($adminId, $refreshed->public_id);
         $runId = (string) $this->callOperation('POST', '/api/v1/people/'.$refreshed->public_id.'/importRefreshes', null, $as)->assertStatus(202)->json('id');
-        $hiding = new HidingPermissionAnswer($this->permissions);
+        $hiding = new HidingAuthorizer($this->permissions);
         $hiding->hide($refreshed->publicId());
         $hiding->hide($adminId);
-        $this->swap(PermissionAnswer::class, $hiding);
+        $this->swap(Authorizer::class, $hiding);
 
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $reader)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/importRuns?pluginId='.$source->id->value, headers: $reader)->assertStatus(200);

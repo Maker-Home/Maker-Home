@@ -25,7 +25,7 @@ use Illuminate\Routing\Router;
  * API-27, R577): the one JSON object readAppData answers for that app, an empty object where nothing is kept, so a
  * frontend draws its frame from one call. The app is the one the token in use was issued through. A token issued
  * through no app, a personal token, calls through none: it is not given the include, which is left out of
- * everything with no fault ({@see givenTo()}), and readAppData, which names its app, reads it instead.
+ * everything with no fault ({@see isGrantedTo()}), and readAppData, which names its app, reads it instead.
  */
 final readonly class AppDataInclude implements GivenToSome, RecordInclude
 {
@@ -137,7 +137,7 @@ final readonly class AppDataInclude implements GivenToSome, RecordInclude
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function givenTo(object $record, Caller $caller): bool
+    public function isGrantedTo(object $record, Caller $caller): bool
     {
         return $this->clientId() !== null;
     }

@@ -53,7 +53,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $client = $this->callers->client();
         $state = 'state-of-the-sample-client-'.Str::random(8);
         $authorize = '/oauth/authorize?'.http_build_query([
@@ -136,7 +136,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     public function test_removing_the_last_factor_of_a_role_holder_leaves_their_powers_off(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $session = $this->signInWithCode($made);
         $headers = $this->tokenFor($session);
         $this->callOperation('GET', '/api/v1/roles', headers: $headers)->assertStatus(200);
@@ -160,7 +160,7 @@ final class AdminSetUpTest extends SecondFactorPagesTestCase
     {
         $admin = $this->people->withSignIn();
         $this->givePassword($admin);
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $client = $this->callers->client();
         $this->browse('GET', '/oauth/authorize?'.http_build_query([
             'response_type' => 'code',

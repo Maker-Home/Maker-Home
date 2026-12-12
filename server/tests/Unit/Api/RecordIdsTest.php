@@ -73,7 +73,7 @@ final class RecordIdsTest extends TestCase
                         continue;
                     }
                     // A record that is part of another is found only beside that record in the path; anywhere else the step could not find it.
-                    $parent = $resolvers->has($parameter) ? $resolvers->resolverFor($parameter)->partOf() : null;
+                    $parent = $resolvers->has($parameter) ? $resolvers->resolverFor($parameter)->parentParameter() : null;
                     if ($parent !== null && ! str_contains((string) $path, '{'.$parent.'}')) {
                         $unknown[] = $operationId.' '.$field.': part of a '.$parent.' its path does not name';
                     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\ContactDetailsCharge;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\CourseFieldDecider;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -19,7 +19,7 @@ use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\People\ImportCharge;
-use App\Support\Permissions\CourseFieldReach;
+use App\Support\Permissions\CourseFieldAccess;
 use App\Support\Refusal;
 
 /**
@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * birth, the emergency contact and values of the organization's fields, each only where the course named
  * lists it and the caller may set it for the person: as their instructor, the person their student through
  * it and the caller holding members.courseField.edit within it, or by the field's own set for every person,
- * as the one decider answers ({@see CourseFieldDecider::takenThrough()}), the answer the person's read
+ * as the one decider answers ({@see CourseFieldDecider::getTakenAccess()}), the answer the person's read
  * gives for the course. Each is set through its own set's
  * service and rules, and audited as that field's change, naming the course, whoever sets it. Nobody sets their own: the
  * decider gives nothing for the caller's own record, so it is refused as a field not theirs to set. A set
@@ -40,7 +40,7 @@ final readonly class SetPersonCourseFields
      * @param  CourseFieldDecider  $decider  Which fields the caller may set of the person through the course.
      * @param  CourseFieldSets  $sets  Sets them.
      * @param  ContactDetailsCharge  $charge  Whether the import source is in charge of the person's details.
-     * @param  PermissionAnswer  $permissions  The classes of the person's fields the caller sees.
+     * @param  Authorizer  $permissions  The classes of the person's fields the caller sees.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  Courses  $courses  The course named.
      */
@@ -48,7 +48,7 @@ final readonly class SetPersonCourseFields
         private CourseFieldDecider $decider,
         private CourseFieldSets $sets,
         private ContactDetailsCharge $charge,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonViews $views,
         private Courses $courses,
     ) {}
@@ -78,7 +78,7 @@ final readonly class SetPersonCourseFields
         foreach ($request->profileFieldValues() as $index => $value) {
             $sent["profileFields.{$index}.fieldKey"] = new EditableFieldItem(InstructorEditableField::ProfileField, $value->fieldKey);
         }
-        $reach = $course === null ? CourseFieldReach::none() : $this->decider->takenThrough($caller, $personId, $course, array_values($sent));
+        $reach = $course === null ? CourseFieldAccess::none() : $this->decider->getTakenAccess($caller, $personId, $course, array_values($sent));
         $refused = [];
         foreach ($sent as $field => $item) {
             if (! $reach->givesItem($item)) {

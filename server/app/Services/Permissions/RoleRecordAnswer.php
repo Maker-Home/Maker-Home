@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Roles\ReadRole;
 use App\Http\Resources\Roles\Role as RoleAnswer;
 use App\Models\Permissions\Role;
@@ -18,7 +18,7 @@ use App\Support\Api\ResolvedPath;
  * what {@see ReadRole} answers, and nothing to a caller without the permission the read declares
  * ({@see ReadPermission}), who so drew no version. A role retired meanwhile is no record to answer.
  */
-final readonly class RoleRecordAnswer implements PathRecordAnswer
+final readonly class RoleRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a role. */
     public const string PARAMETER = 'roleId';
@@ -44,7 +44,7 @@ final readonly class RoleRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?RoleAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RoleAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Role || ! $this->reads->holdsFor($caller, ReadRole::class, $named)) {

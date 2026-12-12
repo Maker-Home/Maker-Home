@@ -77,9 +77,9 @@ final class DocumentFile extends Model implements AgreementManagedRecord, Audite
      * @return list<object>
      */
     #[\Override]
-    public function stewardedBy(): array
+    public function stewardCertifications(): array
     {
-        return $this->namedOnDocument?->stewardedBy() ?? [];
+        return $this->namedOnDocument?->stewardCertifications() ?? [];
     }
 
     /**

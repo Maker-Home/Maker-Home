@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
@@ -59,12 +59,12 @@ final readonly class CheckPermission
     public const string PUBLIC = 'public';
 
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      * @param  RoutePermission  $routes  Works out the key a form of the route asks.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private RoutePermission $routes,
     ) {}
@@ -254,6 +254,6 @@ final readonly class CheckPermission
         // An operation built in as well is open to the mine key beside its every-record key, either one answering.
         $mine = $form->has(PermissionRoute::ALSO_FOR) || $form->has(PermissionRoute::ALSO_FOR_EACH) ? Permission::tryFrom(RoutePermission::mineKeyOf($key)) : null;
 
-        return $this->permissions->forOperation($caller, ...array_filter([$case, $mine]));
+        return $this->permissions->checkOperation($caller, ...array_filter([$case, $mine]));
     }
 }

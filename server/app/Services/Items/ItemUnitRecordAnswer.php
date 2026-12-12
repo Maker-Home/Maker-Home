@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Items\ReadItemUnit;
 use App\Http\Resources\RecurringItems\ItemUnitHolding;
 use App\Models\Items\Item;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * what {@see ReadItemUnit} answers. A caller without the permission the read declares ({@see ReadPermission})
  * drew no version, and is asked no tag.
  */
-final readonly class ItemUnitRecordAnswer implements PathRecordAnswer
+final readonly class ItemUnitRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a unit. */
     public const string PARAMETER = 'itemUnitId';
@@ -42,7 +42,7 @@ final readonly class ItemUnitRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?ItemUnitHolding
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemUnitHolding
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof ItemUnit || ! $this->reads->holdsFor($caller, ReadItemUnit::class, $named)) {

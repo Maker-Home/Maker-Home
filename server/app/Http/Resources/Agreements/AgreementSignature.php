@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Agreements;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Agreements\AgreementSigningPlace;
@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * given to a caller who may see that person's name, or not at all. The name as signed is the legal name as
  * typed or written (MEM-13), so it is given only to a caller who also sees the person's profile.
  */
-final readonly class AgreementSignature implements PersonRecordAnswer
+final readonly class AgreementSignature implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The signature's id.
@@ -118,7 +118,7 @@ final readonly class AgreementSignature implements PersonRecordAnswer
      * The person the signature is for.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Billing;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Billing\BilledThing;
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Enums\Catalogue\Permission;
@@ -69,7 +69,7 @@ final readonly class BillingAccounts
      * @param  RenewalsByInvoice  $byInvoice  Which renew by invoice.
      * @param  BillingDays  $billingDays  Each account's billing day.
      * @param  BillingRunRows  $rows  What each run did.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the saved method.
+     * @param  Authorizer  $permissions  Whether the caller may see the saved method.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipDays  $days  Today.
      * @param  LegacySubscriptionAnswers  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
@@ -85,7 +85,7 @@ final readonly class BillingAccounts
         private RenewalsByInvoice $byInvoice,
         private BillingDays $billingDays,
         private BillingRunRows $rows,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonMentions $mentions,
         private MembershipDays $days,
         private LegacySubscriptionAnswers $legacySubscriptions,
@@ -115,7 +115,7 @@ final readonly class BillingAccounts
         $byInvoice = $this->byInvoice->byInvoiceOf(array_values($memberships));
         $balance = $this->ledger->balance($payer);
         $method = $this->methods->savedFor($payer);
-        $hints = $method === null || $this->permissions->forRecord($caller, [Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView], $payer) !== true
+        $hints = $method === null || $this->permissions->checkRecord($caller, [Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView], $payer) !== true
             ? null
             : new BillingSavedMethodHints($method->type, $method->brand, $method->last_four, $method->expiry_month, $method->expiry_year);
 

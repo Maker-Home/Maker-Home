@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\ItemWaitlists\ReadItemWaitlistEntry;
 use App\Http\Resources\ItemWaitlists\ItemWaitlistEntry as ItemWaitlistEntryAnswer;
 use App\Models\Items\Item;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * {@see ReadItemWaitlistEntry} answers. A caller without the permission the read declares for it
  * ({@see ReadPermission}) drew no version, and is asked no tag.
  */
-final readonly class ItemWaitlistEntryRecordAnswer implements PathRecordAnswer
+final readonly class ItemWaitlistEntryRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a place on a waiting list. */
     public const string PARAMETER = 'itemWaitlistEntryId';
@@ -42,7 +42,7 @@ final readonly class ItemWaitlistEntryRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?ItemWaitlistEntryAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ItemWaitlistEntryAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof ItemWaitlistEntry || ! $this->reads->holdsFor($caller, ReadItemWaitlistEntry::class, $named)) {

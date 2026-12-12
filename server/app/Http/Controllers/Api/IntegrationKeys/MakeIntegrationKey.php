@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\IntegrationKeys;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
@@ -48,7 +48,7 @@ final readonly class MakeIntegrationKey
      * @param  KeyGrantRules  $rules  What the maker may give it.
      * @param  KeyAnswers  $answers  The key's answer.
      * @param  HardwareService  $hardware  Finds the piece of hardware a key is tied to.
-     * @param  PermissionAnswer  $permissions  Whether the maker may manage that piece.
+     * @param  Authorizer  $permissions  Whether the maker may manage that piece.
      * @param  HardwareKeySend  $send  Sends the key to a piece whose type says its key is sent.
      */
     public function __construct(
@@ -56,7 +56,7 @@ final readonly class MakeIntegrationKey
         private KeyGrantRules $rules,
         private KeyAnswers $answers,
         private HardwareService $hardware,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private HardwareKeySend $send,
     ) {}
 
@@ -85,7 +85,7 @@ final readonly class MakeIntegrationKey
             return IntegrationKeyService::unknownHardware();
         }
         if ($hardware !== null) {
-            $manages = $this->permissions->forRecord($maker, Permission::AccessHardwareEdit, $hardware);
+            $manages = $this->permissions->checkRecord($maker, Permission::AccessHardwareEdit, $hardware);
             if ($manages instanceof Refusal) {
                 // A piece out of the maker's reach is answered exactly as one that is not on record.
                 return $manages->code === RefusalCode::PermissionMissing ? IntegrationKeyService::unknownHardware() : $manages;

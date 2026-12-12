@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\CredentialType;
@@ -61,7 +61,7 @@ final class EventWalkInCodePermissionsTest extends EventWalkInCodesTestCase
         $this->answered($this->press($event, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('add a walk-in to an event you teach', (string) $this->press($event, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsEventWalkInCodeMineCreate, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsEventWalkInCodeMineCreate, $event));
         $this->assertSame($before, $this->stored(EventWalkInCode::class)->count(), 'Nothing refused is stored.');
     }
 

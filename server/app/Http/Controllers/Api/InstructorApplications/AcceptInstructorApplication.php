@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\InstructorApplications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\InstructorApplications\AcceptInstructorApplicationRequest;
 use App\Http\Resources\InstructorApplications\InstructorApplication;
@@ -33,14 +33,14 @@ final readonly class AcceptInstructorApplication
      * @param  InstructorApplications  $applications  Accepts it.
      * @param  InstructorApplicationAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
-     * @param  PermissionAnswer  $permissions  Whether the caller may manage courses itself.
+     * @param  Authorizer  $permissions  Whether the caller may manage courses itself.
      * @param  KeyColumns  $keyColumns  Whether the records an acceptance writes keep the key yet.
      */
     public function __construct(
         private InstructorApplications $applications,
         private InstructorApplicationAnswers $answers,
         private ActedByCaller $actors,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -62,7 +62,7 @@ final readonly class AcceptInstructorApplication
     public function __invoke(AcceptInstructorApplicationRequest $request, InstructorApplicationRecord $instructorApplicationId): InstructorApplication|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsCourseInstructorCreate);
+        $manages = $this->permissions->checkOperation($caller, Permission::EventsCourseInstructorCreate);
         if ($manages instanceof Refusal) {
             return $manages;
         }

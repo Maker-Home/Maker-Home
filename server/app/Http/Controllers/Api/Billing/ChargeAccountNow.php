@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Billing;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Billing\BillingDueCharge;
@@ -33,14 +33,14 @@ final readonly class ChargeAccountNow
 {
     /**
      * @param  BillingSchedule  $schedule  Bills the account.
-     * @param  PermissionAnswer  $permissions  Whether the caller may charge a saved method for every record.
+     * @param  Authorizer  $permissions  Whether the caller may charge a saved method for every record.
      * @param  ActedByCaller  $actors  Who orders the charge: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key that ordered it yet.
      * @param  MembershipDays  $days  Today.
      */
     public function __construct(
         private BillingSchedule $schedule,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private MembershipDays $days,
@@ -67,7 +67,7 @@ final readonly class ChargeAccountNow
         if ($by === null) {
             return StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
         }
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+        $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
         if ($everyRecord !== true) {
             return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : StandardRefusals::permissionMissing(Permission::MoneyInvoicePay);
         }

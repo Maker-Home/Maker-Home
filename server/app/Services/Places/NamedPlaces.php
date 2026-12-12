@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Places;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Middleware\ResolveInputIds;
@@ -29,12 +29,12 @@ final readonly class NamedPlaces
     /**
      * @param  Tools  $tools  Finds a tool.
      * @param  Areas  $areas  Finds an area.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches each.
+     * @param  Authorizer  $permissions  Whether the caller reaches each.
      */
     public function __construct(
         private Tools $tools,
         private Areas $areas,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class NamedPlaces
     public function areaOrNone(Caller $caller, Permission $permission, ?string $areaId, string $field): Area|Refusal|null
     {
         if ($areaId === null) {
-            $every = $this->permissions->holdsForEveryRecord($caller, $permission);
+            $every = $this->permissions->checkAllRecords($caller, $permission);
 
             return $every === true ? null : $every;
         }
@@ -101,7 +101,7 @@ final readonly class NamedPlaces
      */
     public function reaches(Caller $caller, Permission $permission, Area|Tool $place): bool
     {
-        return $this->permissions->forRecord($caller, $permission, $place) === true;
+        return $this->permissions->checkRecord($caller, $permission, $place) === true;
     }
 
     /**
@@ -115,7 +115,7 @@ final readonly class NamedPlaces
      */
     private function reached(Caller $caller, Permission $permission, ?object $record, string $field): ?Refusal
     {
-        $answer = $record === null ? null : $this->permissions->forRecord($caller, $permission, $record);
+        $answer = $record === null ? null : $this->permissions->checkRecord($caller, $permission, $record);
         if ($answer === true) {
             return null;
         }

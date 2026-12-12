@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
-use App\Services\Permissions\RowsReach;
+use App\Services\Permissions\RowsAuthorization;
 use App\Support\Api\Caller;
 
 /**
@@ -22,11 +22,11 @@ use App\Support\Api\Caller;
 final readonly class CertificationLimits
 {
     /**
-     * @param  LimitedReach  $limits  Which areas and courses a caller's limited holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas and courses a caller's limited holdings name.
      * @param  Areas  $areas  The areas inside each.
      */
     public function __construct(
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private Areas $areas,
     ) {}
 
@@ -39,11 +39,11 @@ final readonly class CertificationLimits
      */
     public function reach(Caller $caller, Permission $permission): ?CertificationReach
     {
-        $areas = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+        $areas = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
         if ($areas === null) {
             return null;
         }
-        $courses = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Course) ?? [];
+        $courses = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Course) ?? [];
 
         return new CertificationReach(
             $this->areas->keysWithin($areas),
@@ -52,15 +52,15 @@ final readonly class CertificationLimits
     }
 
     /**
-     * What a list's reach ({@see RowsReach}) gives of one person's holdings to a caller who does not reach every
+     * What a list's reach ({@see RowsAuthorization}) gives of one person's holdings to a caller who does not reach every
      * row: the certifications of the areas of their limits and every area inside them, and those a
      * limited course grants or refreshes only where the person is that course's student, both together, as a
      * holding read by its id is reached (PRM-5).
      *
-     * @param  RowsReach  $rows  The list's reach for the caller.
+     * @param  RowsAuthorization  $rows  The list's reach for the caller.
      * @param  Person  $person  The person whose holdings are listed.
      */
-    public function ofPerson(RowsReach $rows, Person $person): CertificationReach
+    public function ofPerson(RowsAuthorization $rows, Person $person): CertificationReach
     {
         $courses = [];
         foreach ($rows->students as $courseKey => $students) {

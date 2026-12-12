@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\Area;
@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
-use Tests\Support\Access\WithheldReach;
+use Tests\Support\Access\WithheldAuthorization;
 use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FakeActorContext;
@@ -297,7 +297,7 @@ final class ListAccessRecordsTest extends AreasTestCase
         $this->scan($code, $atTool['key']);
         $this->scan($this->badgeOf($person), $atArea['key']);
         // The levels give the three with the record's own, so the caller who holds the record's alone is made here.
-        $this->swap(LimitedReach::class, new WithheldReach($this->app->make(LimitedReach::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
+        $this->swap(LimitedAuthorization::class, new WithheldAuthorization($this->app->make(LimitedAuthorization::class), [Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessHardwareReleaseView]));
 
         $held = $this->list('personId='.$person->public_id, $admin['headers'])->json('items');
         // Held within limits that reach none of them, a filter by one keeps nothing; held nowhere, it is refused (ListFilterRefusalsTest).

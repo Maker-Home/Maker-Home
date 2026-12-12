@@ -226,7 +226,7 @@ final class FirstPartyKeyWatchTest extends IntegrationKeysTestCase
     private function systemAdmin(): Person
     {
         $person = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
 
         return $person;
     }

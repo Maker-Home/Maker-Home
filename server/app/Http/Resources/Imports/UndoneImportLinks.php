@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * for an admin to settle (docs/design.md MIG-3, R253), as the API gives it: fields of the person's
  * account, which only a caller who may see the account reads.
  */
-final readonly class UndoneImportLinks implements PersonRecordAnswer
+final readonly class UndoneImportLinks implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person whose links were undone.
@@ -56,7 +56,7 @@ final readonly class UndoneImportLinks implements PersonRecordAnswer
      * The person whose fields these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ScanActivity;
@@ -45,12 +45,12 @@ final readonly class ScanActivitySource implements ActivitySource
 {
     /**
      * @param  AccessRecords  $records  What the caller's limits reach.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see integration keys.
+     * @param  Authorizer  $permissions  Whether the caller may see integration keys.
      * @param  \Closure(): Caller  $caller  Who is calling now: a source is made once and asked in each request.
      */
     public function __construct(
         private AccessRecords $records,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private \Closure $caller,
     ) {}
 
@@ -131,7 +131,7 @@ final readonly class ScanActivitySource implements ActivitySource
         $tools = self::byKey(Tool::query(), array_map(static fn (AccessRecord $record): ?int => $record->tool_id, $records));
         $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
         // A key is named only to a caller who may see integration keys, as everywhere a key is named.
-        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
+        $seesKeys = $this->permissions->checkAllRecords($caller, Permission::SystemIntegrationKeyView) === true;
         $keys = $seesKeys ? self::byKey(IntegrationKey::query(), array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records)) : [];
         $ended = self::sessionsEndedBy($records);
         $toolReach = $this->records->reach($caller, Permission::AccessToolView);

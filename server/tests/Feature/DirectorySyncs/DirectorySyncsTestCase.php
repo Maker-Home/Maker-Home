@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\DirectorySyncs;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\DirectorySyncs\ChangeDirectorySyncRequest;
@@ -68,7 +68,7 @@ abstract class DirectorySyncsTestCase extends NotificationsTestCase
         $this->kept = new KeptPlaces;
         $this->kept->fake = $this->fake;
         $this->swap(KeptPlaces::class, $this->kept);
-        $this->swap(PermissionAnswer::class, new DirectorySyncsPermissions($this->permissions));
+        $this->swap(Authorizer::class, new DirectorySyncsPermissions($this->permissions));
         Bus::fake([SendDirectorySyncNotice::class]);
     }
 

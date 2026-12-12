@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\SignIn;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * One browser a person is signed in on (docs/design.md SEC-21, POR-16): the device, when it was first
  * seen and last used, and whether it is the one the call was made from.
  */
-final readonly class SignInSession implements PersonRecordAnswer
+final readonly class SignInSession implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The session's id.
@@ -38,7 +38,7 @@ final readonly class SignInSession implements PersonRecordAnswer
      * The person signed in.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -79,7 +79,7 @@ final class EventListingsServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('publisherId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(EventPublisherRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(EventPublisherRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(EventPublisherRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(EventPublisherRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventListingReferenceHolder::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (EventListingNotices::entries() as $entry) {

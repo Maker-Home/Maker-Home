@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Payments;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Charges\ReadCharge;
 use App\Http\Requests\Charges\SettleChargeByHandRequest;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -24,7 +24,7 @@ use Illuminate\Http\Request;
  * which waits for the same lock, is refused. Nothing to a caller without the permission the read declares
  * ({@see ReadPermission}).
  */
-final readonly class ChargeRecordAnswer implements PathRecordAnswer
+final readonly class ChargeRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a charge. */
     public const string PARAMETER = 'chargeId';
@@ -49,7 +49,7 @@ final readonly class ChargeRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PaymentsCharge
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PaymentsCharge
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Charge || ! $this->reads->holdsFor($caller, ReadCharge::class, $named)) {

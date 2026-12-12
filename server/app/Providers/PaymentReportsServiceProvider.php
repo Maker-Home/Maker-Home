@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Ledger\RefundsUnderWay;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -128,7 +128,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('refundOrderId', fn (): PathRecordResolver => $this->app->make(RefundOrderPathResolver::class));
-        $paths->registerAnswer(RefundOrderRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RefundOrderRecordAnswer::class));
+        $paths->registerResource(RefundOrderRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RefundOrderRecordAnswer::class));
         $paths->register('disputeId', fn (): PathRecordResolver => $this->app->make(DisputePathResolver::class));
 
         $this->app->make(TaskListDeclarations::class)->declare(new TaskListDeclaration(TaskListKey::Disputes, 'Disputes', [TaskListKey::Disputes->startingRole()], fn (): TaskListReader => $this->app->make(DisputesTaskList::class)));

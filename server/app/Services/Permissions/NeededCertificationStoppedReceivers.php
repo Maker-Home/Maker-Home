@@ -6,7 +6,7 @@ namespace App\Services\Permissions;
 
 use App\Contracts\Notifications\NotificationReceivers;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
@@ -41,14 +41,14 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
      * @param  PersonRecords  $people  The holder the hook is about.
      * @param  RoleService  $roleRecords  The role the hook names.
      * @param  NoticeValues  $values  The values every notice carries.
-     * @param  HeldCertificationSources  $certifications  Where the holder's holding of the certification stands.
+     * @param  CertificationGrantSources  $certifications  Where the holder's holding of the certification stands.
      */
     public function __construct(
         private NotificationRoles $roles,
         private PersonRecords $people,
         private RoleService $roleRecords,
         private NoticeValues $values,
-        private HeldCertificationSources $certifications,
+        private CertificationGrantSources $certifications,
     ) {}
 
     /**
@@ -91,7 +91,7 @@ final readonly class NeededCertificationStoppedReceivers implements Notification
      */
     private function standingWords(Person $holder, Certification $certification): string
     {
-        $standing = $this->certifications->neededStandings([$holder->id], [$certification->id])[$holder->id][$certification->id] ?? null;
+        $standing = $this->certifications->getNeededStandings([$holder->id], [$certification->id])[$holder->id][$certification->id] ?? null;
 
         return match (true) {
             $standing === null => 'they do not hold',

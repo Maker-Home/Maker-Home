@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonPhotoFiles;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\PeopleReach;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Permissions\PeopleAuthorization;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\CallerType;
 use App\Enums\Catalogue\Permission;
@@ -46,21 +46,21 @@ final class MentionPhotos
     private \WeakMap $read;
 
     /**
-     * @param  PermissionAnswer  $permissions  Which classes the caller sees of one person.
+     * @param  Authorizer  $permissions  Which classes the caller sees of one person.
      * @param  SeenClasses  $seen  What the caller sees of each person, where the request worked it out already.
      * @param  PersonPhotoFiles  $photos  Who has a picture, and when it was kept.
      * @param  PictureAddresses  $addresses  The address of each picture.
-     * @param  PeopleReach  $reach  Whom the caller holds the photo's read for.
-     * @param  ?StudentReach  $students  Which people are the caller's students; null where nobody is.
+     * @param  PeopleAuthorization  $reach  Whom the caller holds the photo's read for.
+     * @param  ?StudentAuthorization  $students  Which people are the caller's students; null where nobody is.
      * @param  ?VisibleClassesOfMany  $many  Which classes the caller sees of many people at once; null to ask once a person.
      */
     public function __construct(
-        private readonly PermissionAnswer $permissions,
+        private readonly Authorizer $permissions,
         private readonly SeenClasses $seen,
         private readonly PersonPhotoFiles $photos,
         private readonly PictureAddresses $addresses,
-        private readonly PeopleReach $reach,
-        private readonly ?StudentReach $students = null,
+        private readonly PeopleAuthorization $reach,
+        private readonly ?StudentAuthorization $students = null,
         private readonly ?VisibleClassesOfMany $many = null,
     ) {
         $this->kept = new \WeakMap;
@@ -110,7 +110,7 @@ final class MentionPhotos
             }
         }
         if ($unknown !== [] && $this->many !== null) {
-            $many = $this->many->visibleClassesOfMany($caller, $unknown);
+            $many = $this->many->listVisibleClasses($caller, $unknown);
             foreach ($unknown as $person) {
                 $classes[$person->public_id] = $many[$person->public_id] ?? [];
             }
@@ -145,8 +145,8 @@ final class MentionPhotos
         if ($people === [] || ! TokenChoice::admits($caller, Permission::MembersPersonPhotoView, false, TokenScope::Everything)) {
             return [];
         }
-        $held = $this->reach->heldForPeopleUnstamped($caller, Permission::MembersPersonPhotoView, $people);
-        $students = $this->students !== null && $caller->type() === CallerType::Person ? array_flip($this->students->studentsAmong($caller, $people)) : [];
+        $held = $this->reach->listAuthorizedPeopleUnstamped($caller, Permission::MembersPersonPhotoView, $people);
+        $students = $this->students !== null && $caller->type() === CallerType::Person ? array_flip($this->students->listStudentsAmong($caller, $people)) : [];
         $given = [];
         foreach ($people as $person) {
             if (isset($held[$person->id]) && (isset($students[$person->id]) || in_array(VisibilityClass::Profile, $classes[$person->public_id] ?? [], true))) {

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\ActorContext;
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Contracts\Payments\CheckoutGuard;
 use App\Jobs\CheckoutGuard\PurgeCheckoutAttemptCounts;
 use App\Services\CheckoutGuard\CheckoutAttemptCounts;
@@ -63,7 +63,7 @@ final class CheckoutGuardServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        $this->app->make(PathRecords::class)->registerAnswer(CheckoutStateAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(CheckoutStateAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(CheckoutStateAnswer::NAME, fn (): PathRecordResource => $this->app->make(CheckoutStateAnswer::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (CheckoutGuardSettings::declarations() as $declaration) {
             $settings->declare($declaration);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Permissions\UnmetNeedReason;
@@ -211,7 +211,7 @@ final class GivenRoleDetailsTest extends RoleNeedsTestCase
             $neverHeld->retired_at = now()->toImmutable();
             $neverHeld->save();
         });
-        $this->swap(HeldCertificationSources::class, new DeletedBetweenReads($this->app->make(HeldCertificationSources::class), $raced));
+        $this->swap(CertificationGrantSources::class, new DeletedBetweenReads($this->app->make(CertificationGrantSources::class), $raced));
         $this->app->forgetInstance(RoleNeeds::class);
 
         $unmet = $this->app->make(RoleNeeds::class)->lackingOf([$grant])[$grant->id]->unmet;

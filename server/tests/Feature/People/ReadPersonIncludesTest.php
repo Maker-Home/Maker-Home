@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -145,7 +145,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     public function test_an_admin_whose_powers_are_not_live_is_given_what_a_relationship_gives_and_waits_for_what_only_a_role_gives(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
-        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->make($guardian));
+        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->grant($guardian));
         $notLive = $this->notLive($guardian);
 
         $named = $this->read($minor, $notLive, self::ALL)->assertStatus(200);
@@ -185,7 +185,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     public function test_an_admin_whose_powers_are_not_live_waits_for_the_lists_only_a_role_gives(): void
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->asSomeone(fn (): array => $this->fixture->guardianAndMinor());
-        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->make($guardian));
+        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->grant($guardian));
 
         $answer = $this->read($minor, $this->notLive($guardian), implode(',', self::LISTS))->assertStatus(200);
 
@@ -350,7 +350,7 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     {
         $admin = $this->admin();
         $caller = $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
-        $this->app->make(PermissionAnswer::class)->visibleClasses($caller, $person->publicId());
+        $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
 
         return $caller;
     }

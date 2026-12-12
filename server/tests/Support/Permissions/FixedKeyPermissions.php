@@ -6,7 +6,7 @@ namespace Tests\Support\Permissions;
 
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\KeyHolding;
+use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
 /**
@@ -26,7 +26,7 @@ final readonly class FixedKeyPermissions implements KeyPermissions
      * @return list<Permission>
      */
     #[\Override]
-    public function heldBy(PublicId $integrationKeyId): array
+    public function listGranted(PublicId $integrationKeyId): array
     {
         return $this->held[$integrationKeyId->value] ?? [];
     }
@@ -37,23 +37,23 @@ final readonly class FixedKeyPermissions implements KeyPermissions
      * @param  PublicId  $integrationKeyId  The key's id.
      */
     #[\Override]
-    public function holdingOf(PublicId $integrationKeyId): KeyHolding
+    public function getGrant(PublicId $integrationKeyId): KeyGrant
     {
-        return KeyHolding::everyRecord($this->heldBy($integrationKeyId));
+        return KeyGrant::everyRecord($this->listGranted($integrationKeyId));
     }
 
     /**
      * What each key was given, for every record.
      *
      * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
-     * @return array<string, KeyHolding>
+     * @return array<string, KeyGrant>
      */
     #[\Override]
-    public function holdingsOf(array $integrationKeyIds): array
+    public function getGrants(array $integrationKeyIds): array
     {
         $holdings = [];
         foreach ($integrationKeyIds as $integrationKeyId) {
-            $holdings[$integrationKeyId->value] = $this->holdingOf($integrationKeyId);
+            $holdings[$integrationKeyId->value] = $this->getGrant($integrationKeyId);
         }
 
         return $holdings;

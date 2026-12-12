@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Contracts\Includes\RecordIncludeName;
-use App\Contracts\PersonRecordAnswer;
-use App\Contracts\TextAnswer;
+use App\Contracts\PersonRecordResource;
+use App\Contracts\TextResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -63,7 +63,7 @@ use Symfony\Component\HttpFoundation\Response;
  * described by its header's first paragraph and a line for each value, its case's doc comment, but for a
  * catalogue whose values `x-catalogues` explains ({@see CatalogueBlock::explainsValues()}); a {@see Page} of a class is the schema
  * `<name>List`. The published contract, served whole, is a {@see ServedDocument}; a stored file, sent as
- * an attachment, is a {@see StoredFileDownload}, a binary answer; a text document ({@see TextAnswer}) is
+ * an attachment, is a {@see StoredFileDownload}, a binary answer; a text document ({@see TextResource}) is
  * text of the media type its class names; and no other response an operation
  * makes itself is an answer.
  *
@@ -150,7 +150,7 @@ final readonly class TypeSchemas
             // A stored file, its bytes as an attachment: a binary answer with no schema of fields.
             return ['schema' => null, 'file' => true];
         }
-        if (is_a($name, TextAnswer::class, true)) {
+        if (is_a($name, TextResource::class, true)) {
             // A text document of one media type, which its class names: text, never empty.
             return ['schema' => null, 'text' => $name::mediaType()];
         }
@@ -401,7 +401,7 @@ final readonly class TypeSchemas
      */
     private function resourceSchema(\ReflectionClass $class, SchemaRegistry $registry): array
     {
-        $isPerson = $class->implementsInterface(PersonRecordAnswer::class);
+        $isPerson = $class->implementsInterface(PersonRecordResource::class);
         $properties = [];
         $required = [];
         $problems = [];
@@ -656,7 +656,7 @@ final readonly class TypeSchemas
             return false;
         }
         $reflection = new \ReflectionClass($class);
-        $isPerson = $reflection->implementsInterface(PersonRecordAnswer::class);
+        $isPerson = $reflection->implementsInterface(PersonRecordResource::class);
         foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic() || ! FieldPresence::withholdsItsRecord($property, $isPerson)) {
                 continue;

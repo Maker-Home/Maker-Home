@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\ListReach;
+use App\Contracts\Permissions\ListAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -30,17 +30,17 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
 {
     /**
      * @param  CertificationHoldings  $holdings  The holdings.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches every holding of the person.
+     * @param  Authorizer  $permissions  Whether the caller reaches every holding of the person.
      * @param  CertificationLimits  $limits  What a limited caller reaches.
      * @param  CertificationAnswers  $answers  Each row.
-     * @param  ListReach  $rows  The rows the list's permission gives the caller.
+     * @param  ListAuthorization  $rows  The rows the list's permission gives the caller.
      */
     public function __construct(
         private CertificationHoldings $holdings,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationLimits $limits,
         private CertificationAnswers $answers,
-        private ListReach $rows,
+        private ListAuthorization $rows,
     ) {}
 
     /**
@@ -55,12 +55,12 @@ final readonly class PersonCertificationHoldingsInclude implements RecordInclude
      */
     public function page(Person $person, PageRequest $page, Caller $caller): Page|Refusal
     {
-        $whole = $this->permissions->forRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $person);
-        $rows = $this->rows->rowsReach($caller, Permission::CertificationsCertificationHoldingView);
+        $whole = $this->permissions->checkRecord($caller, [Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView], $person);
+        $rows = $this->rows->getRowsAuthorization($caller, Permission::CertificationsCertificationHoldingView);
         $reach = null;
         // Every holding of the person to a caller who reaches every row or the person by a relationship; to one
         // who reaches them by a limit, the holdings the list of holdings gives, as each is read by its id (PRM-5).
-        if (! $rows->every && $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingMineView, $person) !== true) {
+        if (! $rows->every && $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingMineView, $person) !== true) {
             $reach = $this->limits->ofPerson($rows, $person);
             if ($whole instanceof Refusal && $reach->areaKeys === [] && $reach->courseKeys === []) {
                 return $whole;

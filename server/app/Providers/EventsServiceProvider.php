@@ -11,8 +11,8 @@ use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Metrics\MetricSource;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
@@ -224,7 +224,7 @@ final class EventsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register(EventRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(EventPathResolver::class));
-        $paths->registerAnswer(EventRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(EventRecordAnswer::class));
+        $paths->registerResource(EventRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(EventRecordAnswer::class));
         $paths->register('eventPictureId', fn (): PathRecordResolver => $this->app->make(EventPicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(EventPictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));

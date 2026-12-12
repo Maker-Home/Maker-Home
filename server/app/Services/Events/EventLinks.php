@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Events\EventLink as EventLinkAnswer;
@@ -51,7 +51,7 @@ final readonly class EventLinks
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a setting runs in. Its default connection is asked at each call.
-     * @param  PermissionAnswer  $permissions  Whether the caller may set each event's links.
+     * @param  Authorizer  $permissions  Whether the caller may set each event's links.
      * @param  EventAudiences  $audiences  Whether the caller reads every event.
      * @param  PersonRecords  $people  The person signed in.
      * @param  Guardianships  $guardianships  The children under 18 of the person signed in.
@@ -60,7 +60,7 @@ final readonly class EventLinks
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private EventAudiences $audiences,
         private PersonRecords $people,
         private Guardianships $guardianships,
@@ -83,7 +83,7 @@ final readonly class EventLinks
     {
         return $this->connections->connection()->transaction(function () use ($caller, $event, $links, $named): true|Refusal {
             $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
-            if ($this->permissions->forRecord($caller, [Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit], $locked) !== true) {
+            if ($this->permissions->checkRecord($caller, [Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit], $locked) !== true) {
                 return new Refusal(
                     RefusalCode::PermissionMissing,
                     $named ? self::NOT_TAUGHT : self::NOT_EVERY_ONE_TAUGHT,

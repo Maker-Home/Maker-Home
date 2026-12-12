@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\Plan as PlanRecord;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * so its fields are of the class `account`, judged for the person of the household through whom the
  * caller reached it, so a person under 18 on it reads who is on it, who pays and which plan it is.
  */
-final readonly class Household implements PersonRecordAnswer
+final readonly class Household implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The household's id.
@@ -56,7 +56,7 @@ final readonly class Household implements PersonRecordAnswer
      * The person through whom the caller reached it.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->seenThrough;
     }

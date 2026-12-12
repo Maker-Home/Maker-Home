@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\People\PersonSort;
 use App\Http\Requests\People\ListPeopleRequest;
@@ -51,8 +51,8 @@ final readonly class ListPeople
      * @param  PersonListing  $listing  The roll.
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the permission to view people.
-     * @param  StudentReach  $students  The caller's students, where they reach any.
+     * @param  Authorizer  $permissions  Whether the caller holds the permission to view people.
+     * @param  StudentAuthorization  $students  The caller's students, where they reach any.
      * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
      * @param  ClockInterface  $clock  The one moment the list judges standing at and its rows show it at.
      */
@@ -60,8 +60,8 @@ final readonly class ListPeople
         private PersonListing $listing,
         private PersonViews $views,
         private PersonListSight $sight,
-        private PermissionAnswer $permissions,
-        private StudentReach $students,
+        private Authorizer $permissions,
+        private StudentAuthorization $students,
         private PersonCourseFilters $courses,
         private ClockInterface $clock,
     ) {}
@@ -80,8 +80,8 @@ final readonly class ListPeople
     {
         $caller = Caller::of($request);
         $among = null;
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonView) !== true) {
-            $among = $this->students->studentsOf($caller);
+        if ($this->permissions->checkAllRecords($caller, Permission::MembersPersonView) !== true) {
+            $among = $this->students->getStudents($caller);
             if ($among instanceof Refusal) {
                 return $among;
             }
@@ -95,7 +95,7 @@ final readonly class ListPeople
         // An instructor learns of a registration only through the course their student is theirs through.
         $registeredFor = $courses[PersonCourseFilters::REGISTERED_FOR];
         if ($among !== null && $registeredFor !== null) {
-            $among = $this->students->studentsOf($caller, $registeredFor->id);
+            $among = $this->students->getStudents($caller, $registeredFor->id);
             if ($among instanceof Refusal) {
                 return $among;
             }

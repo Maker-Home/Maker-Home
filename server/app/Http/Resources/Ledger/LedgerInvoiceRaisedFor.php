@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * whole.
  */
 #[Example(['id' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'legalName' => 'Example Legal Name'])]
-final readonly class LedgerInvoiceRaisedFor implements PersonRecordAnswer
+final readonly class LedgerInvoiceRaisedFor implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The person the invoice was raised for.
@@ -34,7 +34,7 @@ final readonly class LedgerInvoiceRaisedFor implements PersonRecordAnswer
      * The person it was raised for.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->id;
     }

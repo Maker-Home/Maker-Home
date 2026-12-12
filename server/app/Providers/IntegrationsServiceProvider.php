@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\OwnServiceHttp;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
@@ -243,7 +243,7 @@ final class IntegrationsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('pluginId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
-        $paths->registerAnswer(PluginRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PluginRecordAnswer::class));
+        $paths->registerResource(PluginRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PluginRecordAnswer::class));
         // Added once every part has booted, so the settings' own store stays first in the list.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('pluginSecrets', fn (): PluginSecrets => $this->app->make(PluginSecrets::class));

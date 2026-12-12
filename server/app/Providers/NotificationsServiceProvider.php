@@ -14,8 +14,8 @@ use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Notifications\TextConsents;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\ChatAccounts as PeopleChatAccounts;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\SettingsReader;
@@ -272,9 +272,9 @@ final class NotificationsServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('notificationKey', fn (): PathRecordResolver => $this->app->make(NotificationPathResolver::class));
         $paths->register('messageId', fn (): PathRecordResolver => $this->app->make(MessagePathResolver::class));
-        $paths->registerAnswer(NotificationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(NotificationRecordAnswer::class));
-        $paths->registerAnswer(TextConsentAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TextConsentAnswer::class));
-        $paths->registerAnswer(NotificationPreferenceAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(NotificationPreferenceAnswer::class));
+        $paths->registerResource(NotificationRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(NotificationRecordAnswer::class));
+        $paths->registerResource(TextConsentAnswer::NAME, fn (): PathRecordResource => $this->app->make(TextConsentAnswer::class));
+        $paths->registerResource(NotificationPreferenceAnswer::NAME, fn (): PathRecordResource => $this->app->make(NotificationPreferenceAnswer::class));
         $this->app->make(PathParameterSchemas::class)->declare(
             'notificationKey',
             'The notification\'s key in the catalogue of notifications.',

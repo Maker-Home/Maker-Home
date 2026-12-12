@@ -36,7 +36,7 @@ final readonly class SharedOwnRecord implements RecordOfPerson, SharedRecord
      * Whom it is shared with.
      */
     #[\Override]
-    public function sharedWith(): ?Permission
+    public function sharedPermission(): ?Permission
     {
         return $this->sharedWith;
     }

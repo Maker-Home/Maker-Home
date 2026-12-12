@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\LegacySubscriptions\LegacySubscriptionStatus;
@@ -46,16 +46,16 @@ final readonly class LegacySubscriptionListing
 
     /**
      * @param  LegacySubscriptionAnswers  $answers  Each row as the API gives it.
-     * @param  PermissionAnswer  $permissions  Whose money the caller may see of one person.
+     * @param  Authorizer  $permissions  Whose money the caller may see of one person.
      * @param  VisibleClassesOfMany  $visible  Whose money the caller may see of many people at once.
-     * @param  RecordReach  $reach  Whether the caller sees them of everyone.
+     * @param  RecordAuthorization  $reach  Whether the caller sees them of everyone.
      * @param  CursorPager  $pager  Pages the list.
      */
     public function __construct(
         private LegacySubscriptionAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private VisibleClassesOfMany $visible,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
         private CursorPager $pager,
     ) {}
 
@@ -163,7 +163,7 @@ final readonly class LegacySubscriptionListing
      */
     private function seesEveryone(Caller $caller): bool
     {
-        return $this->reach->holdsForEveryRecordUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
+        return $this->reach->checkAllRecordsUnstamped($caller, VisibilityClass::Money->seenWith()) === true;
     }
 
     /**
@@ -181,7 +181,7 @@ final readonly class LegacySubscriptionListing
         $people->chunkById(self::BATCH, function (Collection $batch) use ($caller, &$shown): void {
             /** @var list<Person> $those */
             $those = array_values($batch->all());
-            $seen = $this->visible->visibleClassesOfMany($caller, $those);
+            $seen = $this->visible->listVisibleClasses($caller, $those);
             foreach ($those as $person) {
                 if (self::seesBoth($seen[$person->public_id] ?? [])) {
                     $shown[] = $person->id;

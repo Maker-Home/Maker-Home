@@ -23,5 +23,5 @@ interface VisibleClassesOfMany
      * @param  list<Person>  $people  The people.
      * @return array<string, list<VisibilityClass>> By each person's public id.
      */
-    public function visibleClassesOfMany(Caller $caller, array $people): array;
+    public function listVisibleClasses(Caller $caller, array $people): array;
 }

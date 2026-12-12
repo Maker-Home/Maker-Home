@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\TimeEntries;
 
 use App\Contracts\EventGround\TimedClasses;
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\TimeEntries\ListEventTimeEntries;
 use App\Http\Resources\TimeEntries\TimeEntry;
 use App\Models\Events\Event;
@@ -23,7 +23,7 @@ use App\Support\Api\ResolvedPath;
  * list would not give the entry: one without the permission the list declares, an instructor who reaches the
  * class only through teaching it for another instructor's entry, or for a class that is not timed.
  */
-final readonly class TimeEntryRecordAnswer implements PathRecordAnswer
+final readonly class TimeEntryRecordAnswer implements PathRecordResource
 {
     /** The name an entry is registered under, the record's type. */
     public const string NAME = 'timeEntry';
@@ -47,7 +47,7 @@ final readonly class TimeEntryRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?TimeEntry
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TimeEntry
     {
         $meeting = $path->records['meetingId'] ?? null;
         $person = $path->records['personId'] ?? null;

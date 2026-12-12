@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\TaughtRecords;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\DB;
  */
 final class InstructorCredentialsTest extends EventsTestCase
 {
-    private PermissionAnswer $answers;
+    private Authorizer $answers;
 
     private TaughtRecords $taught;
 
@@ -33,7 +33,7 @@ final class InstructorCredentialsTest extends EventsTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->answers = $this->app->make(PermissionAnswer::class);
+        $this->answers = $this->app->make(Authorizer::class);
         $this->taught = $this->app->make(TaughtRecords::class);
     }
 
@@ -47,10 +47,10 @@ final class InstructorCredentialsTest extends EventsTestCase
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
 
         foreach (['a link' => $link, 'a hand-over' => $handOver, 'a key alone' => $key] as $what => $caller) {
-            $answer = $this->answers->forRecord($caller, Permission::EventsEventMineSubmitAttendance, $own);
+            $answer = $this->answers->checkRecord($caller, Permission::EventsEventMineSubmitAttendance, $own);
             $this->assertInstanceOf(Refusal::class, $answer, $what);
             $this->assertNotSame('secondFactorNeeded', $answer->code->value, $what.' is told nothing of a second factor.');
-            $this->assertSame([], $this->taught->offered($caller, Permission::EventsEventSubmitAttendance, [$own]), $what);
+            $this->assertSame([], $this->taught->listGranted($caller, Permission::EventsEventSubmitAttendance, [$own]), $what);
         }
     }
 
@@ -60,7 +60,7 @@ final class InstructorCredentialsTest extends EventsTestCase
         $teacher = $this->people->withSignIn();
         $this->teach($own, [$teacher]);
 
-        $answer = $this->answers->forRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own);
+        $answer = $this->answers->checkRecord($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventMineSubmitAttendance, $own);
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('secondFactorNeeded', $answer->code->value);
@@ -76,11 +76,11 @@ final class InstructorCredentialsTest extends EventsTestCase
         $this->teach($own, [$teacher]);
         [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance]);
 
-        $this->assertSame([$own], $this->taught->offered($this->callers->caller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]));
-        $this->assertSame([], $this->taught->offered($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventSubmitAttendance, [$own, $other]));
-        $this->assertSame([$own], $this->taught->offered($this->callers->personalTokenCaller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]), 'A personal token of the teacher, who has a factor set up.');
-        $this->assertSame([$own, $other], $this->taught->offered($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own, $other]));
-        $this->assertSame([], $this->taught->offered($this->callers->caller($this->people->withSignIn()), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([$own], $this->taught->listGranted($this->callers->caller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([], $this->taught->listGranted($this->callers->caller($teacher, secondFactor: false), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([$own], $this->taught->listGranted($this->callers->personalTokenCaller($teacher), Permission::EventsEventSubmitAttendance, [$own, $other]), 'A personal token of the teacher, who has a factor set up.');
+        $this->assertSame([$own, $other], $this->taught->listGranted($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own, $other]));
+        $this->assertSame([], $this->taught->listGranted($this->callers->caller($this->people->withSignIn()), Permission::EventsEventSubmitAttendance, [$own, $other]));
     }
 
     public function test_the_answer_for_a_list_stamps_no_role_as_used(): void
@@ -89,7 +89,7 @@ final class InstructorCredentialsTest extends EventsTestCase
         [$admin] = $this->signedIn([Permission::EventsEventSubmitAttendance]);
         $before = DB::table('role_grant_uses')->count();
 
-        $this->assertSame([$own], $this->taught->offered($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own]));
+        $this->assertSame([$own], $this->taught->listGranted($this->callers->caller($admin), Permission::EventsEventSubmitAttendance, [$own]));
 
         $this->assertSame($before, DB::table('role_grant_uses')->count());
     }

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Calendar;
 
+use App\Contracts\Authorizer;
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ListEventsRequest;
@@ -59,7 +59,7 @@ final readonly class ListEvents
      * @param  PersonRecords  $people  The person signed in.
      * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every event, as the filter by run asks.
+     * @param  Authorizer  $permissions  Whether the caller reads every event, as the filter by run asks.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  PracticeClasses  $practice  The practice class's row, where it is listed.
@@ -71,7 +71,7 @@ final readonly class ListEvents
         private PersonRecords $people,
         private RegistrationFacts $registrations,
         private DayRanges $ranges,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private PracticeClasses $practice,
@@ -90,7 +90,7 @@ final readonly class ListEvents
         $caller = Caller::of($request);
         $filter = $request->filter($this->ranges);
         if ($filter->firstOfRunId !== null) {
-            $held = $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView);
+            $held = $this->permissions->checkAllRecords($caller, Permission::EventsEventView);
             if ($held !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

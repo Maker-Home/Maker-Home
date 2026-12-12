@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Announcements;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\Permission;
 use App\Models\Broadcasts\Broadcast;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Announcements\LapsingPermissionAnswer;
+use Tests\Support\Announcements\LapsingAuthorizer;
 
 /**
  * An announcement's broadcast is sent at its start, and a change while it is scheduled is carried into the broadcast
@@ -72,8 +72,8 @@ final class AnnouncementScheduleTest extends AnnouncementsTestCase
         $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($this->now()->addDays(2))])->assertStatus(201)->json('id');
         $path = '/api/v1/announcements/'.$id;
         $this->callOperationFromRead('PATCH', $path, ['title' => 'Notice changed'], $limited)->assertStatus(403);
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesAnnouncementEdit);
-        $this->swap(PermissionAnswer::class, $permissions);
+        $permissions = new LapsingAuthorizer($this->app->make(Authorizer::class), Permission::MessagesAnnouncementEdit);
+        $this->swap(Authorizer::class, $permissions);
         // A change that leaves the broadcast alone is asked the permission by the layer alone: count how often.
         $this->callOperationFromRead('PATCH', $path, ['websiteVisibility' => 'everyone'], $as)->assertStatus(200);
         $byTheLayer = $permissions->asked;

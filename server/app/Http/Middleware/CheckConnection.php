@@ -37,7 +37,7 @@ final readonly class CheckConnection
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $facts = $this->addresses->ofConnection($request);
+        $facts = $this->addresses->getConnectionAddress($request);
         if ($facts instanceof Refusal) {
             return new RefusalResponse($facts);
         }

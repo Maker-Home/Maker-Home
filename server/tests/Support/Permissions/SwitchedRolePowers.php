@@ -21,7 +21,7 @@ final class SwitchedRolePowers implements RolePowers
      * @param  Caller  $caller  The caller.
      */
     #[\Override]
-    public function areLive(Caller $caller): bool
+    public function isLive(Caller $caller): bool
     {
         return $this->live;
     }

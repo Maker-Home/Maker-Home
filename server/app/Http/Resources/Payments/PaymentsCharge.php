@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * charge names its purchase, and names no payer until the purchase's buyer is on record: such a charge is
  * read only by a caller who may read any charge, and each field is given as that caller sees every person's.
  */
-final readonly class PaymentsCharge implements PersonRecordAnswer
+final readonly class PaymentsCharge implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The charge's id.
@@ -99,7 +99,7 @@ final readonly class PaymentsCharge implements PersonRecordAnswer
      * The person whose money it is; null for a purchase's charge whose buyer is not on record yet.
      */
     #[\Override]
-    public function belongsTo(): ?PublicId
+    public function personId(): ?PublicId
     {
         return $this->payer?->id;
     }

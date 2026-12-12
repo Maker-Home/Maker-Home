@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\TaskListKey;
 use App\Jobs\Tasks\PostNewTasks;
@@ -110,8 +110,8 @@ final class TasksServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('taskListKey', fn (): PathRecordResolver => $this->app->make(TaskListPathResolver::class));
         $paths->register('taskId', fn (): PathRecordResolver => $this->app->make(TaskPathResolver::class));
-        $paths->registerAnswer(TaskListRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(TaskListRecordAnswer::class));
-        $paths->registerAnswer(TaskRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(TaskRecordAnswer::class));
+        $paths->registerResource(TaskListRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskListRecordAnswer::class));
+        $paths->registerResource(TaskRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaskRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(TasksReferenceHolder::class));
         // After the starting roles, which the permissions part's service provider, read first, makes on the same events.
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingTaskLists::class);

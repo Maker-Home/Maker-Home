@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\TeachingOffers;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\TeachingOffers\AcceptTeachingOfferRequest;
 use App\Http\Resources\TeachingOffers\TeachingOffer;
@@ -32,14 +32,14 @@ final readonly class AcceptTeachingOffer
      * @param  TeachingOffers  $offers  Accepts it.
      * @param  TeachingOfferAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who accepts it: the caller's person, or an integration key.
-     * @param  PermissionAnswer  $permissions  Whether the caller may manage events itself.
+     * @param  Authorizer  $permissions  Whether the caller may manage events itself.
      * @param  KeyColumns  $keyColumns  Whether the offer keeps the key yet.
      */
     public function __construct(
         private TeachingOffers $offers,
         private TeachingOfferAnswers $answers,
         private ActedByCaller $actors,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -61,7 +61,7 @@ final readonly class AcceptTeachingOffer
     public function __invoke(AcceptTeachingOfferRequest $request, TeachingOfferRecord $teachingOfferId): TeachingOffer|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsEventCreate);
+        $manages = $this->permissions->checkOperation($caller, Permission::EventsEventCreate);
         if ($manages instanceof Refusal) {
             return $manages;
         }

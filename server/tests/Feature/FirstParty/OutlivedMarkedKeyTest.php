@@ -61,7 +61,7 @@ final class OutlivedMarkedKeyTest extends FirstPartyTestCase
     private function anotherSystemAdmin(): Person
     {
         $person = $this->app->make(PersonFixture::class)->person(40);
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
 
         return $person;
     }

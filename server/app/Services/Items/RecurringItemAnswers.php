@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Http\Resources\Payments\PaymentsCharge;
@@ -50,7 +50,7 @@ final readonly class RecurringItemAnswers
      * @param  ItemAnswers  $items  The answer for a unit.
      * @param  PaymentsReader  $payments  A take's charge.
      * @param  MembershipDays  $days  Today.
-     * @param  PermissionAnswer  $permissions  Whether the caller may end each holding.
+     * @param  Authorizer  $permissions  Whether the caller may end each holding.
      * @param  IncludedUnits  $included  What each holding is included with.
      * @param  RecurringItems  $holdings  What renewing a holding would charge.
      * @param  RenewalCharges  $charges  Whether the caller may order a renewal's charge.
@@ -60,7 +60,7 @@ final readonly class RecurringItemAnswers
         private ItemAnswers $items,
         private PaymentsReader $payments,
         private MembershipDays $days,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private IncludedUnits $included,
         private RecurringItems $holdings,
         private RenewalCharges $charges,
@@ -140,13 +140,13 @@ final readonly class RecurringItemAnswers
     private function yours(RecurringItemView $view, Caller $caller): RecurringItemYours
     {
         $renewal = null;
-        if ($this->permissions->forRecord($caller, Permission::MembersRecurringItemMineRenew, $view->holding) === true && TokenChoice::admits($caller, Permission::MembersRecurringItemMineRenew, true, ...self::RENEWING_SCOPES)) {
+        if ($this->permissions->checkRecord($caller, Permission::MembersRecurringItemMineRenew, $view->holding) === true && TokenChoice::admits($caller, Permission::MembersRecurringItemMineRenew, true, ...self::RENEWING_SCOPES)) {
             $price = $this->holdings->renewalPrice($view);
             $renewal = $price instanceof ItemTakePrice && (! $price->charges() || $this->charges->refusal($caller, $view) === null) ? RecurringItemRenewal::of($price) : null;
         }
 
         return new RecurringItemYours(
-            $this->permissions->forRecord($caller, Permission::MembersRecurringItemMineEnd, $view->holding) === true && TokenChoice::admits($caller, Permission::MembersRecurringItemMineEnd, true, ...self::ENDING_SCOPES),
+            $this->permissions->checkRecord($caller, Permission::MembersRecurringItemMineEnd, $view->holding) === true && TokenChoice::admits($caller, Permission::MembersRecurringItemMineEnd, true, ...self::ENDING_SCOPES),
             $renewal,
         );
     }

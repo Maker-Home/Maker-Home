@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Permissions\HoldingType;
@@ -42,14 +42,14 @@ final class RoleUsesTest extends PermissionsTestCase
         $unused = $this->give($holder, $this->role([Permission::EventsEventView]));
         $start = now()->utc()->startOfSecond();
         $this->travelTo($start);
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
 
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonListView));
+        $this->assertTrue($answers->checkOperation($this->callerOf($holder), Permission::MembersPersonListView));
         $this->travelTo($start->copy()->addMinutes(59));
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersPersonListView));
+        $this->assertTrue($answers->checkOperation($this->callerOf($holder), Permission::MembersPersonListView));
         $this->assertSame($start->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($viewing), 'Within the hour the stamp stands.');
         $this->travelTo($start->copy()->addMinutes(61));
-        $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($holder), Permission::MembersPersonListView));
+        $this->assertTrue($answers->checkAllRecords($this->callerOf($holder), Permission::MembersPersonListView));
 
         $this->assertSame($start->copy()->addMinutes(61)->format('Y-m-d\TH:i:s\Z'), $this->lastUsed($viewing));
         $this->assertNull($this->lastUsed($unused), 'A role that allowed nothing has no stamp.');
@@ -112,11 +112,11 @@ final class RoleUsesTest extends PermissionsTestCase
         $holder = $this->person();
         $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
         $caller = $this->callerOf($holder);
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
 
         try {
             DB::transaction(static function () use ($answers, $caller): never {
-                self::assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+                self::assertTrue($answers->checkOperation($caller, Permission::MembersPersonListView));
 
                 throw new \RuntimeException('The call failed after it was let in.');
             });
@@ -125,7 +125,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $this->assertNull($this->lastUsed($grant), 'A call rolled back stamps nothing.');
 
         DB::transaction(function () use ($answers, $caller, $grant): void {
-            self::assertTrue($answers->forOperation($caller, Permission::MembersPersonListView));
+            self::assertTrue($answers->checkOperation($caller, Permission::MembersPersonListView));
             $this->assertSame(0, DB::table('role_grant_uses')->where('role_grant_id', $grant->id)->count(), 'Nothing is written while the call is open.');
         });
         $this->assertNotNull($this->lastUsed($grant), 'A call that commits is stamped, though this process asked within the hour.');
@@ -168,10 +168,10 @@ final class RoleUsesTest extends PermissionsTestCase
     {
         $holder = $this->person();
         $grant = $this->give($holder, $this->role([Permission::MembersPersonView, Permission::MembersPersonListView]));
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
 
-        $this->assertTrue($answers->forOperation($this->callerOf($holder), Permission::MembersSignInMineView));
-        $this->assertNotTrue($answers->forOperation($this->callerOf($holder), Permission::SystemGlobalAdmin));
+        $this->assertTrue($answers->checkOperation($this->callerOf($holder), Permission::MembersSignInMineView));
+        $this->assertNotTrue($answers->checkOperation($this->callerOf($holder), Permission::SystemGlobalAdmin));
 
         $this->assertNull($this->lastUsed($grant));
     }
@@ -183,7 +183,7 @@ final class RoleUsesTest extends PermissionsTestCase
         $system = $this->give($holder, $this->role([Permission::SystemRoleView]));
         $other = $this->person();
         $this->give($other, $this->role());
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $as = $this->signedIn($holder);
 
         $this->assertContains(VisibilityClass::Profile, $answers->visibleClasses($this->callerOf($holder), $other->publicId()));
@@ -200,7 +200,7 @@ final class RoleUsesTest extends PermissionsTestCase
 
     public function test_a_field_shown_with_a_permission_stamps_its_role_and_one_declared_no_use_stamps_nothing(): void
     {
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $counted = new readonly class('Counted')
         {
             /**
@@ -229,7 +229,7 @@ final class RoleUsesTest extends PermissionsTestCase
 
     public function test_a_permission_answered_without_a_stamp_still_stamps_where_a_later_field_counts_as_a_use(): void
     {
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $both = new readonly class('Not counted', 'Counted')
         {
             /**

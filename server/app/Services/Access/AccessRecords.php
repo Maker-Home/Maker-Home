@@ -6,9 +6,9 @@ namespace App\Services\Access;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\AccessUnlocks;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\LimitedReach;
-use App\Contracts\Permissions\ListReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\LimitedAuthorization;
+use App\Contracts\Permissions\ListAuthorization;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\HoldingLimitType;
@@ -54,26 +54,26 @@ final readonly class AccessRecords
 {
     /**
      * @param  CursorPager  $pager  Pages the list.
-     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas a limited caller's holdings name.
      * @param  Areas  $areas  The areas inside those.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events, and integration keys.
+     * @param  Authorizer  $permissions  Whether the caller may see every registration for events, and integration keys.
      * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
-     * @param  ListReach  $rows  The rows a list gives a caller by its permission.
+     * @param  ListAuthorization  $rows  The rows a list gives a caller by its permission.
      */
     public function __construct(
         private CursorPager $pager,
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private Areas $areas,
         private AccessRegistrations $registrations,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private AccessUnlocks $unlocks,
-        private ListReach $rows,
+        private ListAuthorization $rows,
     ) {}
 
     /**
      * The row keys of the areas whose rows a list gives a caller by its permission, from the list's reach
-     * ({@see ListReach::rowsReach()}): null for every row; otherwise the areas the caller's limits name and
+     * ({@see ListAuthorization::getRowsAuthorization()}): null for every row; otherwise the areas the caller's limits name and
      * every area inside them, none where they name none. The access record and the tool sessions are under
      * an area's limit alone, so a limit of another type reaches no row of theirs.
      *
@@ -83,7 +83,7 @@ final readonly class AccessRecords
      */
     public function rowAreas(Caller $caller, Permission $permission): ?array
     {
-        $rows = $this->rows->rowsReach($caller, $permission);
+        $rows = $this->rows->getRowsAuthorization($caller, $permission);
 
         return $rows->every ? null : $this->areas->keysWithin($rows->limitIds(HoldingLimitType::Area));
     }
@@ -97,7 +97,7 @@ final readonly class AccessRecords
      */
     public function reach(Caller $caller, Permission $permission): ?array
     {
-        $within = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+        $within = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
 
         return $within === null ? null : $this->areas->keysWithin($within);
     }
@@ -256,7 +256,7 @@ final readonly class AccessRecords
         $areas = self::byKey(Area::query(), array_map(static fn (AccessRecord $record): ?int => $record->area_id, $records));
         $keys = self::byKey(IntegrationKey::query(), [...array_map(static fn (AccessRecord $record): ?int => $record->integration_key_id, $records), ...array_map(static fn (AccessRecord $record): ?int => $record->unlocked_by_integration_key_id, $records)]);
         $hardware = self::byKey(Hardware::query(), array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, array_values($keys)));
-        $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsEventRegistrationView) === true;
+        $seesRegistrations = $this->permissions->checkOperation($caller, Permission::EventsEventRegistrationView) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
         $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $answers = [];

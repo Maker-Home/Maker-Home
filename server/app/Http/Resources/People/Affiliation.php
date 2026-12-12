@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * person's name, or not at all. Who recorded it, who ended it and why are given only to a caller who
  * reads people's affiliations, so a person reading their own is not given them.
  */
-final readonly class Affiliation implements PersonRecordAnswer, ShownForRecord
+final readonly class Affiliation implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The affiliation's id.
@@ -95,7 +95,7 @@ final readonly class Affiliation implements PersonRecordAnswer, ShownForRecord
      * The person who holds it.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

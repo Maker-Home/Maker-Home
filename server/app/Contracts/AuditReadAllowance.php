@@ -24,5 +24,5 @@ interface AuditReadAllowance
      *                            stands for the person kept (R73).
      * @param  VisibilityClass  $class  The class of the field.
      */
-    public function maySee(string $personId, VisibilityClass $class): bool;
+    public function canSee(string $personId, VisibilityClass $class): bool;
 }

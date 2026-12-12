@@ -239,7 +239,7 @@ abstract class PermissionsTestCase extends ApiTestCase
     protected function admin(): Person
     {
         $person = $this->person();
-        $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->make($person));
+        $this->asSomeone(fn (): RoleGrant => $this->app->make(SystemAdmins::class)->grant($person));
 
         return $person;
     }

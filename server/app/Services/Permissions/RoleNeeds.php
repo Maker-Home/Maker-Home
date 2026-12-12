@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Permissions;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -49,7 +49,7 @@ final readonly class RoleNeeds implements NeededByRoles
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each announcement the job makes. Its default connection is asked at each call.
      * @param  RoleHoldings  $holdings  The holdings in date and those that count, and what a role gives.
-     * @param  HeldCertificationSources  $certifications  Where each holder's holding of a needed certification stands.
+     * @param  CertificationGrantSources  $certifications  Where each holder's holding of a needed certification stands.
      * @param  HookAnnouncer  $hooks  Announces a system admin's role kept working.
      * @param  WorkingStore  $store  Writes the claims of each day's announcement.
      * @param  MembershipDays  $days  The organization's today.
@@ -57,7 +57,7 @@ final readonly class RoleNeeds implements NeededByRoles
     public function __construct(
         private ConnectionResolverInterface $connections,
         private RoleHoldings $holdings,
-        private HeldCertificationSources $certifications,
+        private CertificationGrantSources $certifications,
         private HookAnnouncer $hooks,
         private WorkingStore $store,
         private MembershipDays $days,
@@ -139,7 +139,7 @@ final readonly class RoleNeeds implements NeededByRoles
         }
         $certificationKeys = array_values(array_unique(array_merge(...array_values($needed))));
         $certifications = self::certifications($certificationKeys);
-        $standings = $this->certifications->neededStandings(array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants))), $certificationKeys);
+        $standings = $this->certifications->getNeededStandings(array_values(array_unique(array_map(static fn (RoleGrant $grant): int => $grant->person_id, $grants))), $certificationKeys);
         $working = RolePermission::query()->whereIn('role_id', array_keys($needed))->where('permission', Permission::SystemGlobalAdmin->value)->pluck('role_id')->all();
         foreach ($grants as $grant) {
             $unmet = [];
@@ -214,7 +214,7 @@ final readonly class RoleNeeds implements NeededByRoles
             return [];
         }
         $certificationKeys = array_map(static fn (Certification $certification): int => $certification->id, $needs);
-        $standings = $this->certifications->neededStandings($personKeys, $certificationKeys);
+        $standings = $this->certifications->getNeededStandings($personKeys, $certificationKeys);
         $stopping = [];
         foreach ($personKeys as $personKey) {
             foreach ($certificationKeys as $certificationKey) {
@@ -241,7 +241,7 @@ final readonly class RoleNeeds implements NeededByRoles
      * @return array<int, array<int, list<Role>>>
      */
     #[\Override]
-    public function rolesNeeding(array $personKeys, array $certificationKeys): array
+    public function listRolesRequiring(array $personKeys, array $certificationKeys): array
     {
         if ($personKeys === [] || $certificationKeys === []) {
             return [];
@@ -282,7 +282,7 @@ final readonly class RoleNeeds implements NeededByRoles
      * @param  int  $certificationKey  The certification's row key.
      */
     #[\Override]
-    public function roleNeeding(int $certificationKey): ?Role
+    public function getRoleRequiring(int $certificationKey): ?Role
     {
         return $this->holdings->inUse()
             ->whereIn('id', RoleNeededCertification::query()->where('certification_id', $certificationKey)->select('role_id'))
@@ -298,7 +298,7 @@ final readonly class RoleNeeds implements NeededByRoles
      * @param  int  $certificationKey  The certification's row key.
      */
     #[\Override]
-    public function revoked(int $personKey, int $certificationKey): void
+    public function handleCertificationRevoked(int $personKey, int $certificationKey): void
     {
         $grants = $this->systemAdminGrants()->where('person_id', $personKey)
             ->whereIn('role_id', RoleNeededCertification::query()->where('certification_id', $certificationKey)->select('role_id'))
@@ -394,7 +394,7 @@ final readonly class RoleNeeds implements NeededByRoles
      * @param  Role  $role  The role.
      */
     #[\Override]
-    public function keepsWorking(Role $role): bool
+    public function isStillWorking(Role $role): bool
     {
         return self::carriesGlobalAdmin($role->id);
     }

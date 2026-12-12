@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Search;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
@@ -19,7 +19,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * asked about, and answers each such record as it was told: for the test that an entry of a catalogue a
  * path names is passed over, and a record beside it is not.
  */
-final class RecordsAskedAbout implements AnswersOneKey, PermissionAnswer
+final class RecordsAskedAbout implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -65,7 +65,7 @@ final class RecordsAskedAbout implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return true;
     }

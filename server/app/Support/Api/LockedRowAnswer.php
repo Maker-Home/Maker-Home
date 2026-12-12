@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 
@@ -14,11 +14,11 @@ use Illuminate\Database\Eloquent\Model;
  * `FOR UPDATE` as the writes of such a record lock it, then built by what the read itself calls, and nothing
  * to a caller without the permission the read declares on its route for that record ({@see ReadPermission}),
  * who so drew no version. A part registers one for each such parameter beside its resolver
- * ({@see PathRecords::registerAnswer()}).
+ * ({@see PathRecords::registerResource()}).
  *
  * @template TModel of Model
  */
-final readonly class LockedRowAnswer implements PathRecordAnswer
+final readonly class LockedRowAnswer implements PathRecordResource
 {
     /**
      * @param  ReadPermission  $reads  Whether the caller holds the permission the read declares.
@@ -44,7 +44,7 @@ final readonly class LockedRowAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?object
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?object
     {
         $named = $path->records[$this->parameter] ?? null;
         if (! $named instanceof $this->model || ! $this->reads->holdsFor($caller, $this->read, $named)) {

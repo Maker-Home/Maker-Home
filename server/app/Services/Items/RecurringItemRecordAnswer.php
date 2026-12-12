@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\RecurringItems\ReadRecurringItem;
 use App\Http\Resources\RecurringItems\RecurringItem as RecurringItemAnswer;
 use App\Models\Items\Item;
@@ -19,7 +19,7 @@ use App\Support\Api\ResolvedPath;
  * its own, the order a renewal takes them in, and what {@see ReadRecurringItem} answers. A caller without
  * the permission the read declares for it ({@see ReadPermission}) drew no version, and is asked no tag.
  */
-final readonly class RecurringItemRecordAnswer implements PathRecordAnswer
+final readonly class RecurringItemRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a holding. */
     public const string PARAMETER = 'recurringItemId';
@@ -41,7 +41,7 @@ final readonly class RecurringItemRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?RecurringItemAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecurringItemAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof RecurringItem || ! $this->reads->holdsFor($caller, ReadRecurringItem::class, $named)) {

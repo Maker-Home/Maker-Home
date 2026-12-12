@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\PaymentReports;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\Reference;
@@ -22,7 +22,7 @@ use App\Support\PublicId;
  * (D187), and the notes, which name the admins who wrote them, are the admin class (SEC-10). The payer is
  * a reference, given as every reference to a person is (SEC-10).
  */
-final readonly class PaymentReportsDispute implements PersonRecordAnswer
+final readonly class PaymentReportsDispute implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The dispute's id.
@@ -68,7 +68,7 @@ final readonly class PaymentReportsDispute implements PersonRecordAnswer
      * The payer who disputed.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

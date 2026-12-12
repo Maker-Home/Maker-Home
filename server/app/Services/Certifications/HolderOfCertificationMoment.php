@@ -155,8 +155,8 @@ final readonly class HolderOfCertificationMoment implements NotificationReceiver
     private function rolesWords(CertificationHolding $holding, CertificationState $stands): string
     {
         $words = [];
-        foreach ($this->roles->rolesNeeding([$holding->person_id], [$holding->certification_id])[$holding->person_id][$holding->certification_id] ?? [] as $role) {
-            if ($this->roles->keepsWorking($role)) {
+        foreach ($this->roles->listRolesRequiring([$holding->person_id], [$holding->certification_id])[$holding->person_id][$holding->certification_id] ?? [] as $role) {
+            if ($this->roles->isStillWorking($role)) {
                 continue;
             }
             $words[] = $stands === CertificationState::Expired ? "Your role {$role->name} has stopped working." : "Your role {$role->name} stops working when it expires.";

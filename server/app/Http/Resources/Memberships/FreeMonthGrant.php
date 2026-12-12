@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Models\Memberships\FreeMonthGrant as Grant;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * back. Each free month covers one renewal, and a free month is never money. Its payer and holder see it;
  * who gave it and who took it back are the admin class, and neither is given where the system gave it.
  */
-final readonly class FreeMonthGrant implements PersonRecordAnswer
+final readonly class FreeMonthGrant implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The grant's id.
@@ -86,7 +86,7 @@ final readonly class FreeMonthGrant implements PersonRecordAnswer
      * The person the membership belongs to.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->memberId;
     }

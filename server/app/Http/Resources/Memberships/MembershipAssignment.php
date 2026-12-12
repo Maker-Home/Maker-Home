@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * those who see the admin class of the holder see them; the holder and their household read only that it
  * is sponsored, from the membership's `assignedWithoutCharge`.
  */
-final readonly class MembershipAssignment implements PersonRecordAnswer
+final readonly class MembershipAssignment implements PersonRecordResource
 {
     /**
      * @param  string  $reason  The reason, as the admin wrote it.
@@ -36,7 +36,7 @@ final readonly class MembershipAssignment implements PersonRecordAnswer
      * The holder.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->holderId;
     }

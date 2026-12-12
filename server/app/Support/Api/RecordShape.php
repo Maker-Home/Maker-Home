@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\ShapedPathRecordResource;
 use Closure;
 
 /**
  * One shape a record is given to clients in (docs/design.md API-26): its read, its row of a list, or the row of
  * another list that gives it in a class of its own, built only when the check of a write's `If-Match` asks for
- * it ({@see ShapedPathRecordAnswer}, {@see IfMatchCheck}). A summary of a record is never a shape.
+ * it ({@see ShapedPathRecordResource}, {@see IfMatchCheck}). A summary of a record is never a shape.
  */
 final readonly class RecordShape
 {

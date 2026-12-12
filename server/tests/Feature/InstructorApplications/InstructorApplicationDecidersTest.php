@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\InstructorApplications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\InstructorApplications\AcceptInstructorApplication;
@@ -13,7 +13,7 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\InstructorApplications\InstructorApplication;
 use Illuminate\Routing\Router;
-use Tests\Support\InstructorApplications\WithholdingPermissionAnswer;
+use Tests\Support\InstructorApplications\WithholdingAuthorizer;
 
 /**
  * Who may call each operation of instructor applications (docs/design.md EVT-41, API-10, P12, PRM-14,
@@ -118,7 +118,7 @@ final class InstructorApplicationDecidersTest extends InstructorApplicationsTest
         $this->assertSame($person->id, $this->applicationRecord($id)->person_id);
 
         [$second] = $this->opened();
-        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::EventsCourseInstructorCreate));
+        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), Permission::EventsCourseInstructorCreate));
         foreach ($this->app->make(Router::class)->getRoutes()->getRoutes() as $route) {
             if ($route->getControllerClass() === AcceptInstructorApplication::class) {
                 $route->flushController();

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Access\ToolSessionActivity;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
@@ -39,14 +39,14 @@ final readonly class ToolSessionActivitySource implements ActivitySource
     /**
      * @param  AccessRecords  $records  What the caller's limits reach.
      * @param  ToolSessionsTable  $table  Whether sessions are kept yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see integration keys.
+     * @param  Authorizer  $permissions  Whether the caller may see integration keys.
      * @param  \Closure(): Caller  $caller  Who is calling now: a source is made once and asked in each request.
      * @param  ClockInterface  $clock  The moment each session is read at.
      */
     public function __construct(
         private AccessRecords $records,
         private ToolSessionsTable $table,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private \Closure $caller,
         private ClockInterface $clock,
     ) {}
@@ -129,7 +129,7 @@ final readonly class ToolSessionActivitySource implements ActivitySource
         }
         $tools = AccessRecords::byKey(Tool::query(), array_map(static fn (ToolSession $session): int => $session->tool_id, $sessions));
         // A key is named only to a caller who may see integration keys, as everywhere a key is named.
-        $seesKeys = $this->permissions->holdsForEveryRecord($caller, Permission::SystemIntegrationKeyView) === true;
+        $seesKeys = $this->permissions->checkAllRecords($caller, Permission::SystemIntegrationKeyView) === true;
         $keys = $seesKeys ? AccessRecords::byKey(IntegrationKey::query(), array_map(static fn (ToolSession $session): int => $session->integration_key_id, $sessions)) : [];
         $toolReach = $this->records->reach($caller, Permission::AccessToolView);
         $now = $this->clock->now();

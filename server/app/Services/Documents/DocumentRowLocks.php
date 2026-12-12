@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Documents\DocumentLocks;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -24,13 +24,13 @@ use App\Support\Refusal;
 final readonly class DocumentRowLocks implements DocumentLocks
 {
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  DocumentVersions  $versions  The version a document stands at, and who may read it.
      * @param  RefusedPermissions  $refusals  Counts each refusal.
      * @param  AttachedDocuments  $attached  The certifications whose stewards write the document, read again for the row locked.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private DocumentVersions $versions,
         private RefusedPermissions $refusals,
         private AttachedDocuments $attached,
@@ -51,7 +51,7 @@ final readonly class DocumentRowLocks implements DocumentLocks
         if ($caller === null) {
             return $locked;
         }
-        $answer = $this->permissions->forRecord($caller, $permission, $this->asNamed($locked));
+        $answer = $this->permissions->checkRecord($caller, $permission, $this->asNamed($locked));
         if ($answer === true) {
             return $locked;
         }

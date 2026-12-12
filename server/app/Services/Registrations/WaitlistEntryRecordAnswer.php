@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\EventWaitlistEntries\ReadEventWaitlistEntry;
 use App\Http\Resources\Registrations\WaitlistEntry as WaitlistEntryAnswer;
 use App\Models\Events\Event;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * ({@see ReadPermission}). Its event's row is locked first, as leaving the waitlist locks it, and then the
  * place's.
  */
-final readonly class WaitlistEntryRecordAnswer implements PathRecordAnswer
+final readonly class WaitlistEntryRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a place on a waitlist. */
     public const string PARAMETER = 'eventWaitlistEntryId';
@@ -42,7 +42,7 @@ final readonly class WaitlistEntryRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?WaitlistEntryAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?WaitlistEntryAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof EventWaitlistEntry || ! $this->reads->holdsFor($caller, ReadEventWaitlistEntry::class, $named)) {

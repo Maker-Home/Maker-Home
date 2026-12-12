@@ -598,7 +598,7 @@ final readonly class AuditReader
             }
             foreach ($owners as $owner) {
                 foreach ($classes as $class) {
-                    if (! $allowance->maySee($owner, $class)) {
+                    if (! $allowance->canSee($owner, $class)) {
                         continue 3;
                     }
                 }

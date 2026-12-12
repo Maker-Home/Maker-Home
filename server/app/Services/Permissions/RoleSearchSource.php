@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -28,11 +28,11 @@ use App\Support\Search\SearchWeight;
 final readonly class RoleSearchSource implements SearchSource
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may view roles.
+     * @param  Authorizer  $permissions  Whether the caller may view roles.
      * @param  RoleHoldings  $holdings  The roles in use.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RoleHoldings $holdings,
     ) {}
 
@@ -176,6 +176,6 @@ final readonly class RoleSearchSource implements SearchSource
      */
     private function mayView(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::SystemRoleView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::SystemRoleView) === true;
     }
 }

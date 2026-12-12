@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Messages\ReadNotification;
 use App\Http\Resources\Messages\Notification;
 use App\Support\Api\Caller;
@@ -18,7 +18,7 @@ use App\Support\Notifications\NotificationEntry;
  * MSG-2): what {@see ReadNotification} answers, and nothing to a caller without the permission the read
  * declares ({@see ReadPermission}), who so drew no version.
  */
-final readonly class NotificationRecordAnswer implements PathRecordAnswer
+final readonly class NotificationRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a notification. */
     public const string PARAMETER = 'notificationKey';
@@ -44,7 +44,7 @@ final readonly class NotificationRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another change of it holds the lock past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Notification
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Notification
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof NotificationEntry || ! $this->reads->holds($caller, ReadNotification::class)) {

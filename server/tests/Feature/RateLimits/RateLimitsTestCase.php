@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\RateLimits;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -55,7 +55,7 @@ abstract class RateLimitsTestCase extends ApiTestCase
         $this->callers = new ScriptedCallerIdentifier;
         $this->permissions = new RateLimitsPermissions;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->ids = $this->app->make(PublicIdGenerator::class);
     }
 

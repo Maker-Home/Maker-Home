@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Plugins\ReadPlugin;
 use App\Http\Resources\Plugins\Plugin;
 use App\Http\Resources\Plugins\PluginAnswers;
@@ -20,7 +20,7 @@ use App\Support\Integrations\InstalledPlugin;
  * has one, the plugin found again as it now stands, and what {@see ReadPlugin} answers. A caller without the
  * read's permission, or shown no section of the page, drew no version, and is asked no tag.
  */
-final readonly class PluginRecordAnswer implements PathRecordAnswer
+final readonly class PluginRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a plugin. */
     public const string PARAMETER = 'pluginId';
@@ -43,7 +43,7 @@ final readonly class PluginRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?Plugin
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?Plugin
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof InstalledPlugin || ! $this->reads->holdsFor($caller, ReadPlugin::class, $named)) {

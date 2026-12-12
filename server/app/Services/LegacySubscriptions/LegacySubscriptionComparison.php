@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\PaymentPageRequest;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -89,7 +89,7 @@ final readonly class LegacySubscriptionComparison
      * @param  PluginRegistry  $registry  The payment plugins.
      * @param  LegacySubscriptionAnswers  $answers  Each subscription on record, as the API gives it.
      * @param  LegacySubscriptionListing  $listing  Whose subscriptions the caller is given.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the payments that matched no member.
+     * @param  Authorizer  $permissions  Whether the caller may see the payments that matched no member.
      * @param  MembershipDays  $days  Now, today, and the day of a moment.
      * @param  SettingsReader  $settings  How many days late a payment is late, and the limit on one call to a plugin.
      * @param  LegacyShadowRows  $shadowRows  What the listener would have recorded of each subscription.
@@ -98,7 +98,7 @@ final readonly class LegacySubscriptionComparison
         private PluginRegistry $registry,
         private LegacySubscriptionAnswers $answers,
         private LegacySubscriptionListing $listing,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private MembershipDays $days,
         private SettingsReader $settings,
         private LegacyShadowRows $shadowRows,
@@ -560,7 +560,7 @@ final readonly class LegacySubscriptionComparison
     private function seesNobodysYet(Caller $caller): bool
     {
         foreach ([Permission::MoneyHeldPaymentView, Permission::MembersPersonView, VisibilityClass::Money->seenWith()] as $permission) {
-            if ($this->permissions->holdsForEveryRecord($caller, $permission) !== true) {
+            if ($this->permissions->checkAllRecords($caller, $permission) !== true) {
                 return false;
             }
         }

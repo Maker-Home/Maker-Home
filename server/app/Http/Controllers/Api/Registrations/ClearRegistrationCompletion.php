@@ -10,7 +10,7 @@ use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Services\Registrations\RegistrationAnswers;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -29,14 +29,14 @@ final readonly class ClearRegistrationCompletion
      * @param  Completions  $completions  Clears it.
      * @param  RegistrationAnswers  $answers  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
-     * @param  RosterReach  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who clears it: the caller's person, or an integration key.
      */
     public function __construct(
         private Completions $completions,
         private RegistrationAnswers $answers,
         private CheckIns $checkIns,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private ActedByCaller $actors,
     ) {}
 

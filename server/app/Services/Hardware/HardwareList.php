@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Hardware\Hardware;
@@ -34,14 +34,14 @@ final readonly class HardwareList
      * @param  HardwareService  $hardware  The hardware's query, by name and then by row key.
      * @param  Tools  $tools  A tool a filter names.
      * @param  Areas  $areas  An area a filter names, and the areas a limited caller reaches.
-     * @param  LimitedReach  $limits  Which areas a limited caller's holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas a limited caller's holdings name.
      * @param  CursorPager  $pager  The page, and the neighbors.
      */
     public function __construct(
         private HardwareService $hardware,
         private Tools $tools,
         private Areas $areas,
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private CursorPager $pager,
     ) {}
 
@@ -91,7 +91,7 @@ final readonly class HardwareList
      */
     private function query(HardwareListFilters $filters, Caller $caller): Builder
     {
-        $within = $this->limits->limitedTo($caller, Permission::AccessHardwareView, HoldingLimitType::Area);
+        $within = $this->limits->listLimitedRecordIds($caller, Permission::AccessHardwareView, HoldingLimitType::Area);
         $area = $filters->areaId === null ? null : $this->areas->record($filters->areaId);
         $location = $filters->locationId === null ? null : ($this->tools->record($filters->locationId) ?? $this->areas->record($filters->locationId));
         $query = $this->hardware->listQuery($filters->type, $filters->states, $within === null ? null : $this->areas->keysWithin($within), $area === null ? null : $this->areas->keysWithin([$area->public_id]), $location, $filters->retired);

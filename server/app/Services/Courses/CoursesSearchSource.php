@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -32,9 +32,9 @@ final readonly class CoursesSearchSource implements SearchSource
     public const string COLLECTION = 'courses';
 
     /**
-     * @param  PermissionAnswer  $permissions  Who may see the courses.
+     * @param  Authorizer  $permissions  Who may see the courses.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private Authorizer $permissions) {}
 
     /**
      * Courses.
@@ -172,7 +172,7 @@ final readonly class CoursesSearchSource implements SearchSource
      */
     private function seesCourses(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true;
     }
 
     /**

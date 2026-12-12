@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\Memberships\AssignMembershipRequest;
@@ -48,7 +48,7 @@ final readonly class AssignMembership
     /**
      * @param  Memberships  $memberships  Writes the membership.
      * @param  MembershipService  $views  Reads it back for the answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the person given it.
+     * @param  Authorizer  $permissions  Whether the caller may see the person given it.
      * @param  ActedByCaller  $actors  Who assigns it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a membership keeps the key yet.
      * @param  PersonReads  $reads  Whether the caller may address the person given it.
@@ -56,7 +56,7 @@ final readonly class AssignMembership
     public function __construct(
         private Memberships $memberships,
         private MembershipService $views,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
         private PersonReads $reads,

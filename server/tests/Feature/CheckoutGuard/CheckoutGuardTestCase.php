@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\CheckoutGuard;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Payments\CheckoutAttempt;
 use App\Contracts\Payments\CheckoutGuard;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Contracts\System\Alerts;
 use App\Enums\Catalogue\TokenScope;
@@ -33,8 +33,8 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\CheckoutGuard\GuardWindows;
 use Tests\Support\CheckoutGuard\TestChallengePlugin;
 use Tests\Support\FakeActorContext;
@@ -61,7 +61,7 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
 
     protected ScriptedCallerIdentifier $callers;
 
-    protected ScriptedPermissionAnswer $permissions;
+    protected ScriptedAuthorizer $permissions;
 
     protected PublicIdGenerator $ids;
 
@@ -92,8 +92,8 @@ abstract class CheckoutGuardTestCase extends ApiTestCase
         $this->swap(LoggerInterface::class, $this->log);
         $this->callers = new ScriptedCallerIdentifier;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->permissions = new ScriptedPermissionAnswer;
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->permissions = new ScriptedAuthorizer;
+        $this->swap(Authorizer::class, $this->permissions);
         $this->ids = $this->app->make(PublicIdGenerator::class);
         TestChallengePlugin::$refusing = false;
         TestChallengePlugin::$lastAddress = null;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Courses;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Courses\Course as CourseRecord;
 use App\Services\Courses\CoursePictures;
@@ -29,11 +29,11 @@ final readonly class ReadCoursePicture
 {
     /**
      * @param  CoursePictures  $pictures  Gives the picture.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every course.
+     * @param  Authorizer  $permissions  Whether the caller reads every course.
      */
     public function __construct(
         private CoursePictures $pictures,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -49,7 +49,7 @@ final readonly class ReadCoursePicture
     public function __invoke(Request $request, CourseRecord|CourseForAudience $courseId, CoursePictureInPath $coursePictureId): StoredFileDownload|Refusal
     {
         $caller = Caller::of($request);
-        if (! $courseId instanceof CourseForAudience && $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) !== true && $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) !== true) {
+        if (! $courseId instanceof CourseForAudience && $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) !== true && $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) !== true) {
             AnswerWithheld::mark($request);
 
             return StandardRefusals::notFound();

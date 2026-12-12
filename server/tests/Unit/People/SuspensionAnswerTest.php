@@ -14,7 +14,7 @@ use App\Support\Api\Caller;
 use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 use Tests\ApiTestCase;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
  * A suspension names who suspended by a reference to that person (docs/design.md MEM-10, SEC-10): given
@@ -23,7 +23,7 @@ use Tests\Support\Api\ScriptedPermissionAnswer;
  */
 final class SuspensionAnswerTest extends TestCase
 {
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private Caller $caller;
 
@@ -32,7 +32,7 @@ final class SuspensionAnswerTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
         $this->suspender = PublicId::fromBits(str_repeat("\3", 16));
     }

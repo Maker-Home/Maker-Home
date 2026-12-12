@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
@@ -52,14 +52,14 @@ final readonly class MailingListBook
      * @param  CursorPager  $pager  Pages the lists.
      * @param  PeopleSets  $sets  The sets a computed list may name.
      * @param  ClockInterface  $clock  The time a list is retired.
-     * @param  PermissionAnswer  $permissions  Whether a caller reads every list.
+     * @param  Authorizer  $permissions  Whether a caller reads every list.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private PeopleSets $sets,
         private ClockInterface $clock,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -173,8 +173,8 @@ final readonly class MailingListBook
      */
     public function readsEvery(Caller $caller): bool
     {
-        return (TokenChoice::givesArea($caller, Permission::MessagesMailingListView) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesMailingListView) === true)
-            || (TokenChoice::givesArea($caller, Permission::MessagesMailingListEdit) && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesMailingListEdit) === true);
+        return (TokenChoice::givesArea($caller, Permission::MessagesMailingListView) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListView) === true)
+            || (TokenChoice::givesArea($caller, Permission::MessagesMailingListEdit) && $this->permissions->checkAllRecords($caller, Permission::MessagesMailingListEdit) === true);
     }
 
     /**

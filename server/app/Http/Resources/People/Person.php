@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordSight;
+use App\Contracts\PersonRecordVisibility;
 use App\Contracts\ReadAsWhole;
-use App\Contracts\RowAnswer;
+use App\Contracts\RowResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -54,7 +54,7 @@ use App\Support\PublicId;
  * private photo's record, and nothing else by that (EVT-1); one who may set a field a course lists for
  * them is given, read alone, that field's present value and no other field of its class.
  */
-final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
+final readonly class Person implements PersonRecordVisibility, ReadAsWhole, RowResource
 {
     /** @var PublicId The person's one stable id (SSO-12). */
     #[AlwaysPresent]
@@ -390,7 +390,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
      * @return ?list<VisibilityClass>
      */
     #[\Override]
-    public function classesSeen(): ?array
+    public function visibleClasses(): ?array
     {
         return $this->classesSeen;
     }
@@ -401,7 +401,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
      * @return list<string>
      */
     #[\Override]
-    public function seenBeyondClass(): array
+    public function visibleOutsideClass(): array
     {
         return $this->seenBeyondClass;
     }
@@ -422,7 +422,7 @@ final readonly class Person implements PersonRecordSight, ReadAsWhole, RowAnswer
      * The person.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->id;
     }

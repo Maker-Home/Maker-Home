@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SecondFactorPages;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Support\Refusal;
@@ -21,7 +21,7 @@ final class RolePowersOnListsTest extends SecondFactorTestCase
     public function test_the_lists_of_roles_given_roles_and_permissions_ask_for_the_second_factor(): void
     {
         $admin = $this->withAuthenticator()['person'];
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $signedIn = $this->callers->signedIn($admin, secondFactor: false);
 
         foreach (['/api/v1/roles', '/api/v1/givenRoles', '/api/v1/permissions', '/api/v1/people'] as $list) {
@@ -44,11 +44,11 @@ final class RolePowersOnListsTest extends SecondFactorTestCase
     public function test_the_every_record_question_answers_the_second_factor_for_a_role_whose_powers_are_not_live(): void
     {
         $admin = $this->withAuthenticator()['person'];
-        $this->app->make(SystemAdmins::class)->make($admin);
-        $answers = $this->app->make(PermissionAnswer::class);
+        $this->app->make(SystemAdmins::class)->grant($admin);
+        $answers = $this->app->make(Authorizer::class);
 
-        $lapsed = $answers->holdsForEveryRecord($this->callers->caller($admin, secondFactor: false), Permission::MembersPersonView);
-        $live = $answers->holdsForEveryRecord($this->callers->caller($admin), Permission::MembersPersonView);
+        $lapsed = $answers->checkAllRecords($this->callers->caller($admin, secondFactor: false), Permission::MembersPersonView);
+        $live = $answers->checkAllRecords($this->callers->caller($admin), Permission::MembersPersonView);
 
         $this->assertInstanceOf(Refusal::class, $lapsed);
         $this->assertSame('secondFactorNeeded', $lapsed->code->value);

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\CredentialAccepts;
@@ -50,8 +50,8 @@ final readonly class OnboardingReads
     ];
 
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may act on the person in a step.
-     * @param  StudentReach  $studentReach  Whether a narrowed token's person has students, as the scope step asks it.
+     * @param  Authorizer  $permissions  Whether the caller may act on the person in a step.
+     * @param  StudentAuthorization  $studentAuthorization  Whether a narrowed token's person has students, as the scope step asks it.
      * @param  PersonRecords  $people  Finds the caller's person.
      * @param  CourseInstructorList  $instructors  The courses on whose list of instructors the caller is.
      * @param  CourseStudents  $students  Whether the person is the caller's student through the course.
@@ -60,8 +60,8 @@ final readonly class OnboardingReads
      * @param  CertificationReferences  $references  The course the read names.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
-        private StudentReach $studentReach,
+        private Authorizer $permissions,
+        private StudentAuthorization $studentAuthorization,
         private PersonRecords $people,
         private CourseInstructorList $instructors,
         private CourseStudents $students,
@@ -93,7 +93,7 @@ final readonly class OnboardingReads
             if ($this->tokenRefusal($caller, $permission) !== null) {
                 continue;
             }
-            $answer = $this->permissions->forRecord($caller, $permission, $person);
+            $answer = $this->permissions->checkRecord($caller, $permission, $person);
             if ($answer === true) {
                 $opens = true;
                 break;
@@ -106,7 +106,7 @@ final readonly class OnboardingReads
             return $secondFactor ?? StandardRefusals::permissionMissing(self::STEPS[0]);
         }
         foreach (self::STEPS as $permission) {
-            if ($this->tokenRefusal($caller, $permission) === null && $this->permissions->holdsForEveryRecord($caller, $permission) === true) {
+            if ($this->tokenRefusal($caller, $permission) === null && $this->permissions->checkAllRecords($caller, $permission) === true) {
                 return true;
             }
         }
@@ -170,7 +170,7 @@ final readonly class OnboardingReads
             return false;
         }
 
-        return $everyone || $this->permissions->forRecord($caller, $permissions, $person) === true;
+        return $everyone || $this->permissions->checkRecord($caller, $permissions, $person) === true;
     }
 
     /**
@@ -184,7 +184,7 @@ final readonly class OnboardingReads
     public function tokenRefusal(Caller $caller, Permission $permission): ?Refusal
     {
         $refusal = TokenChoice::refusal($caller, $permission, false);
-        if ($refusal !== null && TokenChoice::givenToStudents($permission) && $this->studentReach->studentsOf($caller) !== null) {
+        if ($refusal !== null && TokenChoice::givenToStudents($permission) && $this->studentAuthorization->getStudents($caller) !== null) {
             $refusal = TokenChoice::refusal($caller, $permission, false, true);
         }
 

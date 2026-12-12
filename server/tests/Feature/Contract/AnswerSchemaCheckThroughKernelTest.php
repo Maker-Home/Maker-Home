@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Contract;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -24,8 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
@@ -35,7 +35,7 @@ use Tests\Support\Api\ScriptedReauthentications;
  */
 final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
 {
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private PublicId $memberId;
 
@@ -46,11 +46,11 @@ final class AnswerSchemaCheckThroughKernelTest extends ApiTestCase
     {
         parent::setUp();
         $callers = new ScriptedCallerIdentifier;
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $reauthentications = new ScriptedReauthentications;
         $reauthentications->given = true;
         $this->swap(CallerIdentifier::class, $callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->reachFromTheDouble();
         $this->swap(ReauthenticationVerifier::class, $reauthentications);
         $book = SampleOperations::register($this->app);

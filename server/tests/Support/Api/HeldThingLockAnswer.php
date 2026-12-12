@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Api;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Support\Api\Caller;
 use App\Support\Api\ResolvedPath;
 use Tests\Support\Api\People\RunAgainScript;
@@ -14,7 +14,7 @@ use Tests\Support\Api\People\RunAgainScript;
  * a deadlock as many times as the script says, and it then gives the caller no answer, so the caller is asked no
  * tag.
  */
-final readonly class HeldThingLockAnswer implements PathRecordAnswer
+final readonly class HeldThingLockAnswer implements PathRecordResource
 {
     /**
      * @param  RunAgainScript  $script  How many times the lock fails.
@@ -30,7 +30,7 @@ final readonly class HeldThingLockAnswer implements PathRecordAnswer
      * @throws \PDOException While the script has failures left.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?object
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?object
     {
         if ($this->script->lockFailures > 0) {
             $this->script->lockFailures--;

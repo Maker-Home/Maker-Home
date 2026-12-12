@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Charges;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -66,7 +66,7 @@ final readonly class PayInvoiceWithSavedMethod
      * @param  PaymentsReader  $reader  Reads the charge back for the answer.
      * @param  ActedByCaller  $actors  Who pays: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a charge keeps the key yet.
-     * @param  PermissionAnswer  $permissions  Whether a caller who is not the payer holds the permission for every record.
+     * @param  Authorizer  $permissions  Whether a caller who is not the payer holds the permission for every record.
      * @param  ChargeMatters  $matters  Whether that caller may charge for the matters of the lines that still owe.
      */
     public function __construct(
@@ -75,7 +75,7 @@ final readonly class PayInvoiceWithSavedMethod
         private PaymentsReader $reader,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ChargeMatters $matters,
     ) {}
 
@@ -115,7 +115,7 @@ final readonly class PayInvoiceWithSavedMethod
         // A key is never the payer present: it pays for the payer, its maker's invoice included.
         $forPayer = ! $by->isPerson($payer);
         if ($forPayer) {
-            $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+            $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
             if ($everyRecord !== true) {
                 return $everyRecord->code === RefusalCode::SecondFactorNeeded ? $everyRecord : RecordPermissions::notPermitted($request, Permission::MoneyInvoicePay);
             }

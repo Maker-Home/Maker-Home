@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -157,11 +157,11 @@ final class SharedPermissionTest extends TestCase
     /**
      * A permission function that answers from the keys the test says the caller holds, at every record.
      */
-    private function answers(): PermissionAnswer
+    private function answers(): Authorizer
     {
         $held = $this->held;
 
-        return new readonly class($held) implements PermissionAnswer
+        return new readonly class($held) implements Authorizer
         {
             /**
              * @param  list<Permission>  $held  What the caller holds.
@@ -175,7 +175,7 @@ final class SharedPermissionTest extends TestCase
              * @param  Permission  ...$permissions  The keys, either one answering.
              */
             #[\Override]
-            public function forOperation(Caller $caller, Permission ...$permissions): true|Refusal
+            public function checkOperation(Caller $caller, Permission ...$permissions): true|Refusal
             {
                 return array_intersect(array_map(static fn (Permission $permission): string => $permission->value, $permissions),
                     array_map(static fn (Permission $permission): string => $permission->value, $this->held)) !== [] ? true : StandardRefusals::permissionMissing($permissions[0]);
@@ -189,9 +189,9 @@ final class SharedPermissionTest extends TestCase
              * @param  object  $record  The record, which changes nothing here.
              */
             #[\Override]
-            public function forRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
+            public function checkRecord(Caller $caller, Permission|array $permission, object $record): true|Refusal
             {
-                return $this->forOperation($caller, ...(is_array($permission) ? $permission : [$permission]));
+                return $this->checkOperation($caller, ...(is_array($permission) ? $permission : [$permission]));
             }
 
             /**
@@ -201,9 +201,9 @@ final class SharedPermissionTest extends TestCase
              * @param  Permission  $permission  The key.
              */
             #[\Override]
-            public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+            public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
             {
-                return $this->forOperation($caller, $permission);
+                return $this->checkOperation($caller, $permission);
             }
 
             /**

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\DirectorySyncs\ReadDirectorySync;
 use App\Http\Resources\DirectorySyncs\DirectorySync as DirectorySyncAnswer;
@@ -70,7 +70,7 @@ final class DirectorySyncsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('directorySyncId', fn (): PathRecordResolver => $this->app->make(DirectorySyncPathResolver::class));
-        $paths->registerAnswer('directorySyncId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncAnswer => $this->app->make(DirectorySyncAnswers::class)->one($channel)));
+        $paths->registerResource('directorySyncId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'directorySyncId', DirectorySync::class, ReadDirectorySync::class, fn (DirectorySync $channel): DirectorySyncAnswer => $this->app->make(DirectorySyncAnswers::class)->one($channel)));
 
         $this->app->make(SettingDeclarations::class)->declare(DirectorySyncSettings::declaration());
         $this->app->make(SettingChecks::class)->add(DirectorySyncSettings::REMOVALS_PER_RUN, SettingChecks::between(1, DirectorySyncSettings::MOST_REMOVALS_PER_RUN));

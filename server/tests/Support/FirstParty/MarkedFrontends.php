@@ -57,7 +57,7 @@ final readonly class MarkedFrontends
         }
         $client = $this->app->make(ClientService::class)->register('Frontend '.$tail, $addresses)->client;
         $maker = $this->app->make(PersonFixture::class)->person(40);
-        $this->app->make(SystemAdmins::class)->make($maker);
+        $this->app->make(SystemAdmins::class)->grant($maker);
         $made = $this->app->make(IntegrationKeyService::class)->make(
             'Frontend '.$tail,
             [Permission::SystemCallerAddressState, Permission::SystemSignInPass],

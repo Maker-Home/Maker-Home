@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Events\Teaching;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
@@ -211,7 +211,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
     public function test_the_relationship_holds_exactly_where_teaching_counts_the_class(): void
     {
         $teaching = $this->app->make(Teaching::class);
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $holds = function (Event $event, ?\Closure $then = null) use ($teaching, $answers): array {
             $teacher = $this->people->withSignIn();
             $this->teach($event, [$teacher]);
@@ -220,7 +220,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
             }
             $caller = $this->callers->caller($teacher);
 
-            return [$teaching->teaches($teacher), $answers->forRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $event) === true, $answers->forRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true];
+            return [$teaching->teaches($teacher), $answers->checkRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $event) === true, $answers->checkRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $event) === true];
         };
         $course = $this->ground->membersCourse($this->money(0), 10);
 
@@ -243,13 +243,13 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         [$first, $last] = $this->meetings($several);
         $this->travelTo($first->ends_at->addMinute());
         $caller = $this->callers->caller($teacher);
-        $this->assertSame([true, true], [$teaching->teaches($teacher), $answers->forRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true], 'One meeting still to come.');
+        $this->assertSame([true, true], [$teaching->teaches($teacher), $answers->checkRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true], 'One meeting still to come.');
         $this->travelTo($last->ends_at->addMinute());
         $caller = $this->callers->caller($teacher);
-        $this->assertSame([true, true], [$teaching->teaches($teacher), $answers->forRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true], 'Over, with attendance still to submit.');
+        $this->assertSame([true, true], [$teaching->teaches($teacher), $answers->checkRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true], 'Over, with attendance still to submit.');
         $this->callOperationFromRead('POST', '/api/v1/events/'.$several->public_id.'/submitAttendance', headers: $this->signedIn(person: $teacher)[1])->assertStatus(200);
         $caller = $this->callers->caller($teacher);
-        $this->assertSame([false, false, false], [$teaching->teaches($teacher), $answers->forRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true, $answers->forRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $several) === true], 'Submitted and over.');
+        $this->assertSame([false, false, false], [$teaching->teaches($teacher), $answers->checkRecord($caller, [Permission::EventsEventSubmitAttendance, Permission::EventsEventMineSubmitAttendance, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsEventRosterView, Permission::EventsEventView, Permission::EventsCheckInSignatureRequestCreate], $several) === true, $answers->checkRecord($caller, [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView], $several) === true], 'Submitted and over.');
     }
 
     public function test_the_roster_as_an_instructor_reads_it_holds_only_what_taking_attendance_needs(): void

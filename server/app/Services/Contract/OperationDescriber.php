@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Contract;
 
 use App\Contracts\Capabilities\WebhookResponse;
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\ShapedPathRecordResource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -617,8 +617,8 @@ final readonly class OperationDescriber
      */
     private function shapesOf(string $name): array
     {
-        $answer = $this->paths->hasAnswer($name) ? $this->paths->answerFor($name) : null;
-        if (! $answer instanceof ShapedPathRecordAnswer) {
+        $answer = $this->paths->hasResource($name) ? $this->paths->getResource($name) : null;
+        if (! $answer instanceof ShapedPathRecordResource) {
             return [];
         }
 

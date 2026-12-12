@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -48,12 +48,12 @@ final readonly class PaymentSearchSource implements SearchSource
     /**
      * @param  LedgerReader  $reader  Reads the payments as their list does.
      * @param  PayerSight  $sight  Whether the caller sees each payer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may list payments.
+     * @param  Authorizer  $permissions  Whether the caller may list payments.
      */
     public function __construct(
         private LedgerReader $reader,
         private PayerSight $sight,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -250,7 +250,7 @@ final readonly class PaymentSearchSource implements SearchSource
      */
     private function mayList(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPaymentView) === true
+        return $this->permissions->checkAllRecords($caller, Permission::MoneyPaymentView) === true
             && $this->sight->forEveryone($caller) === true;
     }
 }

@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Certifications;
 
-use App\Contracts\Permissions\RoleGivings;
+use App\Contracts\Permissions\RoleGrants;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Certifications\RequirementOverrides;
 use App\Support\ActedBy;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Permissions\FixedKeyPermissions;
@@ -49,22 +49,22 @@ final class RequirementOverridesTest extends TestCase
         $person = new Person;
         $person->id = 41;
 
-        $this->assertNull(self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::person($person), $certification));
-        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingView, null)])->refusal(ActedBy::person($person), $certification));
-        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGiving(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::system(), $certification));
+        $this->assertNull(self::overrides([new PermissionGrant(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::person($person), $certification));
+        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGrant(Permission::CertificationsCertificationHoldingView, null)])->refusal(ActedBy::person($person), $certification));
+        $this->assertInstanceOf(Refusal::class, self::overrides([new PermissionGrant(Permission::CertificationsCertificationHoldingCreate, null)])->refusal(ActedBy::system(), $certification));
     }
 
     /**
      * The overrides, with the keys of this test and a person's roles giving what is given.
      *
-     * @param  list<PermissionGiving>  $byRoles  What the person's roles give.
+     * @param  list<PermissionGrant>  $byRoles  What the person's roles give.
      */
     private static function overrides(array $byRoles): RequirementOverrides
     {
-        $roles = new readonly class($byRoles) implements RoleGivings
+        $roles = new readonly class($byRoles) implements RoleGrants
         {
             /**
-             * @param  list<PermissionGiving>  $givings  What every person's roles give.
+             * @param  list<PermissionGrant>  $givings  What every person's roles give.
              */
             public function __construct(private array $givings) {}
 
@@ -72,10 +72,10 @@ final class RequirementOverridesTest extends TestCase
              * What the roles give.
              *
              * @param  int  $personKey  The person's row key.
-             * @return list<PermissionGiving>
+             * @return list<PermissionGrant>
              */
             #[\Override]
-            public function givenByRoles(int $personKey): array
+            public function listGrantedByRoles(int $personKey): array
             {
                 return $this->givings;
             }

@@ -32,7 +32,7 @@ final readonly class SamplePathResolver implements PathRecordResolver
      * None: its id is judged as a first record.
      */
     #[\Override]
-    public function partOf(): ?string
+    public function parentParameter(): ?string
     {
         return null;
     }

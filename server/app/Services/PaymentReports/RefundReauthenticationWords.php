@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\PaymentReports;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Ledger\Payment;
 use App\Models\People\Person;
@@ -24,12 +24,12 @@ final readonly class RefundReauthenticationWords
 {
     /**
      * @param  RefundOrders  $orders  The order.
-     * @param  PermissionAnswer  $permissions  Whether the person may confirm it.
+     * @param  Authorizer  $permissions  Whether the person may confirm it.
      * @param  PayerSight  $sight  Whether they may be given its payer.
      */
     public function __construct(
         private RefundOrders $orders,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PayerSight $sight,
     ) {}
 
@@ -44,7 +44,7 @@ final readonly class RefundReauthenticationWords
         $order = $this->orders->find($orderId);
         $payment = $order === null ? null : Payment::query()->whereKey($order->payment_id)->first();
         $payer = $payment === null ? null : Person::query()->whereKey($payment->payer_person_id)->first();
-        if ($order === null || $payer === null || $this->permissions->forRecord($caller, Permission::MoneyRefundOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payer->publicId())) {
+        if ($order === null || $payer === null || $this->permissions->checkRecord($caller, Permission::MoneyRefundOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payer->publicId())) {
             return null;
         }
 

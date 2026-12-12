@@ -12,4 +12,4 @@ use App\Services\Permissions\PersonReads;
  * a relationship ({@see PersonReads}), and refuses it otherwise, as an id of none is
  * refused. A record that only mentions a person is never one.
  */
-interface ReadAsWhole extends PersonRecordAnswer {}
+interface ReadAsWhole extends PersonRecordResource {}

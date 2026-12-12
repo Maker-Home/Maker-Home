@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\Permissions\HeldCertificationSources;
+use App\Contracts\Permissions\CertificationGrantSources;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\CertificationState;
@@ -21,7 +21,7 @@ use App\Support\Permissions\CountingHolding;
 use App\Support\Permissions\GivenPermissions;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\NeededStanding;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\StoppedSource;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -36,7 +36,7 @@ use Psr\Log\LoggerInterface;
  * expired, lapsed or revoked holding gives nothing from the next call on, and a renewal gives again.
  *
  * What a certification gives is worked out here once ({@see givingsOf()}), from the permissions it holds
- * ({@see GivenPermissions::givenBy()}) within its limit ({@see PermissionGiving::within()}):
+ * ({@see GivenPermissions::givenBy()}) within its limit ({@see PermissionGrant::within()}):
  * everywhere; the area it belongs to, while that area is not retired; or each course not retired
  * whose instructor certification it is. The limit is derived and never stored (P6). One whose record is
  * gone gives nothing and is logged, and so is a stored limit the code no longer knows: it fails closed. A
@@ -48,7 +48,7 @@ use Psr\Log\LoggerInterface;
  * meets a missing column or table runs under a savepoint of its own inside a transaction, so the
  * transaction stays usable, and once one is found missing this process asks no more.
  */
-final class CertificationSources implements HeldCertificationSources
+final class CertificationSources implements CertificationGrantSources
 {
     /** PostgreSQL's code for a table that does not exist. */
     private const string UNDEFINED_TABLE = '42P01';
@@ -82,7 +82,7 @@ final class CertificationSources implements HeldCertificationSources
      * @param  int  $personKey  The person's row key.
      */
     #[\Override]
-    public function countingHoldingsOf(int $personKey): ?Builder
+    public function getCountingHoldingsQuery(int $personKey): ?Builder
     {
         if ($this->missing) {
             return null;
@@ -94,14 +94,14 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * Some holdings found by {@see countingHoldingsOf()}, each with what it gives.
+     * Some holdings found by {@see getCountingHoldingsQuery()}, each with what it gives.
      *
      * @param  int  $personKey  The holder's row key.
      * @param  array<int, int>  $holdings  The holding's row key to its certification's.
      * @return list<CertificationSource>
      */
     #[\Override]
-    public function sources(int $personKey, array $holdings): array
+    public function listSourcesForHoldings(int $personKey, array $holdings): array
     {
         if ($holdings === [] || $this->missing) {
             return [];
@@ -128,16 +128,16 @@ final class CertificationSources implements HeldCertificationSources
      * @return list<CertificationSource>
      */
     #[\Override]
-    public function of(int $personKey): array
+    public function listSources(int $personKey): array
     {
-        $query = $this->countingHoldingsOf($personKey);
+        $query = $this->getCountingHoldingsQuery($personKey);
         $rows = $query === null ? null : $this->read(static fn (): array => $query->get()->all());
         $holdings = [];
         foreach ($rows ?? [] as $row) {
             $holdings[(int) $row->holding_key] = (int) $row->certification_key;
         }
 
-        return $this->sources($personKey, $holdings);
+        return $this->listSourcesForHoldings($personKey, $holdings);
     }
 
     /**
@@ -147,7 +147,7 @@ final class CertificationSources implements HeldCertificationSources
      * @return list<CertificationSource>
      */
     #[\Override]
-    public function holdersOf(Permission $permission): array
+    public function listHolders(Permission $permission): array
     {
         if ($this->missing) {
             return [];
@@ -159,7 +159,7 @@ final class CertificationSources implements HeldCertificationSources
         $givings = $this->givingsOf(array_values($carrying));
         $giving = [];
         foreach ($carrying as $certification) {
-            $of = array_values(array_filter($givings[$certification->id] ?? [], static fn (PermissionGiving $given): bool => $given->permission === $permission));
+            $of = array_values(array_filter($givings[$certification->id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
             if ($of !== []) {
                 $giving[$certification->id] = [$certification, $of];
             }
@@ -184,10 +184,10 @@ final class CertificationSources implements HeldCertificationSources
      * What one certification gives its holders.
      *
      * @param  Certification  $certification  The certification.
-     * @return list<PermissionGiving>
+     * @return list<PermissionGrant>
      */
     #[\Override]
-    public function givings(Certification $certification): array
+    public function listGrants(Certification $certification): array
     {
         if ($certification->retired_at !== null || $this->missing) {
             return [];
@@ -222,13 +222,13 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * What one certification would give its holders were it to hold other permissions and reach, by the same rule as {@see givings()}: for a preview of a set before it is saved. The global
+     * What one certification would give its holders were it to hold other permissions and reach, by the same rule as {@see listGrants()}: for a preview of a set before it is saved. The global
      * admin permission, which a certification never gives, gives nothing here too.
      *
      * @param  Certification  $certification  The certification, as stored.
      * @param  list<Permission>  $held  The permissions it would hold.
      * @param  ?PermissionsWithin  $within  Where they would reach; null for everywhere.
-     * @return list<PermissionGiving>
+     * @return list<PermissionGrant>
      */
     public function givingsIf(Certification $certification, array $held, ?PermissionsWithin $within): array
     {
@@ -243,7 +243,7 @@ final class CertificationSources implements HeldCertificationSources
         $as->permissions_within = $within?->value;
         $limits = $this->limitsOf([$as]);
 
-        return PermissionGiving::within($carried, array_key_exists($as->id, $limits) ? $limits[$as->id] : []);
+        return PermissionGrant::within($carried, array_key_exists($as->id, $limits) ? $limits[$as->id] : []);
     }
 
     /**
@@ -253,7 +253,7 @@ final class CertificationSources implements HeldCertificationSources
      * @return array<int, CountingHolding> By the holding's row key.
      */
     #[\Override]
-    public function countingUntil(array $holdingKeys): array
+    public function getCountingHoldings(array $holdingKeys): array
     {
         if ($holdingKeys === []) {
             return [];
@@ -281,7 +281,7 @@ final class CertificationSources implements HeldCertificationSources
      * @return list<StoppedSource>
      */
     #[\Override]
-    public function stoppedGiving(int $personKey, Permission $permission): array
+    public function listStoppedSources(int $personKey, Permission $permission): array
     {
         if ($this->missing) {
             return [];
@@ -309,7 +309,7 @@ final class CertificationSources implements HeldCertificationSources
         $today = $this->days->today();
         $stopped = [];
         foreach ($holdings as $holding) {
-            $of = array_values(array_filter($givings[$holding->certification_id] ?? [], static fn (PermissionGiving $given): bool => $given->permission === $permission));
+            $of = array_values(array_filter($givings[$holding->certification_id] ?? [], static fn (PermissionGrant $given): bool => $given->permission === $permission));
             $start = $starts[$holding->id] ?? null;
             if ($of === [] || $start === null) {
                 continue;
@@ -327,11 +327,11 @@ final class CertificationSources implements HeldCertificationSources
     }
 
     /**
-     * What some certifications give, each written once, as {@see givings()} answers for one: three
+     * What some certifications give, each written once, as {@see listGrants()} answers for one: three
      * statements at most, however many, and nothing for a retired one.
      *
      * @param  list<Certification>  $certifications  The certifications, as read.
-     * @return array<int, list<PermissionGiving>> By the certification's row key.
+     * @return array<int, list<PermissionGrant>> By the certification's row key.
      */
     public function givingsOfEach(array $certifications): array
     {
@@ -386,7 +386,7 @@ final class CertificationSources implements HeldCertificationSources
      * @param  ?string  $day  The day asked about, `Y-m-d`; null for the organization's today.
      */
     #[\Override]
-    public function countingHoldingOf(string $personColumn, string $certificationColumn, ?string $day = null): Builder
+    public function getCountingHoldingCondition(string $personColumn, string $certificationColumn, ?string $day = null): Builder
     {
         [$condition, $bindings] = $this->standings->countingCondition($day ?? $this->days->today());
 
@@ -408,7 +408,7 @@ final class CertificationSources implements HeldCertificationSources
      * @return array<int, array<int, NeededStanding>>
      */
     #[\Override]
-    public function neededStandings(array $personKeys, array $certificationKeys): array
+    public function getNeededStandings(array $personKeys, array $certificationKeys): array
     {
         if ($personKeys === [] || $certificationKeys === []) {
             return [];
@@ -479,7 +479,7 @@ final class CertificationSources implements HeldCertificationSources
      * What some certifications give, each written once: the permissions they hold, within their limits. Three statements at most, however many certifications.
      *
      * @param  list<Certification>  $certifications  The certifications, as read.
-     * @return array<int, list<PermissionGiving>> By the certification's row key.
+     * @return array<int, list<PermissionGrant>> By the certification's row key.
      */
     private function givingsOf(array $certifications): array
     {
@@ -501,7 +501,7 @@ final class CertificationSources implements HeldCertificationSources
         $givings = [];
         foreach ($certifications as $certification) {
             $carried = GivenPermissions::givenBy($held[$certification->id] ?? []);
-            $givings[$certification->id] = $carried === [] ? [] : PermissionGiving::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
+            $givings[$certification->id] = $carried === [] ? [] : PermissionGrant::within($carried, array_key_exists($certification->id, $limits) ? $limits[$certification->id] : []);
         }
 
         return $givings;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
@@ -30,24 +30,24 @@ final class LinkTokenBesideKeyTest extends PermissionsTestCase
         $this->swap(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::SystemBlockedAddressView, Permission::SystemSecurityEventView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyInvoiceView]]));
         $subjects = new FixedScopeSubjects;
         $this->swap(ScopeSubjects::class, $subjects);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
         $this->app->forgetInstance(PermissionFunction::class);
-        $answers = $this->app->make(PermissionAnswer::class);
+        $answers = $this->app->make(Authorizer::class);
         $subject = $this->person();
         $other = $this->person();
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
         $beside = new Caller(CredentialType::Link, null, $this->ids->next(), [TokenScope::SubscriptionsLink], $keyId);
         $subjects->issue($beside, $subject);
 
-        $this->assertTrue($answers->forRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');
-        $this->assertTrue($answers->forOperation($key, Permission::SystemSecurityEventView), 'The key alone holds what it was given.');
+        $this->assertTrue($answers->checkRecord($key, Permission::MembersPersonView, $other), 'The key alone reaches the other person.');
+        $this->assertTrue($answers->checkOperation($key, Permission::SystemSecurityEventView), 'The key alone holds what it was given.');
 
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::SystemSecurityEventView));
-        $this->assertRefusedWith('permissionMissing', $answers->forOperation($beside, Permission::MembersPersonView));
-        $this->assertTrue($answers->forOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
-        $this->assertTrue($answers->forRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $subject), 'It reaches its subject.');
-        $this->assertNotTrue($answers->forRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other), 'It reaches nothing the key reaches.');
-        $this->assertNotTrue($answers->forRecord($beside, Permission::MembersPersonView, $other));
+        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($beside, Permission::SystemSecurityEventView));
+        $this->assertRefusedWith('permissionMissing', $answers->checkOperation($beside, Permission::MembersPersonView));
+        $this->assertTrue($answers->checkOperation($beside, Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView));
+        $this->assertTrue($answers->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $subject), 'It reaches its subject.');
+        $this->assertNotTrue($answers->checkRecord($beside, [Permission::MoneyInvoiceView, Permission::MoneyInvoiceMineView], $other), 'It reaches nothing the key reaches.');
+        $this->assertNotTrue($answers->checkRecord($beside, Permission::MembersPersonView, $other));
         $this->assertSame([], $answers->visibleClasses($beside, $other->publicId()), 'It sees nothing of the other person.');
     }
 

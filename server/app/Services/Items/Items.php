@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\Certifications\HeldCertifications;
+use App\Contracts\Certifications\GrantedCertifications;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Items\IncludedUnitType;
@@ -74,7 +74,7 @@ final readonly class Items
      * @param  ItemPictures  $pictures  Puts an item's pictures in order.
      * @param  IncludedUnitsTable  $includedUnits  Whether the included units are there yet.
      * @param  RoleHoldings  $roles  The roles in use, which a row may name.
-     * @param  HeldCertifications  $certifications  The certifications not deleted, which a row may name.
+     * @param  GrantedCertifications  $certifications  The certifications not deleted, which a row may name.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -84,7 +84,7 @@ final readonly class Items
         private ItemPictures $pictures,
         private IncludedUnitsTable $includedUnits,
         private RoleHoldings $roles,
-        private HeldCertifications $certifications,
+        private GrantedCertifications $certifications,
     ) {}
 
     /**

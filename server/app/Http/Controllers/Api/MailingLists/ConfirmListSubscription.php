@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MailingLists;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\MailingLists\MailingListSubscriptionConfirmed;
@@ -30,12 +30,12 @@ final readonly class ConfirmListSubscription
 {
     /**
      * @param  ScopeSubjects  $subjects  The record the caller's token was issued for.
-     * @param  PermissionAnswer  $permissions  Says whether the caller reaches it.
+     * @param  Authorizer  $permissions  Says whether the caller reaches it.
      * @param  ListSubscriptions  $subscriptions  Confirms it.
      */
     public function __construct(
         private ScopeSubjects $subjects,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ListSubscriptions $subscriptions,
     ) {}
 
@@ -50,8 +50,8 @@ final readonly class ConfirmListSubscription
     public function __invoke(Request $request): MailingListSubscriptionConfirmed|Refusal
     {
         $caller = Caller::of($request);
-        $subject = $this->subjects->subjectOf($caller);
-        if (! $subject instanceof ListSubscriptionRequest || $this->permissions->forRecord($caller, Permission::MessagesAddressSubscriptionMineConfirm, $subject) !== true) {
+        $subject = $this->subjects->getSubject($caller);
+        if (! $subject instanceof ListSubscriptionRequest || $this->permissions->checkRecord($caller, Permission::MessagesAddressSubscriptionMineConfirm, $subject) !== true) {
             return StandardRefusals::notFound();
         }
         $subscription = $this->subscriptions->confirm($subject);

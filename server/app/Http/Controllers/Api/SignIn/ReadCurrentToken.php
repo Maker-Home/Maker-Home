@@ -94,7 +94,7 @@ final readonly class ReadCurrentToken
             }
         }
         // A personal token's powers are live while its person has a second factor set up, with no time they lapse at.
-        $live = $this->powers->areLive(Caller::of($request));
+        $live = $this->powers->isLive(Caller::of($request));
         $powersUntil = $browser && $live ? $this->sessions->rolePowersUntil($session) : null;
         $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
         $person = $session->signedInPerson();
@@ -103,7 +103,7 @@ final readonly class ReadCurrentToken
         $current = new CurrentToken(
             Reference::of($person),
             $this->signIns->of($person)?->value,
-            $this->held->heldApartFromRecords(Caller::of($request)),
+            $this->held->listGrantedWithoutRecords(Caller::of($request)),
             $clientId instanceof PublicId ? $clientId : null,
             $personal ? $session->publicId() : null,
             $token->scopes,

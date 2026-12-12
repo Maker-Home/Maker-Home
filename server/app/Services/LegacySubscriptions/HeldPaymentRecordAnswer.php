@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadHeldPayment;
 use App\Http\Resources\LegacySubscriptions\HeldPayment as HeldPaymentAnswer;
 use App\Models\LegacySubscriptions\HeldPayment;
@@ -20,7 +20,7 @@ use App\Support\Api\ResolvedPath;
  * waits for the same lock, is refused as busy. Nothing to a caller without the permission the read declares
  * ({@see ReadPermission}).
  */
-final readonly class HeldPaymentRecordAnswer implements PathRecordAnswer
+final readonly class HeldPaymentRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a held payment. */
     public const string PARAMETER = 'heldPaymentId';
@@ -41,7 +41,7 @@ final readonly class HeldPaymentRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?HeldPaymentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?HeldPaymentAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof HeldPayment || ! $this->reads->holdsFor($caller, ReadHeldPayment::class, $named)) {

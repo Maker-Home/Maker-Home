@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\ShapedPathRecordResource;
 use App\Http\Controllers\Api\NoShows\ListPersonNoShows;
 use App\Http\Controllers\Api\Registrations\ListEventRegistrations;
 use App\Http\Controllers\Api\Registrations\ListPersonEventRegistrations;
@@ -40,7 +40,7 @@ use App\Support\Api\ResolvedPath;
  *
  * A caller given none of them drew no version and is asked no tag.
  */
-final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
+final readonly class RegistrationRecordAnswer implements ShapedPathRecordResource
 {
     /** The path parameter that names a registration. */
     public const string PARAMETER = 'eventRegistrationId';
@@ -48,14 +48,14 @@ final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
     /**
      * @param  RegistrationAnswers  $answers  The read's answer, the person's list's rows and the roster's rows.
      * @param  ReadPermission  $reads  Whether the caller holds the permission each read or list declares for its record.
-     * @param  RosterReach  $reach  Whether the roster gives the caller the person registered, and how much of them.
+     * @param  RosterAuthorization  $reach  Whether the roster gives the caller the person registered, and how much of them.
      * @param  PersonNoShowHistory  $noShows  The rows of a person's history of no-shows.
      * @param  PersonReads  $people  Whether the caller may address the person a list of a person names.
      */
     public function __construct(
         private RegistrationAnswers $answers,
         private ReadPermission $reads,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private PersonNoShowHistory $noShows,
         private PersonReads $people,
     ) {}
@@ -79,7 +79,7 @@ final readonly class RegistrationRecordAnswer implements ShapedPathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?RecordShapes
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RecordShapes
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Registration) {

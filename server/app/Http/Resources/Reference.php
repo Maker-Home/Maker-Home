@@ -6,12 +6,12 @@ namespace App\Http\Resources;
 
 use App\Contracts\Referable;
 use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\PersonReachType;
+use App\Enums\PersonAuthorizationType;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\AnswerWriter;
-use App\Support\Api\ReachedPerson;
+use App\Support\Api\AuthorizedPerson;
 use App\Support\Contract\Example;
 use App\Support\Contract\References;
 use App\Support\PublicId;
@@ -23,7 +23,7 @@ use App\Support\PublicId;
  * A mention of a person is given as a person's name is given (SEC-10): to a caller who sees the person's name,
  * and otherwise left out, null, or the record that holds it is not given, as the field allows. A page that read
  * what its caller sees of all its people at once gives each mention those classes, so the writer asks nothing
- * more for each. A person on a class's roster is named by the roster's rule instead ({@see RosterReach}), so an
+ * more for each. A person on a class's roster is named by the roster's rule instead ({@see RosterAuthorization}), so an
  * answer kept for a repeat that holds one is served again only while the roster still gives the caller that person.
  *
  * A mention of a person is written as the contract's `personReference`: the answer writer adds the address of
@@ -38,7 +38,7 @@ final readonly class Reference
      * @param  ?Person  $person  The person it mentions; null for a record of any other type, or a person known by id alone.
      * @param  bool  $ofPerson  Whether it mentions a person.
      * @param  ?list<VisibilityClass>  $seen  For a person, the classes the caller sees of them, read for a page at once; null where the writer asks.
-     * @param  ?ReachedPerson  $reached  For a person on a class's roster, the roster's rule that names them; null for any other.
+     * @param  ?AuthorizedPerson  $reached  For a person on a class's roster, the roster's rule that names them; null for any other.
      */
     private function __construct(
         public PublicId $id,
@@ -46,7 +46,7 @@ final readonly class Reference
         private ?Person $person,
         private bool $ofPerson,
         private ?array $seen,
-        private ?ReachedPerson $reached,
+        private ?AuthorizedPerson $reached,
     ) {}
 
     /**
@@ -91,7 +91,7 @@ final readonly class Reference
      */
     public static function onRoster(Person $person, Registration $registration): self
     {
-        return new self($person->referenceId(), $person->referenceName(), $person, true, null, new ReachedPerson($person->publicId(), PersonReachType::Roster, $registration->publicId()->value));
+        return new self($person->referenceId(), $person->referenceName(), $person, true, null, new AuthorizedPerson($person->publicId(), PersonAuthorizationType::Roster, $registration->publicId()->value));
     }
 
     /**
@@ -124,7 +124,7 @@ final readonly class Reference
     /**
      * For a person on a class's roster, the roster's rule that names them; null for any other.
      */
-    public function reachedPerson(): ?ReachedPerson
+    public function authorizedPerson(): ?AuthorizedPerson
     {
         return $this->reached;
     }

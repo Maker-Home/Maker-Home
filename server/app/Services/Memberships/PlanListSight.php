@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Memberships\Plan;
 use App\Services\Joining\MembershipJoins;
@@ -23,10 +23,10 @@ use Illuminate\Http\Request;
 final readonly class PlanListSight
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller sees every plan.
+     * @param  Authorizer  $permissions  Whether the caller sees every plan.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class PlanListSight
      */
     public function everyPlan(Caller $caller): bool
     {
-        return $this->permissions->forOperation($caller, Permission::MembersPlanView) === true;
+        return $this->permissions->checkOperation($caller, Permission::MembersPlanView) === true;
     }
 
     /**

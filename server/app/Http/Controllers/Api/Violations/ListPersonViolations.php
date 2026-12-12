@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Violations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Violations\Violation;
@@ -29,13 +29,13 @@ final readonly class ListPersonViolations
     /**
      * @param  Violations  $violations  The violations.
      * @param  ViolationReach  $reach  What a limited caller reaches.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches the person as their own or a guardian.
+     * @param  Authorizer  $permissions  Whether the caller reaches the person as their own or a guardian.
      * @param  ViolationAnswers  $answers  Each row.
      */
     public function __construct(
         private Violations $violations,
         private ViolationReach $reach,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ViolationAnswers $answers,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class ListPersonViolations
         $caller = Caller::of($request);
         $areaKeys = $this->reach->areaKeys($caller, Permission::MembersViolationView);
         $toldOnly = false;
-        if ($areaKeys !== null && $this->permissions->forRecord($caller, Permission::MembersViolationMineView, $personId) === true) {
+        if ($areaKeys !== null && $this->permissions->checkRecord($caller, Permission::MembersViolationMineView, $personId) === true) {
             [$areaKeys, $toldOnly] = [null, true];
         }
         if ($areaKeys === []) {

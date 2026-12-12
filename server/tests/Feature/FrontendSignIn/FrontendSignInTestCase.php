@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FrontendSignIn;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
@@ -212,7 +212,7 @@ abstract class FrontendSignInTestCase extends SecondFactorPagesTestCase
     protected function inEnvironment(EnvironmentName $name): void
     {
         $this->swap(RuntimeEnvironment::class, new RuntimeEnvironment($name));
-        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, PermissionAnswer::class] as $holds) {
+        foreach ([SignInSessionService::class, SignInSessions::class, SessionRolePowers::class, RolePowers::class, PermissionFunction::class, Authorizer::class] as $holds) {
             $this->app->forgetInstance($holds);
         }
     }

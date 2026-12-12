@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Support\Api\Caller;
 use App\Support\Permissions\PersonHoldings;
 use Closure;
@@ -17,7 +17,7 @@ use Closure;
  * certification, forgets everything kept, so the next question reads the change, and forgets what the
  * makers of keys hold too ({@see KeyMakerHoldingsMemo}), since a key's maker holds by the same roles.
  */
-final class HoldingsMemo implements HoldingsCache
+final class HoldingsMemo implements GrantsCache
 {
     /** @var \WeakMap<Caller, PersonHoldings> */
     private \WeakMap $kept;

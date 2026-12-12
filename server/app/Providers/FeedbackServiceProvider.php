@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -64,7 +64,7 @@ final class FeedbackServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('feedbackReportId', fn (): PathRecordResolver => $this->app->make(FeedbackReportPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer('feedbackReportId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportAnswer => $this->app->make(FeedbackReportAnswers::class)->of([$report])[0]));
+        $this->app->make(PathRecords::class)->registerResource('feedbackReportId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'feedbackReportId', FeedbackReport::class, ReadFeedbackReport::class, fn (FeedbackReport $report): FeedbackReportAnswer => $this->app->make(FeedbackReportAnswers::class)->of([$report])[0]));
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::screenshot());
         $this->app->make(FilePurposes::class)->declare(FeedbackFiles::video());
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(FeedbackReportReferenceHolder::class));

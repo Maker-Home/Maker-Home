@@ -25,7 +25,7 @@ final class TwoClientAddsAtOnceTest extends IntegrationKeysTestCase
     public function test_two_runs_under_one_new_name_make_one_client_and_one_key_and_one_is_refused(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $name = 'Frontend '.$this->ids->next()->value;
         $options = ['--for' => $admin->public_id, '--name' => $name, '--return-address' => ['https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return'], '--frontend-key' => true];
         $gate = 'test.gate:clientAdd-'.bin2hex(random_bytes(4));

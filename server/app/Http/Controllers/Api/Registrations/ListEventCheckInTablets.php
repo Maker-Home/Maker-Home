@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Hardware\CheckInTabletList;
 use App\Models\Events\Event;
@@ -28,12 +28,12 @@ final readonly class ListEventCheckInTablets
     /**
      * @param  HardwarePointing  $pointing  The tablets.
      * @param  CheckInTabletAnswers  $answers  Each tablet's answer.
-     * @param  PermissionAnswer  $permissions  Whether the caller reaches the class's hardware.
+     * @param  Authorizer  $permissions  Whether the caller reaches the class's hardware.
      */
     public function __construct(
         private HardwarePointing $pointing,
         private CheckInTabletAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -45,7 +45,7 @@ final readonly class ListEventCheckInTablets
      */
     public function __invoke(Request $request, Event $eventId): CheckInTabletList|Refusal
     {
-        $reached = $this->permissions->forRecord(Caller::of($request), [Permission::EventsCheckInTabletView, Permission::EventsCheckInTabletMineView], new EventHardware($eventId));
+        $reached = $this->permissions->checkRecord(Caller::of($request), [Permission::EventsCheckInTabletView, Permission::EventsCheckInTabletMineView], new EventHardware($eventId));
         if ($reached instanceof Refusal) {
             return $reached;
         }

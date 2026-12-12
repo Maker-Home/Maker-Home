@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Courses\ListCourseInstructors;
 use App\Http\Resources\Courses\CourseInstructor;
 use App\Models\Courses\Course;
@@ -23,7 +23,7 @@ use App\Support\Courses\CourseForAudience;
  * answered to a caller the list would not give the line: one without the permission the list declares for
  * the course, or one who may not see the person's name, nor for a person not on the list.
  */
-final readonly class CourseInstructorRecordAnswer implements PathRecordAnswer
+final readonly class CourseInstructorRecordAnswer implements PathRecordResource
 {
     /** The name a line of a course's instructors is registered under, the record's type. */
     public const string NAME = 'courseInstructor';
@@ -47,7 +47,7 @@ final readonly class CourseInstructorRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?CourseInstructor
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?CourseInstructor
     {
         $named = $path->records[CourseRecordAnswer::PARAMETER] ?? null;
         $person = $path->records['personId'] ?? null;

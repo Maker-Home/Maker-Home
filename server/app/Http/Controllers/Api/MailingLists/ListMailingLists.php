@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MailingLists;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\MailingLists\ListMailingListsRequest;
@@ -33,14 +33,14 @@ final readonly class ListMailingLists
     /**
      * @param  MailingListBook  $lists  The lists.
      * @param  MailingListAnswers  $answers  The answer for each.
-     * @param  PermissionAnswer  $permissions  The words a caller is refused the permission to view the lists in.
+     * @param  Authorizer  $permissions  The words a caller is refused the permission to view the lists in.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
         private MailingListBook $lists,
         private MailingListAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -78,7 +78,7 @@ final readonly class ListMailingLists
         if ($caller->isNobody()) {
             return StandardRefusals::noCredential();
         }
-        $answer = $this->permissions->forOperation($caller, Permission::MessagesMailingListView);
+        $answer = $this->permissions->checkOperation($caller, Permission::MessagesMailingListView);
         $this->after->run(function () use ($caller): void {
             $this->refusals->refusedPermission($caller->logName());
         });

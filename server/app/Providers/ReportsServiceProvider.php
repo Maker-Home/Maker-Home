@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Files\StoredFileType;
@@ -296,8 +296,8 @@ final class ReportsServiceProvider extends ServiceProvider
         $paths->register('reportRunId', fn (): PathRecordResolver => $this->app->make(ReportRunPathResolver::class));
         $paths->register('savedViewId', fn (): PathRecordResolver => $this->app->make(SavedViewPathResolver::class));
         $paths->register('reportScheduleId', fn (): PathRecordResolver => $this->app->make(ReportSchedulePathResolver::class));
-        $paths->registerAnswer('savedViewId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'savedViewId', SavedViewRecord::class, ListSavedViews::class, fn (SavedViewRecord $view, Caller $caller): SavedView => $this->app->make(SavedViewAnswers::class)->one($view, $caller)));
-        $paths->registerAnswer('reportScheduleId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'reportScheduleId', ReportScheduleRecord::class, ListReportSchedules::class, fn (ReportScheduleRecord $schedule): ReportSchedule => ReportSchedule::of($schedule, $this->app->make(ReportSchedules::class)->namesOf($schedule))));
+        $paths->registerResource('savedViewId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'savedViewId', SavedViewRecord::class, ListSavedViews::class, fn (SavedViewRecord $view, Caller $caller): SavedView => $this->app->make(SavedViewAnswers::class)->one($view, $caller)));
+        $paths->registerResource('reportScheduleId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'reportScheduleId', ReportScheduleRecord::class, ListReportSchedules::class, fn (ReportScheduleRecord $schedule): ReportSchedule => ReportSchedule::of($schedule, $this->app->make(ReportSchedules::class)->namesOf($schedule))));
         $this->app->make(PathParameterSchemas::class)->declare('reportKey', 'The report\'s key.', pattern: ReportKeyPathResolver::KEY_PATTERN, maxLength: ReportKeyPathResolver::KEY_MAX_LENGTH);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReportsReferenceHolder::class));

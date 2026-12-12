@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\AppData;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Models\SignIn\Client;
@@ -17,7 +17,7 @@ use App\Support\PublicId;
  * server stores and gives back and reads no meaning into. Only the person reads it, through that app,
  * or through a personal token. It is no part of the person's record.
  */
-final readonly class AppData implements PersonRecordAnswer
+final readonly class AppData implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person it is about.
@@ -46,7 +46,7 @@ final readonly class AppData implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

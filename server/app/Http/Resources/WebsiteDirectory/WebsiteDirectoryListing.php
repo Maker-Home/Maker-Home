@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\WebsiteDirectory;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\WebsiteDirectoryAgeReason;
 use App\Models\People\Person;
@@ -22,7 +22,7 @@ use App\Support\WebsiteDirectory\ShownEntry;
  * is told why, and keeps their choices for the day it no longer does (D231). Certifications are chosen
  * now and shown once a later phase records them.
  */
-final readonly class WebsiteDirectoryListing implements PersonRecordAnswer
+final readonly class WebsiteDirectoryListing implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person.
@@ -71,7 +71,7 @@ final readonly class WebsiteDirectoryListing implements PersonRecordAnswer
      * The person whose choices these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PlanChildren;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\StatedAge;
@@ -46,7 +46,7 @@ final readonly class ChangePersonDateOfBirth
      * @param  PersonViews  $views  Reads what the answer says.
      * @param  ActedByCaller  $actors  Who the caller acts as: its person, or an integration key.
      * @param  ResponsiblePerson  $responsible  The maker of an integration key that calls.
-     * @param  PermissionAnswer  $permissions  Whether the caller is shown the person's age.
+     * @param  Authorizer  $permissions  Whether the caller is shown the person's age.
      * @param  PlanChildren  $plans  The age band a plan added the person in.
      * @param  PersonAges  $ages  Which side of 18 a day puts the person.
      * @param  Guardianships  $guardians  Whether a guardian is on record for the person.
@@ -57,7 +57,7 @@ final readonly class ChangePersonDateOfBirth
         private PersonViews $views,
         private ActedByCaller $actors,
         private ResponsiblePerson $responsible,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PlanChildren $plans,
         private PersonAges $ages,
         private Guardianships $guardians,

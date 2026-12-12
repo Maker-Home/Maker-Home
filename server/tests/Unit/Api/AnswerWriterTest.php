@@ -30,7 +30,7 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\People\SampleAnswer;
 use Tests\Support\Api\People\SampleChange;
 use Tests\Support\Api\RecordingFieldsShown;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
  * What an operation returns becomes its answer: typed fields in order, each value in its API form, a
@@ -40,7 +40,7 @@ use Tests\Support\Api\ScriptedPermissionAnswer;
  */
 final class AnswerWriterTest extends TestCase
 {
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private Caller $caller;
 
@@ -52,7 +52,7 @@ final class AnswerWriterTest extends TestCase
     #[\Override]
     protected function setUp(): void
     {
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
         $this->link = new Caller(CredentialType::Link, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::PayLink]);
         $this->subject = PublicId::fromBits(str_repeat("\3", 16));

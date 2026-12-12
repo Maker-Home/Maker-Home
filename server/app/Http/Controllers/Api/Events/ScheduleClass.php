@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Events;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Events\ScheduleClassRequest;
 use App\Http\Resources\Calendar\CalendarEvent;
@@ -30,13 +30,13 @@ final readonly class ScheduleClass
      * @param  ClassScheduling  $scheduling  Schedules it.
      * @param  PersonRecords  $people  The caller's person.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read every event, for the words of a double booking.
+     * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private ClassScheduling $scheduling,
         private PersonRecords $people,
         private EventReadAnswers $answers,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -63,7 +63,7 @@ final readonly class ScheduleClass
         if ($person === null) {
             throw new \LogicException('events.event.mine.create is for a person: the permission step refuses a call without one.');
         }
-        $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
+        $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true);
 
         return $event instanceof Refusal ? $event : $this->answers->of([$event], $caller)[0];
     }

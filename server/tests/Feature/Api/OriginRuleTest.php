@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -18,8 +18,8 @@ use Carbon\CarbonImmutable;
 use Tests\ApiTestCase;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\Api\ScriptedReauthentications;
 
 /**
@@ -33,7 +33,7 @@ final class OriginRuleTest extends ApiTestCase
 
     private ScriptedCallerIdentifier $callers;
 
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private PublicId $memberId;
 
@@ -44,9 +44,9 @@ final class OriginRuleTest extends ApiTestCase
     {
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, new ScriptedReauthentications);
         $book = SampleOperations::register($this->app);
         $ids = $this->app->make(PublicIdGenerator::class);

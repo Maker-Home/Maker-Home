@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
@@ -27,18 +27,18 @@ final class CheckInTabletPresetTest extends CheckInTabletTestCase
         $keyId = PublicId::fromText($this->keyOf($tablet)->public_id);
         $this->assertInstanceOf(PublicId::class, $keyId);
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
-        $permissions = $this->app->make(PermissionAnswer::class);
+        $permissions = $this->app->make(Authorizer::class);
         $preset = HardwareType::CheckInTablet->permissions();
         $atClass = static fn (Permission $permission): bool => in_array(Relationship::Instructor, $permission->mine()?->builtInRelationships() ?? [], true);
 
         $this->assertSame([Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView, Permission::EventsCheckInSignatureRequestCreate], array_values(array_filter($preset, $atClass)), 'Three of the preset\'s keys have a mine twin an instructor of the class holds.');
         foreach ($preset as $permission) {
-            $this->assertSame(! $atClass($permission), $permissions->forRecord($caller, $permission, $at['event']) === true, "{$permission->value} before the tablet is pointed.");
+            $this->assertSame(! $atClass($permission), $permissions->checkRecord($caller, $permission, $at['event']) === true, "{$permission->value} before the tablet is pointed.");
         }
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         foreach ($preset as $permission) {
-            $this->assertTrue($permissions->forRecord($caller, $permission, $at['event']) === true, "{$permission->value} at the class the tablet is pointed at.");
-            $this->assertSame(! $atClass($permission), $permissions->forRecord($caller, $permission, $second['event']) === true, "{$permission->value} at another class.");
+            $this->assertTrue($permissions->checkRecord($caller, $permission, $at['event']) === true, "{$permission->value} at the class the tablet is pointed at.");
+            $this->assertSame(! $atClass($permission), $permissions->checkRecord($caller, $permission, $second['event']) === true, "{$permission->value} at another class.");
         }
     }
 }

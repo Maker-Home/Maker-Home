@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Permissions;
 
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
@@ -12,11 +12,11 @@ use App\Support\Refusal;
 /**
  * A test's own answers to the permission function's two questions for one key (docs/design.md PRM-1), which
  * {@see AnswersEachKey} asks of each key an operation names in turn. Such a function is asked, too, what the
- * real one is asked of a record's reach and of every record ({@see RecordReach}), which {@see AnswersEachKey}
+ * real one is asked of a record's reach and of every record ({@see RecordAuthorization}), which {@see AnswersEachKey}
  * answers from its own answers: the test case puts it in that place wherever a test puts it in the permission
  * function's, so an id that names nothing is answered by what the test's function holds for every record.
  */
-interface AnswersOneKey extends RecordReach
+interface AnswersOneKey extends RecordAuthorization
 {
     /**
      * The test's own answer for an operation that asks one key.

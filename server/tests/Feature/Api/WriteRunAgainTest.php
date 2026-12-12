@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
@@ -25,7 +25,7 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\EveryRecordPermissionAnswer;
+use Tests\Support\Api\EveryRecordAuthorizer;
 use Tests\Support\Api\People\RunAgainScript;
 use Tests\Support\Api\RecordingRefusedPermissions;
 use Tests\Support\Api\RunAgainOperations;
@@ -78,7 +78,7 @@ final class WriteRunAgainTest extends ApiTestCase
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers->accept('memberToken', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
-        $this->swap(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
+        $this->swap(Authorizer::class, new EveryRecordAuthorizer(true));
         $this->reauthentications = new ScriptedReauthentications;
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->refused = new RecordingRefusedPermissions;

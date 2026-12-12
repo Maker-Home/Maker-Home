@@ -191,7 +191,7 @@ final class AdminCommandsTest extends SignInPagesTestCase
     {
         $made = $this->app->make(SecondFactorPagesFixture::class)->withAuthenticator(self::PASSWORD);
         $admin = $made['person'];
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $for = $this->people->person();
 
         [$exitCode, $output] = $this->runCommand('mh:admin:add', ['address' => $made['address'], '--person' => $admin->public_id, '--for' => $for->public_id]);

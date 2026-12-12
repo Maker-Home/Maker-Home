@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\ShapedPathRecordResource;
 
 /**
  * The shapes one record is given in, in the fixed order the check of a write's `If-Match` tries them
- * (docs/design.md API-26, {@see ShapedPathRecordAnswer}): each built only when it is reached.
+ * (docs/design.md API-26, {@see ShapedPathRecordResource}): each built only when it is reached.
  */
 final readonly class RecordShapes
 {

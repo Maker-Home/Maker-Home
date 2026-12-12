@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -51,15 +51,15 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $needed = $this->expiring();
         $this->giveRole($holder, $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]));
 
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Never held, it does not count.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Never held, it does not count.');
         $this->grantTo($holder, $needed);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Current counts.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Current counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS - 2));
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Due for renewal counts.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Due for renewal counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Expired, it stops at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'Expired, it stops at the next call.');
         $this->grantTo($holder, $needed);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView), 'A renewal gives it again at the next call.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView), 'A renewal gives it again at the next call.');
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $holder->id)->whereNotNull('ends_at')->count(), 'Nothing of the holding is written.');
     }
 
@@ -82,14 +82,14 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->grantTo($revoked, $expiring);
         $this->grantTo($halfway, $expiring);
 
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonListView), 'Each certification it needs must count.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($halfway), Permission::MembersPersonListView), 'Each certification it needs must count.');
         $this->grantTo($halfway, $forever);
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($halfway), Permission::MembersPersonListView));
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($halfway), Permission::MembersPersonListView));
         $this->revoke($this->stored(CertificationHolding::class)->where('person_id', $revoked->id)->sole());
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($revoked), Permission::MembersPersonListView), 'A revocation stops it at the next call.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($revoked), Permission::MembersPersonListView), 'A revocation stops it at the next call.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + self::RENEWABLE_DAYS + 1));
-        $this->assertRefusedWith('permissionMissing', $this->answers()->forOperation($this->callerNow($lapses), Permission::MembersPersonListView), 'Lapsed, it does not count.');
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($plain), Permission::MembersPersonListView), 'A role that needs nothing is untouched.');
+        $this->assertRefusedWith('permissionMissing', $this->answers()->checkOperation($this->callerNow($lapses), Permission::MembersPersonListView), 'Lapsed, it does not count.');
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($plain), Permission::MembersPersonListView), 'A role that needs nothing is untouched.');
     }
 
     public function test_every_reader_of_who_holds_a_role_follows_a_needed_certification(): void
@@ -118,7 +118,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
 
         $this->assertSame(array_fill_keys(array_keys($readers()), true), $readers(), 'Each reader finds the holder while the certification counts.');
         $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $this->app->make(HoldingsCache::class)->forget();
+        $this->app->make(GrantsCache::class)->forget();
         $this->assertSame(array_fill_keys(array_keys($readers()), false), $readers(), 'Each reader leaves the holder out once it does not.');
         $this->assertTrue($holdings->inDate()->where('person_id', $holder->id)->where('role_id', $role->id)->exists(), 'The holding itself is untouched, for an admin to end.');
         // The board's role is shared with the other tests of the run, so what it needs is put back.
@@ -133,7 +133,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $this->makerOf($made)->id)->sole()->role_id)->sole();
 
         $this->setNeeds($role, [$this->carrying([])]);
-        $this->app->make(HoldingsCache::class)->forget();
+        $this->app->make(GrantsCache::class)->forget();
 
         $this->assertContains(Permission::MembersPersonListView, $keys->heldBy($made->key->publicId()), 'The key keeps what it was given.');
         $this->assertTrue($keys->standingOf($made->key)->outlivesMaker, 'Its maker no longer holds it, so it is listed.');
@@ -181,7 +181,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
 
         $this->giveRole($holder, $role);
 
-        $this->assertTrue($this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::SystemGlobalAdmin), 'It keeps working past a certification it never had.');
+        $this->assertTrue($this->answers()->checkAllRecords($this->callerNow($holder), Permission::SystemGlobalAdmin), 'It keeps working past a certification it never had.');
         // The system admins are a set: the order they are read in is nobody's promise.
         $this->assertEqualsCanonicalizing([...$before, $holder->id], $holdings->lastingSystemAdmins(), 'Its holder keeps the system run.');
         $this->assertSame([], $this->app->make(RoleNeeds::class)->wouldStop($role, [$this->carrying([])]), 'Nobody would stop.');
@@ -197,7 +197,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $role = $this->roleNeeding([Permission::SystemGlobalAdmin], [$needed]);
         $this->giveRole($holder, $role);
         $this->giveRole($boardMember, $this->stored(Role::class)->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->sole());
-        $this->app->make(SystemAdmins::class)->make($otherAdmin);
+        $this->app->make(SystemAdmins::class)->grant($otherAdmin);
         $this->grantTo($holder, $needed);
 
         $this->assertSame([], $this->stoppedAnnounced($holder), 'Nothing while it counts.');
@@ -217,7 +217,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->assertContains($boardMember->id, $told, 'The board is told.');
         $this->assertContains($otherAdmin->id, $told, 'Every other system admin is told.');
         $this->assertNotContains($holder->id, $told, 'The holder is never told by it.');
-        $this->assertTrue($this->answers()->holdsForEveryRecord($this->callerNow($holder), Permission::SystemGlobalAdmin), 'It keeps working all the while.');
+        $this->assertTrue($this->answers()->checkAllRecords($this->callerNow($holder), Permission::SystemGlobalAdmin), 'It keeps working all the while.');
     }
 
     public function test_a_revocation_tells_at_once_and_a_role_without_the_global_admin_permission_is_never_announced(): void
@@ -228,7 +228,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $plainRole = $this->roleNeeding([Permission::MembersPersonIdentify, Permission::MembersPersonListView], [$needed]);
         $this->giveRole($holder, $role);
         $this->giveRole($holder, $plainRole);
-        $this->app->make(SystemAdmins::class)->make($this->people->person());
+        $this->app->make(SystemAdmins::class)->grant($this->people->person());
         $holding = $this->grantTo($holder, $needed);
 
         $this->revoke($holding);

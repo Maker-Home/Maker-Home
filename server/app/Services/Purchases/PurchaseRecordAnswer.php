@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Purchases;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Purchases\CompletePurchase;
 use App\Http\Controllers\Api\Purchases\ReadPurchase;
 use App\Http\Resources\Purchases\Purchase as PurchaseAnswer;
@@ -26,7 +26,7 @@ use Illuminate\Routing\Route;
  * for placing what it buys before the row ({@see PurchasePlacing::lockToComplete()}): where the request's
  * route is that write, the check takes those, in the order that write takes them.
  */
-final readonly class PurchaseRecordAnswer implements PathRecordAnswer
+final readonly class PurchaseRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a purchase. */
     public const string PARAMETER = 'purchaseId';
@@ -54,7 +54,7 @@ final readonly class PurchaseRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PurchaseAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PurchaseAnswer
     {
         $named = self::provenIn($path, $this->request, $this->purchases);
         if ($named === null) {

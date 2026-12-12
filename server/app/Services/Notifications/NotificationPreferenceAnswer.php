@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Notifications;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Messages\ListPersonNotificationPreferences;
 use App\Http\Resources\Messages\NotificationPreference;
 use App\Models\People\Person;
@@ -21,7 +21,7 @@ use App\Support\Notifications\PersonNotification;
  * {@see ListPersonNotificationPreferences} answers for that notification, and nothing to a caller the list's
  * permission does not reach for that person ({@see ReadPermission}), who so drew no version.
  */
-final readonly class NotificationPreferenceAnswer implements PathRecordAnswer
+final readonly class NotificationPreferenceAnswer implements PathRecordResource
 {
     /** The name a write of a person's choice of a notification declares its `If-Match` of. */
     public const string NAME = 'notificationPreference';
@@ -45,7 +45,7 @@ final readonly class NotificationPreferenceAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another write of the person's choices holds the lock past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?NotificationPreference
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?NotificationPreference
     {
         $person = $path->records['personId'] ?? null;
         $notification = $path->records['notificationKey'] ?? null;

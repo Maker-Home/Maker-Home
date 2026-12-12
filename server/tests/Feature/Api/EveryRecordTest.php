@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
@@ -34,8 +34,8 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\AllOrNoRecordsPermissionAnswer;
-use Tests\Support\Api\EveryRecordPermissionAnswer;
+use Tests\Support\Api\AllOrNoRecordsAuthorizer;
+use Tests\Support\Api\EveryRecordAuthorizer;
 use Tests\Support\Api\People\ReadSampleStatus;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
@@ -114,7 +114,7 @@ final class EveryRecordTest extends ApiTestCase
             $this->assertInstanceOf(SavedView::class, $actors->actingAs(FakeActorContext::person(), fn (): SavedView|Refusal => DB::transaction(fn (): SavedView|Refusal => $this->app->make(SavedViews::class)->create($signedIn['person'], $report, 'A view', null, []))));
 
             $route->flushController();
-            $this->swap(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(true));
+            $this->swap(Authorizer::class, new AllOrNoRecordsAuthorizer(true));
             $allowed = $this->callOperation('GET', '/'.$declared->path, headers: $headers);
             if ($allowed->getStatusCode() === 400 && $allowed->json('error.fields.search') !== null) {
                 // A search across the system needs its words, and each line it gives is read through the permission of its record's own list, as the search part's own tests hold.
@@ -130,7 +130,7 @@ final class EveryRecordTest extends ApiTestCase
 
             // The route keeps the controller it made, with the permission function it was given.
             $route->flushController();
-            $this->swap(PermissionAnswer::class, new AllOrNoRecordsPermissionAnswer(false));
+            $this->swap(Authorizer::class, new AllOrNoRecordsAuthorizer(false));
             $refused = $this->callOperation('GET', '/'.$declared->path, headers: $headers);
             $this->assertFalse($refused->getStatusCode() === 200 && self::holdsARecord($refused), "{$declared->operationId}: it answered a record the permission function refused.");
             $this->assertContains($refused->getStatusCode(), [200, 404], $declared->operationId);
@@ -175,14 +175,14 @@ final class EveryRecordTest extends ApiTestCase
      *
      * @param  bool  $forEveryRecord  What it answers for every record.
      */
-    private function answers(bool $forEveryRecord): EveryRecordPermissionAnswer
+    private function answers(bool $forEveryRecord): EveryRecordAuthorizer
     {
         $ids = $this->app->make(PublicIdGenerator::class);
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
-        $answers = new EveryRecordPermissionAnswer($forEveryRecord);
-        $this->swap(PermissionAnswer::class, $answers);
+        $answers = new EveryRecordAuthorizer($forEveryRecord);
+        $this->swap(Authorizer::class, $answers);
 
         return $answers;
     }

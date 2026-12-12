@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Notifications;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Notifications\MessageActivity;
@@ -32,12 +32,12 @@ final readonly class MessageActivitySource implements ActivitySource
     /**
      * @param  \Closure(): Caller  $caller  Who is calling now, to tell the broadcast only to a caller who may read broadcasts.
      * @param  BroadcastBook  $broadcasts  The broadcasts the messages were of.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read broadcasts.
+     * @param  Authorizer  $permissions  Whether the caller may read broadcasts.
      */
     public function __construct(
         private \Closure $caller,
         private BroadcastBook $broadcasts,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -96,7 +96,7 @@ final readonly class MessageActivitySource implements ActivitySource
         $bound->keep($query, 'created_at', 'public_id');
         $messages = $bound->ordered($query, 'created_at', 'public_id')->limit($limit)->get(self::COLUMNS)->all();
         $broadcastKeys = array_values(array_filter(array_map(static fn (Message $message): ?int => $message->broadcast_id, $messages)));
-        $broadcasts = $broadcastKeys !== [] && $this->permissions->holdsForEveryRecord(($this->caller)(), Permission::MessagesBroadcastView) === true ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
+        $broadcasts = $broadcastKeys !== [] && $this->permissions->checkAllRecords(($this->caller)(), Permission::MessagesBroadcastView) === true ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
         $lines = [];
         foreach ($messages as $message) {
             $facts = $message->notification_key === null ? [] : ['notificationKey' => $message->notification_key];

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -109,7 +109,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         [, $asMinor] = $this->signedIn(person: $minor);
         $caller = $this->app->make(CallerFixture::class)->caller($minor);
 
-        $this->assertContains(VisibilityClass::Profile, $this->app->make(PermissionAnswer::class)->visibleClasses($caller, $guardian->publicId()), 'The child sees their guardian\'s profile.');
+        $this->assertContains(VisibilityClass::Profile, $this->app->make(Authorizer::class)->visibleClasses($caller, $guardian->publicId()), 'The child sees their guardian\'s profile.');
         $this->callOperation('GET', $this->personPath($guardian, 'photo'), headers: $asMinor)->assertStatus(403);
         $mention = (array) $this->app->make(AnswerWriter::class)->fields(new MailingListMember('someone@example.org', Reference::of($guardian)), $caller)['person'];
         $this->assertSame(['id', 'etag', 'name'], array_keys($mention), 'The address is left out where its read refuses the picture.');

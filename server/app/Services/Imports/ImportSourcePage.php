@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Integrations\PluginPageSource;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunState;
@@ -41,7 +41,7 @@ final readonly class ImportSourcePage implements PluginPageSource
      * @param  ImportRuns  $runs  The runs.
      * @param  ScheduledJobs  $scheduled  The jobs a person scheduled.
      * @param  ScheduledJobEvents  $events  The organization's time zone, which a daily job runs in.
-     * @param  PermissionAnswer  $permissions  Which acts the caller may take.
+     * @param  Authorizer  $permissions  Which acts the caller may take.
      * @param  ClockInterface  $clock  The time now.
      * @param  SettingsReader  $settings  The import's own schedule's two intervals.
      */
@@ -49,7 +49,7 @@ final readonly class ImportSourcePage implements PluginPageSource
         private ImportRuns $runs,
         private ScheduledJobs $scheduled,
         private ScheduledJobEvents $events,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ClockInterface $clock,
         private SettingsReader $settings,
     ) {}
@@ -120,11 +120,11 @@ final readonly class ImportSourcePage implements PluginPageSource
 
         return PluginSection::ofImportRuns(new ImportRunsSection(
             $plugin->id,
-            $this->permissions->forOperation($caller, Permission::SystemImportRunCreate) === true,
-            $this->permissions->forOperation($caller, Permission::SystemImportLinkCreate) === true,
-            $this->permissions->forOperation($caller, Permission::SystemImportLinkDelete) === true,
-            $this->permissions->forOperation($caller, Permission::SystemImportRunSettleGoneRecord) === true,
-            $this->permissions->forOperation($caller, Permission::MembersImportRefreshCreate) === true,
+            $this->permissions->checkOperation($caller, Permission::SystemImportRunCreate) === true,
+            $this->permissions->checkOperation($caller, Permission::SystemImportLinkCreate) === true,
+            $this->permissions->checkOperation($caller, Permission::SystemImportLinkDelete) === true,
+            $this->permissions->checkOperation($caller, Permission::SystemImportRunSettleGoneRecord) === true,
+            $this->permissions->checkOperation($caller, Permission::MembersImportRefreshCreate) === true,
             $finished === null ? 0 : $this->runs->waitingForAPerson($finished),
         ));
     }

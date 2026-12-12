@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Reference;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * member for their own work, so it is part of the member's record and only those who see the admin class
  * of the member see it; the member is never given it.
  */
-final readonly class MembershipGraceExtension implements PersonRecordAnswer
+final readonly class MembershipGraceExtension implements PersonRecordResource
 {
     /**
      * @param  string  $until  The last day of grace, in the organization's time zone: the membership stands in grace through it, or through the plan's own grace where that runs later.
@@ -62,7 +62,7 @@ final readonly class MembershipGraceExtension implements PersonRecordAnswer
      * The member whose record it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->memberId;
     }

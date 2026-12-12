@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventRegistrationMessages;
 
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
@@ -40,13 +40,13 @@ final readonly class SendRegistrationMessage
      * @param  RegistrationMessages  $messages  Writes it.
      * @param  RegistrationMessagesInclude  $answers  The answer.
      * @param  ActedByCaller  $actors  Who writes it: the caller's person, or an integration key.
-     * @param  RecordReach  $reach  What the caller is to the registration.
+     * @param  RecordAuthorization  $reach  What the caller is to the registration.
      */
     public function __construct(
         private RegistrationMessages $messages,
         private RegistrationMessagesInclude $answers,
         private ActedByCaller $actors,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class SendRegistrationMessage
             return StandardRefusals::noCredential();
         }
         // A key reaches no registration through a relationship, so it writes as an admin.
-        $through = $by->isKey() ? [] : $this->reach->reachedThrough($caller, [Permission::EventsEventRegistrationMessageCreate, Permission::EventsEventRegistrationMessageMineCreate], $eventRegistrationId);
+        $through = $by->isKey() ? [] : $this->reach->listGrantingRelationships($caller, [Permission::EventsEventRegistrationMessageCreate, Permission::EventsEventRegistrationMessageMineCreate], $eventRegistrationId);
         $written = $this->messages->write($eventRegistrationId, $by, self::writtenAs($through), $request->text());
 
         return $written instanceof RegistrationMessage ? $this->answers->one($eventRegistrationId, $written, $caller) : $written;

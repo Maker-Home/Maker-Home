@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\BilledRecordAnswer;
+use App\Contracts\BilledRecordResource;
 use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -39,7 +39,7 @@ use App\Support\PublicId;
  * is billed to them, so they are given it as their own, whether or not they are related to its person now
  * (PRM-15, EVT-3), and nothing else of that person.
  */
-final readonly class Registration implements BilledRecordAnswer, ShownForRecord
+final readonly class Registration implements BilledRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The registration's id.
@@ -184,7 +184,7 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
      * The person it belongs to: the person registered.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }
@@ -195,7 +195,7 @@ final readonly class Registration implements BilledRecordAnswer, ShownForRecord
      * told who registered it.
      */
     #[\Override]
-    public function billedTo(): ?PublicId
+    public function payerId(): ?PublicId
     {
         return $this->record?->registrarKey() === null ? null : $this->registeredBy?->id;
     }

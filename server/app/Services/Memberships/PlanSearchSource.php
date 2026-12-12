@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -28,9 +28,9 @@ use App\Support\Search\SearchWeight;
 final readonly class PlanSearchSource implements SearchSource
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may view plans.
+     * @param  Authorizer  $permissions  Whether the caller may view plans.
      */
-    public function __construct(private PermissionAnswer $permissions) {}
+    public function __construct(private Authorizer $permissions) {}
 
     /**
      * Plans.
@@ -172,6 +172,6 @@ final readonly class PlanSearchSource implements SearchSource
      */
     private function mayView(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPlanView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::MembersPlanView) === true;
     }
 }

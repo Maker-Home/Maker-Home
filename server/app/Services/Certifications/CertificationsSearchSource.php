@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -35,12 +35,12 @@ final readonly class CertificationsSearchSource implements SearchSource
     public const string COLLECTION = 'certifications';
 
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may list the certifications at all.
+     * @param  Authorizer  $permissions  Whether the caller may list the certifications at all.
      * @param  CertificationLimits  $limits  What the caller's limits reach, as the list keeps to them.
      * @param  Certifications  $certifications  The query the list reads.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationLimits $limits,
         private Certifications $certifications,
     ) {}
@@ -192,6 +192,6 @@ final readonly class CertificationsSearchSource implements SearchSource
      */
     private function lists(Caller $caller): bool
     {
-        return $this->permissions->forOperation($caller, Permission::CertificationsCertificationView) === true;
+        return $this->permissions->checkOperation($caller, Permission::CertificationsCertificationView) === true;
     }
 }

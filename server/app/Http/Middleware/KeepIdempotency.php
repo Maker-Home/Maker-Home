@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\Authorizer;
 use App\Contracts\NamedLock;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\PersonReach;
+use App\Contracts\PersonAuthorization;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Services\Api\IdempotencyKeyStore;
@@ -61,14 +61,14 @@ final readonly class KeepIdempotency
      * @param  IdempotencyKeyStore  $store  The kept answers.
      * @param  NamedLock  $locks  The named locks.
      * @param  OperationDeclarations  $operations  Names the operation.
-     * @param  PermissionAnswer  $permissions  Says what the caller may see of each person a kept answer held.
+     * @param  Authorizer  $permissions  Says what the caller may see of each person a kept answer held.
      * @param  Container  $container  Makes the rule that gave a person a kept answer named by it.
      */
     public function __construct(
         private IdempotencyKeyStore $store,
         private NamedLock $locks,
         private OperationDeclarations $operations,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private Container $container,
     ) {}
 
@@ -150,8 +150,8 @@ final readonly class KeepIdempotency
             }
         }
         foreach ($first->reached as $person) {
-            $reach = $this->container->make($person->type->reach());
-            if (! $reach instanceof PersonReach || ! $reach->stillGives($caller, $person)) {
+            $reach = $this->container->make($person->type->authorization());
+            if (! $reach instanceof PersonAuthorization || ! $reach->isStillGranted($caller, $person)) {
                 return false;
             }
         }

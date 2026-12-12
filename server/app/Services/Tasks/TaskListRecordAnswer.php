@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Tasks;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Tasks\ReadTaskList;
 use App\Http\Resources\Tasks\TaskList;
 use App\Support\Api\Caller;
@@ -18,7 +18,7 @@ use App\Support\Tasks\TaskListInPath;
  * what {@see ReadTaskList} answers of the task list as it then stands. A caller without the read's permission drew no
  * version, and is asked no tag.
  */
-final readonly class TaskListRecordAnswer implements PathRecordAnswer
+final readonly class TaskListRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a task list. */
     public const string PARAMETER = 'taskListKey';
@@ -43,7 +43,7 @@ final readonly class TaskListRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?TaskList
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?TaskList
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof TaskListInPath || ! $this->reads->holdsFor($caller, ReadTaskList::class, $named)) {

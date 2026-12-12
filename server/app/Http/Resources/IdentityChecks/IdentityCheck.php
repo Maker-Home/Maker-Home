@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\IdentityChecks;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Http\Resources\Reference;
 use App\Models\IdentityChecks\IdentityCheck as IdentityCheckRecord;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * see that person's name, or not at all. Who checked it is named where the caller may see that person's
  * name too, and is left out otherwise.
  */
-final readonly class IdentityCheck implements PersonRecordAnswer
+final readonly class IdentityCheck implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The check's id.
@@ -55,7 +55,7 @@ final readonly class IdentityCheck implements PersonRecordAnswer
      * The person whose document it was.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

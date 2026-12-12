@@ -55,7 +55,7 @@ final class MarkedKeyClientTest extends SignInTestCase
     {
         $this->swap(OperatorFacts::class, new FixedOperatorFacts('server-host', 'operator'));
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $before = [DB::table('oauth_clients')->count(), DB::table('integration_keys')->count()];
 
         [$exit, $output] = $this->runCommand('mh:client:add', [

@@ -9,7 +9,7 @@ use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Models\Registrations\EventCheckIn;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\RegistrationAnswers;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -23,12 +23,12 @@ final readonly class ChangeEventCheckIn
     /**
      * @param  CheckIns  $checkIns  Changes it.
      * @param  RegistrationAnswers  $answers  The answer.
-     * @param  RosterReach  $reach  Whether the caller is given the person, and manages events.
+     * @param  RosterAuthorization  $reach  Whether the caller is given the person, and manages events.
      */
     public function __construct(
         private CheckIns $checkIns,
         private RegistrationAnswers $answers,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
     ) {}
 
     /**

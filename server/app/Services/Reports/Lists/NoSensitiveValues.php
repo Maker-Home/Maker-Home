@@ -21,7 +21,7 @@ final readonly class NoSensitiveValues implements AuditReadAllowance
      * @param  VisibilityClass  $class  The class of the field.
      */
     #[\Override]
-    public function maySee(string $personId, VisibilityClass $class): bool
+    public function canSee(string $personId, VisibilityClass $class): bool
     {
         return false;
     }

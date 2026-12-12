@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Hooks;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HostResolver;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -75,7 +75,7 @@ abstract class HooksTestCase extends ApiTestCase
         $this->reauthentications->given = true;
         $this->resolver = new FixedHostResolver(['listener.example.org' => ['93.184.215.14'], 'other.example.org' => ['2606:2800:21f:cb07:6820:80da:af6b:8b2c']]);
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->swap(HostResolver::class, $this->resolver);
         $this->ids = $this->app->make(PublicIdGenerator::class);

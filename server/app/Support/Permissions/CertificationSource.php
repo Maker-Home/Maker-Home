@@ -17,7 +17,7 @@ final readonly class CertificationSource
      * @param  int  $personKey  The holder's row key.
      * @param  int  $holdingKey  The holding's row key.
      * @param  Certification  $certification  The certification held.
-     * @param  list<PermissionGiving>  $givings  What it gives; none where its limit's record is gone.
+     * @param  list<PermissionGrant>  $givings  What it gives; none where its limit's record is gone.
      */
     public function __construct(
         public int $personKey,

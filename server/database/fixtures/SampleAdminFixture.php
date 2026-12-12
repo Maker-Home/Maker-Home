@@ -113,7 +113,7 @@ final readonly class SampleAdminFixture
         return $this->database->transaction(function () use ($address): Person {
             $person = $this->accounts->byAddress($address) ?? $this->made($address, new NewPerson(legalName: SampleAdmin::NAME, email: $address));
             if (! in_array($person->id, $this->holdings->lastingSystemAdmins(), true)) {
-                $this->systemAdmins->make($person);
+                $this->systemAdmins->grant($person);
             }
             if (! $this->passwords->matches($person, SampleAdmin::PASSWORD)) {
                 $this->passwords->set($person, SampleAdmin::PASSWORD);

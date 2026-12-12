@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\ClassReviews;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\ClassReviews\ReadClassReview;
 use App\Http\Resources\ClassReviews\ClassReview as ClassReviewAnswer;
 use App\Models\ClassReviews\ClassReview;
@@ -18,7 +18,7 @@ use App\Support\Api\ResolvedPath;
  * of it locks, and the check takes it first. A caller without the read's permission drew no version, and is
  * asked no tag.
  */
-final readonly class ClassReviewRecordAnswer implements PathRecordAnswer
+final readonly class ClassReviewRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a review. */
     public const string PARAMETER = 'classReviewId';
@@ -39,7 +39,7 @@ final readonly class ClassReviewRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?ClassReviewAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?ClassReviewAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof ClassReview || ! $this->reads->holdsFor($caller, ReadClassReview::class, $named)) {

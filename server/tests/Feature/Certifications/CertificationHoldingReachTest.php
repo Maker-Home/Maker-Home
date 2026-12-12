@@ -90,7 +90,7 @@ final class CertificationHoldingReachTest extends CertificationsTestCase
         $revoke = (string) $this->grant($admin['headers'], $person, $other)->assertStatus(200)->json('id');
 
         // The person is no student of a course they are listed on, so a holding of theirs is not the role's to read,
-        // in the list of their holdings as by its id (PRM-5; RowsReachTest holds a student's).
+        // in the list of their holdings as by its id (PRM-5; RowsAuthorizationTest holds a student's).
         $this->callOperation('GET', $this->holdingsOf($person), headers: $instructor['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('POST', '/api/v1/certificationHoldings/'.$revoke.'/revoke', ['reason' => 'Not theirs.'], $instructor['headers'])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.certificationHolding.revoke');
     }

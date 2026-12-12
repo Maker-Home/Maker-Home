@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Certifications\CertificationGrants;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonAges;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
@@ -293,7 +293,7 @@ final class ImportCoursesTest extends ImportsTestCase
 
     public function test_completing_a_class_of_a_made_course_grants_its_certification_and_one_held_already_is_refused_while_the_completion_stands(): void
     {
-        $this->swap(PermissionAnswer::class, $this->app->make(PermissionFunction::class));
+        $this->swap(Authorizer::class, $this->app->make(PermissionFunction::class));
         $source = $this->classSource();
         $tail = $this->tail();
         $certification = $this->certification("Orientation - Metal Shop {$tail}");

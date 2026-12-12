@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\EventChangeRequests\RequestEventChangeRequest;
@@ -31,13 +31,13 @@ final readonly class RequestEventChange
      * @param  EventChangeRequests  $requests  Makes the request.
      * @param  EventChangeRequestAnswers  $answers  The answer.
      * @param  PersonRecords  $people  Who asks.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read every event, for the words of a double booking.
+     * @param  Authorizer  $permissions  Whether the caller may read every event, for the words of a double booking.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private EventChangeRequestAnswers $answers,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -64,7 +64,7 @@ final readonly class RequestEventChange
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
-        $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
+        $made = $this->requests->request($eventId, $by, $request->ask(), fn (): bool => $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true);
         if ($made instanceof Refusal && $made->code === RefusalCode::PermissionMissing && $made->permission === Permission::EventsEventChangeRequestMineCreate) {
             // A person taken off the class since the permission step: refused at the records, and counted as that step counts it.
             return RecordPermissions::notPermitted($request, Permission::EventsEventChangeRequestMineCreate);

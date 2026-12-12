@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Contracts\Permissions\NeededByRoles;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
@@ -47,7 +47,7 @@ use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Courses\CoursesFor;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 
 /**
  * The answers of the certifications part (docs/design.md CERT-1, CERT-6, CERT-10, SEC-10, R129): a
@@ -73,36 +73,36 @@ final readonly class CertificationAnswers
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  CertificationRefreshers  $refreshers  Each certification's refresher course and its next class.
      * @param  EventRules  $rules  The title of each class a grant came from.
-     * @param  LimitedReach  $limits  Which areas a caller who may see tools or areas only in some reaches.
+     * @param  LimitedAuthorization  $limits  Which areas a caller who may see tools or areas only in some reaches.
      * @param  Areas  $areas  The areas inside each.
      * @param  IntegrationKeyService  $keys  The id of a key that granted or revoked a holding.
      * @param  CertificationSources  $sources  The permissions each certification carries.
      * @param  HoldingUses  $uses  When each holding of a certification that carries permissions was last used.
      * @param  AttachedDocumentAnswers  $documents  The documents each certification carries.
      * @param  NeededByRoles  $roles  The roles of each holder that need the certification held.
-     * @param  PermissionAnswer  $permissions  Which courses a caller reaches, and whether they read or manage every course.
+     * @param  Authorizer  $permissions  Which courses a caller reaches, and whether they read or manage every course.
      * @param  CertificationRequirements  $requirements  What each certification requires.
      * @param  Requirements  $lists  The agreements the requirements name.
      * @param  DocumentVersions  $versions  The version each agreement required stands at.
-     * @param  RecordReach  $reach  Whether a caller may grant a certification, asked without counting as a use.
+     * @param  RecordAuthorization  $reach  Whether a caller may grant a certification, asked without counting as a use.
      */
     public function __construct(
         private CertificationHoldings $holdings,
         private PersonMentions $mentions,
         private CertificationRefreshers $refreshers,
         private EventRules $rules,
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private Areas $areas,
         private IntegrationKeyService $keys,
         private CertificationSources $sources,
         private HoldingUses $uses,
         private AttachedDocumentAnswers $documents,
         private NeededByRoles $roles,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationRequirements $requirements,
         private Requirements $lists,
         private DocumentVersions $versions,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -287,14 +287,14 @@ final readonly class CertificationAnswers
         $refreshers = $this->refreshers->of(array_values($certifications));
         $carries = [];
         foreach ($this->sources->givingsOfEach(array_values($certifications)) as $certificationKey => $givings) {
-            $carried = array_map(static fn (PermissionGiving $giving): string => $giving->permission->value, $givings);
+            $carried = array_map(static fn (PermissionGrant $giving): string => $giving->permission->value, $givings);
             $carries[$certificationKey] = array_values(array_filter(Permission::cases(), static fn (Permission $permission): bool => in_array($permission->value, $carried, true)));
         }
         $carrying = array_values(array_filter($holdings, static fn (CertificationHolding $holding): bool => ($carries[$holding->certification_id] ?? []) !== []));
         $used = $this->uses->lastUsedAt(HoldingType::CertificationHolding, array_map(static fn (CertificationHolding $holding): int => $holding->id, $carrying));
         // What each certification carries is presented to the caller, those they may read, while a holding of it can still be theirs.
         $documents = $this->documents->ofCertifications(array_keys($certifications), $caller);
-        $needing = $this->roles->rolesNeeding(array_map(static fn (CertificationHolding $holding): int => $holding->person_id, $holdings), array_keys($certifications));
+        $needing = $this->roles->listRolesRequiring(array_map(static fn (CertificationHolding $holding): int => $holding->person_id, $holdings), array_keys($certifications));
         $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationHolding $holding): array => [$last[$holding->id] ?? throw new \LogicException('A holding has a grant.'), $holding], $holdings));
         $answers = [];
         foreach ($holdings as $holding) {
@@ -427,8 +427,8 @@ final readonly class CertificationAnswers
             return false;
         }
 
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true;
     }
 
     /**
@@ -440,7 +440,7 @@ final readonly class CertificationAnswers
      */
     private function audiencesOf(Caller $caller): array
     {
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
+        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
     }
 
     /**
@@ -453,7 +453,7 @@ final readonly class CertificationAnswers
      */
     private function within(Caller $caller, Permission $permission): ?array
     {
-        $limited = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+        $limited = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
 
         return $limited === null ? null : $this->areas->keysWithin($limited);
     }
@@ -481,7 +481,7 @@ final readonly class CertificationAnswers
 
                 continue;
             }
-            $mayGrant[$holding->certification_id] ??= $this->reach->forRecordUnstamped($caller, Permission::CertificationsCertificationHoldingCreate, $holding->certification) === true;
+            $mayGrant[$holding->certification_id] ??= $this->reach->checkRecordUnstamped($caller, Permission::CertificationsCertificationHoldingCreate, $holding->certification) === true;
             if ($mayGrant[$holding->certification_id]) {
                 $shown[$grant->id] = true;
             }

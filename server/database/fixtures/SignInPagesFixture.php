@@ -93,7 +93,7 @@ final readonly class SignInPagesFixture
     public function systemAdminWithoutSecondFactor(string $password): array
     {
         $made = $this->withPassword($password);
-        $this->systemAdmins->make($made['person']);
+        $this->systemAdmins->grant($made['person']);
 
         return $made;
     }

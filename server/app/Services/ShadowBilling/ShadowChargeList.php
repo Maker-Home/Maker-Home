@@ -59,7 +59,7 @@ final readonly class ShadowChargeList
                 $people[$person->id] = $person;
             }
         }
-        $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($caller, array_values($people));
+        $seen = $people === [] ? [] : $this->visible->listVisibleClasses($caller, array_values($people));
         $shown = array_filter($people, static fn (Person $payer): bool => in_array(VisibilityClass::Money, $seen[$payer->public_id], true));
         $given = array_values(array_filter($compared, static fn (ComparedCharge $charge): bool => isset($shown[$charge->payerKey])));
         $sliced = $this->pager->slice($given, $page, static fn (ComparedCharge $charge): string => implode(' ', $charge->order()), boundTo: 'shadowCharges');

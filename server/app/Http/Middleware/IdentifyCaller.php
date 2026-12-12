@@ -99,7 +99,7 @@ final readonly class IdentifyCaller
         if ($key === null) {
             return $connection->callerAddress();
         }
-        $facts = $this->addresses->ofCaller($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
+        $facts = $this->addresses->getCallerAddress($request, $connection, new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id));
 
         return $facts instanceof AddressFacts ? $facts->callerAddress() : $connection->callerAddress();
     }

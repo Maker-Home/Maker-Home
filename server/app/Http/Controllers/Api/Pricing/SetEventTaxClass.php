@@ -72,7 +72,7 @@ final readonly class SetEventTaxClass
         if ($this->answers->readable($eventId, $caller) === null) {
             return RecordPermissions::notPermitted($request, Permission::EventsEventView);
         }
-        if ($this->events->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
+        if ($this->events->lockAndGet(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }
         $event = $this->taxClasses->set($eventId, $request->pricingLevelId(), $lineType->type, $request->taxClassKey(), $request->advisedBy());

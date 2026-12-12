@@ -18,5 +18,5 @@ interface SharedRecord
     /**
      * The permission whose holders it is shared with; null where its maker has not shared it.
      */
-    public function sharedWith(): ?Permission;
+    public function sharedPermission(): ?Permission;
 }

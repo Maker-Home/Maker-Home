@@ -23,9 +23,9 @@ final class AgeLineGlobalAdminTest extends RegistrationsTestCase
         $event = $this->eventWithAgeLines([['fromAge' => 0, 'line' => AgeLine::NotAtAll]], $start);
         $day = CarbonImmutable::instance($start)->startOfDay();
         $youngAdmin = $this->bornOn($day->subYears(15)->toDateTimeImmutable());
-        $this->app->make(SystemAdmins::class)->make($youngAdmin);
+        $this->app->make(SystemAdmins::class)->grant($youngAdmin);
         $admin = $this->bornOn($day->subYears(40)->toDateTimeImmutable());
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $tooYoung = $this->bornOn($day->subYears(15)->toDateTimeImmutable());
 
         $own = $this->registrations->attempt($event, $youngAdmin);

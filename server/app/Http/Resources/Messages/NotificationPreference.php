@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\NotificationGroup;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * it, and the channels in the order they want them tried. Where they made no choice, the choice read is the
  * notification's own: wanted, on its own channels in its own order.
  */
-final readonly class NotificationPreference implements PersonRecordAnswer
+final readonly class NotificationPreference implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  Whose choice it is; not a field.
@@ -68,7 +68,7 @@ final readonly class NotificationPreference implements PersonRecordAnswer
      * The person whose choice it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

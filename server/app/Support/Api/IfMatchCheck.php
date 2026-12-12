@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Api;
 
-use App\Contracts\PathRecordAnswer;
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\PathRecordResource;
+use App\Contracts\ShapedPathRecordResource;
 use App\Http\Middleware\RequireIfMatch;
 use App\Http\Middleware\WrapInTransaction;
 use App\Support\Refusal;
@@ -18,7 +18,7 @@ use Illuminate\Routing\Route;
  * claimed, for a write that declares {@see RequireIfMatch::of()}.
  *
  * It takes the record from the path's records and builds its answer for the caller through the part's
- * registered answer ({@see PathRecordAnswer}), which locks the record's row to the commit, so the check and the
+ * registered answer ({@see PathRecordResource}), which locks the record's row to the commit, so the check and the
  * write cannot be separated, and writes it as the answer writer writes an answer, recording nothing.
  *
  * The rule is about the version the caller drew. Where that answer is none, because the caller may not read the
@@ -31,7 +31,7 @@ use Illuminate\Routing\Route;
  * caller sends: every operation that declares the tag is held to it alike. An answer given to the caller that
  * carries no tag is a fault of the build, never a pass, and fails loudly.
  *
- * A record given in several shapes ({@see ShapedPathRecordAnswer}) takes the tag of any shape the caller is
+ * A record given in several shapes ({@see ShapedPathRecordResource}) takes the tag of any shape the caller is
  * given. Under the one lock its answer took, the shapes of that caller whose mark matches the tag's are built
  * in their fixed order, and the first that is equal lets the write go on: a tag is taken only where its own
  * shape is unchanged for this caller. A caller given any shape is asked the tag, and one given none is asked
@@ -67,11 +67,11 @@ final readonly class IfMatchCheck
             return null;
         }
         $caller = Caller::of($request);
-        $recordAnswer = $this->paths->answerFor($sent->of);
-        if ($recordAnswer instanceof ShapedPathRecordAnswer) {
+        $recordAnswer = $this->paths->getResource($sent->of);
+        if ($recordAnswer instanceof ShapedPathRecordResource) {
             return $this->refusalOfShapes($recordAnswer, $sent, $caller, $request);
         }
-        $answer = $recordAnswer->lockAndAnswer(ResolvedPath::of($request), $caller);
+        $answer = $recordAnswer->lockAndGet(ResolvedPath::of($request), $caller);
         $row = $sent->tag !== null && RecordTag::isTag($sent->tag) && RecordTag::isRowTag($sent->tag);
         if ($answer === null) {
             return null;
@@ -99,16 +99,16 @@ final readonly class IfMatchCheck
      * Why the write may not go on, for a record given in several shapes: none where the tag sent is that of one
      * of the caller's shapes as it stands now, or where the caller is given none of them.
      *
-     * @param  ShapedPathRecordAnswer  $recordAnswer  The record's answer.
+     * @param  ShapedPathRecordResource  $recordAnswer  The record's answer.
      * @param  IfMatchTag  $sent  What the write sent.
      * @param  Caller  $caller  Who is calling.
      * @param  Request  $request  The request.
      *
      * @throws \LogicException When a shape given to the caller carries no tag, or is not one the answer declares.
      */
-    private function refusalOfShapes(ShapedPathRecordAnswer $recordAnswer, IfMatchTag $sent, Caller $caller, Request $request): ?Refusal
+    private function refusalOfShapes(ShapedPathRecordResource $recordAnswer, IfMatchTag $sent, Caller $caller, Request $request): ?Refusal
     {
-        $shapes = $recordAnswer->lockAndAnswer(ResolvedPath::of($request), $caller);
+        $shapes = $recordAnswer->lockAndGet(ResolvedPath::of($request), $caller);
         if ($shapes === null) {
             return null;
         }
@@ -140,12 +140,12 @@ final readonly class IfMatchCheck
      * Whether the caller is given any of some shapes, built in their order until one is.
      *
      * @param  list<RecordShape>  $shapes  The shapes.
-     * @param  ShapedPathRecordAnswer  $recordAnswer  The record's answer, which declares its shapes.
+     * @param  ShapedPathRecordResource  $recordAnswer  The record's answer, which declares its shapes.
      * @param  Caller  $caller  Who is calling.
      * @param  Request  $request  The request, which names the operation in a fault.
      * @param  string  $of  The name the tag is of.
      */
-    private function givesAny(array $shapes, ShapedPathRecordAnswer $recordAnswer, Caller $caller, Request $request, string $of): bool
+    private function givesAny(array $shapes, ShapedPathRecordResource $recordAnswer, Caller $caller, Request $request, string $of): bool
     {
         foreach ($shapes as $shape) {
             if ($this->shapeTag($shape, $recordAnswer, $caller, $request, $of) !== null) {
@@ -160,14 +160,14 @@ final readonly class IfMatchCheck
      * One shape's tag as the caller is given it now; null where the caller is not given it.
      *
      * @param  RecordShape  $shape  The shape.
-     * @param  ShapedPathRecordAnswer  $recordAnswer  The record's answer, which declares its shapes.
+     * @param  ShapedPathRecordResource  $recordAnswer  The record's answer, which declares its shapes.
      * @param  Caller  $caller  Who is calling.
      * @param  Request  $request  The request, which names the operation in a fault.
      * @param  string  $of  The name the tag is of.
      *
      * @throws \LogicException When the shape is not one the answer declares, or is given and carries no tag.
      */
-    private function shapeTag(RecordShape $shape, ShapedPathRecordAnswer $recordAnswer, Caller $caller, Request $request, string $of): ?string
+    private function shapeTag(RecordShape $shape, ShapedPathRecordResource $recordAnswer, Caller $caller, Request $request, string $of): ?string
     {
         if (! in_array($shape->class, $recordAnswer->shapes(), true)) {
             throw new \LogicException("The record {$of} is given in a shape it does not declare, {$shape->class}.");

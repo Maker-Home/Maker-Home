@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Documents\DocumentLocks;
 use App\Contracts\HookAnnouncer;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -110,7 +110,7 @@ final readonly class DocumentBook
      * @param  DocumentFiles  $files  Removes a retired document's files, lists a document's files for a version, and removes what a deleted version held.
      * @param  DocumentVersions  $versions  Writes and reads the versions, and reads who may read a document.
      * @param  ClockInterface  $clock  The time a document is retired.
-     * @param  PermissionAnswer  $permissions  Whether a caller reads every document, or reaches one for a set.
+     * @param  Authorizer  $permissions  Whether a caller reads every document, or reaches one for a set.
      * @param  RecordNames  $names  The names of the plans and roles a refusal names.
      * @param  DocumentSigningColumns  $signing  Whether a document keeps whether it must be signed yet.
      * @param  MembershipDays  $days  Today, in the organization's days, from which a document holds memberships.
@@ -130,7 +130,7 @@ final readonly class DocumentBook
         private DocumentFiles $files,
         private DocumentVersions $versions,
         private ClockInterface $clock,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RecordNames $names,
         private DocumentSigningColumns $signing,
         private MembershipDays $days,
@@ -600,7 +600,7 @@ final readonly class DocumentBook
      */
     public function mayChange(Caller $caller, Document $document, Permission ...$permissions): bool
     {
-        return $document->retired_at === null && $this->permissions->forRecord($caller, $permissions === [] ? [...self::CHANGE, ...self::PUBLISH, ...self::RETIRE] : array_values($permissions), $this->attached->readLater($document)) === true;
+        return $document->retired_at === null && $this->permissions->checkRecord($caller, $permissions === [] ? [...self::CHANGE, ...self::PUBLISH, ...self::RETIRE] : array_values($permissions), $this->attached->readLater($document)) === true;
     }
 
     /**
@@ -791,7 +791,7 @@ final readonly class DocumentBook
     public function changesAny(Caller $caller, Permission ...$permissions): bool
     {
         foreach ($permissions === [] ? [Permission::MessagesDocumentEdit, Permission::MessagesDocumentDelete] : $permissions as $permission) {
-            if ($this->permissions->holdsForEveryRecord($caller, $permission) === true) {
+            if ($this->permissions->checkAllRecords($caller, $permission) === true) {
                 return true;
             }
         }
@@ -835,7 +835,7 @@ final readonly class DocumentBook
         if (! TokenChoice::admits($caller, Permission::MessagesDocumentMineView, false)) {
             return StandardRefusals::scopeExcludes();
         }
-        $answer = $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience));
+        $answer = $this->permissions->checkRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current, $audience));
         // Nobody writes what they may not read: a steward who writes it reads it, whoever it is for (CNT-2, CNT-7).
         if ($answer === true || $this->mayChange($caller, $document)) {
             return null;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventChangeRequests;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -108,7 +108,7 @@ final class EventChangeMadeAtOnceTest extends EventChangeRequestsTestCase
 
         $this->answered($this->ask($event, $body, $this->signedIn(person: $siblingTeacher)[1]), 403, 'another class of the course')->assertJsonPath('error.code', 'permissionMissing');
         $this->answered($this->ask($event, $body, $this->callers->signedIn($teacher, secondFactor: false)['headers']), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsEventChangeRequestMineCreate, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId()), Permission::EventsEventChangeRequestMineCreate, $event));
 
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at, 'Nothing was canceled.');
         $this->assertSame(0, $this->stored(EventChangeRequest::class)->where('event_id', $event->id)->count());

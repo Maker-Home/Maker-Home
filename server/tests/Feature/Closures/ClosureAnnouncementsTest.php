@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Closures;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Broadcasts\BroadcastChannel;
@@ -24,7 +24,7 @@ use App\Support\Notifications\SharedPlace;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Announcements\LapsingPermissionAnswer;
+use Tests\Support\Announcements\LapsingAuthorizer;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -177,8 +177,8 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->placeTransport(['carriesEmail']);
         $event = $this->aClass(3);
         $as = $this->boardAdmin();
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
-        $this->swap(PermissionAnswer::class, $permissions);
+        $permissions = new LapsingAuthorizer($this->app->make(Authorizer::class), Permission::MessagesBroadcastSend);
+        $this->swap(Authorizer::class, $permissions);
         // A declaration that sends nowhere is asked the permission before anything else alone: count how often.
         $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $byTheOperation = $permissions->asked;
@@ -292,8 +292,8 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $as = $this->boardAdmin();
         $counted = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
         $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
-        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::MessagesBroadcastSend);
-        $this->swap(PermissionAnswer::class, $permissions);
+        $permissions = new LapsingAuthorizer($this->app->make(Authorizer::class), Permission::MessagesBroadcastSend);
+        $this->swap(Authorizer::class, $permissions);
         // A lift that sends nowhere is asked the permission by the operation alone: count how often.
         $this->lift((string) $counted->json('id'), $as)->assertStatus(200);
         $byTheOperation = $permissions->asked;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\BillingSwitch;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\BillingSwitch\ListBillerSwitches;
 use App\Http\Resources\BillingSwitch\BillerSwitch;
 use App\Models\Memberships\Membership;
@@ -22,7 +22,7 @@ use App\Support\Audit\RecordGone;
  * caller without the list's permission, or not given the row because they may not see its payer or holder, and
  * any caller for a membership the list has no row of, drew no version, and is asked no tag.
  */
-final readonly class BillerSwitchRecordAnswer implements PathRecordAnswer
+final readonly class BillerSwitchRecordAnswer implements PathRecordResource
 {
     /** The name a switch's `If-Match` is of. */
     public const string NAME = 'billerSwitch';
@@ -51,7 +51,7 @@ final readonly class BillerSwitchRecordAnswer implements PathRecordAnswer
      * @throws RecordGone When the payer was merged meanwhile.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?BillerSwitch
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?BillerSwitch
     {
         $named = $path->records[self::MEMBERSHIP] ?? null;
         if (! $named instanceof Membership || ! $this->reads->holds($caller, ListBillerSwitches::class)) {

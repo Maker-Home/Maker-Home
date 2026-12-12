@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\ItemWaitlists;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Items\ItemWaitlistEntryState;
 use App\Http\Resources\Items\ItemSummary;
@@ -22,7 +22,7 @@ use App\Support\PublicId;
  * offers it let run out. It is its person's account, given only to a caller who may see that class of the
  * person (SEC-10). Its state and its position are worked out when asked.
  */
-final readonly class ItemWaitlistEntry implements PersonRecordAnswer
+final readonly class ItemWaitlistEntry implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The entry's id.
@@ -53,7 +53,7 @@ final readonly class ItemWaitlistEntry implements PersonRecordAnswer
      * The person it belongs to.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\RecurringItems;
 
-use App\Contracts\BilledRecordAnswer;
+use App\Contracts\BilledRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Items\RecurringItemState;
@@ -37,7 +37,7 @@ use App\Support\PublicId;
  * given as every reference to a person is (SEC-10). The person it is billed to
  * is given it as their own, whether or not they still pay for the holder (SVC-8).
  */
-final readonly class RecurringItem implements BilledRecordAnswer
+final readonly class RecurringItem implements BilledRecordResource
 {
     /**
      * @param  PublicId  $id  The holding's id.
@@ -140,7 +140,7 @@ final readonly class RecurringItem implements BilledRecordAnswer
      * The person it belongs to: its holder.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->holder->id;
     }
@@ -149,7 +149,7 @@ final readonly class RecurringItem implements BilledRecordAnswer
      * The person it is billed to: its own payer.
      */
     #[\Override]
-    public function billedTo(): ?PublicId
+    public function payerId(): ?PublicId
     {
         return $this->payer?->id;
     }

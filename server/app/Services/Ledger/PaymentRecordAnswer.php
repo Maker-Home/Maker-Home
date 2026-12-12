@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Payments\ReadPayment;
 use App\Http\Controllers\Api\Payments\ReleasePaymentCredit;
 use App\Http\Controllers\Api\Payments\SetPaymentProviderReference;
@@ -32,7 +32,7 @@ use Illuminate\Routing\Route;
  * does not wait on), which no other write of the payer's ledger takes, so a second giving of the id waits for
  * the first and is then compared with what the first left.
  */
-final readonly class PaymentRecordAnswer implements PathRecordAnswer
+final readonly class PaymentRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a payment. */
     public const string PARAMETER = 'paymentId';
@@ -61,7 +61,7 @@ final readonly class PaymentRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another write of the payer's ledger holds the lock past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?LedgerPayment
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?LedgerPayment
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Payment || ! $this->reads->holdsFor($caller, ReadPayment::class, $named)) {

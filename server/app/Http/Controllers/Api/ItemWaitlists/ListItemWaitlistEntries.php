@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ItemWaitlists;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Requests\ItemWaitlists\ListItemWaitlistEntriesRequest;
@@ -29,13 +29,13 @@ final readonly class ListItemWaitlistEntries
 {
     /**
      * @param  ItemWaitlistEntriesInclude  $entries  The pages of the entries, as the item's include reads its first.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees a person's account for everyone, as a filter asks.
+     * @param  Authorizer  $permissions  Whether the caller sees a person's account for everyone, as a filter asks.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
         private ItemWaitlistEntriesInclude $entries,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -55,7 +55,7 @@ final readonly class ListItemWaitlistEntries
     {
         $caller = Caller::of($request);
         if ($request->state() !== null) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith());
+            $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

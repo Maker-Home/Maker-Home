@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
 use App\Models\People\PersonNote as PersonNoteRecord;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * own work, given only with the note's own permission and never to the person, whose own reads and tokens are
  * given none of it.
  */
-final readonly class PersonNote implements PersonRecordAnswer
+final readonly class PersonNote implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  Whose note it is.
@@ -57,7 +57,7 @@ final readonly class PersonNote implements PersonRecordAnswer
      * The person whose note it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

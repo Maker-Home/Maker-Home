@@ -68,7 +68,7 @@ final class FrontendRequestIdTest extends TestCase
              * @param  Request  $request  The request.
              */
             #[\Override]
-            public function ofConnection(Request $request): AddressFacts
+            public function getConnectionAddress(Request $request): AddressFacts
             {
                 return new AddressFacts('203.0.113.9');
             }
@@ -81,7 +81,7 @@ final class FrontendRequestIdTest extends TestCase
              * @param  Caller  $caller  The caller.
              */
             #[\Override]
-            public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+            public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
             {
                 return $this->facts;
             }

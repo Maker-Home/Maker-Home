@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
@@ -18,7 +18,7 @@ use App\Support\PublicId;
  * treasurer refunds it. A caller who may not see the person's money, as an instructor with only the class,
  * is given none of it.
  */
-final readonly class RegistrantMoney implements PersonRecordAnswer
+final readonly class RegistrantMoney implements PersonRecordResource
 {
     /**
      * @param  ?Money  $refundOwed  What was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included.
@@ -35,7 +35,7 @@ final readonly class RegistrantMoney implements PersonRecordAnswer
      * The person it belongs to: the person registered.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Roles;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -31,7 +31,7 @@ use App\Support\PublicId;
  * worked out at each read (PRM-7). A holding limited to a type of record
  * the catalogue no longer holds gives nothing, and answers no limit.
  */
-final readonly class GivenRole implements PersonRecordAnswer
+final readonly class GivenRole implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The holding's id.
@@ -103,7 +103,7 @@ final readonly class GivenRole implements PersonRecordAnswer
      * The person who holds it.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

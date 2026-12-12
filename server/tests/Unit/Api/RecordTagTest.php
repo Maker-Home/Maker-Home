@@ -24,7 +24,7 @@ use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
  * Every record an answer holds carries its version tag (docs/design.md API-26, D314, P6): the same record
@@ -35,14 +35,14 @@ use Tests\Support\Api\ScriptedPermissionAnswer;
  */
 final class RecordTagTest extends TestCase
 {
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private Caller $caller;
 
     #[\Override]
     protected function setUp(): void
     {
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->caller = new Caller(CredentialType::Token, PublicId::fromBits(str_repeat("\1", 16)), PublicId::fromBits(str_repeat("\2", 16)), [TokenScope::Everything]);
     }
 

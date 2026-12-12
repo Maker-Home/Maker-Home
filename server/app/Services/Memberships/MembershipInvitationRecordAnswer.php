@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PathRecordAnswer;
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
+use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\MembershipInvitations\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
@@ -32,7 +32,7 @@ use App\Support\Audit\RecordGone;
  * membership the link names, is worked out at each read. Nothing to a caller given it by neither, who so drew
  * no version, as for one canceled, which neither gives any more.
  */
-final readonly class MembershipInvitationRecordAnswer implements PathRecordAnswer
+final readonly class MembershipInvitationRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names an invitation. */
     public const string PARAMETER = 'membershipInvitationId';
@@ -41,13 +41,13 @@ final readonly class MembershipInvitationRecordAnswer implements PathRecordAnswe
      * @param  MembershipInvitations  $invitations  The locks, and the link's read's view.
      * @param  MembershipService  $memberships  The membership's read's view, its invitations among it.
      * @param  ReadPermission  $reads  Whether the caller holds the permission a read declares.
-     * @param  PermissionAnswer  $permissions  Whether the caller is given a membership's invitations.
+     * @param  Authorizer  $permissions  Whether the caller is given a membership's invitations.
      */
     public function __construct(
         private MembershipInvitations $invitations,
         private MembershipService $memberships,
         private ReadPermission $reads,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -61,7 +61,7 @@ final readonly class MembershipInvitationRecordAnswer implements PathRecordAnswe
      * @throws \RuntimeException When another write holds a ledger lock for longer than the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?InvitationAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?InvitationAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof MembershipInvitation) {
@@ -97,6 +97,6 @@ final readonly class MembershipInvitationRecordAnswer implements PathRecordAnswe
     {
         return ! $caller->isNobody()
             && $this->reads->holdsFor($caller, ReadMembership::class, $membership)
-            && $this->permissions->forRecord($caller, [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $membership) === true;
+            && $this->permissions->checkRecord($caller, [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $membership) === true;
     }
 }

@@ -70,7 +70,7 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
     public function test_an_adult_of_the_household_whose_powers_are_not_live_is_given_all_three_by_the_household_and_none_waits(): void
     {
         ['payer' => $payer, 'adult' => $adult] = $this->asSomeone(fn (): array => $this->fixture->household());
-        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->make($adult));
+        $this->asSomeone(fn (): mixed => $this->app->make(SystemAdmins::class)->grant($adult));
         $token = $this->ids->next()->value;
         $this->callers->accept($token, $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($adult, TokenScope::Everything, secondFactor: false)));
 

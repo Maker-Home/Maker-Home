@@ -17,7 +17,7 @@ use App\Support\Api\PathRecords;
  *
  * A parameter is a part of the one before it only where its resolver narrows to that record: it reads it in
  * the records before it and answers null for another parent's record as for an id of none, as a passkey is
- * found only among the passkeys of the person the path named. Such a resolver says so ({@see self::partOf()}).
+ * found only among the passkeys of the person the path named. Such a resolver says so ({@see self::parentParameter()}).
  * An id of a part that names nothing is not found to whoever reached its parent. Every other parameter is
  * judged as a first record, wherever it stands in the path, a person named after another record among them.
  */
@@ -36,5 +36,5 @@ interface PathRecordResolver
      * The parameter whose record this one is a part of, which it reads in `$resolvedBefore` and narrows to; null
      * where it narrows to none, a resolver that reads the record before it only to join its own to it among them.
      */
-    public function partOf(): ?string;
+    public function parentParameter(): ?string;
 }

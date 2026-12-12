@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Contracts\PathRecordAnswer;
-use App\Contracts\ShapedPathRecordAnswer;
+use App\Contracts\PathRecordResource;
+use App\Contracts\ShapedPathRecordResource;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -28,7 +28,7 @@ use App\Support\PublicId;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use PHPUnit\Framework\TestCase;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 
 /**
  * The check of a write's `If-Match` against the answer its record gives the caller (docs/design.md API-26):
@@ -159,7 +159,7 @@ final class IfMatchCheckTest extends TestCase
         $built = array_map(static fn (array $shape): RecordShape => new RecordShape($shape[0], $shape[1], $shape[2]), $shapes);
         $classes = $declared ?? array_values(array_unique(array_map(static fn (array $shape): string => $shape[0], $shapes)));
         $paths = new PathRecords;
-        $paths->registerAnswer('thing', static fn (): PathRecordAnswer => new readonly class($built, $classes) implements ShapedPathRecordAnswer
+        $paths->registerResource('thing', static fn (): PathRecordResource => new readonly class($built, $classes) implements ShapedPathRecordResource
         {
             /**
              * @param  non-empty-list<RecordShape>  $built  The shapes it gives.
@@ -185,7 +185,7 @@ final class IfMatchCheckTest extends TestCase
              * @param  Caller  $caller  Who is calling.
              */
             #[\Override]
-            public function lockAndAnswer(ResolvedPath $path, Caller $caller): RecordShapes
+            public function lockAndGet(ResolvedPath $path, Caller $caller): RecordShapes
             {
                 return new RecordShapes($this->built);
             }
@@ -210,7 +210,7 @@ final class IfMatchCheckTest extends TestCase
      */
     private function writer(): AnswerWriter
     {
-        return new AnswerWriter(new ScriptedPermissionAnswer, new NoFieldsShownByRole, new AnswerFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
+        return new AnswerWriter(new ScriptedAuthorizer, new NoFieldsShownByRole, new AnswerFieldCatalogue, new SeenClasses, new RecordTag(static fn (): array => []));
     }
 
     /**
@@ -302,7 +302,7 @@ final class IfMatchCheckTest extends TestCase
     private function check(?object $answer): IfMatchCheck
     {
         $paths = new PathRecords;
-        $paths->registerAnswer('thing', static fn (): PathRecordAnswer => new readonly class($answer) implements PathRecordAnswer
+        $paths->registerResource('thing', static fn (): PathRecordResource => new readonly class($answer) implements PathRecordResource
         {
             /**
              * @param  ?object  $answer  What it answers.
@@ -316,7 +316,7 @@ final class IfMatchCheckTest extends TestCase
              * @param  Caller  $caller  Who is calling.
              */
             #[\Override]
-            public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?object
+            public function lockAndGet(ResolvedPath $path, Caller $caller): ?object
             {
                 return $this->answer;
             }

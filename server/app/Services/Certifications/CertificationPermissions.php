@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\HookAnnouncer;
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
@@ -20,7 +20,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Certifications\CertificationPermissionsPreview;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\PermissionSetRules;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -51,7 +51,7 @@ final readonly class CertificationPermissions
      * @param  CertificationHoldings  $holdings  Who holds a certification now.
      * @param  CertificationSources  $sources  What a certification gives, now and as it would.
      * @param  PermissionsColumns  $columns  Whether a certification keeps what it carries yet.
-     * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a set.
+     * @param  GrantsCache  $cache  Forgets what callers' holdings gave, after a set.
      * @param  HookAnnouncer  $hooks  Announces a set.
      */
     public function __construct(
@@ -61,7 +61,7 @@ final readonly class CertificationPermissions
         private CertificationHoldings $holdings,
         private CertificationSources $sources,
         private PermissionsColumns $columns,
-        private HoldingsCache $cache,
+        private GrantsCache $cache,
         private HookAnnouncer $hooks,
     ) {}
 
@@ -143,7 +143,7 @@ final readonly class CertificationPermissions
         if ($refused !== null) {
             return $refused;
         }
-        $now = $this->sources->givings($certification);
+        $now = $this->sources->listGrants($certification);
         $would = $this->sources->givingsIf($certification, $set->permissions, self::storedWithin($set->within));
 
         return new CertificationPermissionsPreview($this->holdersNow($certification), self::beyond($would, $now), self::beyond($now, $would));
@@ -321,8 +321,8 @@ final readonly class CertificationPermissions
      * others do not reach, everywhere where they give it only under a limit, or under a limit they do not
      * give it under.
      *
-     * @param  list<PermissionGiving>  $these  The givings.
-     * @param  list<PermissionGiving>  $others  What they are measured against.
+     * @param  list<PermissionGrant>  $these  The givings.
+     * @param  list<PermissionGrant>  $others  What they are measured against.
      * @return list<Permission>
      */
     private static function beyond(array $these, array $others): array

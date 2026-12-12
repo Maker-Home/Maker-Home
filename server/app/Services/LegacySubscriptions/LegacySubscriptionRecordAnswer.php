@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\LegacySubscriptions;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\LegacySubscriptions\ReadLegacySubscription;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription as LegacySubscriptionAnswer;
 use App\Models\LegacySubscriptions\LegacySubscription;
@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * read now, and the change, which waits for the same lock, is refused as busy. Nothing to a caller without the
  * permission the read declares ({@see ReadPermission}).
  */
-final readonly class LegacySubscriptionRecordAnswer implements PathRecordAnswer
+final readonly class LegacySubscriptionRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a subscription. */
     public const string PARAMETER = 'legacySubscriptionId';
@@ -44,7 +44,7 @@ final readonly class LegacySubscriptionRecordAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?LegacySubscriptionAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?LegacySubscriptionAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof LegacySubscription || ! $this->reads->holdsFor($caller, ReadLegacySubscription::class, $named)) {

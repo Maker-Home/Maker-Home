@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\VisibleClassesOfMany;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HookName;
@@ -38,7 +38,7 @@ use Database\Fixtures\PersonFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
-use Tests\Support\Api\HidingPermissionAnswer;
+use Tests\Support\Api\HidingAuthorizer;
 use Tests\Support\FirstParty\MarkedFrontends;
 
 /**
@@ -611,10 +611,10 @@ final class PersonPathRefusalTest extends IntegrationKeysTestCase
     /**
      * The real permission function with some people's fields hidden, bound for the rest of the test.
      */
-    private function hiding(): HidingPermissionAnswer
+    private function hiding(): HidingAuthorizer
     {
-        $hiding = new HidingPermissionAnswer($this->app->make(PermissionFunction::class));
-        $this->swap(PermissionAnswer::class, $hiding);
+        $hiding = new HidingAuthorizer($this->app->make(PermissionFunction::class));
+        $this->swap(Authorizer::class, $hiding);
         $this->swap(VisibleClassesOfMany::class, $hiding);
 
         return $hiding;

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\RequirementHolderType;
@@ -53,24 +53,24 @@ use Psr\Clock\ClockInterface;
 final readonly class ListPersonRequirements
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may grant.
+     * @param  Authorizer  $permissions  Whether the caller may grant.
      * @param  CertificationReferences  $references  The certifications the query names, as the caller may grant them.
      * @param  OnboardingReads  $onboarding  Who reads what the onboarding tool grants, and what of it they are shown.
      * @param  CertificationRequirements  $requirements  Each certification's list, and whether the person meets each.
      * @param  CertificationAnswers  $answers  Each requirement, as its certification's answer names it.
      * @param  ClockInterface  $clock  The moment the person's records are read at.
      * @param  RecordPermissions  $records  The refusal of a caller who reached the person and may do neither, made equal to an id of none's.
-     * @param  StudentReach  $students  Whether the caller reaches the person as their instructor.
+     * @param  StudentAuthorization  $students  Whether the caller reaches the person as their instructor.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationReferences $references,
         private OnboardingReads $onboarding,
         private CertificationRequirements $requirements,
         private CertificationAnswers $answers,
         private ClockInterface $clock,
         private RecordPermissions $records,
-        private StudentReach $students,
+        private StudentAuthorization $students,
     ) {}
 
     /**
@@ -137,7 +137,7 @@ final readonly class ListPersonRequirements
         if (! $answer instanceof Refusal || $answer->code !== RefusalCode::PermissionMissing || ! $answer->permission instanceof Permission) {
             return $answer;
         }
-        if ($this->students->studentsAmong(Caller::of($request), [$person]) !== []) {
+        if ($this->students->listStudentsAmong(Caller::of($request), [$person]) !== []) {
             return RecordPermissions::notPermitted($request, $answer->permission);
         }
 
@@ -154,7 +154,7 @@ final readonly class ListPersonRequirements
      */
     private function named(Caller $caller, Person $person, array $ids): PersonRequirementList|Refusal
     {
-        $grants = $this->permissions->forOperation($caller, Permission::CertificationsCertificationHoldingCreate);
+        $grants = $this->permissions->checkOperation($caller, Permission::CertificationsCertificationHoldingCreate);
         if ($grants instanceof Refusal) {
             return $grants;
         }

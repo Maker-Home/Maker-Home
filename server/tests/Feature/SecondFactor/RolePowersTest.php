@@ -112,13 +112,13 @@ final class RolePowersTest extends SecondFactorTestCase
 
         $this->assertInstanceOf(SessionRolePowers::class, $powers, 'The one real answer is bound, and nothing stands in for it.');
         $this->assertFalse(class_exists('App\\Support\\Permissions\\LiveRolePowers'));
-        $this->assertTrue($powers->areLive($this->callers->caller($admin)));
-        $this->assertTrue($powers->areLive($this->callers->personalTokenCaller($admin)), 'The admin has a factor set up.');
-        $this->assertFalse($powers->areLive($this->callers->personalTokenCaller($this->people->withSignIn())), 'A person with none set up.');
-        $this->assertFalse($powers->areLive(new Caller(CredentialType::PersonalToken, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])), 'A session not the token\'s own.');
-        $this->assertFalse($powers->areLive(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next())));
-        $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])));
-        $this->assertFalse($powers->areLive(new Caller(CredentialType::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
+        $this->assertTrue($powers->isLive($this->callers->caller($admin)));
+        $this->assertTrue($powers->isLive($this->callers->personalTokenCaller($admin)), 'The admin has a factor set up.');
+        $this->assertFalse($powers->isLive($this->callers->personalTokenCaller($this->people->withSignIn())), 'A person with none set up.');
+        $this->assertFalse($powers->isLive(new Caller(CredentialType::PersonalToken, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])), 'A session not the token\'s own.');
+        $this->assertFalse($powers->isLive(new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->ids->next())));
+        $this->assertFalse($powers->isLive(new Caller(CredentialType::Token, $admin->publicId(), $other['session']->publicId(), [TokenScope::Everything])));
+        $this->assertFalse($powers->isLive(new Caller(CredentialType::Token, $admin->publicId(), $this->ids->next(), [TokenScope::Everything])));
     }
 
     public function test_an_admins_personal_token_does_admin_work_with_no_timer_while_a_factor_is_set_up_and_is_asked_one_without_and_after_a_reset(): void

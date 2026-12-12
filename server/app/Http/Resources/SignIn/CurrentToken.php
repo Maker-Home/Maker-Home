@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\SignIn;
 
 use App\Contracts\Includes\RecordIncludeName;
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
@@ -32,7 +32,7 @@ use App\Support\PublicId;
  * the only caller who reaches it is the person the token stands for. A personal token names no client and no
  * sign-in session, only itself, and proves no factor. The token itself is never in an answer.
  */
-final readonly class CurrentToken implements PersonRecordAnswer
+final readonly class CurrentToken implements PersonRecordResource
 {
     /**
      * @param  Reference  $person  The person it stands for.
@@ -111,7 +111,7 @@ final readonly class CurrentToken implements PersonRecordAnswer
      * The person the token stands for.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Search;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Caller;
@@ -19,16 +19,16 @@ use Tests\Support\Permissions\AnswersOneKey;
  * details (docs/design.md API-5): an admin who may list people and sees their names, as no role of the
  * levels can give alone yet. Every other answer is the real one.
  */
-final readonly class ContactDetailsHidden implements AnswersOneKey, PermissionAnswer
+final readonly class ContactDetailsHidden implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
     /**
-     * @param  PermissionAnswer  $real  The real permission function.
+     * @param  Authorizer  $real  The real permission function.
      * @param  PublicId  $personId  The caller who does not see everyone's contact details.
      */
     public function __construct(
-        private PermissionAnswer $real,
+        private Authorizer $real,
         private PublicId $personId,
     ) {}
 
@@ -41,7 +41,7 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, PermissionAn
     #[\Override]
     public function operationAnswer(Caller $caller, Permission $permission): true|Refusal
     {
-        return $this->real->forOperation($caller, $permission);
+        return $this->real->checkOperation($caller, $permission);
     }
 
     /**
@@ -54,7 +54,7 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, PermissionAn
     #[\Override]
     public function recordAnswer(Caller $caller, Permission $permission, object $record): true|Refusal
     {
-        return $this->real->forRecord($caller, $permission, $record);
+        return $this->real->checkRecord($caller, $permission, $record);
     }
 
     /**
@@ -64,13 +64,13 @@ final readonly class ContactDetailsHidden implements AnswersOneKey, PermissionAn
      * @param  Permission  $permission  What is asked.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         if ($permission === VisibilityClass::Profile->seenWith() && $caller->personId?->value === $this->personId->value) {
             return StandardRefusals::permissionMissing($permission);
         }
 
-        return $this->real->holdsForEveryRecord($caller, $permission);
+        return $this->real->checkAllRecords($caller, $permission);
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
-use App\Contracts\Permissions\HoldingsCache;
+use App\Contracts\Permissions\GrantsCache;
 use App\Contracts\Permissions\NeededByRoles;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\PermissionsWithin;
@@ -64,7 +64,7 @@ final readonly class Certifications
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
      * @param  RoleService  $roles  The lock a change of one that carries permissions takes, and whether its caller holds the global admin permission.
-     * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
+     * @param  GrantsCache  $cache  Forgets what callers' holdings gave, after a change.
      * @param  AttachedDocuments  $documents  Writes the documents one carries.
      * @param  NeededByRoles  $neededBy  The role in use that needs one, which keeps it from deletion and its change to a system admin.
      * @param  CertificationRequirements  $requirements  Writes what a person must have before one is granted to them.
@@ -76,7 +76,7 @@ final readonly class Certifications
         private PermissionsColumns $permissionsColumns,
         private CertificationPermissions $permissions,
         private RoleService $roles,
-        private HoldingsCache $cache,
+        private GrantsCache $cache,
         private AttachedDocuments $documents,
         private NeededByRoles $neededBy,
         private CertificationRequirements $requirements,
@@ -159,7 +159,7 @@ final readonly class Certifications
             }
             $changesGuarded = $sendsGuarded && self::changesGuarded($locked, $change);
             $carries = $changesGuarded && $this->permissions->carries($locked);
-            $neededBy = ! $carries && $changesGuarded && $this->neededBy->roleNeeding($locked->id) !== null;
+            $neededBy = ! $carries && $changesGuarded && $this->neededBy->getRoleRequiring($locked->id) !== null;
             $guarded = $carries || $neededBy;
             if ($guarded && $this->roles->refusalOfActing($by ?? ActedBy::system()) !== null) {
                 return $carries ? CertificationPermissions::onlyASystemAdmin($locked) : CertificationPermissions::onlyASystemAdminForARole($locked);
@@ -267,7 +267,7 @@ final readonly class Certifications
             if ($locked->retired_at === null && $this->teachersCourseOf($locked->id) !== null) {
                 return self::forTeachers();
             }
-            $role = $locked->retired_at === null ? $this->neededBy->roleNeeding($locked->id) : null;
+            $role = $locked->retired_at === null ? $this->neededBy->getRoleRequiring($locked->id) : null;
             if ($role !== null) {
                 return new Refusal(
                     RefusalCode::CertificationInUse,

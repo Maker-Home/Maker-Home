@@ -25,7 +25,7 @@ final readonly class FixedAuditReadAllowance implements AuditReadAllowance
      * @param  VisibilityClass  $class  The class.
      */
     #[\Override]
-    public function maySee(string $personId, VisibilityClass $class): bool
+    public function canSee(string $personId, VisibilityClass $class): bool
     {
         return $this->sensitiveValues;
     }

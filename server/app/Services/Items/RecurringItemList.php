@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\Items\RecurringItem;
@@ -47,7 +47,7 @@ final readonly class RecurringItemList
     /**
      * @param  RecurringItemReader  $reader  The holdings' query.
      * @param  Items  $items  The item a filter names.
-     * @param  PermissionAnswer  $permissions  Whether the caller sees a class of everyone.
+     * @param  Authorizer  $permissions  Whether the caller sees a class of everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      * @param  PersonListSight  $people  Whether the caller's words reach a holder's legal name and email address.
@@ -56,7 +56,7 @@ final readonly class RecurringItemList
     public function __construct(
         private RecurringItemReader $reader,
         private Items $items,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
         private PersonListSight $people,
@@ -121,7 +121,7 @@ final readonly class RecurringItemList
     private function filter(RecurringItemListFilters $filters, Caller $caller, array $classes): RecurringItemFilter|Refusal
     {
         foreach ($classes as $class) {
-            $everyone = $this->permissions->holdsForEveryRecord($caller, $class->seenWith());
+            $everyone = $this->permissions->checkAllRecords($caller, $class->seenWith());
             if ($everyone !== true) {
                 $this->after->run(function () use ($caller): void {
                     $this->refusals->refusedPermission($caller->logName());

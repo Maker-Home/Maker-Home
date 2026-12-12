@@ -48,7 +48,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->assertSame([['type' => 'course', 'recordId' => $course->public_id]], ApiTestCase::withoutTags($within['limitedTo']), 'The course it is given within is in the limits.');
 
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
         $used = $this->rowsOf($this->callOperation('GET', '/api/v1/people/'.$holder->public_id.'/permissions?limit=200', headers: $own)->assertStatus(200));
         $this->assertSame(now()->utc()->format('Y-m-d\TH:i:s'), substr((string) $used[Permission::MembersPersonIdentify->value]['certifications'][0]['lastUsedAt'], 0, 19), 'A use stamps the holding that gave it.');
     }
@@ -96,7 +96,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
         $this->grantTo($holder, $carrying);
         $this->grantTo($holder, $nothing);
         $this->powers->live = true;
-        $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), Permission::MembersPersonListView));
+        $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), Permission::MembersPersonListView));
 
         $carriers = $this->holdingsOf($holder, '&carriesPermissions=true', $as);
         $this->assertSame([$carrying->public_id], array_column(array_column($carriers, 'certification'), 'id'));
@@ -137,7 +137,7 @@ final class CertificationSourceAnswersTest extends CertificationSourcesTestCase
                 if ($i % 3 === 0) {
                     $this->courseTaughtBy($pages[$count][$i]->certification);
                 }
-                $this->assertTrue($this->answers()->forOperation($this->callerNow($holder), $permission));
+                $this->assertTrue($this->answers()->checkOperation($this->callerNow($holder), $permission));
             }
         }
         $answers = $this->app->make(CertificationAnswers::class);

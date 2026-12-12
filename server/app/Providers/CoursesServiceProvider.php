@@ -9,8 +9,8 @@ use App\Contracts\Courses\CourseFieldLists;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\CourseInstructorList;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\People\RetiredProfileFieldUses;
 use App\Contracts\Search\SearchSource;
@@ -123,8 +123,8 @@ final class CoursesServiceProvider extends ServiceProvider
         }
         $this->app->make(SettingChecks::class)->add(CourseSettings::NEEDS_MORE_INSTRUCTORS_THRESHOLD, SettingChecks::atLeast(0));
         $this->app->make(PathRecords::class)->register(CourseRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(CoursePathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(CourseRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(CourseRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerAnswer(CourseInstructorRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(CourseInstructorRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(CourseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(CourseRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(CourseInstructorRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(CourseInstructorRecordAnswer::class));
         $this->app->make(PathRecords::class)->register('coursePictureId', fn (): PathRecordResolver => $this->app->make(CoursePicturePathResolver::class));
         $this->app->make(FilePurposes::class)->declare(CoursePictures::purpose());
         $this->app->make(SearchSources::class)->add(SearchGroup::Courses, fn (): SearchSource => $this->app->make(CoursesSearchSource::class));

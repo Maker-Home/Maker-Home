@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Violations;
 
-use App\Contracts\Permissions\LimitedReach;
+use App\Contracts\Permissions\LimitedAuthorization;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Models\Areas\Area;
@@ -22,11 +22,11 @@ use App\Support\Violations\ViolationPlace;
 final readonly class ViolationReach
 {
     /**
-     * @param  LimitedReach  $limits  Which areas a caller's limited holdings name.
+     * @param  LimitedAuthorization  $limits  Which areas a caller's limited holdings name.
      * @param  Areas  $areas  The areas inside each.
      */
     public function __construct(
-        private LimitedReach $limits,
+        private LimitedAuthorization $limits,
         private Areas $areas,
     ) {}
 
@@ -40,7 +40,7 @@ final readonly class ViolationReach
      */
     public function areaKeys(Caller $caller, Permission $permission): ?array
     {
-        $named = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
+        $named = $this->limits->listLimitedRecordIds($caller, $permission, HoldingLimitType::Area);
 
         return $named === null ? null : $this->areas->keysWithin($named);
     }

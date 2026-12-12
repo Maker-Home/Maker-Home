@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -24,14 +24,14 @@ use Psr\Clock\ClockInterface;
 final readonly class ReadableDocuments
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether a caller reads every document, or reaches one for a set.
+     * @param  Authorizer  $permissions  Whether a caller reads every document, or reaches one for a set.
      * @param  DocumentVersions  $versions  Who each document is for.
      * @param  PeopleSets  $sets  Which documents of a page for a set read with its document a person is in the set of.
      * @param  PersonRecords  $people  The caller's person.
      * @param  ClockInterface  $clock  The moment a person's place in a set is read at.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private DocumentVersions $versions,
         private PeopleSets $sets,
         private PersonRecords $people,
@@ -46,8 +46,8 @@ final readonly class ReadableDocuments
      */
     public function readsEvery(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentEdit) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::MessagesDocumentView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::MessagesDocumentEdit) === true;
     }
 
     /**
@@ -79,7 +79,7 @@ final readonly class ReadableDocuments
                 return true;
             }
 
-            return ! $scoped && ($reached[$keys[$document->id]] ??= $this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
+            return ! $scoped && ($reached[$keys[$document->id]] ??= $this->permissions->checkRecord($caller, Permission::MessagesDocumentMineView, new DocumentForAudience($document, $current[$document->id], $audience)) === true);
         }));
     }
 

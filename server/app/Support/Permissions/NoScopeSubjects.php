@@ -21,7 +21,7 @@ final readonly class NoScopeSubjects implements ScopeSubjects, SeamDefault
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function subjectOf(Caller $caller): ?Model
+    public function getSubject(Caller $caller): ?Model
     {
         return null;
     }

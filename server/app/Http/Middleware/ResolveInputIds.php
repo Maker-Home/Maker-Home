@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\People\Person;
@@ -71,7 +71,7 @@ final readonly class ResolveInputIds
      * @param  PathRecords  $resolvers  The resolver of each path parameter.
      * @param  RecordPermissions  $records  Judges a record a field declares judged as a record of the path.
      * @param  RefusedPermissions  $refusals  Counts the refusal of such a field as a security event.
-     * @param  PermissionAnswer  $permissions  Asks a permission a request declares asked before another person.
+     * @param  Authorizer  $permissions  Asks a permission a request declares asked before another person.
      * @param  PracticeReach  $practiceReach  Whether the caller is given the practice class.
      * @param  OperationDeclarations  $operations  The permission the operation asks, which a lapsed second factor refuses on the practice class.
      */
@@ -80,7 +80,7 @@ final readonly class ResolveInputIds
         private PathRecords $resolvers,
         private RecordPermissions $records,
         private RefusedPermissions $refusals,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PracticeReach $practiceReach,
         private OperationDeclarations $operations,
     ) {}
@@ -127,7 +127,7 @@ final readonly class ResolveInputIds
                 continue;
             }
             $resolver = $this->resolvers->resolverFor($parameter);
-            $parent = $resolver->partOf();
+            $parent = $resolver->parentParameter();
             if ($parent !== null && ! isset($before[$parent])) {
                 continue;
             }
@@ -281,7 +281,7 @@ final readonly class ResolveInputIds
             if ($asked->field !== $pattern || $caller->personId?->value === $value) {
                 continue;
             }
-            $held = $this->permissions->holdsForEveryRecord($caller, $asked->permission);
+            $held = $this->permissions->checkAllRecords($caller, $asked->permission);
             if ($held !== true) {
                 return $held;
             }

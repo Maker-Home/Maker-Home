@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Certifications\CertificationGrants;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Certifications\GrantMethod;
@@ -43,7 +43,7 @@ final readonly class HandGrants implements CertificationGrants
      * @param  CertificationStandings  $standings  The condition of a holding that counts.
      * @param  ActedByCaller  $actors  Who a caller grants and revokes as: its person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the grant and the holding keep the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller may grant, revoke and define.
+     * @param  Authorizer  $permissions  Whether the caller may grant, revoke and define.
      * @param  CursorPager  $pager  Pages the holders.
      */
     public function __construct(
@@ -52,7 +52,7 @@ final readonly class HandGrants implements CertificationGrants
         private CertificationStandings $standings,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CursorPager $pager,
     ) {}
 
@@ -67,7 +67,7 @@ final readonly class HandGrants implements CertificationGrants
     public function mayDefineAndGrant(Caller $caller): true|Refusal
     {
         foreach ([Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationHoldingCreate] as $permission) {
-            $may = $this->permissions->holdsForEveryRecord($caller, $permission);
+            $may = $this->permissions->checkAllRecords($caller, $permission);
             if ($may !== true) {
                 return $may->code === RefusalCode::SecondFactorNeeded ? $may : StandardRefusals::permissionMissing($permission);
             }
@@ -115,7 +115,7 @@ final readonly class HandGrants implements CertificationGrants
     {
         $by = ActedBy::system();
         if ($caller !== null) {
-            $may = $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingCreate, $certification);
+            $may = $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingCreate, $certification);
             if ($may !== true) {
                 return self::refused($may, Permission::CertificationsCertificationHoldingCreate);
             }
@@ -151,7 +151,7 @@ final readonly class HandGrants implements CertificationGrants
         if ($holding === null || $this->holdersAmong($certification->id, [$person->id]) === []) {
             return false;
         }
-        $may = $this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingRevoke, $holding);
+        $may = $this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingRevoke, $holding);
         if ($may !== true) {
             return self::refused($may, Permission::CertificationsCertificationHoldingRevoke);
         }

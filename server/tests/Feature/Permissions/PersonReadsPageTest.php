@@ -44,7 +44,7 @@ final class PersonReadsPageTest extends StudentsTestCase
         $memo->begin();
         try {
             $asPage = $this->callerFor($caller);
-            $this->app->make(VisibleClassesOfMany::class)->visibleClassesOfMany($asPage, array_values($page));
+            $this->app->make(VisibleClassesOfMany::class)->listVisibleClasses($asPage, array_values($page));
             $reads->known(array_values($page));
             $atOnce = array_map(static fn (Person $person): bool => $reads->reachesId($asPage, $person->publicId()), $page);
         } finally {

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\IntegrationKeys;
 
+use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Support\Api\AddressFacts;
@@ -36,11 +36,11 @@ final readonly class CallerKeyBehindFrontend
 {
     /**
      * @param  IntegrationKeyVerifier  $verifier  Checks each key.
-     * @param  PermissionAnswer  $permissions  Whether the frontend's key may state an address.
+     * @param  Authorizer  $permissions  Whether the frontend's key may state an address.
      */
     public function __construct(
         private IntegrationKeyVerifier $verifier,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -93,6 +93,6 @@ final readonly class CallerKeyBehindFrontend
      */
     private function mayState(VerifiedIntegrationKey $key): bool
     {
-        return $this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id), Permission::SystemCallerAddressState) === true;
+        return $this->permissions->checkOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->id), Permission::SystemCallerAddressState) === true;
     }
 }

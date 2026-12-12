@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Documents\AddDocumentFile;
 use App\Http\Resources\Documents\Document as DocumentAnswer;
 use App\Models\Documents\Document;
@@ -21,7 +21,7 @@ use App\Support\Documents\DocumentForAudience;
  * {@see DocumentRecordAnswer} builds it. A file put at a new name replaces nothing, adds a file to the
  * document's set of files, and is asked no tag, as a caller who may not read the document is not.
  */
-final readonly class DocumentFileNameAnswer implements PathRecordAnswer
+final readonly class DocumentFileNameAnswer implements PathRecordResource
 {
     /** The path parameter that names the name a file is put at ({@see AddDocumentFile}). */
     public const string PARAMETER = 'documentFileName';
@@ -39,14 +39,14 @@ final readonly class DocumentFileNameAnswer implements PathRecordAnswer
      * @return ?DocumentAnswer Null where the name is new on the document, or the caller may not read it.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?DocumentAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?DocumentAnswer
     {
         $name = $path->records[self::PARAMETER] ?? null;
         $named = $path->records[DocumentRecordAnswer::PARAMETER] ?? null;
         if (! $name instanceof DocumentFileName || (! $named instanceof Document && ! $named instanceof DocumentForAudience)) {
             return null;
         }
-        $answer = $this->documents->lockAndAnswer($path, $caller);
+        $answer = $this->documents->lockAndGet($path, $caller);
         if ($answer === null) {
             return null;
         }

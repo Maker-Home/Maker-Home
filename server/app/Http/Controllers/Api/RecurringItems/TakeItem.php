@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\RecurringItems;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Ledger\InvoiceLineType;
@@ -60,7 +60,7 @@ final readonly class TakeItem
      * @param  RecurringItems  $holdings  Takes it.
      * @param  RecurringItemAnswers  $answers  The answer.
      * @param  PersonRecords  $people  The caller.
-     * @param  PermissionAnswer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
+     * @param  Authorizer  $permissions  Whether a caller who does not pay holds the permission to charge every record, and may see who pays.
      * @param  ChargeMatters  $matters  Whether that caller may charge for an item's line.
      */
     public function __construct(
@@ -68,7 +68,7 @@ final readonly class TakeItem
         private RecurringItems $holdings,
         private RecurringItemAnswers $answers,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ChargeMatters $matters,
     ) {}
 
@@ -137,7 +137,7 @@ final readonly class TakeItem
         if ($unpaid !== null || $payer->id === $by->id) {
             return $unpaid;
         }
-        $everyRecord = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoicePay);
+        $everyRecord = $this->permissions->checkAllRecords($caller, Permission::MoneyInvoicePay);
         if ($everyRecord !== true) {
             return $everyRecord;
         }

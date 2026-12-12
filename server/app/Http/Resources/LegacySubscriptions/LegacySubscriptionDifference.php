@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\LegacySubscriptions;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\LegacySubscriptions\LegacySubscriptionDifferenceType;
@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * subscription no record here has names nobody, and is a record of nobody yet, given only to a caller who
  * sees everyone's.
  */
-final readonly class LegacySubscriptionDifference implements PersonRecordAnswer
+final readonly class LegacySubscriptionDifference implements PersonRecordResource
 {
     /**
      * @param  LegacySubscriptionDifferenceType  $type  How they differ.
@@ -60,7 +60,7 @@ final readonly class LegacySubscriptionDifference implements PersonRecordAnswer
      * The person it pays for; null for a subscription no record here has.
      */
     #[\Override]
-    public function belongsTo(): ?PublicId
+    public function personId(): ?PublicId
     {
         return $this->person?->id;
     }

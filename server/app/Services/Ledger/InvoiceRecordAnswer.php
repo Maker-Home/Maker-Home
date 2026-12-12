@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\Invoices\ReadInvoice;
 use App\Http\Resources\Ledger\LedgerInvoice;
 use App\Models\Ledger\Invoice;
@@ -21,7 +21,7 @@ use App\Support\Api\ResolvedPath;
  * person pays is the one they were shown. Nothing to a caller without the permission the read declares
  * ({@see ReadPermission}).
  */
-final readonly class InvoiceRecordAnswer implements PathRecordAnswer
+final readonly class InvoiceRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names an invoice. */
     public const string PARAMETER = 'invoiceId';
@@ -48,7 +48,7 @@ final readonly class InvoiceRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another write of the payer's charges or ledger holds a lock past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?LedgerInvoice
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?LedgerInvoice
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Invoice || ! $this->reads->holdsFor($caller, ReadInvoice::class, $named)) {

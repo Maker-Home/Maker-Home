@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\MembershipPlanChanges;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\ResolveInputIds;
 use App\Http\Requests\MembershipPlanChanges\PreviewMembershipPlanChangeRequest;
@@ -31,11 +31,11 @@ final readonly class PreviewMembershipPlanChange
 {
     /**
      * @param  MembershipPlanChanges  $changes  Works out the change.
-     * @param  PermissionAnswer  $permissions  Whether the caller may choose any plan, and make a move down.
+     * @param  Authorizer  $permissions  Whether the caller may choose any plan, and make a move down.
      */
     public function __construct(
         private MembershipPlanChanges $changes,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -60,8 +60,8 @@ final readonly class PreviewMembershipPlanChange
             return ResolveInputIds::unknown('planId');
         }
         $caller = Caller::of($request);
-        $anyPlan = $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipCreate) === true;
-        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->holdsForEveryRecord($caller, Permission::MembersMembershipPlanChangeCreate));
+        $anyPlan = $this->permissions->checkAllRecords($caller, Permission::MembersMembershipCreate) === true;
+        $preview = $this->changes->preview($membershipId, $plan, $anyPlan, $this->permissions->checkAllRecords($caller, Permission::MembersMembershipPlanChangeCreate));
 
         return $preview instanceof Refusal ? $preview : MembershipPlanChangePreview::of($preview);
     }

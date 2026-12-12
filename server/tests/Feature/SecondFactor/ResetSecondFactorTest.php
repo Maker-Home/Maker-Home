@@ -113,7 +113,7 @@ final class ResetSecondFactorTest extends SecondFactorTestCase
     private function systemAdmin(bool $secondFactor = true): array
     {
         $person = $this->withAuthenticator()['person'];
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $signedIn = $this->callers->signedIn($person, secondFactor: $secondFactor);
 
         return ['person' => $person, 'headers' => $signedIn['headers']];

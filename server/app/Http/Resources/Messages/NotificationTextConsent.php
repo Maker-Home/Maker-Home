@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Messages;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Notifications\NotificationTextConsentPlace;
 use App\Models\Notifications\TextConsent;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * at which number, with which version of the wording, where and when; and whether they may be texted now,
  * which they may only while the number consented at is still their own number for messages, confirmed.
  */
-final readonly class NotificationTextConsent implements PersonRecordAnswer
+final readonly class NotificationTextConsent implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  Whose consent it is; not a field.
@@ -75,7 +75,7 @@ final readonly class NotificationTextConsent implements PersonRecordAnswer
      * The person whose consent it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

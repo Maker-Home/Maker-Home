@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Contracts\CatalogueEntryInPath;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Support\Api\Caller;
@@ -41,12 +41,12 @@ final readonly class CheckReauthentication
     /**
      * @param  ReauthenticationVerifier  $reauthentications  The records of reauthentications.
      * @param  OperationDeclarations  $operations  Names the operation, and reads the permission it declares.
-     * @param  RecordReach  $reach  Through which relationships the caller reaches each record of the path.
+     * @param  RecordAuthorization  $reach  Through which relationships the caller reaches each record of the path.
      */
     public function __construct(
         private ReauthenticationVerifier $reauthentications,
         private OperationDeclarations $operations,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -99,7 +99,7 @@ final readonly class CheckReauthentication
         }
         $caller = Caller::of($request);
         foreach (ResolvedPath::of($request)->records as $record) {
-            if (! $record instanceof CatalogueEntryInPath && $this->reach->reachedThrough($caller, $permissions, $record) !== []) {
+            if (! $record instanceof CatalogueEntryInPath && $this->reach->listGrantingRelationships($caller, $permissions, $record) !== []) {
                 return true;
             }
         }

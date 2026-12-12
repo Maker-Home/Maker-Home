@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Tasks\TaskListReader;
@@ -138,7 +138,7 @@ final class RecoveryServiceProvider extends ServiceProvider
         $checks->add(RecoverySettings::FINAL_NOTICE_DAYS_BEFORE, SettingChecks::between(1, 14));
 
         $this->app->make(PathRecords::class)->register('recoveryCaseId', fn (): PathRecordResolver => $this->app->make(RecoveryCasePathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(RecoveryCaseRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RecoveryCaseRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(RecoveryCaseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(RecoveryCaseRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecoveryReferenceHolder::class));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);

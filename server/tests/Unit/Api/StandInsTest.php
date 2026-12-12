@@ -13,8 +13,8 @@ use App\Support\Api\Caller;
 use App\Support\Api\ConnectionOnlyCallerAddress;
 use App\Support\Api\KeyOnlyCallerIdentifier;
 use App\Support\Api\NoIntegrationKeys;
+use App\Support\Api\RefusingAuthorizer;
 use App\Support\Api\RefusingHookAnnouncer;
-use App\Support\Api\RefusingPermissionAnswer;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Http\Request;
@@ -55,11 +55,11 @@ final class StandInsTest extends TestCase
 
     public function test_nothing_is_permitted_and_no_field_is_shown(): void
     {
-        $answer = new RefusingPermissionAnswer;
+        $answer = new RefusingAuthorizer;
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: PublicId::fromBits(str_repeat("\5", 16)));
 
-        $this->assertSame('permissionMissing', $answer->forOperation($caller, Permission::SystemJobView)->codeText());
-        $this->assertNotTrue($answer->forRecord($caller, Permission::SystemJobView, new \stdClass));
+        $this->assertSame('permissionMissing', $answer->checkOperation($caller, Permission::SystemJobView)->codeText());
+        $this->assertNotTrue($answer->checkRecord($caller, Permission::SystemJobView, new \stdClass));
         $this->assertSame([], $answer->visibleClasses($caller, PublicId::fromBits(str_repeat("\6", 16))));
     }
 
@@ -68,8 +68,8 @@ final class StandInsTest extends TestCase
         $request = Request::create('/', 'GET', [], [], [], ['REMOTE_ADDR' => '198.51.100.7', 'HTTP_CF_CONNECTING_IP' => '203.0.113.9', 'HTTP_MH_CALLER_ADDRESS' => '203.0.113.10']);
         $addresses = new ConnectionOnlyCallerAddress;
 
-        $facts = $addresses->ofConnection($request);
-        $after = $addresses->ofCaller($request, $facts, Caller::nobody());
+        $facts = $addresses->getConnectionAddress($request);
+        $after = $addresses->getCallerAddress($request, $facts, Caller::nobody());
 
         $this->assertSame('198.51.100.7', $after->callerAddress());
         $this->assertNull($after->statedAddress);

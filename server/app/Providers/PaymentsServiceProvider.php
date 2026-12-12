@@ -8,8 +8,8 @@ use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\ChargesUnderWay;
 use App\Contracts\Ledger\PayableLines;
 use App\Contracts\Memberships\Memberships;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Integrations\Capability;
@@ -147,7 +147,7 @@ final class PaymentsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('chargeId', fn (): PathRecordResolver => $this->app->make(ChargePathResolver::class));
-        $paths->registerAnswer(ChargeRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ChargeRecordAnswer::class));
+        $paths->registerResource(ChargeRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ChargeRecordAnswer::class));
         $paths->register('paymentMethodId', fn (): PathRecordResolver => $this->app->make(PaymentMethodPathResolver::class));
 
         $this->app->make(PersonFieldRecords::class)->add(PaymentMethod::class);

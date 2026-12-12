@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Pricing;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Contracts\Pricing\PriceRequest;
 use App\Contracts\RateLimits\FailureLimit;
@@ -62,7 +62,7 @@ final readonly class QuotePrice
      * @param  DiscountRedemptions  $redemptions  Whether a code is a guess.
      * @param  LedgerReader  $ledger  What of the caller's credit comes off the total.
      * @param  PersonRecords  $people  The caller signed in, whose credit it is, and each person a seat is for.
-     * @param  PermissionAnswer  $permissions  Whether the caller may register a person a seat is named for.
+     * @param  Authorizer  $permissions  Whether the caller may register a person a seat is named for.
      */
     public function __construct(
         private PriceQuotes $quotes,
@@ -72,7 +72,7 @@ final readonly class QuotePrice
         private DiscountRedemptions $redemptions,
         private LedgerReader $ledger,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -100,7 +100,7 @@ final readonly class QuotePrice
             $for = $asked['personId'] === null ? $signedIn : InputRecords::of($request)->one($personField, Person::class);
             // A person named is the caller or one they may register, as registering asks; anyone else is
             // answered as nobody, so the price tells nothing of another person's standing.
-            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->forRecord($caller, Permission::EventsEventRegistrationMineCreate, $for) !== true))) {
+            if ($asked['personId'] !== null && ($for === null || ($for->id !== $signedIn?->id && $this->permissions->checkRecord($caller, Permission::EventsEventRegistrationMineCreate, $for) !== true))) {
                 return ResolveInputIds::unknown($personField);
             }
             $item = $this->things->find($asked['type'], new QuoteAsk($asked['thingId'], $asked['amount'], $day, $for, $asked['pricingLevelId']));

@@ -381,7 +381,7 @@ final readonly class RouteWalk
 
                 continue;
             }
-            if ($paths->hasAnswer($of)) {
+            if ($paths->hasResource($of)) {
                 continue;
             }
             $findings[] = in_array($of, $route->parameterNames(), true)

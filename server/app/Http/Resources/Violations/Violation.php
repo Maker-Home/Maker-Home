@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Violations;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Violations\ViolationStatus;
 use App\Http\Resources\Reference;
@@ -25,7 +25,7 @@ use App\Support\PublicId;
  * told, who withdrew it and why, and the review. A person reading their own told violations is given the rest
  * alone.
  */
-final readonly class Violation implements PersonRecordAnswer, ShownForRecord
+final readonly class Violation implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The violation's id.
@@ -85,7 +85,7 @@ final readonly class Violation implements PersonRecordAnswer, ShownForRecord
      * The person whose violation it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Closures\ReadClosure;
 use App\Http\Resources\Closures\Closure as ClosureAnswer;
@@ -50,7 +50,7 @@ final class ClosuresServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('closureId', fn (): PathRecordResolver => $this->app->make(ClosurePathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer('closureId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'closureId', Closure::class, ReadClosure::class, fn (Closure $closure): ClosureAnswer => $this->app->make(ClosureAnswers::class)->of([$closure])[0]));
+        $this->app->make(PathRecords::class)->registerResource('closureId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'closureId', Closure::class, ReadClosure::class, fn (Closure $closure): ClosureAnswer => $this->app->make(ClosureAnswers::class)->of([$closure])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ClosureReferenceHolder::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (ClosureNotices::entries() as $entry) {

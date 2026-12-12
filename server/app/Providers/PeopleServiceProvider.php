@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\ChildrenAwaitingSignIn;
@@ -223,10 +223,10 @@ final class PeopleServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('personId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
-        $paths->registerAnswer(PersonReadAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PersonReadAnswer::class));
-        $paths->registerAnswer(PersonMergeAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(PersonMergeAnswer::class));
+        $paths->registerResource(PersonReadAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PersonReadAnswer::class));
+        $paths->registerResource(PersonMergeAnswer::NAME, fn (): PathRecordResource => $this->app->make(PersonMergeAnswer::class));
         // A person's note is named by nothing of its own, and is answered under its type, held by the person's row.
-        $paths->registerAnswer('personNote', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
+        $paths->registerResource('personNote', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'personId', Person::class, ReadPersonNote::class, fn (Person $person): PersonNoteAnswer => PersonNoteAnswer::read($person, $this->app->make(PersonNotes::class))));
         $paths->register('guardianPersonId', fn (): PathRecordResolver => $this->app->make(PersonPathResolver::class));
         $paths->register('householdId', fn (): PathRecordResolver => $this->app->make(HouseholdPathResolver::class));
 

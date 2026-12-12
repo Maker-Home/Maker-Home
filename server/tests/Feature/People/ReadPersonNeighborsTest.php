@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -180,7 +180,7 @@ final class ReadPersonNeighborsTest extends PeopleOperationsTestCase
         $this->swap(KeyPermissions::class, new FixedKeyPermissions($given));
         $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
 
         return $headers;
     }

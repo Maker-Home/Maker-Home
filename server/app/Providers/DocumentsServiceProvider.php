@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Documents\DocumentLocks;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\SearchGroup;
@@ -108,11 +108,11 @@ final class DocumentsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('documentId', fn (): PathRecordResolver => $this->app->make(DocumentPathResolver::class));
-        $paths->registerAnswer(DocumentRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(DocumentRecordAnswer::class));
+        $paths->registerResource(DocumentRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(DocumentRecordAnswer::class));
         $paths->register('documentFileId', fn (): PathRecordResolver => $this->app->make(DocumentFilePathResolver::class));
         $paths->register('documentVersionNumber', fn (): PathRecordResolver => $this->app->make(DocumentVersionPathResolver::class));
         $paths->register('documentFileName', fn (): PathRecordResolver => $this->app->make(DocumentFileNamePathResolver::class));
-        $paths->registerAnswer(DocumentFileNameAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(DocumentFileNameAnswer::class));
+        $paths->registerResource(DocumentFileNameAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(DocumentFileNameAnswer::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('documentVersionNumber', 'The number of a version of the document, from 1.', pattern: DocumentVersionPathResolver::NUMBER_PATTERN);
         $schemas->declare('documentFileName', 'The name the file is put at on the document: letters, digits, dots, hyphens and underscores, beginning with a letter or a digit.', pattern: DocumentFileName::PATTERN, maxLength: DocumentFileName::MAX_LENGTH);

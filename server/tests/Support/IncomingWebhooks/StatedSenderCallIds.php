@@ -20,7 +20,7 @@ final readonly class StatedSenderCallIds implements SenderCallIds
      * The answer the test stated.
      */
     #[\Override]
-    public function areKept(): bool
+    public function isKept(): bool
     {
         return $this->kept;
     }

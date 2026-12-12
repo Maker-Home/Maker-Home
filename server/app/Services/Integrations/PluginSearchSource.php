@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -34,11 +34,11 @@ final readonly class PluginSearchSource implements SearchSource
 {
     /**
      * @param  PluginRegistry  $registry  The installed plugins.
-     * @param  PermissionAnswer  $permissions  Whether the caller may view plugins.
+     * @param  Authorizer  $permissions  Whether the caller may view plugins.
      */
     public function __construct(
         private PluginRegistry $registry,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -236,6 +236,6 @@ final readonly class PluginSearchSource implements SearchSource
      */
     private function mayView(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::SystemPluginSettingView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::SystemPluginSettingView) === true;
     }
 }

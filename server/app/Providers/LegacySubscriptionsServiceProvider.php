@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Capabilities\SubscriptionReports;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
@@ -100,8 +100,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->make(TaskListDeclarations::class)->addReader(TaskListKey::PaymentsWithNoMember, fn (): TaskListReader => $this->app->make(HeldPaymentsTaskList::class));
         $this->app->make(PathRecords::class)->register('legacySubscriptionId', fn (): PathRecordResolver => $this->app->make(LegacySubscriptionPathResolver::class));
         $this->app->make(PathRecords::class)->register('heldPaymentId', fn (): PathRecordResolver => $this->app->make(HeldPaymentPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(LegacySubscriptionRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(LegacySubscriptionRecordAnswer::class));
-        $this->app->make(PathRecords::class)->registerAnswer(HeldPaymentRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(HeldPaymentRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(LegacySubscriptionRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(LegacySubscriptionRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(HeldPaymentRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(HeldPaymentRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(LegacySubscriptionsReferenceHolder::class));
 
         $this->app->make(SchedulableJobs::class)->register(OpenLateLegacySubscriptionCases::class);

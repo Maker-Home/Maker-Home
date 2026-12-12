@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\SignIn;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\SignIn\Reauthentications;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\SignIn\Reauthentication as ReauthenticationRecord;
 use App\Models\SignIn\SignInSession;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Api\EveryRecordPermissionAnswer;
+use Tests\Support\Api\EveryRecordAuthorizer;
 use Tests\Support\Api\RunAgainOperations;
 use Tests\Support\Audit\AuditedThing;
 use Tests\Support\Audit\AuditTestTables;
@@ -28,7 +28,7 @@ final class ReauthenticationRunAgainTest extends SignInTestCase
     {
         AuditTestTables::ensure();
         $script = RunAgainOperations::register($this->app, Reauthentication::Each);
-        $this->swap(PermissionAnswer::class, new EveryRecordPermissionAnswer(true));
+        $this->swap(Authorizer::class, new EveryRecordAuthorizer(true));
         $thing = DB::transaction(static fn (): AuditedThing => Things::create(['name' => 'thing-'.bin2hex(random_bytes(4))]));
         $thingId = (string) $thing->getAttribute('public_id');
         $signedIn = $this->callers->signedIn();

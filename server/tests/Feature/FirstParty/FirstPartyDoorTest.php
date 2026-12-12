@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\FirstParty;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\FirstPartyOnly;
@@ -21,7 +21,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\FirstParty\FirstPartySampleOperations;
-use Tests\Support\FirstParty\WithholdingPermissionAnswer;
+use Tests\Support\FirstParty\WithholdingAuthorizer;
 
 /**
  * The first-party step (docs/design.md API-13, API-17, SEC-54), each row of what it refuses: a call with
@@ -82,7 +82,7 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     public function test_a_marked_key_the_permission_function_says_does_not_hold_the_mark_is_answered_permission_missing(): void
     {
         $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers())->assertStatus(200);
-        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
+        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), Permission::SystemSignInPass));
         $this->app->forgetInstance(FirstPartyOnly::class);
 
         $response = $this->callOperation('POST', FirstPartySampleOperations::PASS_ON, headers: $this->frontend->headers());
@@ -123,11 +123,11 @@ final class FirstPartyDoorTest extends FirstPartyTestCase
     public function test_the_mark_is_asked_of_the_key_alone_and_never_of_the_key_beside_the_persons_token(): void
     {
         $admin = $this->callers->admin();
-        $this->app->make(SystemAdmins::class)->make($admin['person']);
+        $this->app->make(SystemAdmins::class)->grant($admin['person']);
         $handle = $this->frontends->signedInHandle($this->frontend, $admin['session']);
         $headers = $this->frontend->headers($handle, $admin['headers']);
         $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers)->assertStatus(200);
-        $this->swap(PermissionAnswer::class, new WithholdingPermissionAnswer($this->app->make(PermissionAnswer::class), Permission::SystemSignInPass));
+        $this->swap(Authorizer::class, new WithholdingAuthorizer($this->app->make(Authorizer::class), Permission::SystemSignInPass));
         $this->app->forgetInstance(FirstPartyOnly::class);
 
         $response = $this->callOperation('GET', FirstPartySampleOperations::READ_OWN, headers: $headers);

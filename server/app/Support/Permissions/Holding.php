@@ -17,7 +17,7 @@ final readonly class Holding
     /**
      * @param  Role|Certification  $source  The role or the certification held.
      * @param  HoldingRef  $ref  The holding.
-     * @param  list<PermissionGiving>  $givings  What it gives.
+     * @param  list<PermissionGrant>  $givings  What it gives.
      * @param  bool  $countsAsRoleHeld  Whether it is a holding of a role with no limit, which counts as the
      *                                  role held; a certification never does.
      */

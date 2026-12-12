@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Broadcasts;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\Permission;
@@ -39,14 +39,14 @@ final readonly class BroadcastSendOrders
      * @param  BroadcastWords  $words  The settings an email needs.
      * @param  MessageTransports  $transports  Whether a transport carries each channel now.
      * @param  ClockInterface  $clock  The time now.
-     * @param  PermissionAnswer  $permissions  Whether the caller may send to the broadcast as it stands locked.
+     * @param  Authorizer  $permissions  Whether the caller may send to the broadcast as it stands locked.
      */
     public function __construct(
         private BroadcastBook $broadcasts,
         private BroadcastWords $words,
         private MessageTransports $transports,
         private ClockInterface $clock,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -69,7 +69,7 @@ final readonly class BroadcastSendOrders
     public function order(Broadcast $broadcast, ?CarbonImmutable $sendAt, Caller $caller, ActedBy $orderedBy): Broadcast|Refusal
     {
         return $this->ordered($broadcast, $sendAt, $orderedBy, function (Broadcast $locked) use ($caller): ?Refusal {
-            $allowed = $this->permissions->forRecord($caller, Permission::MessagesBroadcastSend, $locked);
+            $allowed = $this->permissions->checkRecord($caller, Permission::MessagesBroadcastSend, $locked);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

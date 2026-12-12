@@ -65,7 +65,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
     }
 
     /**
-     * None: its list is public, and {@see givenTo()} decides.
+     * None: its list is public, and {@see isGrantedTo()} decides.
      *
      * @return list<Permission>
      */
@@ -148,7 +148,7 @@ final readonly class DocumentVersionsInclude implements GivenToSome, RecordInclu
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function givenTo(object $record, Caller $caller): bool
+    public function isGrantedTo(object $record, Caller $caller): bool
     {
         return $record instanceof Document && $this->book->readsVersions($caller, $record);
     }

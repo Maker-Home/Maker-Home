@@ -13,7 +13,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Completions;
 use App\Services\Registrations\RegistrationAnswers;
-use App\Services\Registrations\RosterReach;
+use App\Services\Registrations\RosterAuthorization;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -39,7 +39,7 @@ final readonly class SetRegistrationCompletion
      * @param  Completions  $completions  Marks it.
      * @param  RegistrationAnswers  $answers  The roster's row.
      * @param  CheckIns  $checkIns  The event of the registration.
-     * @param  RosterReach  $reach  Whether the caller manages events, and reads the roster whole.
+     * @param  RosterAuthorization  $reach  Whether the caller manages events, and reads the roster whole.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether a grant keeps the key yet.
      */
@@ -47,7 +47,7 @@ final readonly class SetRegistrationCompletion
         private Completions $completions,
         private RegistrationAnswers $answers,
         private CheckIns $checkIns,
-        private RosterReach $reach,
+        private RosterAuthorization $reach,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}

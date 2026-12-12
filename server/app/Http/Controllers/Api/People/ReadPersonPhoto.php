@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\People;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -29,13 +29,13 @@ final readonly class ReadPersonPhoto
 {
     /**
      * @param  PersonPhotos  $photos  Gives the photo.
-     * @param  PermissionAnswer  $permissions  Which of the person's classes the caller sees.
-     * @param  StudentReach  $students  Whether the caller is the person's instructor.
+     * @param  Authorizer  $permissions  Which of the person's classes the caller sees.
+     * @param  StudentAuthorization  $students  Whether the caller is the person's instructor.
      */
     public function __construct(
         private PersonPhotos $photos,
-        private PermissionAnswer $permissions,
-        private StudentReach $students,
+        private Authorizer $permissions,
+        private StudentAuthorization $students,
     ) {}
 
     /**
@@ -51,7 +51,7 @@ final readonly class ReadPersonPhoto
     {
         $caller = Caller::of($request);
         $seesProfile = in_array(VisibilityClass::Profile, $this->permissions->visibleClasses($caller, $personId->publicId()), true);
-        if (! $seesProfile && $this->students->studentsAmong($caller, [$personId]) !== []) {
+        if (! $seesProfile && $this->students->listStudentsAmong($caller, [$personId]) !== []) {
             return $this->photos->shownDownload($personId);
         }
         $download = $this->photos->download($personId);

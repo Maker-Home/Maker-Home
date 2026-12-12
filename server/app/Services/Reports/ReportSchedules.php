@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\NamedLock;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
@@ -108,7 +108,7 @@ final readonly class ReportSchedules
      * @param  ReportExports  $exports  Records a sending to a role.
      * @param  ReportNotices  $notices  Tells the holders and posts to a place.
      * @param  ReportDefinitions  $definitions  The catalogue.
-     * @param  PermissionAnswer  $permissions  Whether the maker reaches the view they name.
+     * @param  Authorizer  $permissions  Whether the maker reaches the view they name.
      * @param  RoleGrantService  $grants  Who holds a role now.
      * @param  RoleHoldings  $holdings  What the maker's roles give now.
      * @param  Suspensions  $suspensions  Whether the maker is suspended.
@@ -131,7 +131,7 @@ final readonly class ReportSchedules
         private ReportExports $exports,
         private ReportNotices $notices,
         private ReportDefinitions $definitions,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RoleGrantService $grants,
         private RoleHoldings $holdings,
         private Suspensions $suspensions,
@@ -180,7 +180,7 @@ final readonly class ReportSchedules
         if ($role !== null && $definition->holdsPersonalData() && ! $this->exports->mayExportPersonalData($caller)) {
             return ReportEngine::exportPermissionNeeded();
         }
-        if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->forRecord($caller, Permission::ReportsSavedViewMineView, $view) !== true)) {
+        if ($view !== null && ($view->report_key !== $definition->key() || $this->permissions->checkRecord($caller, Permission::ReportsSavedViewMineView, $view) !== true)) {
             return self::unknownReference('savedViewId');
         }
         $asked = $this->engine->mayAsk($caller, $definition, $view->parameters ?? [], $this->lastDaySent(), $view?->sort);

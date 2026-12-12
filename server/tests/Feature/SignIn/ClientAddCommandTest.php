@@ -30,7 +30,7 @@ final class ClientAddCommandTest extends SignInTestCase
     public function test_a_client_is_registered_for_a_system_admin_and_its_id_and_secret_are_printed_once(): void
     {
         $admin = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Development frontend', '--return-address' => [$returnAddress]]);
@@ -57,7 +57,7 @@ final class ClientAddCommandTest extends SignInTestCase
     public function test_the_name_and_the_return_addresses_are_asked_for_on_a_terminal(): void
     {
         $admin = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $first = 'https://asked-'.bin2hex(random_bytes(4)).'.example.org/signedIn';
         $second = 'https://asked-'.bin2hex(random_bytes(4)).'.example.org/again';
 
@@ -71,7 +71,7 @@ final class ClientAddCommandTest extends SignInTestCase
     public function test_nothing_is_registered_without_a_system_admin_named_or_with_an_address_the_rule_refuses(): void
     {
         $admin = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $member = $this->people->withSignIn();
         $before = DB::table('oauth_clients')->count();
         $good = ['--name' => 'Refused', '--return-address' => ['https://refused.example.org/back']];

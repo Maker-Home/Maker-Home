@@ -46,7 +46,7 @@ final class PermissionStatementsTest extends CertificationSourcesTestCase
         $counts = [];
         foreach ($callers as $name => $caller) {
             $this->app->make(HoldingsMemo::class)->forget();
-            $counts[$name] = $this->statementsOf(fn (): mixed => $this->app->make(PermissionFunction::class)->forOperation($caller, $permission));
+            $counts[$name] = $this->statementsOf(fn (): mixed => $this->app->make(PermissionFunction::class)->checkOperation($caller, $permission));
         }
 
         $this->assertGreaterThan(0, $counts['member'], 'A member\'s answer reads what it needs.');

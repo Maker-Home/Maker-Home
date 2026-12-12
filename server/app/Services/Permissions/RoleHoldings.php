@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
-use App\Contracts\Permissions\HeldCertificationSources;
-use App\Contracts\Permissions\RoleGivings;
+use App\Contracts\Permissions\CertificationGrantSources;
+use App\Contracts\Permissions\RoleGrants;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
@@ -17,7 +17,7 @@ use App\Support\Permissions\Holding;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\HoldingRef;
 use App\Support\Permissions\LimitedGiving;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\PermissionHolding;
 use App\Support\Permissions\PersonHoldings;
 use Carbon\CarbonImmutable;
@@ -32,13 +32,13 @@ use Psr\Log\LoggerInterface;
  * Who holds which roles and which certifications now, and what they give (docs/design.md PRM-1, PRM-4,
  * PRM-5, PRM-6, PRM-8), read from the rows when asked. A holding of a role counts from when it was given
  * until its end, and a retired role gives nothing. A holding of a certification counts while the
- * certifications part says so ({@see HeldCertificationSources}): current or due for renewal, of a
+ * certifications part says so ({@see CertificationGrantSources}): current or due for renewal, of a
  * certification in use, with what it gives worked out there. What a role gives is {@see GivenPermissions}'s
  * answer for the permissions it holds, so nothing here decides what the global admin permission gives. It reads
  * and never writes.
  *
  * One loop reads both: each holding, of a role or of a certification, gives what it carries everywhere or
- * under its limits ({@see PermissionGiving::within()}), so the permission function, the second factor,
+ * under its limits ({@see PermissionGrant::within()}), so the permission function, the second factor,
  * personal tokens and keys follow both through one answer. A person's role grants and their counting
  * certification holdings are read in one statement, so a person who holds no certification that carries
  * anything is answered in the statements a person with roles alone always was.
@@ -63,18 +63,18 @@ use Psr\Log\LoggerInterface;
  * past a lapse. A holding in date that a needed certification stops is still the admin's to change or
  * end ({@see inDate()}, {@see stopped()}).
  */
-final readonly class RoleHoldings implements RoleGivings
+final readonly class RoleHoldings implements RoleGrants
 {
     /**
      * @param  ClockInterface  $clock  The time now, which decides which holdings have ended.
      * @param  LoggerInterface  $log  Where a stored permission the catalogue no longer holds is reported.
-     * @param  HeldCertificationSources  $certifications  The holdings of certifications that count, and what each gives.
+     * @param  CertificationGrantSources  $certifications  The holdings of certifications that count, and what each gives.
      * @param  ConnectionResolverInterface  $connections  The savepoint the read of both runs under inside a transaction. Its default connection is asked at each call.
      */
     public function __construct(
         private ClockInterface $clock,
         private LoggerInterface $log,
-        private HeldCertificationSources $certifications,
+        private CertificationGrantSources $certifications,
         private ConnectionResolverInterface $connections,
     ) {}
 
@@ -99,9 +99,9 @@ final readonly class RoleHoldings implements RoleGivings
                 continue;
             }
             $carried = GivenPermissions::givenBy($held[$role->id] ?? []);
-            $feed[] = new Holding($role, HoldingRef::roleGrant($grant->id), PermissionGiving::within($carried, $limit === null ? null : [$limit]), $limit === null);
+            $feed[] = new Holding($role, HoldingRef::roleGrant($grant->id), PermissionGrant::within($carried, $limit === null ? null : [$limit]), $limit === null);
         }
-        foreach ($certified === [] ? [] : $this->certifications->sources($personKey, $certified) as $source) {
+        foreach ($certified === [] ? [] : $this->certifications->listSourcesForHoldings($personKey, $certified) as $source) {
             $feed[] = new Holding($source->certification, $source->ref(), $source->givings, false);
         }
 
@@ -193,7 +193,7 @@ final readonly class RoleHoldings implements RoleGivings
     private function rowsOf(int $personKey): array
     {
         $grants = $this->current()->where('person_id', $personKey)->toBase()->select(['id', 'public_id', 'role_id', 'limit_type', 'limit_record']);
-        $probe = $this->certifications->countingHoldingsOf($personKey);
+        $probe = $this->certifications->getCountingHoldingsQuery($personKey);
         $rows = null;
         if ($probe !== null) {
             $both = (clone $grants)->selectRaw('NULL::bigint AS holding_key, NULL::bigint AS certification_key')
@@ -232,10 +232,10 @@ final readonly class RoleHoldings implements RoleGivings
      * role.
      *
      * @param  int  $personKey  The person's row key.
-     * @return list<PermissionGiving>
+     * @return list<PermissionGrant>
      */
     #[\Override]
-    public function givenByRoles(int $personKey): array
+    public function listGrantedByRoles(int $personKey): array
     {
         $grants = $this->current()->where('person_id', $personKey)->orderBy('id')->get()->all();
         if ($grants === []) {
@@ -250,7 +250,7 @@ final readonly class RoleHoldings implements RoleGivings
             if (! $role instanceof Role || $limit === false) {
                 continue;
             }
-            $givings = [...$givings, ...PermissionGiving::within(GivenPermissions::givenBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
+            $givings = [...$givings, ...PermissionGrant::within(GivenPermissions::givenBy($held[$role->id] ?? []), $limit === null ? null : [$limit])];
         }
 
         return $givings;
@@ -332,7 +332,7 @@ final readonly class RoleHoldings implements RoleGivings
                 $everywhere[$grant->person_id] = true;
             }
         }
-        foreach ($this->certifications->holdersOf($permission) as $source) {
+        foreach ($this->certifications->listHolders($permission) as $source) {
             foreach ($source->givings as $given) {
                 if ($given->permission !== $permission) {
                     continue;
@@ -466,7 +466,7 @@ final readonly class RoleHoldings implements RoleGivings
     /**
      * Keep a query of holdings to those whose role's needed certifications each count for the holder on a
      * day (PRM-7): a `NOT EXISTS` over the role's needed certifications that lack a holding of the holder's
-     * that counts, as the certifications part answers it ({@see HeldCertificationSources::countingHoldingOf()}).
+     * that counts, as the certifications part answers it ({@see CertificationGrantSources::getCountingHoldingCondition()}).
      * A role that carries the global admin permission is left out of the condition, so a lapse never leaves
      * nobody able to act ({@see lastingSystemAdmins()}); its holders and the board are told instead. A role
      * that needs nothing is not touched by it.
@@ -496,7 +496,7 @@ final readonly class RoleHoldings implements RoleGivings
             ->whereNotExists(static fn (QueryBuilder $admin): QueryBuilder => $admin->selectRaw('1')->from('role_permissions')
                 ->whereColumn('role_permissions.role_id', 'role_needed_certifications.role_id')
                 ->where('role_permissions.permission', Permission::SystemGlobalAdmin->value))
-            ->whereNotExists($this->certifications->countingHoldingOf('role_grants.person_id', 'role_needed_certifications.certification_id', $day));
+            ->whereNotExists($this->certifications->getCountingHoldingCondition('role_grants.person_id', 'role_needed_certifications.certification_id', $day));
     }
 
     /**

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
@@ -24,8 +24,8 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Api\HidingPermissionAnswer;
-use Tests\Support\Api\OwnPersonPermissionAnswer;
+use Tests\Support\Api\HidingAuthorizer;
+use Tests\Support\Api\OwnPersonAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Permissions\People\ReadPersonSampleCard;
@@ -40,7 +40,7 @@ final class PermissionFormRecordStepTest extends ApiTestCase
 {
     private Person $person;
 
-    private HidingPermissionAnswer $permissions;
+    private HidingAuthorizer $permissions;
 
     #[\Override]
     protected function setUp(): void
@@ -52,8 +52,8 @@ final class PermissionFormRecordStepTest extends ApiTestCase
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $this->person->publicId(), $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
-        $this->permissions = new HidingPermissionAnswer(new OwnPersonPermissionAnswer);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->permissions = new HidingAuthorizer(new OwnPersonAuthorizer);
+        $this->swap(Authorizer::class, $this->permissions);
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function () use ($rest): void {
             Route::get('/people/{personId}/sampleCard', ReadPersonSampleCard::class)->middleware([CheckPermission::byPath(resource: 'person', addressesPerson: []), ...$rest]);

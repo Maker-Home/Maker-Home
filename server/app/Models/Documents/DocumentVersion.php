@@ -160,9 +160,9 @@ final class DocumentVersion extends Model implements AgreementManagedRecord, Aud
      * @return list<object>
      */
     #[\Override]
-    public function stewardedBy(): array
+    public function stewardCertifications(): array
     {
-        return $this->namedOnDocument?->stewardedBy() ?? [];
+        return $this->namedOnDocument?->stewardCertifications() ?? [];
     }
 
     /**

@@ -25,7 +25,7 @@ interface NeededByRoles
      * @param  list<int>  $certificationKeys  The certifications' row keys.
      * @return array<int, array<int, list<Role>>>
      */
-    public function rolesNeeding(array $personKeys, array $certificationKeys): array;
+    public function listRolesRequiring(array $personKeys, array $certificationKeys): array;
 
     /**
      * Whether a role keeps working while a certification it needs does not count for its holder: one that
@@ -33,14 +33,14 @@ interface NeededByRoles
      *
      * @param  Role  $role  The role.
      */
-    public function keepsWorking(Role $role): bool;
+    public function isStillWorking(Role $role): bool;
 
     /**
      * The first role in use, in the order the roles were made, that needs a certification; null for none.
      *
      * @param  int  $certificationKey  The certification's row key.
      */
-    public function roleNeeding(int $certificationKey): ?Role;
+    public function getRoleRequiring(int $certificationKey): ?Role;
 
     /**
      * Announce, inside the transaction that revoked a person's holding of a certification, that each
@@ -50,5 +50,5 @@ interface NeededByRoles
      * @param  int  $personKey  The holder's row key.
      * @param  int  $certificationKey  The certification's row key.
      */
-    public function revoked(int $personKey, int $certificationKey): void;
+    public function handleCertificationRevoked(int $personKey, int $certificationKey): void;
 }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Checkouts;
 
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
@@ -35,14 +35,14 @@ final readonly class MethodCheckouts
      * @param  CheckoutCallers  $callers  The caller and the guard's attempt.
      * @param  PaymentPluginOffers  $offers  The plugins offered for it.
      * @param  PaymentMethods  $methods  Whether the person has a saved method.
-     * @param  RecordReach  $reach  How the caller reaches the person.
+     * @param  RecordAuthorization  $reach  How the caller reaches the person.
      */
     public function __construct(
         private Checkouts $checkouts,
         private CheckoutCallers $callers,
         private PaymentPluginOffers $offers,
         private PaymentMethods $methods,
-        private RecordReach $reach,
+        private RecordAuthorization $reach,
     ) {}
 
     /**
@@ -62,7 +62,7 @@ final readonly class MethodCheckouts
         if (! $saving->saves()) {
             throw new \LogicException('A checkout that charges nothing saves a method.');
         }
-        $reached = $this->reach->reachedThrough(Caller::of($request), [Permission::MoneyPaymentMethodMineSave, Permission::MoneyPaymentMethodMineReplace], $person);
+        $reached = $this->reach->listGrantingRelationships(Caller::of($request), [Permission::MoneyPaymentMethodMineSave, Permission::MoneyPaymentMethodMineReplace], $person);
         // A caller who reaches the person through no relationship saves it for someone else (PAY-4).
         $use = PaymentPluginUse::forCheckout($reached === [], true, []);
         $plugin = $this->offers->offeredFor($request->pluginId(), $use);

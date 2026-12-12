@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Includes;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Includes\GivenToSome;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
@@ -47,14 +47,14 @@ final readonly class IncludeReader
 {
     /**
      * @param  RecordIncludes  $includes  Every read's includes.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds an include's permission for the record.
+     * @param  Authorizer  $permissions  Whether the caller holds an include's permission for the record.
      * @param  ReauthenticationVerifier  $reauthentications  Whether the caller has given a recent reauthentication.
      * @param  ConnectionResolverInterface  $connections  The connection each include is asked under a savepoint of. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  Where an include's fault is written.
      */
     public function __construct(
         private RecordIncludes $includes,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ReauthenticationVerifier $reauthentications,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
@@ -83,7 +83,7 @@ final readonly class IncludeReader
             $name = $include->name();
             // An include whose list is public declares no permission: its read's own gate decides, and no scope is asked.
             $public = $include->permissions() === [];
-            $held = $public ? true : $this->permissions->forRecord($caller, $include->permissions(), $record);
+            $held = $public ? true : $this->permissions->checkRecord($caller, $include->permissions(), $record);
             if ($held instanceof Refusal) {
                 if ($held->code === RefusalCode::SecondFactorNeeded && TokenChoice::admits($caller, $include->permissions()[0], false, ...$include->scopes())) {
                     $includable[] = $name;
@@ -107,7 +107,7 @@ final readonly class IncludeReader
                     continue;
                 }
             }
-            if ($include instanceof GivenToSome && ! $include->givenTo($record, $caller)) {
+            if ($include instanceof GivenToSome && ! $include->isGrantedTo($record, $caller)) {
                 continue;
             }
             $includable[] = $name;

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Items\Item as ItemAnswer;
 use App\Http\Resources\Items\ItemPicture;
@@ -43,7 +43,7 @@ final readonly class ItemAnswers
      * @param  ItemUnits  $units  The units, their counts and which are held.
      * @param  ItemWaitlistReader  $waitlists  The units each waitlist asks, and its length.
      * @param  ItemPictures  $pictures  Each item's pictures.
-     * @param  PermissionAnswer  $permissions  Whether a caller may manage every item.
+     * @param  Authorizer  $permissions  Whether a caller may manage every item.
      * @param  IncludedUnits  $included  Each item's included units.
      * @param  ItemPurchases  $purchases  Whether a purchase at a price saves the card entered.
      * @param  PaymentMethods  $methods  Whether the person signed in has a saved method.
@@ -55,7 +55,7 @@ final readonly class ItemAnswers
         private ItemUnits $units,
         private ItemWaitlistReader $waitlists,
         private ItemPictures $pictures,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private IncludedUnits $included,
         private ItemPurchases $purchases,
         private PaymentMethods $methods,
@@ -71,7 +71,7 @@ final readonly class ItemAnswers
      */
     public function wholeFor(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemEdit) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::MembersItemEdit) === true;
     }
 
     /**
@@ -96,7 +96,7 @@ final readonly class ItemAnswers
         $pictures = $this->pictures->of(array_map(static fn (Item $item): int => $item->id, $items));
         $included = $whole ? $this->included->rowsOf($items) : [];
         $savesMethods = $buyer === null ? [] : $this->savesMethods($items, $terms, $buyer);
-        $byState = $caller !== null && $this->permissions->holdsForEveryRecord($caller, Permission::MembersItemUnitView) === true ? $this->states->countsOf($items) : [];
+        $byState = $caller !== null && $this->permissions->checkAllRecords($caller, Permission::MembersItemUnitView) === true ? $this->states->countsOf($items) : [];
 
         return array_map(function (Item $item) use ($terms, $counts, $asked, $lengths, $pictures, $whole, $included, $savesMethods, $byState): ItemAnswer {
             $count = $counts[$item->id];
@@ -166,7 +166,7 @@ final readonly class ItemAnswers
      */
     public function units(Item $item, array $units, array $states, Caller $caller): array
     {
-        $everyHolding = $this->permissions->holdsForEveryRecord($caller, Permission::MembersRecurringItemView) === true;
+        $everyHolding = $this->permissions->checkAllRecords($caller, Permission::MembersRecurringItemView) === true;
 
         return array_map(function (ItemUnit $unit) use ($item, $states, $caller, $everyHolding): ItemUnitAnswer {
             $state = $states[$unit->id] ?? throw new \LogicException('Every unit of the item has a state.');
@@ -219,6 +219,6 @@ final readonly class ItemAnswers
      */
     public function mayReadHolding(Caller $caller, RecurringItem $holding): bool
     {
-        return $this->permissions->forRecord($caller, [Permission::MembersRecurringItemView, Permission::MembersRecurringItemMineView], $holding) === true;
+        return $this->permissions->checkRecord($caller, [Permission::MembersRecurringItemView, Permission::MembersRecurringItemMineView], $holding) === true;
     }
 }

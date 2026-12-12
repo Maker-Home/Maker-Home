@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\EventChangeRequests;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\EventChangeRequests\DeclineEventChangeRequestRequest;
 use App\Http\Resources\EventChangeRequests\EventChangeRequest;
@@ -29,14 +29,14 @@ final readonly class DeclineEventChangeRequest
      * @param  EventChangeRequests  $requests  Declines it.
      * @param  EventChangeRequestAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declines it: the caller's person, or an integration key.
-     * @param  PermissionAnswer  $permissions  Whether the caller may move or cancel a class.
+     * @param  Authorizer  $permissions  Whether the caller may move or cancel a class.
      * @param  KeyColumns  $keyColumns  Whether the records a decision writes keep the key yet.
      */
     public function __construct(
         private EventChangeRequests $requests,
         private EventChangeRequestAnswers $answers,
         private ActedByCaller $actors,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private KeyColumns $keyColumns,
     ) {}
 
@@ -52,7 +52,7 @@ final readonly class DeclineEventChangeRequest
     public function __invoke(DeclineEventChangeRequestRequest $request, EventChangeRequestRecord $eventChangeRequestId): EventChangeRequest|Refusal
     {
         $caller = Caller::of($request);
-        $manages = $this->permissions->forOperation($caller, Permission::EventsEventEdit);
+        $manages = $this->permissions->checkOperation($caller, Permission::EventsEventEdit);
         if ($manages instanceof Refusal) {
             return $manages;
         }

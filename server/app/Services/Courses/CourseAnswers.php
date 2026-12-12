@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
+use App\Contracts\Authorizer;
 use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
 use App\Http\Resources\Calendar\CalendarNamed;
@@ -75,7 +75,7 @@ final readonly class CourseAnswers
      * @param  NextClasses  $next  Each one's next class.
      * @param  LastClasses  $last  Each one's last class.
      * @param  CourseAsks  $asks  What each is to the caller's own person.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads or manages every course, or reads the demand for every one.
+     * @param  Authorizer  $permissions  Whether the caller reads or manages every course, or reads the demand for every one.
      * @param  ClassDemand  $demand  The demand for each.
      * @param  CourseInstructorList  $instructors  The courses the caller teaches.
      * @param  PersonRecords  $people  The caller's person.
@@ -102,7 +102,7 @@ final readonly class CourseAnswers
         private NextClasses $next,
         private LastClasses $last,
         private CourseAsks $asks,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ClassDemand $demand,
         private CourseInstructorList $instructors,
         private PersonRecords $people,
@@ -146,27 +146,27 @@ final readonly class CourseAnswers
         $next = $this->next->of($courses);
         $last = $this->last->of($courses);
         // How many instructors each has counts only the people the caller may be shown by name, as the list of them does (CERT-11).
-        $instructorsShown = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseInstructorView) === true;
+        $instructorsShown = $this->permissions->checkAllRecords($caller, Permission::EventsCourseInstructorView) === true;
         $instructorCounts = $instructorsShown ? $this->courseInstructors->countsOf($courses, fn (array $people): array => $this->mentions->givenAmong($people, $caller)) : [];
         $needsMore = $this->needs->of($courses);
         $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).
-        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->holdsForEveryRecord($caller, Permission::MoneyPersonEarningView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyPayArrangementEdit) === true);
+        $paysShown = TokenChoice::givesAreaOf($caller, Permission::MoneyPersonEarningView) && ($this->permissions->checkAllRecords($caller, Permission::MoneyPersonEarningView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::MoneyPayArrangementEdit) === true);
         $pay = $paysShown ? $this->pay->ofCourses($courses) : [];
         // Which lines are set apart is the tax table's, shown to a caller who reads or keeps it (PAY-67).
-        $taxShown = $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxTableView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::MoneyTaxClassEdit) === true;
+        $taxShown = $this->permissions->checkAllRecords($caller, Permission::MoneyTaxTableView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::MoneyTaxClassEdit) === true;
         $pictures = $this->pictures->of($keys);
         $reviewPictures = $this->reviews->ofCourses($courses);
         // A course's documents are those the caller may read; whoever manages courses sets the list, and is given it whole.
-        $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true ? $keys : []);
+        $documents = $this->documents->ofCourses($keys, $caller, $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true ? $keys : []);
         $levels = $this->levels->ofCourses($keys);
         $items = $this->items->ofCourses($keys);
         // A retired level is shown to whoever manages courses alone (EVT-43).
-        $managed = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
+        $managed = $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true;
         $answers = [];
         foreach ($courses as $index => $course) {
             $everyBand = [];
@@ -257,8 +257,8 @@ final readonly class CourseAnswers
      */
     private function readsEveryCourse(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true
-            || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true
+            || $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true;
     }
 
     /**
@@ -271,7 +271,7 @@ final readonly class CourseAnswers
      */
     private function demandShownFor(Caller $caller): ?array
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsDemandView) === true) {
+        if ($this->permissions->checkAllRecords($caller, Permission::EventsDemandView) === true) {
             return null;
         }
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Permissions;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Permissions\RoleGrant;
@@ -36,7 +36,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
      * @param  RoleHoldings  $holdings  Which holdings count now.
      * @param  HoldingsMemo  $memo  Forgets what callers' roles gave, after the move.
      * @param  HoldingUses  $uses  Carries a folded holding's stamp of use.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the global admin permission.
+     * @param  Authorizer  $permissions  Whether the caller holds the global admin permission.
      * @param  RoleAnnouncements  $announcements  Announces each holding the kept person is given.
      */
     public function __construct(
@@ -44,7 +44,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         private RoleHoldings $holdings,
         private HoldingsMemo $memo,
         private HoldingUses $uses,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RoleAnnouncements $announcements,
     ) {}
 
@@ -63,7 +63,7 @@ final readonly class RolesReferenceHolder implements PersonReferenceHolder
         $holds = $this->holdings->inDate()->whereIn('person_id', [$merge->from->id, $merge->to->id])->exists()
             || $this->holdings->of($merge->from->id)->holdsAnySource()
             || $this->holdings->of($merge->to->id)->holdsAnySource();
-        if (! $holds || $this->permissions->holdsForEveryRecord($merge->by, Permission::SystemGlobalAdmin) === true) {
+        if (! $holds || $this->permissions->checkAllRecords($merge->by, Permission::SystemGlobalAdmin) === true) {
             return null;
         }
 

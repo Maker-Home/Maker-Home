@@ -52,7 +52,7 @@ final readonly class ClassReviewPicturePathResolver implements PathRecordResolve
      * None: it joins its record to the one before it, and is judged as a first record.
      */
     #[\Override]
-    public function partOf(): ?string
+    public function parentParameter(): ?string
     {
         return null;
     }

@@ -19,7 +19,7 @@ final readonly class StoredAnswer
      * @param  string  $body  Its body.
      * @param  array<string, list<string>>  $people  Each person whose record it held, by their public id, with
      *                                               the values of the visibility classes of their fields it showed.
-     * @param  list<ReachedPerson>  $reached  Each person it named whom a rule of their part gave the caller.
+     * @param  list<AuthorizedPerson>  $reached  Each person it named whom a rule of their part gave the caller.
      */
     public function __construct(
         public string $requestFingerprint,

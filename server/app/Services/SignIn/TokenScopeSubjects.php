@@ -44,7 +44,7 @@ final readonly class TokenScopeSubjects implements ScopeSubjects
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function subjectOf(Caller $caller): ?Model
+    public function getSubject(Caller $caller): ?Model
     {
         if ($caller->signInSessionId === null) {
             return null;

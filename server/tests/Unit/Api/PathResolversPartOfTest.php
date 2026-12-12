@@ -14,7 +14,7 @@ use Tests\TestCase;
 
 /**
  * Which path parameter is a part of the one before it (docs/design.md SEC-10): a resolver declares the
- * parameter it narrows to ({@see PathRecordResolver::partOf()}), and an id of a part that names
+ * parameter it narrows to ({@see PathRecordResolver::parentParameter()}), and an id of a part that names
  * nothing is answered not found to whoever reached its parent, while every other parameter is judged as a first
  * record. The table below is the one statement of which parameters are parts; every parameter a route names is
  * in it, read through the resolver its part registered, so a resolver added later is held to it.
@@ -71,7 +71,7 @@ final class PathResolversPartOfTest extends TestCase
 
                 continue;
             }
-            $declared = $resolvers->resolverFor($parameter)->partOf();
+            $declared = $resolvers->resolverFor($parameter)->parentParameter();
             if ($declared !== self::PARTS[$parameter]) {
                 $wrong[] = "{$parameter} declares ".var_export($declared, true).', the table '.var_export(self::PARTS[$parameter], true);
             }
@@ -123,7 +123,7 @@ final class PathResolversPartOfTest extends TestCase
         foreach ($this->apiRoutes() as $route) {
             $names = $route->parameterNames();
             foreach ($names as $index => $parameter) {
-                $parent = $resolvers->resolverFor($parameter)->partOf();
+                $parent = $resolvers->resolverFor($parameter)->parentParameter();
                 if ($parent !== null && ! in_array($parent, array_slice($names, 0, $index), true)) {
                     $wrong[] = $route->methods()[0].' '.$route->uri()." names {$parameter} without {$parent} before it";
                 }

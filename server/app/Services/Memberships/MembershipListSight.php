@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Services\RateLimits\AfterTransactions;
@@ -26,12 +26,12 @@ use App\Support\Refusal;
 final readonly class MembershipListSight
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller may see a class for everyone.
+     * @param  Authorizer  $permissions  Whether the caller may see a class for everyone.
      * @param  RefusedPermissions  $refusals  Counts a refusal as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -46,7 +46,7 @@ final readonly class MembershipListSight
      */
     public function mayRead(Caller $caller): true|Refusal
     {
-        $everyone = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith());
+        $everyone = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith());
         if ($everyone !== true) {
             $this->after->run(function () use ($caller): void {
                 $this->refusals->refusedPermission($caller->logName());

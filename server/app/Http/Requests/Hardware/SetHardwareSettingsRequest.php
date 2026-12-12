@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hardware;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\ApiRequest;
 use App\Models\Hardware\Hardware;
@@ -51,10 +51,10 @@ final class SetHardwareSettingsRequest extends ApiRequest
      * states none is answered as not found by the operation, so nothing is checked here for it.
      *
      * @param  HardwareService  $pieces  Whether the hardware a hardware setting names holds a lock.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see that hardware.
+     * @param  Authorizer  $permissions  Whether the caller may see that hardware.
      * @return array<string, \Closure(Validator): void> The check, by the field it can fail.
      */
-    public function after(HardwareService $pieces, PermissionAnswer $permissions): array
+    public function after(HardwareService $pieces, Authorizer $permissions): array
     {
         return [
             self::SETTINGS => function (Validator $validator) use ($pieces, $permissions): void {
@@ -76,17 +76,17 @@ final class SetHardwareSettingsRequest extends ApiRequest
      * tells nothing of hardware outside the caller's reach.
      *
      * @param  HardwareService  $pieces  Finds the hardware that holds a latch.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see it.
+     * @param  Authorizer  $permissions  Whether the caller may see it.
      * @return \Closure(string): ?string
      */
-    private function latchFault(HardwareService $pieces, PermissionAnswer $permissions): \Closure
+    private function latchFault(HardwareService $pieces, Authorizer $permissions): \Closure
     {
         $caller = Caller::of($this);
 
         return static function (string $publicId) use ($pieces, $permissions, $caller): ?string {
             $named = $pieces->latchNamed($publicId);
 
-            return $named !== null && $permissions->forRecord($caller, Permission::AccessHardwareView, $named) === true ? null : self::NO_LATCH;
+            return $named !== null && $permissions->checkRecord($caller, Permission::AccessHardwareView, $named) === true ? null : self::NO_LATCH;
         };
     }
 

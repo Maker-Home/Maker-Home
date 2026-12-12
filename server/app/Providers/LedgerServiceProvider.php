@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Includes\RecordInclude;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\Tasks\TaskListReader;
@@ -118,8 +118,8 @@ final class LedgerServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('invoiceId', fn (): PathRecordResolver => $this->app->make(InvoicePathResolver::class));
         $paths->register('paymentId', fn (): PathRecordResolver => $this->app->make(PaymentPathResolver::class));
-        $paths->registerAnswer(InvoiceRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(InvoiceRecordAnswer::class));
-        $paths->registerAnswer(PaymentRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PaymentRecordAnswer::class));
+        $paths->registerResource(InvoiceRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(InvoiceRecordAnswer::class));
+        $paths->registerResource(PaymentRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PaymentRecordAnswer::class));
         $paths->register('creditPayoutOrderId', fn (): PathRecordResolver => $this->app->make(CreditPayoutOrderPathResolver::class));
 
         $caller = function (): Caller {

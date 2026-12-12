@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Integrations;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -67,7 +67,7 @@ abstract class IntegrationsTestCase extends ApiTestCase
         $this->script = new PluginScript;
         $this->folders = new TestPluginFolders;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->swap(PluginScript::class, $this->script);
         $this->ids = $this->app->make(PublicIdGenerator::class);

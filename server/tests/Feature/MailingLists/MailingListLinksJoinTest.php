@@ -47,7 +47,7 @@ final class MailingListLinksJoinTest extends MailingListsTestCase
         $person = $this->people->person();
         $token = $this->exchanged($this->lists->manageSecret($address));
         $maker = $this->people->person();
-        $this->app->make(SystemAdmins::class)->make($maker);
+        $this->app->make(SystemAdmins::class)->grant($maker);
         $key = $this->app->make(IntegrationKeyService::class)->make('Sample key '.$this->ids->next()->value, [Permission::SystemRoleView], null, null, $maker->publicId());
         $both = [...$token, 'MH-Integration-Key' => $key->text->text()];
 

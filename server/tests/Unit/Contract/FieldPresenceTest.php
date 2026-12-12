@@ -14,7 +14,7 @@ use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\PublicId;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\TestCase;
 use Tests\Unit\Contract\Samples\SketchAlwaysShelf;
 use Tests\Unit\Contract\Samples\SketchCredit;
@@ -64,7 +64,7 @@ final class FieldPresenceTest extends TestCase
 
         $written = 0;
         foreach ([[[]], [[$drawer, VisibilityClass::Private]], [[$drawer, VisibilityClass::Profile], [$reviewer, VisibilityClass::Private], [$helper, VisibilityClass::Private]]] as $seen) {
-            $permissions = new ScriptedPermissionAnswer;
+            $permissions = new ScriptedAuthorizer;
             foreach ($seen as $row) {
                 if ($row !== []) {
                     $permissions->see($caller->personId ?? $drawer, ...$row);
@@ -84,7 +84,7 @@ final class FieldPresenceTest extends TestCase
         }
 
         $this->assertSame(2, $written, 'A credit whose drawer the caller sees nothing of is not given; the others are.');
-        $onlyDrawer = new ScriptedPermissionAnswer;
+        $onlyDrawer = new ScriptedAuthorizer;
         $onlyDrawer->see($caller->personId ?? $drawer, $drawer, VisibilityClass::Private);
         $fields = (new AnswerWriter($onlyDrawer))->fields($credit, $caller);
         $this->assertArrayNotHasKey('helper', $fields, 'A field that may be left out is, where its record is not given.');

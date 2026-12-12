@@ -342,7 +342,7 @@ final readonly class EventAnswers
             foreach (array_merge([], ...array_values($found)) as $other) {
                 $people[$other->person->id] = $other->person;
             }
-            $seen = $people === [] ? [] : $this->visible->visibleClassesOfMany($presentedTo ?? Caller::nobody(), array_values($people));
+            $seen = $people === [] ? [] : $this->visible->listVisibleClasses($presentedTo ?? Caller::nobody(), array_values($people));
             foreach ($found as $key => $named) {
                 $others[$key] = array_map(static fn (RegistrationOther $other): CalendarOther => CalendarOther::of($other, $seen[$other->person->public_id] ?? []), $named);
             }
@@ -742,7 +742,7 @@ final readonly class EventAnswers
                 Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestMineView, Permission::EventsEventChangeRequestMineCreate,
                 Permission::EventsEventMessage, Permission::EventsEventMineMessage, Permission::EventsEventTextEdit, Permission::EventsEventTextMineEdit]
             : [Permission::EventsEventRosterView, Permission::EventsEventRosterMineView, Permission::EventsEventChangeRequestView, Permission::EventsEventChangeRequestMineView];
-        $offered = $this->permissions->offeredEach($asking, $permissions, $events);
+        $offered = $this->permissions->listGrantedByPermission($asking, $permissions, $events);
         // The events offered by any one of the permissions named: an every-record key or its mine twin.
         $keys = static function (Permission ...$either) use ($offered): array {
             $ids = [];

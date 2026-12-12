@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\EventChangeRequests;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
@@ -64,7 +64,7 @@ final class EventChangeRequestPermissionsTest extends EventChangeRequestsTestCas
         $this->answered($this->ask($event, $body, $lapsed), 403, 'no live second factor')->assertJsonPath('error.code', 'secondFactorNeeded');
         $this->assertStringContainsString('ask for a change to a class you teach', (string) $this->ask($event, $body, $lapsed)->json('error.message'));
         $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->unknownId());
-        $this->assertInstanceOf(Refusal::class, $this->app->make(PermissionAnswer::class)->forRecord($key, Permission::EventsEventChangeRequestMineCreate, $event));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(Authorizer::class)->checkRecord($key, Permission::EventsEventChangeRequestMineCreate, $event));
 
         [$over, $overTeacher] = $this->taughtClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addMinute());

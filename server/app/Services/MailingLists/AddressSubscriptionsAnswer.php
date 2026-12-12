@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\MailingLists\ListAddressSubscriptions;
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
 use App\Support\Api\Caller;
@@ -16,7 +16,7 @@ use App\Support\Api\ResolvedPath;
  * {@see ListAddressSubscriptions} answers, a record named by nothing of its own but the link's token. A caller
  * whose token stands for no address is given nothing by that read, drew no version, and is asked no tag.
  */
-final readonly class AddressSubscriptionsAnswer implements PathRecordAnswer
+final readonly class AddressSubscriptionsAnswer implements PathRecordResource
 {
     /** The name a write's `If-Match` gives the record. */
     public const string NAME = 'addressSubscriptions';
@@ -38,7 +38,7 @@ final readonly class AddressSubscriptionsAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling, with the link's token.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?MailingListAddressSubscriptions
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?MailingListAddressSubscriptions
     {
         $address = $this->answers->addressOfToken($caller);
         if ($address === null) {

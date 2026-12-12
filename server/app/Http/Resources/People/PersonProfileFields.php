@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\People;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\Person;
@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * own work see. A caller is given only the lists whose class they see of the person, beside the person's
  * id (D187). Each list holds the values set, of fields in use, in the fields' key order.
  */
-final readonly class PersonProfileFields implements PersonRecordAnswer
+final readonly class PersonProfileFields implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person.
@@ -53,7 +53,7 @@ final readonly class PersonProfileFields implements PersonRecordAnswer
      * The person whose values these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

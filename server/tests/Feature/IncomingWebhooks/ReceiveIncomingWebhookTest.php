@@ -104,7 +104,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_while_the_column_for_the_sender_s_id_is_pending_every_proven_call_is_stored_with_none(): void
     {
-        $this->assertTrue($this->app->make(SenderCallIdColumn::class)->areKept(), 'The column is there once its migration is applied.');
+        $this->assertTrue($this->app->make(SenderCallIdColumn::class)->isKept(), 'The column is there once its migration is applied.');
         $this->swap(SenderCallIds::class, new StatedSenderCallIds(false));
         $plugin = $this->receiver();
         $call = ['record' => 'subscription-8', 'id' => 'call-8', 'senderId' => 'Ev0123PENDING'];

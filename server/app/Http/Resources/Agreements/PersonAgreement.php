@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Agreements;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Contract\StringFormat;
 use App\Support\Contract\AlwaysPresent;
@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * counting from the day a later version requires everyone to sign again; and a person under 18 needs
  * both their own and a guardian's, while an adult needs their own, given as an adult.
  */
-final readonly class PersonAgreement implements PersonRecordAnswer
+final readonly class PersonAgreement implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The person.
@@ -51,7 +51,7 @@ final readonly class PersonAgreement implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

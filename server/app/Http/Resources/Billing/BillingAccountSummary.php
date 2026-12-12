@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Billing;
 
 use App\Contracts\Includes\RecordIncludeName;
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\LegacySubscriptions\LegacySubscription;
@@ -24,7 +24,7 @@ use App\Support\PublicId;
  * payment company runs itself that pays or paid for a membership billed to them, with where its member's
  * move to a saved method stands (PAY-59). A read that names includes carries them beside the account (API-25).
  */
-final readonly class BillingAccountSummary implements PersonRecordAnswer
+final readonly class BillingAccountSummary implements PersonRecordResource
 {
     /**
      * @param  PublicId  $personId  The payer.
@@ -88,7 +88,7 @@ final readonly class BillingAccountSummary implements PersonRecordAnswer
      * The payer.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

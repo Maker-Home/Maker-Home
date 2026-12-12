@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Places;
 
 use App\Contracts\Access\AccessAgeLines;
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
@@ -68,7 +68,7 @@ final readonly class PlaceAnswers
 
     /**
      * @param  HardwareAnswers  $hardware  The answer for each piece located there.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the hardware there.
+     * @param  Authorizer  $permissions  Whether the caller may see the hardware there.
      * @param  PlaceRequirements  $requirements  What a tool or an area requires.
      * @param  AccessDecision  $decision  What a tool is to the caller.
      * @param  PersonRecords  $people  The person a caller stands for.
@@ -82,7 +82,7 @@ final readonly class PlaceAnswers
      */
     public function __construct(
         private HardwareAnswers $hardware,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PlaceRequirements $requirements,
         private AccessDecision $decision,
         private PersonRecords $people,
@@ -239,7 +239,7 @@ final readonly class PlaceAnswers
      */
     private function located(Caller $caller, Tool|Area $place, string $column): ?array
     {
-        if ($this->permissions->forRecord($caller, Permission::AccessHardwareView, $place) !== true) {
+        if ($this->permissions->checkRecord($caller, Permission::AccessHardwareView, $place) !== true) {
             return null;
         }
         $pieces = Hardware::query()->where($column, $place->id)->whereNull('retired_at')->orderBy('name')->orderBy('id')->limit(self::MOST_HARDWARE)->get()->all();

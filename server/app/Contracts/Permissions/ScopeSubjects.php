@@ -20,5 +20,5 @@ interface ScopeSubjects
      *
      * @param  Caller  $caller  Who is calling.
      */
-    public function subjectOf(Caller $caller): ?Model;
+    public function getSubject(Caller $caller): ?Model;
 }

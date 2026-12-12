@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Registrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseState;
 use App\Enums\Registrations\WaitlistEntryState;
@@ -33,7 +33,7 @@ final readonly class WaitlistAnswers
      * @param  WaitlistReader  $reader  Where each stands, and its place in line.
      * @param  RegistrationChecks  $checks  Whether each event still takes registrations.
      * @param  EventRules  $rules  Each event's title.
-     * @param  PermissionAnswer  $permissions  Whether a reader lists who is registered for every event.
+     * @param  Authorizer  $permissions  Whether a reader lists who is registered for every event.
      * @param  Purchases  $purchases  Where the purchase an accepted place opened stands.
      * @param  PricingLevels  $levels  The pricing level each place waits for.
      */
@@ -41,7 +41,7 @@ final readonly class WaitlistAnswers
         private WaitlistReader $reader,
         private RegistrationChecks $checks,
         private EventRules $rules,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private Purchases $purchases,
         private PricingLevels $levels,
     ) {}
@@ -55,7 +55,7 @@ final readonly class WaitlistAnswers
      */
     public function read(EventWaitlistEntry $entry, Caller $caller): WaitlistEntryAnswer
     {
-        return $this->of([$entry], true, $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventWaitlistEntryView) === true)[0];
+        return $this->of([$entry], true, $this->permissions->checkAllRecords($caller, Permission::EventsEventWaitlistEntryView) === true)[0];
     }
 
     /**

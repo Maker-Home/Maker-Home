@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Capabilities\DeliveryReport;
 use App\Contracts\Capabilities\DeliveryReports;
@@ -12,7 +13,6 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\Notifications\NotificationReason;
 use App\Contracts\People\SignInAddresses;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\HookName;
@@ -118,7 +118,7 @@ abstract class NotificationsTestCase extends ApiTestCase
         $this->reauthentications = new ScriptedReauthentications;
         $this->reauthentications->given = true;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $this->log);

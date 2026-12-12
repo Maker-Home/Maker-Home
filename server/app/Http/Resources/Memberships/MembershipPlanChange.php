@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\PlanChangeState;
@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * (removeMembershipPlanChange). It is part of the record of the person its membership belongs to: the account
  * class, which the payer and an admin who may see it read.
  */
-final readonly class MembershipPlanChange implements PersonRecordAnswer
+final readonly class MembershipPlanChange implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The change's id.
@@ -82,7 +82,7 @@ final readonly class MembershipPlanChange implements PersonRecordAnswer
      * The person its membership belongs to now.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->belongsTo;
     }

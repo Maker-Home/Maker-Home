@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\MailingLists;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
@@ -27,14 +27,14 @@ final readonly class SubscriptionAnswers
      * @param  ListSubscriptions  $subscriptions  Whether the address left every list, and its record.
      * @param  MailingListRecipients  $recipients  The address known to be a person's.
      * @param  ScopeSubjects  $subjects  The record a caller's token was issued for.
-     * @param  PermissionAnswer  $permissions  Says whether the caller reaches it.
+     * @param  Authorizer  $permissions  Says whether the caller reaches it.
      */
     public function __construct(
         private SubscriptionChoices $choices,
         private ListSubscriptions $subscriptions,
         private MailingListRecipients $recipients,
         private ScopeSubjects $subjects,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -45,9 +45,9 @@ final readonly class SubscriptionAnswers
      */
     public function addressOfToken(Caller $caller): ?MessageAddress
     {
-        $subject = $this->subjects->subjectOf($caller);
+        $subject = $this->subjects->getSubject($caller);
 
-        return $subject instanceof MessageAddress && $this->permissions->forRecord($caller, [Permission::MessagesAddressSubscriptionMineEdit, Permission::MessagesAddressSubscriptionMineView], $subject) === true ? $subject : null;
+        return $subject instanceof MessageAddress && $this->permissions->checkRecord($caller, [Permission::MessagesAddressSubscriptionMineEdit, Permission::MessagesAddressSubscriptionMineView], $subject) === true ? $subject : null;
     }
 
     /**

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Certifications;
 
 use App\Contracts\Permissions\KeyPermissions;
-use App\Contracts\Permissions\RoleGivings;
+use App\Contracts\Permissions\RoleGrants;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Certifications\Certification;
@@ -25,11 +25,11 @@ use App\Support\Refusal;
 final readonly class RequirementOverrides
 {
     /**
-     * @param  RoleGivings  $roles  What a person holds through their roles alone.
+     * @param  RoleGrants  $roles  What a person holds through their roles alone.
      * @param  KeyPermissions  $keys  What a key holds now.
      */
     public function __construct(
-        private RoleGivings $roles,
+        private RoleGrants $roles,
         private KeyPermissions $keys,
     ) {}
 
@@ -44,12 +44,12 @@ final readonly class RequirementOverrides
     public function refusal(ActedBy $by, Certification $certification): ?Refusal
     {
         if ($by->key !== null) {
-            return CarriedPermissionGrants::keyHolds(Permission::CertificationsCertificationHoldingCreate, $this->keys->heldBy($by->key->publicId())) ? null : self::notHeld();
+            return CarriedPermissionGrants::keyHolds(Permission::CertificationsCertificationHoldingCreate, $this->keys->listGranted($by->key->publicId())) ? null : self::notHeld();
         }
         if ($by->person === null) {
             return self::notHeld();
         }
-        foreach ($this->roles->givenByRoles($by->person->id) as $giving) {
+        foreach ($this->roles->listGrantedByRoles($by->person->id) as $giving) {
             if ($giving->permission === Permission::CertificationsCertificationHoldingCreate && ($giving->limit === null || $certification->isUnderLimits([$giving->limit]))) {
                 return null;
             }

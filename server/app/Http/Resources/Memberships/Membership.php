@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
@@ -32,7 +32,7 @@ use App\Support\PublicId;
  * did it are the admin class (SEC-10), and so are why an admin ended it early, why its renewal is held (PAY-6) and an admin's extension of its grace (PAY-26); how it renews, by invoice or charged, is money (PAY-13). Its
  * plan is the plan it is on today, as the changes of plan in effect make it (MEM-7).
  */
-final readonly class Membership implements PersonRecordAnswer, ShownForRecord
+final readonly class Membership implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The membership's id.
@@ -167,7 +167,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      * Who it belongs to now: its holder, or its household's payer.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

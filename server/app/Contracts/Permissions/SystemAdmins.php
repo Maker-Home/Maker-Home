@@ -24,5 +24,5 @@ interface SystemAdmins
      * @param  Person  $person  The person, who stands.
      * @return RoleGrant The holding that makes them a system admin.
      */
-    public function make(Person $person): RoleGrant;
+    public function grant(Person $person): RoleGrant;
 }

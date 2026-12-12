@@ -8,7 +8,7 @@ use App\Models\Courses\Course;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Courses\EditableFieldItem;
-use App\Support\Permissions\CourseFieldReach;
+use App\Support\Permissions\CourseFieldAccess;
 
 /**
  * Which of a person's fields a caller may set as their instructor through a course (docs/design.md EVT-1,
@@ -30,11 +30,11 @@ interface CourseFieldDecider
      * @param  Person  $person  The person.
      * @param  ?int  $courseKey  Through this course alone; null for any.
      */
-    public function courseFields(Caller $caller, Person $person, ?int $courseKey = null): CourseFieldReach;
+    public function getCourseFieldAccess(Caller $caller, Person $person, ?int $courseKey = null): CourseFieldAccess;
 
     /**
      * The items of one course's list that the caller may set for the person now, in the list's order: each
-     * one the caller sets as the person's instructor through the course ({@see courseFields()}), and each
+     * one the caller sets as the person's instructor through the course ({@see getCourseFieldAccess()}), and each
      * one the caller sets by the field's own set for every person, where they see the class of its value
      * (the private photo is given to whoever may set it). Nothing for a retired course, a course that lists
      * nothing or the caller's own record, which for a key is its maker's; nothing by the field's own set
@@ -45,10 +45,10 @@ interface CourseFieldDecider
      * @param  Person  $person  The person.
      * @param  Course  $course  The course.
      */
-    public function settableThrough(Caller $caller, Person $person, Course $course): CourseFieldReach;
+    public function getSettableAccess(Caller $caller, Person $person, Course $course): CourseFieldAccess;
 
     /**
-     * What the set through a course takes, as {@see settableThrough()} answers: where it gives every item
+     * What the set through a course takes, as {@see getSettableAccess()} answers: where it gives every item
      * sent, the set is a use, so the course is noted for the request's writes and each item given by the
      * field's own set stamps the holdings that give that set; where it refuses one, nothing more.
      *
@@ -57,5 +57,5 @@ interface CourseFieldDecider
      * @param  Course  $course  The course.
      * @param  list<EditableFieldItem>  $items  The items sent.
      */
-    public function takenThrough(Caller $caller, Person $person, Course $course, array $items): CourseFieldReach;
+    public function getTakenAccess(Caller $caller, Person $person, Course $course, array $items): CourseFieldAccess;
 }

@@ -101,7 +101,7 @@ final class ChangeActivityTest extends MembershipsTestCase
              * @return array<string, list<VisibilityClass>>
              */
             #[\Override]
-            public function visibleClassesOfMany(Caller $caller, array $people): array
+            public function listVisibleClasses(Caller $caller, array $people): array
             {
                 return [];
             }

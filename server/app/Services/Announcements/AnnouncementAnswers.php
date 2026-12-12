@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Announcements;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
@@ -30,14 +30,14 @@ use Psr\Clock\ClockInterface;
 final readonly class AnnouncementAnswers
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every broadcast.
+     * @param  Authorizer  $permissions  Whether the caller reads every broadcast.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
      * @param  ClockInterface  $clock  The time now, at which each stands.
      * @param  PersistentPlaceStates  $persistentPlaces  Where each stands at its persistent places.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonMentions $mentions,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
@@ -51,7 +51,7 @@ final readonly class AnnouncementAnswers
      */
     public function readsAll(Caller $caller): bool
     {
-        return ! $caller->isNobody() && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
+        return ! $caller->isNobody() && $this->permissions->checkAllRecords($caller, Permission::MessagesBroadcastView) === true;
     }
 
     /**

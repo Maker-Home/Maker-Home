@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Recovery;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
 use App\Models\People\Person;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * they wrote, whether it records a personal contact with the payer, when, and who wrote it. It is what
  * admins record about the payer for their own work.
  */
-final readonly class RecoveryCaseNote implements PersonRecordAnswer
+final readonly class RecoveryCaseNote implements PersonRecordResource
 {
     /**
      * @param  PublicId  $payerId  The case's payer, whom the note is about; not a field.
@@ -57,7 +57,7 @@ final readonly class RecoveryCaseNote implements PersonRecordAnswer
      * The payer the note is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payerId;
     }

@@ -24,5 +24,5 @@ interface FieldsShownByRole
      * @param  PublicId  $personId  Whose fields they were.
      * @param  list<VisibilityClass>  $classes  The classes of the fields written, each once.
      */
-    public function shown(Caller $caller, PublicId $personId, array $classes): void;
+    public function recordShown(Caller $caller, PublicId $personId, array $classes): void;
 }

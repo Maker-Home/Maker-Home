@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Events\EventAudience;
@@ -32,12 +32,12 @@ use App\Support\Refusal;
 final readonly class CourseListSight
 {
     /**
-     * @param  PermissionAnswer  $permissions  Which courses the caller reaches, and whether they read the demand and the instructors of every one.
+     * @param  Authorizer  $permissions  Which courses the caller reaches, and whether they read the demand and the instructors of every one.
      * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
      * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private RefusedPermissions $refusals,
         private AfterTransactions $after,
     ) {}
@@ -56,13 +56,13 @@ final readonly class CourseListSight
     public function refusedFilter(Caller $caller, bool $byDemand, ?string $instructorId): ?Refusal
     {
         if ($byDemand) {
-            $demand = $this->permissions->holdsForEveryRecord($caller, Permission::EventsDemandView);
+            $demand = $this->permissions->checkAllRecords($caller, Permission::EventsDemandView);
             if ($demand !== true) {
                 return $this->counted($caller, $demand);
             }
         }
         if ($instructorId !== null && $instructorId !== $caller->personId?->value) {
-            $instructors = $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseInstructorView);
+            $instructors = $this->permissions->checkAllRecords($caller, Permission::EventsCourseInstructorView);
             if ($instructors !== true) {
                 return $this->counted($caller, $instructors);
             }
@@ -80,11 +80,11 @@ final readonly class CourseListSight
      */
     public function audiencesOf(Caller $caller): ?array
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true) {
+        if ($this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true) {
             return null;
         }
 
-        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
+        return array_values(array_filter(EventAudience::cases(), fn (EventAudience $audience): bool => $this->permissions->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], new CoursesFor($audience)) === true));
     }
 
     /**
@@ -121,14 +121,14 @@ final readonly class CourseListSight
      */
     public function readsCourse(Caller $caller, Course|CourseForAudience $named): true|Refusal
     {
-        if ($this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) === true || $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) === true) {
+        if ($this->permissions->checkAllRecords($caller, Permission::EventsCourseView) === true || $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) === true) {
             return true;
         }
         if (! $named instanceof CourseForAudience) {
             return StandardRefusals::notFound();
         }
 
-        return $named->course->audience === EventAudience::Everyone ? true : $this->permissions->forRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $named);
+        return $named->course->audience === EventAudience::Everyone ? true : $this->permissions->checkRecord($caller, [Permission::EventsCourseView, Permission::EventsCourseMineView], $named);
     }
 
     /**

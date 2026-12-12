@@ -60,7 +60,7 @@ final readonly class ListPersonPermissions
     public function __invoke(Person $personId, PagedListRequest $request): PersonPermissionList|Refusal
     {
         $held = $this->holdings->of($personId->id);
-        $byStanding = $this->standing->heldByStanding($personId);
+        $byStanding = $this->standing->listGrantedByStatus($personId);
         $rows = [];
         foreach (Permission::cases() as $permission) {
             $standing = in_array($permission, $byStanding, true);

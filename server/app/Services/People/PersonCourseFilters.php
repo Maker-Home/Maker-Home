@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Courses\CourseStudents;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Courses\Course;
@@ -47,13 +47,13 @@ final readonly class PersonCourseFilters
      * @param  Courses  $courses  The courses named.
      * @param  CourseCertifications  $certifications  What each grants.
      * @param  CourseStudents  $students  Who registered for a class of each, and who completed it.
-     * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what it grants.
+     * @param  Authorizer  $permissions  Whether the caller may view the holdings of what it grants.
      */
     public function __construct(
         private Courses $courses,
         private CourseCertifications $certifications,
         private CourseStudents $students,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -113,12 +113,12 @@ final readonly class PersonCourseFilters
             if ($course === null) {
                 continue;
             }
-            $somewhere = $this->permissions->forOperation($caller, Permission::CertificationsCertificationHoldingView);
+            $somewhere = $this->permissions->checkOperation($caller, Permission::CertificationsCertificationHoldingView);
             if ($somewhere !== true) {
                 return $somewhere->code === RefusalCode::SecondFactorNeeded ? $somewhere : StandardRefusals::permissionMissing(Permission::CertificationsCertificationHoldingView);
             }
             foreach ($this->certifications->grantedOf([$course->id])[$course->id] ?? [] as $certification) {
-                if ($this->permissions->forRecord($caller, Permission::CertificationsCertificationHoldingView, $certification) !== true) {
+                if ($this->permissions->checkRecord($caller, Permission::CertificationsCertificationHoldingView, $certification) !== true) {
                     $none = true;
                 }
             }

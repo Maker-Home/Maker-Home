@@ -6,8 +6,8 @@ namespace App\Providers;
 
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Items\UnitOccupancy;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Enums\Items\ItemInclude;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Services\Includes\RecordIncludes;
@@ -168,9 +168,9 @@ final class ItemsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('itemId', fn (): PathRecordResolver => $this->app->make(ItemPathResolver::class));
-        $paths->registerAnswer(ItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemRecordAnswer::class));
+        $paths->registerResource(ItemRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemRecordAnswer::class));
         $paths->register('itemPictureId', fn (): PathRecordResolver => $this->app->make(ItemPicturePathResolver::class));
         $paths->register('itemUnitId', fn (): PathRecordResolver => $this->app->make(ItemUnitPathResolver::class));
-        $paths->registerAnswer(ItemUnitRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ItemUnitRecordAnswer::class));
+        $paths->registerResource(ItemUnitRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ItemUnitRecordAnswer::class));
     }
 }

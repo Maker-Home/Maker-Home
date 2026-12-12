@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Ledger\CreditHolds;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Checkouts\CheckoutPurpose;
 use App\Enums\Pricing\ClaimingOrderType;
@@ -87,7 +87,7 @@ final class PurchasesServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PathRecords::class)->register('purchaseId', fn (): PathRecordResolver => $this->app->make(PurchasePathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(PurchaseRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PurchaseRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(PurchaseRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(PurchaseRecordAnswer::class));
 
         $this->app->make(CheckoutPurposes::class)->add(CheckoutPurpose::Purchase, function (Checkout $checkout): void {
             $this->app->make(PurchasePlacing::class)->afterPaid($checkout);

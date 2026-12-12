@@ -44,7 +44,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the operation's own refusals are reached, so nothing is written. An entry of a fixed catalogue that a path
  * names ({@see CatalogueEntryInPath}) is no record and is not judged, nor is an id the operation's own code reads
  * for the caller ({@see ReadByOperationInPath}). A record billed to a person of its own
- * ({@see PathPersons::payerOf()}) is judged for that payer as their own record.
+ * ({@see PathPersons::getPayerId()}) is judged for that payer as their own record.
  *
  * Every refusal here but an audience's, and an id that names nothing, is counted as a security event against
  * the caller of an operation that is not public (SEC-28): a caller trying record after record is refused each

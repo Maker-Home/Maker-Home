@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Http\Resources\Memberships\Money;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * when, the dispute it answers, and what of it neither the payment's lines nor its credit could take.
  * Every field is the payer's money (D187).
  */
-final readonly class LedgerRefund implements PersonRecordAnswer
+final readonly class LedgerRefund implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The refund's id.
@@ -60,7 +60,7 @@ final readonly class LedgerRefund implements PersonRecordAnswer
      * The payment's payer.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payerId;
     }

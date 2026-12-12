@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Plugins;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Services\Integrations\ChoiceMapEntryLists;
 use App\Services\Integrations\PluginConnections;
@@ -37,7 +37,7 @@ final readonly class PluginAnswers
      * @param  PluginFaults  $faults  The recent faults.
      * @param  PluginPageSources  $sources  What each capability's part adds.
      * @param  PluginRegistry  $registry  What a plugin says of itself.
-     * @param  PermissionAnswer  $permissions  Which sections the caller may be shown.
+     * @param  Authorizer  $permissions  Which sections the caller may be shown.
      * @param  ChoiceMapEntryLists  $entryLists  The core's lists a map of picks is keyed by (INT-17).
      * @param  PluginConnections  $connections  Whether a plugin connected by OAuth holds its tokens (INT-17).
      */
@@ -47,7 +47,7 @@ final readonly class PluginAnswers
         private PluginFaults $faults,
         private PluginPageSources $sources,
         private PluginRegistry $registry,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ChoiceMapEntryLists $entryLists,
         private PluginConnections $connections,
     ) {}
@@ -62,8 +62,8 @@ final readonly class PluginAnswers
     public function one(InstalledPlugin $plugin, Caller $caller): ?Plugin
     {
         $source = $this->sources->sourceOf($plugin->manifest->capability);
-        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginSettingView) === true;
-        $seesSource = $source !== null && $this->permissions->forOperation($caller, ...$source->permissions()) === true;
+        $seesSettings = $this->permissions->checkOperation($caller, Permission::SystemPluginSettingView) === true;
+        $seesSource = $source !== null && $this->permissions->checkOperation($caller, ...$source->permissions()) === true;
         if (! $seesSettings && ! $seesSource) {
             return null;
         }
@@ -106,7 +106,7 @@ final readonly class PluginAnswers
      */
     public function many(array $plugins, Caller $caller, bool $settingsOnly = false): array
     {
-        $seesSettings = $this->permissions->forOperation($caller, Permission::SystemPluginSettingView) === true;
+        $seesSettings = $this->permissions->checkOperation($caller, Permission::SystemPluginSettingView) === true;
         $counts = $seesSettings ? $this->faults->recentCounts() : [];
         /** @var array<string, bool> $held Whether the caller holds each source's permission, by its key. */
         $held = [];
@@ -123,7 +123,7 @@ final readonly class PluginAnswers
             $seesSource = false;
             if ($source !== null) {
                 $key = $source->permissions()[0]->value;
-                $held[$key] ??= $this->permissions->forOperation($caller, ...$source->permissions()) === true;
+                $held[$key] ??= $this->permissions->checkOperation($caller, ...$source->permissions()) === true;
                 $seesSource = $held[$key];
             }
             if (! $seesSettings && ($settingsOnly || ! $seesSource)) {

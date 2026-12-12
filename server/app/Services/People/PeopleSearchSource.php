@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -54,7 +54,7 @@ final readonly class PeopleSearchSource implements SearchSource
     public const string COLLECTION = 'people';
 
     /**
-     * @param  PermissionAnswer  $permissions  Who may list people and see what of them.
+     * @param  Authorizer  $permissions  Who may list people and see what of them.
      * @param  PersonListSight  $sight  Whether a caller searches contact details.
      * @param  MembershipStandings  $standings  Where each person stands now.
      * @param  Suspensions  $suspensions  Who is suspended now.
@@ -63,7 +63,7 @@ final readonly class PeopleSearchSource implements SearchSource
      * @param  PhoneNumbers  $numbers  The forms a phone number is found by.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PersonListSight $sight,
         private MembershipStandings $standings,
         private Suspensions $suspensions,
@@ -240,7 +240,7 @@ final readonly class PeopleSearchSource implements SearchSource
             $people[$person->public_id] = $person;
         }
         $legal = $this->sight->searchesProfile($caller);
-        $details = $this->permissions->holdsForEveryRecord($caller, VisibilityClass::Account->seenWith()) === true ? $this->details(array_values($people)) : [];
+        $details = $this->permissions->checkAllRecords($caller, VisibilityClass::Account->seenWith()) === true ? $this->details(array_values($people)) : [];
         $lines = [];
         foreach ($hits as $hit) {
             $person = $people[$hit->id] ?? null;
@@ -263,8 +263,8 @@ final readonly class PeopleSearchSource implements SearchSource
      */
     private function listsEveryone(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView) === true
-            && $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::MembersPersonListView) === true
+            && $this->permissions->checkAllRecords($caller, Permission::MembersPersonView) === true;
     }
 
     /**

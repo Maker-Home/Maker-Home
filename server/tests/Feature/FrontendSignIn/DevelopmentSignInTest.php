@@ -58,7 +58,7 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
     public function test_on_a_development_machine_another_role_holder_with_no_second_factor_gets_a_development_sign_in_and_is_not_led_to_set_one_up(string $address, string $shortName, string $password, string $roleOperation): void
     {
         $other = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($other);
+        $this->app->make(SystemAdmins::class)->grant($other);
         $this->givePassword($other, $password);
         $this->inEnvironment(EnvironmentName::Local);
         $long = mb_strlen($password) >= $this->app->make(Passwords::class)->minPasswordLength($other);
@@ -81,7 +81,7 @@ final class DevelopmentSignInTest extends FrontendSignInTestCase
     public function test_on_a_development_machine_a_role_holder_with_an_authenticator_signs_in_with_the_password_alone_and_their_token_has_live_powers(): void
     {
         $made = $this->withAuthenticator();
-        $this->app->make(SystemAdmins::class)->make($made['person']);
+        $this->app->make(SystemAdmins::class)->grant($made['person']);
         $this->inEnvironment(EnvironmentName::Local);
 
         $answer = $this->signIn($this->addressOf($made['person']), self::PASSWORD);

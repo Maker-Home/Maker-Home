@@ -61,9 +61,9 @@ final readonly class DocumentFileName implements AgreementManagedRecord, Certifi
      * @return list<object>
      */
     #[\Override]
-    public function stewardedBy(): array
+    public function stewardCertifications(): array
     {
-        return $this->document?->stewardedBy() ?? [];
+        return $this->document?->stewardCertifications() ?? [];
     }
 
     /**

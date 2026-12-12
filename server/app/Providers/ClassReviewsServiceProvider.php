@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Controllers\Api\ClassReviews\ReadClassReviewPicture;
@@ -99,9 +99,9 @@ final class ClassReviewsServiceProvider extends ServiceProvider
         }
 
         $this->app->make(PathRecords::class)->register(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(ClassReviewRecordAnswer::class));
+        $this->app->make(PathRecords::class)->registerResource(ClassReviewRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(ClassReviewRecordAnswer::class));
         $this->app->make(PathRecords::class)->register(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordResolver => $this->app->make(ClassReviewPicturePathResolver::class));
-        $this->app->make(PathRecords::class)->registerAnswer(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordAnswer => new LockedRowAnswer(
+        $this->app->make(PathRecords::class)->registerResource(ClassReviewPicturePathResolver::PARAMETER, fn (): PathRecordResource => new LockedRowAnswer(
             $this->app->make(ReadPermission::class), ClassReviewPicturePathResolver::PARAMETER, ClassReviewPicture::class, ReadClassReviewPicture::class,
             fn (ClassReviewPicture $picture): ClassReviewPictureAnswer => $this->app->make(ClassReviewAnswers::class)->pictureOf($picture),
         ));

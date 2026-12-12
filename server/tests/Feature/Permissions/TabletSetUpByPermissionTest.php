@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Permissions;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HardwareType;
@@ -32,7 +32,7 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
     public function test_a_system_admin_sets_a_tablet_up_and_its_key_holds_both(): void
     {
         $signedIn = $this->callers->admin();
-        $this->app->make(SystemAdmins::class)->make($signedIn['person']);
+        $this->app->make(SystemAdmins::class)->grant($signedIn['person']);
         $tablet = $this->tablet($signedIn['headers'], null);
 
         $made = $this->setUpWithKey($signedIn['headers'], $tablet, HardwareType::CheckInTablet)->assertStatus(201)
@@ -108,9 +108,9 @@ final class TabletSetUpByPermissionTest extends HardwareTestCase
         Once::flush();
         $key = $this->stored(IntegrationKey::class)->where('public_id', $keyId)->sole();
         $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId());
-        $answer = $this->app->make(PermissionAnswer::class);
+        $answer = $this->app->make(Authorizer::class);
 
-        $this->assertTrue($answer->holdsForEveryRecord($caller, Permission::EventsSignatureRequestCreate));
-        $this->assertNotTrue($answer->holdsForEveryRecord($caller, Permission::EventsEventCheckInCreate));
+        $this->assertTrue($answer->checkAllRecords($caller, Permission::EventsSignatureRequestCreate));
+        $this->assertNotTrue($answer->checkAllRecords($caller, Permission::EventsEventCheckInCreate));
     }
 }

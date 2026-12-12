@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Documents;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -50,7 +50,7 @@ final readonly class DocumentSearchSource implements SearchSource
 
     /**
      * @param  DocumentVersions  $versions  The version each document stands at, and who may read it.
-     * @param  PermissionAnswer  $permissions  Who may see every document, and who is in a document's set of people.
+     * @param  Authorizer  $permissions  Who may see every document, and who is in a document's set of people.
      * @param  ReadableDocuments  $readable  Which of the documents found the caller may read.
      * @param  PeopleSets  $sets  The courses a document for the people registered for its course follows, and those a person reaches.
      * @param  PersonRecords  $people  The caller's person.
@@ -58,7 +58,7 @@ final readonly class DocumentSearchSource implements SearchSource
      */
     public function __construct(
         private DocumentVersions $versions,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private ReadableDocuments $readable,
         private PeopleSets $sets,
         private PersonRecords $people,
@@ -227,7 +227,7 @@ final readonly class DocumentSearchSource implements SearchSource
 
                 continue;
             }
-            if ($this->permissions->forRecord($caller, Permission::MessagesDocumentMineView, $named) === true) {
+            if ($this->permissions->checkRecord($caller, Permission::MessagesDocumentMineView, $named) === true) {
                 $audiences[] = self::audienceKey($named->audience);
             }
         }
@@ -280,7 +280,7 @@ final readonly class DocumentSearchSource implements SearchSource
      */
     private function seesAll(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MessagesDocumentView) === true;
+        return $this->permissions->checkAllRecords($caller, Permission::MessagesDocumentView) === true;
     }
 
     /**

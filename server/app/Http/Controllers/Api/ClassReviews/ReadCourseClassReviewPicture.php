@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\ClassReviews;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Models\ClassReviews\ClassReviewPicture;
 use App\Models\Courses\Course as CourseRecord;
@@ -27,11 +27,11 @@ final readonly class ReadCourseClassReviewPicture
 {
     /**
      * @param  ClassReviewPictures  $pictures  Gives the picture.
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every course.
+     * @param  Authorizer  $permissions  Whether the caller reads every course.
      */
     public function __construct(
         private ClassReviewPictures $pictures,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -47,7 +47,7 @@ final readonly class ReadCourseClassReviewPicture
     public function __invoke(Request $request, CourseRecord|CourseForAudience $courseId, ClassReviewPicture $classReviewPictureId): StoredFileDownload|Refusal
     {
         $caller = Caller::of($request);
-        if (! $courseId instanceof CourseForAudience && $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseView) !== true && $this->permissions->holdsForEveryRecord($caller, Permission::EventsCourseEdit) !== true) {
+        if (! $courseId instanceof CourseForAudience && $this->permissions->checkAllRecords($caller, Permission::EventsCourseView) !== true && $this->permissions->checkAllRecords($caller, Permission::EventsCourseEdit) !== true) {
             AnswerWithheld::mark($request);
 
             return StandardRefusals::notFound();

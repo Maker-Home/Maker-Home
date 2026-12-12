@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\FieldsShownByRole;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
@@ -43,14 +43,14 @@ use Illuminate\Support\Facades\Route;
 use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
-use Tests\Support\Api\OwnPersonPermissionAnswer;
+use Tests\Support\Api\OwnPersonAuthorizer;
 use Tests\Support\Api\People\KeepSamplePicture;
 use Tests\Support\Api\People\ReadSamplePicture;
 use Tests\Support\Api\People\TakeSampleForm;
 use Tests\Support\Api\RecordingFieldsShown;
 use Tests\Support\Api\RecordingKeyVerifier;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\SeenFilesPermissionAnswer;
+use Tests\Support\Api\SeenFilesAuthorizer;
 use Tests\Support\FakeActorContext;
 use Tests\Support\StaticSettings;
 
@@ -100,7 +100,7 @@ final class FileAndFormBodiesTest extends ApiTestCase
         $this->callers = $callers;
         $callers->accept('owner', new Caller(CredentialType::Token, $this->publicId($this->owner), $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
-        $this->swap(PermissionAnswer::class, new OwnPersonPermissionAnswer);
+        $this->swap(Authorizer::class, new OwnPersonAuthorizer);
         $this->asOwner = ['Authorization' => 'Bearer owner'];
 
         Route::prefix('api/v1')->middleware(OperationDeclarations::GROUP)->group(static function (): void {
@@ -188,8 +188,8 @@ final class FileAndFormBodiesTest extends ApiTestCase
 
     public function test_a_persons_file_is_given_to_a_key_only_where_its_class_is_seen(): void
     {
-        $seen = new SeenFilesPermissionAnswer([]);
-        $this->swap(PermissionAnswer::class, $seen);
+        $seen = new SeenFilesAuthorizer([]);
+        $this->swap(Authorizer::class, $seen);
         $keyId = $this->app->make(PublicIdGenerator::class)->next();
         $this->callers->accept('key', new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId));
         $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);

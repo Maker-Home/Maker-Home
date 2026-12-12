@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\People;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Resources\People\Person as PersonAnswer;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
  * person waits on it out of order. The person merged in is the one the request's body names; an id that names
  * nobody takes no lock, and the merge refuses it. A person merged away already is no record to answer.
  */
-final readonly class PersonMergeAnswer implements PathRecordAnswer
+final readonly class PersonMergeAnswer implements PathRecordResource
 {
     /** The name a merge's `If-Match` is declared of. */
     public const string NAME = 'personMerge';
@@ -51,7 +51,7 @@ final readonly class PersonMergeAnswer implements PathRecordAnswer
      * @param  Caller  $caller  Who is calling.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?PersonAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?PersonAnswer
     {
         $kept = $path->records[PersonReadAnswer::PARAMETER] ?? null;
         if (! $kept instanceof Person || ! $this->people->readsFor($caller, $kept)) {

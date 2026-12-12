@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\NoShows;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\NoShows\ReadRegistrationBlock;
 use App\Http\Resources\NoShows\RegistrationBlock as RegistrationBlockAnswer;
 use App\Models\NoShows\RegistrationBlock;
@@ -20,7 +20,7 @@ use App\Support\Audit\RecordGone;
  * the order an excuse of one of the person's no-shows takes them when it settles the person's blocks, and what
  * {@see ReadRegistrationBlock} answers. A caller without the read's permission drew no version, and is asked no tag.
  */
-final readonly class RegistrationBlockRecordAnswer implements PathRecordAnswer
+final readonly class RegistrationBlockRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a block. */
     public const string PARAMETER = 'registrationBlockId';
@@ -46,7 +46,7 @@ final readonly class RegistrationBlockRecordAnswer implements PathRecordAnswer
      * @throws RecordGone When the block's person was merged into another.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?RegistrationBlockAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?RegistrationBlockAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof RegistrationBlock || ! $this->reads->holdsFor($caller, ReadRegistrationBlock::class, $named)) {

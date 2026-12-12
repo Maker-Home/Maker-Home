@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Models\People\Person;
 use App\Services\People\PersonListing;
 use App\Services\Permissions\PersonMentions;
@@ -70,7 +70,7 @@ final class PossibleDuplicatesCostTest extends PeopleOperationsTestCase
     {
         $admin = $this->admin();
         $caller = $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
-        $this->app->make(PermissionAnswer::class)->visibleClasses($caller, $person->publicId());
+        $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
 
         return $caller;
     }

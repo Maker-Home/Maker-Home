@@ -61,7 +61,7 @@ final class SignInWithPasswordTest extends FrontendSignInTestCase
     public function test_a_role_holder_with_no_second_factor_is_signed_in_and_told_a_set_up_is_due(): void
     {
         $person = $this->people->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($person);
+        $this->app->make(SystemAdmins::class)->grant($person);
         $signedIn = $this->signedIn($person);
 
         $this->askCode($signedIn['handle'])['response']->assertStatus(200)->assertJsonPath('secondFactorSetUpDue', true);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\NoShows;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\NoShows\NoShowAppealStatus;
 use App\Http\Resources\Reference;
@@ -22,7 +22,7 @@ use App\Support\PublicId;
  * why, and the block the no-show called for, which only a caller who reads blocks is given. It is its
  * person's record, given only to a caller who may see that person's name (SEC-10).
  */
-final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
+final readonly class NoShowAppeal implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The appeal's id.
@@ -57,7 +57,7 @@ final readonly class NoShowAppeal implements PersonRecordAnswer, ShownForRecord
      * The person whose no-show it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

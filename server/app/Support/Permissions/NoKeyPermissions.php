@@ -21,7 +21,7 @@ final readonly class NoKeyPermissions implements KeyPermissions
      * @return list<Permission>
      */
     #[\Override]
-    public function heldBy(PublicId $integrationKeyId): array
+    public function listGranted(PublicId $integrationKeyId): array
     {
         return [];
     }
@@ -32,23 +32,23 @@ final readonly class NoKeyPermissions implements KeyPermissions
      * @param  PublicId  $integrationKeyId  The key's id.
      */
     #[\Override]
-    public function holdingOf(PublicId $integrationKeyId): KeyHolding
+    public function getGrant(PublicId $integrationKeyId): KeyGrant
     {
-        return KeyHolding::everyRecord([]);
+        return KeyGrant::everyRecord([]);
     }
 
     /**
      * Nothing, for every record, for each key.
      *
      * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
-     * @return array<string, KeyHolding>
+     * @return array<string, KeyGrant>
      */
     #[\Override]
-    public function holdingsOf(array $integrationKeyIds): array
+    public function getGrants(array $integrationKeyIds): array
     {
         $holdings = [];
         foreach ($integrationKeyIds as $integrationKeyId) {
-            $holdings[$integrationKeyId->value] = KeyHolding::everyRecord([]);
+            $holdings[$integrationKeyId->value] = KeyGrant::everyRecord([]);
         }
 
         return $holdings;

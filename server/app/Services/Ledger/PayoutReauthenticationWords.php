@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Services\SignInPages\ReauthenticationWords;
 use App\Support\Api\Caller;
@@ -19,12 +19,12 @@ final readonly class PayoutReauthenticationWords
 {
     /**
      * @param  LedgerReader  $reader  The order and its words.
-     * @param  PermissionAnswer  $permissions  Whether the person may confirm the order.
+     * @param  Authorizer  $permissions  Whether the person may confirm the order.
      * @param  PayerSight  $sight  Whether they may be given its payer.
      */
     public function __construct(
         private LedgerReader $reader,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private PayerSight $sight,
     ) {}
 
@@ -38,7 +38,7 @@ final readonly class PayoutReauthenticationWords
     {
         $order = $this->reader->payoutOrder($orderId);
         $payerId = $order === null ? null : $this->reader->personId($order->payer_person_id);
-        if ($order === null || $payerId === null || $this->permissions->forRecord($caller, Permission::MoneyCreditPayoutOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payerId)) {
+        if ($order === null || $payerId === null || $this->permissions->checkRecord($caller, Permission::MoneyCreditPayoutOrderConfirm, $order) !== true || ! $this->sight->shows($caller, $payerId)) {
             return null;
         }
 

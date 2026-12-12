@@ -130,7 +130,7 @@ trait PersonFieldTrail
              * @param  VisibilityClass  $class  The class.
              */
             #[\Override]
-            public function maySee(string $personId, VisibilityClass $class): bool
+            public function canSee(string $personId, VisibilityClass $class): bool
             {
                 return $personId === $this->personId && $class === $this->class;
             }
@@ -162,7 +162,7 @@ trait PersonFieldTrail
              * @param  VisibilityClass  $class  The class.
              */
             #[\Override]
-            public function maySee(string $personId, VisibilityClass $class): bool
+            public function canSee(string $personId, VisibilityClass $class): bool
             {
                 return $class !== $this->class;
             }

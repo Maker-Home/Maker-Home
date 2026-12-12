@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\FrontendAuthenticators;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
@@ -16,7 +16,7 @@ use App\Support\PublicId;
  * set they had and are answered this once and never again: a second press of the same set-up within
  * seconds is answered with the same app and none.
  */
-final readonly class ConfirmedAuthenticator implements PersonRecordAnswer
+final readonly class ConfirmedAuthenticator implements PersonRecordResource
 {
     /**
      * @param  AuthenticatorApp  $authenticator  The app's record.
@@ -34,7 +34,7 @@ final readonly class ConfirmedAuthenticator implements PersonRecordAnswer
      * The person it is about.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

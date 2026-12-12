@@ -57,7 +57,7 @@ final readonly class ResolveCallerAddress
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $facts = $this->addresses->ofCaller($request, AddressFacts::of($request), Caller::of($request));
+        $facts = $this->addresses->getCallerAddress($request, AddressFacts::of($request), Caller::of($request));
         if ($facts instanceof Refusal) {
             return new RefusalResponse($facts);
         }

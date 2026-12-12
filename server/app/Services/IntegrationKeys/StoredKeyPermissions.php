@@ -7,7 +7,7 @@ namespace App\Services\IntegrationKeys;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Services\Hardware\PointedEvents;
-use App\Support\Permissions\KeyHolding;
+use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
 /**
@@ -38,7 +38,7 @@ final readonly class StoredKeyPermissions implements KeyPermissions
      * @return list<Permission>
      */
     #[\Override]
-    public function heldBy(PublicId $integrationKeyId): array
+    public function listGranted(PublicId $integrationKeyId): array
     {
         return $this->keys->heldBy($integrationKeyId);
     }
@@ -51,30 +51,30 @@ final readonly class StoredKeyPermissions implements KeyPermissions
      * @param  PublicId  $integrationKeyId  The key's id.
      */
     #[\Override]
-    public function holdingOf(PublicId $integrationKeyId): KeyHolding
+    public function getGrant(PublicId $integrationKeyId): KeyGrant
     {
         $found = $this->keys->keyAndStanding($integrationKeyId);
         if ($found === null) {
-            return KeyHolding::everyRecord([]);
+            return KeyGrant::everyRecord([]);
         }
         [$key, $standing] = $found;
         if ($standing->hardwareType?->pointsAtAnEvent() !== true) {
-            return KeyHolding::everyRecord($standing->held);
+            return KeyGrant::everyRecord($standing->held);
         }
 
-        return KeyHolding::atOneEvent($standing->held, $standing->held === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
+        return KeyGrant::atOneEvent($standing->held, $standing->held === [] || $key->hardware_id === null ? null : $this->pointed->eventKeyReachedBy($key->hardware_id));
     }
 
     /**
-     * What each of some keys holds now, and where, as {@see holdingOf()} answers for one, read in three
+     * What each of some keys holds now, and where, as {@see getGrant()} answers for one, read in three
      * statements however many: the keys, their hardware, and the events the hardware pointed at an event
      * reaches now.
      *
      * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
-     * @return array<string, KeyHolding> By the key's id; a key not on file holds nothing.
+     * @return array<string, KeyGrant> By the key's id; a key not on file holds nothing.
      */
     #[\Override]
-    public function holdingsOf(array $integrationKeyIds): array
+    public function getGrants(array $integrationKeyIds): array
     {
         $found = $this->keys->heldByEach($integrationKeyIds);
         $pointing = [];
@@ -88,8 +88,8 @@ final readonly class StoredKeyPermissions implements KeyPermissions
         foreach ($integrationKeyIds as $integrationKeyId) {
             [$key, $held, $hardwareType] = $found[$integrationKeyId->value] ?? [null, [], null];
             $holdings[$integrationKeyId->value] = $key === null || $hardwareType?->pointsAtAnEvent() !== true
-                ? KeyHolding::everyRecord($held)
-                : KeyHolding::atOneEvent($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
+                ? KeyGrant::everyRecord($held)
+                : KeyGrant::atOneEvent($held, $key->hardware_id === null ? null : ($reached[$key->hardware_id] ?? null));
         }
 
         return $holdings;

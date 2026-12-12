@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
+use App\Contracts\Authorizer;
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Permission;
@@ -316,7 +316,7 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         // The keys are scripted and stored nowhere, so what the layer records of their reads is kept here.
         $this->swap(IntegrationKeyVerifier::class, new RecordingKeyVerifier);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
+        $this->app->forgetInstance(Authorizer::class);
 
         return $headers;
     }

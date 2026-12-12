@@ -59,7 +59,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $returnAddress = 'https://frontend-'.bin2hex(random_bytes(4)).'.localhost:8191/signIn/return';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$returnAddress], '--frontend-key' => true]);
@@ -93,7 +93,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_with_own_sign_in_pages_the_key_passes_on_sign_ins_for_the_client_made_with_it(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
 
         [$exit, $output] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--frontend-key' => true, '--own-sign-in-pages' => true]);
 
@@ -109,7 +109,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_own_sign_in_pages_alone_or_for_a_person_whose_roles_do_not_give_the_mark_makes_nothing(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $unmarked = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
         $before = $this->counts();
 
@@ -126,7 +126,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_a_frontend_is_registered_with_its_reauthentications_return_address_beside_its_sign_ins(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $host = 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org';
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Frontend '.$this->ids->next()->value, '--return-address' => [$host.'/signIn/return'], '--frontend-key' => true]);
@@ -141,7 +141,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_without_the_option_no_key_is_made(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $before = DB::table('integration_keys')->count();
 
         [$exit, $output] = $this->runCommand('mh:client:add', ['--for' => $admin->public_id, '--name' => 'Client '.$this->ids->next()->value, '--return-address' => ['https://client-'.bin2hex(random_bytes(4)).'.example.org/back']]);
@@ -166,7 +166,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_a_suspended_admin_gets_neither_client_nor_key(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($admin, 'A test of suspension', ActedBy::person($this->callers->admin()['person'])));
         $before = $this->counts();
 
@@ -181,7 +181,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_a_key_that_fails_to_be_made_leaves_no_client(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $this->swap(HookAnnouncer::class, new class implements HookAnnouncer
         {
             /**
@@ -213,7 +213,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_a_name_a_client_or_a_frontends_key_has_already_is_refused_off_a_terminal_and_asked_about_on_one(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $options = [...$this->commandOptions($admin->public_id), '--frontend-key' => true];
         [$exit, $output] = $this->runCommand('mh:client:add', $options);
         $this->assertSame(0, $exit, $output);
@@ -238,7 +238,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_on_a_terminal_the_live_frontends_keys_of_the_name_are_revoked_in_the_same_step_when_asked(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $options = [...$this->commandOptions($admin->public_id), '--frontend-key' => true];
         [, $first] = $this->runCommand('mh:client:add', $options);
         $lost = $this->printed('Frontend key', $first);
@@ -262,7 +262,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_a_frontends_key_of_the_name_made_after_the_check_stops_the_run_and_nothing_is_made(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $name = 'Frontend '.$this->ids->next()->value;
         $options = [...$this->commandOptions($admin->public_id), '--name' => $name, '--frontend-key' => true];
         $keys = $this->app->make(IntegrationKeyService::class);
@@ -283,7 +283,7 @@ final class ClientAddFrontendKeyTest extends IntegrationKeysTestCase
     public function test_every_live_frontends_key_is_named_whatever_it_is_called(): void
     {
         $admin = $this->app->make(PersonFixture::class)->withSignIn();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
         $other = $this->app->make(IntegrationKeyService::class)->make('Frontend '.$this->ids->next()->value, [Permission::SystemCallerAddressState], null, null, $admin->publicId())->key;
 
         [$exit, $output] = $this->runCommand('mh:client:add', [...$this->commandOptions($admin->public_id), '--frontend-key' => true]);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Permissions;
 
 use App\Enums\Catalogue\Permission;
-use App\Support\Permissions\KeyHolding;
+use App\Support\Permissions\KeyGrant;
 use App\Support\PublicId;
 
 /**
@@ -23,7 +23,7 @@ interface KeyPermissions
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>
      */
-    public function heldBy(PublicId $integrationKeyId): array;
+    public function listGranted(PublicId $integrationKeyId): array;
 
     /**
      * What a live key was given, and where it holds it: for every record, or only at the event its
@@ -31,14 +31,14 @@ interface KeyPermissions
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      */
-    public function holdingOf(PublicId $integrationKeyId): KeyHolding;
+    public function getGrant(PublicId $integrationKeyId): KeyGrant;
 
     /**
-     * What each of some keys holds, and where, as {@see holdingOf()} answers for one, read in a fixed number
+     * What each of some keys holds, and where, as {@see getGrant()} answers for one, read in a fixed number
      * of statements however many there are.
      *
      * @param  list<PublicId>  $integrationKeyIds  The keys' ids.
-     * @return array<string, KeyHolding> By the key's id, each asked given one.
+     * @return array<string, KeyGrant> By the key's id, each asked given one.
      */
-    public function holdingsOf(array $integrationKeyIds): array;
+    public function getGrants(array $integrationKeyIds): array;
 }

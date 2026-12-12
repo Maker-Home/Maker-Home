@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\GravatarLookup;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Services\Audit\MigrationWindow;
@@ -258,7 +258,7 @@ abstract class TestCase extends LaravelTestCase
      */
     protected function reachFromTheDouble(): void
     {
-        $this->swap(RecordReach::class, $this->app->make(PermissionAnswer::class));
+        $this->swap(RecordAuthorization::class, $this->app->make(Authorizer::class));
     }
 
     /**

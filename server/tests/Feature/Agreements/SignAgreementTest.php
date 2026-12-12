@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Agreements;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\TokenScope;
@@ -139,8 +139,8 @@ final class SignAgreementTest extends AgreementsTestCase
         $subjects = new FixedScopeSubjects;
         $this->swap(ScopeSubjects::class, $subjects);
         $this->app->forgetInstance(PermissionFunction::class);
-        $this->app->forgetInstance(PermissionAnswer::class);
-        $this->app->forgetInstance(RecordReach::class);
+        $this->app->forgetInstance(Authorizer::class);
+        $this->app->forgetInstance(RecordAuthorization::class);
         $identified = new ScriptedCallerIdentifier;
         $this->swap(CallerIdentifier::class, $identified);
         $adult = $this->people->person();

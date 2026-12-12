@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Metrics;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Metrics\MetricSource;
-use App\Contracts\PermissionAnswer;
 use App\Http\Requests\Metrics\ListMetricsRequest;
 use App\Http\Resources\Metrics\Metric;
 use App\Http\Resources\Metrics\MetricList;
@@ -32,13 +32,13 @@ final readonly class ListMetrics
 {
     /**
      * @param  MetricSources  $sources  The catalogue of metrics.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds each metric's own permission.
+     * @param  Authorizer  $permissions  Whether the caller holds each metric's own permission.
      * @param  CursorPager  $pager  Pages the list.
      * @param  ClockInterface  $clock  The moment the numbers are of.
      */
     public function __construct(
         private MetricSources $sources,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CursorPager $pager,
         private ClockInterface $clock,
     ) {}
@@ -68,7 +68,7 @@ final readonly class ListMetrics
             }
             $permission = $entry['definition']->permission;
             // A personal token its person narrowed reads only the metrics of the areas it was given (API-18).
-            $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->holdsForEveryRecord($caller, $permission) === true;
+            $held[$permission->value] ??= TokenChoice::givesAreaOf($caller, $permission) && $this->permissions->checkAllRecords($caller, $permission) === true;
             if ($held[$permission->value]) {
                 $given[$key] = $entry;
             }

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\PaymentReports;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -27,7 +27,7 @@ use App\Support\PublicId;
  * the admin class (SEC-10). The payer is named whole, by id and name, so it is given only to a caller who
  * may see both (R129).
  */
-final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
+final readonly class PaymentReportsRefundOrder implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The order's id.
@@ -115,7 +115,7 @@ final readonly class PaymentReportsRefundOrder implements PersonRecordAnswer
      * The person the money goes back to.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->payer->id;
     }

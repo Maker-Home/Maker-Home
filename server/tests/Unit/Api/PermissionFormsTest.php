@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Api;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
@@ -23,7 +23,7 @@ use Illuminate\Routing\Router;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Api\RecordingRefusedPermissions;
-use Tests\Support\Api\ScriptedPermissionAnswer;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Permissions\FormSamples;
 
 /**
@@ -34,7 +34,7 @@ use Tests\Support\Permissions\FormSamples;
  */
 final class PermissionFormsTest extends TestCase
 {
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private RecordingRefusedPermissions $refusals;
 
@@ -46,7 +46,7 @@ final class PermissionFormsTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->refusals = new RecordingRefusedPermissions;
         $this->router = FormSamples::router();
         $this->person = PublicId::fromBits(str_repeat("\1", 16));
@@ -190,9 +190,9 @@ final class PermissionFormsTest extends TestCase
      *
      * @param  Route  $route  The route.
      * @param  ?Caller  $caller  The caller; the sample person's token when none.
-     * @param  ?PermissionAnswer  $answers  The permission function; the scripted one when none.
+     * @param  ?Authorizer  $answers  The permission function; the scripted one when none.
      */
-    private function call(Route $route, ?Caller $caller = null, ?PermissionAnswer $answers = null): Response
+    private function call(Route $route, ?Caller $caller = null, ?Authorizer $answers = null): Response
     {
         $request = Request::create('/'.$route->uri(), $route->methods()[0]);
         $request->setRouteResolver(static fn (): Route => $route);

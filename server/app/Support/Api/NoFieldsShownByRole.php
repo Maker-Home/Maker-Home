@@ -22,5 +22,5 @@ final readonly class NoFieldsShownByRole implements FieldsShownByRole
      * @param  list<VisibilityClass>  $classes  The classes written.
      */
     #[\Override]
-    public function shown(Caller $caller, PublicId $personId, array $classes): void {}
+    public function recordShown(Caller $caller, PublicId $personId, array $classes): void {}
 }

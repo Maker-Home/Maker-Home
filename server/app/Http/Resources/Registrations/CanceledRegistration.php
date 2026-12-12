@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\BilledRecordAnswer;
+use App\Contracts\BilledRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Memberships\Money;
 use App\Support\Api\Visibility;
@@ -20,7 +20,7 @@ use App\Support\PublicId;
  * is given to a caller who may see that person's name, what is given back only to one who may see their
  * money, and to the payer it goes back to, as a guardian who paid for a child's seat.
  */
-final readonly class CanceledRegistration implements BilledRecordAnswer
+final readonly class CanceledRegistration implements BilledRecordResource
 {
     /**
      * @param  PublicId  $registrationId  The registration canceled.
@@ -45,7 +45,7 @@ final readonly class CanceledRegistration implements BilledRecordAnswer
      * The person it belongs to: the person registered.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }
@@ -54,7 +54,7 @@ final readonly class CanceledRegistration implements BilledRecordAnswer
      * The person it is billed to: the payer what is given back goes to.
      */
     #[\Override]
-    public function billedTo(): ?PublicId
+    public function payerId(): ?PublicId
     {
         return $this->payerId;
     }

@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
@@ -31,8 +31,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\People\SampleTextRequest;
 use Tests\Support\Api\People\TakeSampleText;
 use Tests\Support\Api\SampleOperations;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\StaticSettings;
 
 /**
@@ -74,9 +74,9 @@ final class BodyReadOnceTest extends ApiTestCase
         $callers = new ScriptedCallerIdentifier;
         $callers->accept('member', new Caller(CredentialType::Token, $memberId, $ids->next(), [TokenScope::Everything]));
         $this->swap(CallerIdentifier::class, $callers);
-        $permissions = new ScriptedPermissionAnswer;
+        $permissions = new ScriptedAuthorizer;
         $permissions->hold($memberId, Permission::SystemGlobalAdmin);
-        $this->swap(PermissionAnswer::class, $permissions);
+        $this->swap(Authorizer::class, $permissions);
         $this->server = $this->transformHeadersToServerVars(['Authorization' => 'Bearer member']);
         $this->server['CONTENT_TYPE'] = 'application/json';
 

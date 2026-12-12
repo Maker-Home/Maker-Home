@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CatalogueEntryInPath;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Contracts\ReadByOperationInPath;
 use App\Support\Api\Caller;
@@ -36,12 +36,12 @@ use Symfony\Component\HttpFoundation\Response;
 final readonly class CheckRecordPermission
 {
     /**
-     * @param  PermissionAnswer  $permissions  The permission function.
+     * @param  Authorizer  $permissions  The permission function.
      * @param  OperationDeclarations  $operations  Reads the permission the operation declares.
      * @param  RefusedPermissions  $refusals  Counts each refusal as a security event.
      */
     public function __construct(
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private OperationDeclarations $operations,
         private RefusedPermissions $refusals,
     ) {}
@@ -61,7 +61,7 @@ final readonly class CheckRecordPermission
             $records = array_filter(ResolvedPath::of($request)->records, static fn (object $record): bool => ! $record instanceof CatalogueEntryInPath && ! $record instanceof ReadByOperationInPath);
             if ($records === []) {
                 $caller = Caller::of($request);
-                $everyRecord = $this->permissions->holdsForEveryRecord($caller, $permission);
+                $everyRecord = $this->permissions->checkAllRecords($caller, $permission);
                 if ($everyRecord !== true) {
                     $this->refusals->refusedPermission($caller->logName());
 

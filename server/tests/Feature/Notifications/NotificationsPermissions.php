@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -26,7 +26,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * is a notification as that person has it. A
  * person sees every field of themselves and of the people they reach, and nothing of anyone else.
  */
-final class NotificationsPermissions implements AnswersOneKey, PermissionAnswer
+final class NotificationsPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -114,7 +114,7 @@ final class NotificationsPermissions implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -127,7 +127,7 @@ final class NotificationsPermissions implements AnswersOneKey, PermissionAnswer
      */
     private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
-        return $this->forOperation($caller, $permission) === true;
+        return $this->checkOperation($caller, $permission) === true;
     }
 
     /**

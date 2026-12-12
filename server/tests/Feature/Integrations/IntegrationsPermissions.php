@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Integrations;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Models\People\Person;
@@ -24,7 +24,7 @@ use Tests\Support\Permissions\AnswersOneKey;
  * permissions a person holds, and which plugins and stored calls they reach. Anything not said is
  * refused, and no field of a person is shown.
  */
-final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
+final class IntegrationsPermissions implements AnswersOneKey, Authorizer
 {
     use AnswersEachKey;
 
@@ -108,7 +108,7 @@ final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
      * @param  Permission  $permission  The permission.
      */
     #[\Override]
-    public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
+    public function checkAllRecords(Caller $caller, Permission $permission): true|Refusal
     {
         return $this->holdsEverywhere($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
     }
@@ -121,7 +121,7 @@ final class IntegrationsPermissions implements AnswersOneKey, PermissionAnswer
      */
     private function holdsEverywhere(Caller $caller, Permission $permission): bool
     {
-        return $this->forOperation($caller, $permission) === true;
+        return $this->checkOperation($caller, $permission) === true;
     }
 
     /**

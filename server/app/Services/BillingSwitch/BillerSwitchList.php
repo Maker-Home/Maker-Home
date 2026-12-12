@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\BillingSwitch;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\PermissionAnswer;
 use App\Enums\BillingSwitch\BillerSwitchPaidBy;
 use App\Enums\BillingSwitch\BillerSwitchSort;
 use App\Enums\Catalogue\VisibilityClass;
@@ -64,7 +64,7 @@ final readonly class BillerSwitchList
 
     /**
      * @param  BillerSwitchReadiness  $readiness  The one decider of a switch, and what it decides from.
-     * @param  PermissionAnswer  $permissions  Whose money the caller may see.
+     * @param  Authorizer  $permissions  Whose money the caller may see.
      * @param  LedgerReader  $ledger  Where each first charge stands.
      * @param  MembershipDays  $days  The day an invoice was raised on, and today.
      * @param  CursorPager  $pager  Pages the list.
@@ -76,7 +76,7 @@ final readonly class BillerSwitchList
      */
     public function __construct(
         private BillerSwitchReadiness $readiness,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private LedgerReader $ledger,
         private MembershipDays $days,
         private CursorPager $pager,

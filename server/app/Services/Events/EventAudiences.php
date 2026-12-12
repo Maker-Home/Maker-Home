@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Events;
 
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Authorizer;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Events\Event;
@@ -27,10 +27,10 @@ use App\Support\Refusal;
 final readonly class EventAudiences
 {
     /**
-     * @param  PermissionAnswer  $permissions  The one permission function.
-     * @param  RecordReach  $reach  The same function's questions that stamp no use.
+     * @param  Authorizer  $permissions  The one permission function.
+     * @param  RecordAuthorization  $reach  The same function's questions that stamp no use.
      */
-    public function __construct(private PermissionAnswer $permissions, private RecordReach $reach) {}
+    public function __construct(private Authorizer $permissions, private RecordAuthorization $reach) {}
 
     /**
      * Who the caller is to the calendar on this call.
@@ -43,7 +43,7 @@ final readonly class EventAudiences
         if (! $caller->hasToken()) {
             return new CalendarViewer(self::outside($members));
         }
-        $answer = $this->permissions->forRecord($caller, Permission::EventsEventMineView, $members);
+        $answer = $this->permissions->checkRecord($caller, Permission::EventsEventMineView, $members);
 
         return new CalendarViewer($answer === true ? null : ($answer->code === RefusalCode::AudienceExcludes ? $answer : self::outside($members)));
     }
@@ -65,7 +65,7 @@ final readonly class EventAudiences
         }
 
         // Asked without stamping a use: only giving what no other caller is given stamps it (PRM-8).
-        return $this->reach->holdsForEveryRecordUnstamped($caller, Permission::EventsEventView) === true;
+        return $this->reach->checkAllRecordsUnstamped($caller, Permission::EventsEventView) === true;
     }
 
     /**
@@ -76,7 +76,7 @@ final readonly class EventAudiences
      */
     public function readsEveryEventInUse(Caller $caller): bool
     {
-        return $this->readsEveryEvent($caller) && $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true;
+        return $this->readsEveryEvent($caller) && $this->permissions->checkAllRecords($caller, Permission::EventsEventView) === true;
     }
 
     /**
@@ -92,7 +92,7 @@ final readonly class EventAudiences
     {
         foreach ($events as $event) {
             if ($event->published_at === null || $event->private) {
-                $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView);
+                $this->permissions->checkAllRecords($caller, Permission::EventsEventView);
 
                 return;
             }

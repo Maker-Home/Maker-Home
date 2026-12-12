@@ -12,7 +12,7 @@ use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Support\Api\TokenChoice;
 use App\Support\IntegrationKeys\KeyStanding;
-use App\Support\Permissions\KeyHolding;
+use App\Support\Permissions\KeyGrant;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -76,9 +76,9 @@ final class CheckInTabletTypeTest extends TestCase
 
     public function test_a_holding_says_where_it_holds(): void
     {
-        $everywhere = KeyHolding::everyRecord([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd]);
-        $atOne = KeyHolding::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], 7);
-        $idle = KeyHolding::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], null);
+        $everywhere = KeyGrant::everyRecord([Permission::AccessAccessCheck, Permission::AccessToolSessionEnd]);
+        $atOne = KeyGrant::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], 7);
+        $idle = KeyGrant::atOneEvent([Permission::EventsCheckInSignatureRequestCreate, Permission::EventsCheckInTabletCreate, Permission::EventsCheckInTabletDelete, Permission::EventsCheckInTabletView, Permission::EventsEventCheckInCreate, Permission::EventsEventRegistrationSearchView], null);
 
         $this->assertSame([true, null], [$everywhere->everyRecord, $everywhere->eventKey]);
         $this->assertSame([false, 7], [$atOne->everyRecord, $atOne->eventKey]);

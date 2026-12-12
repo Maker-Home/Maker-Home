@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Search;
 
 use App\Contracts\ActorContext;
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
-use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\Relationship;
@@ -55,10 +55,10 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $path = '/api/v1/people/'.$person->public_id.'/sampleSearch/events';
 
         $refusing = new RecordsAskedAbout(false);
-        $this->swap(PermissionAnswer::class, $refusing);
+        $this->swap(Authorizer::class, $refusing);
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
-        $this->swap(PermissionAnswer::class, $reaching);
+        $this->swap(Authorizer::class, $reaching);
         $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 
@@ -85,10 +85,10 @@ final class CatalogueEntryInPathTest extends ApiTestCase
         $path = '/api/v1/people/'.$person->public_id.'/sampleOwnSearch/events/'.$ids->next()->value;
 
         $refusing = new RecordsAskedAbout(false);
-        $this->swap(PermissionAnswer::class, $refusing);
+        $this->swap(Authorizer::class, $refusing);
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $reaching = new RecordsAskedAbout(true);
-        $this->swap(PermissionAnswer::class, $reaching);
+        $this->swap(Authorizer::class, $reaching);
         $this->reachFromTheDouble();
         $this->callOperation('GET', $path, headers: ['Authorization' => 'Bearer member'])->assertStatus(200);
 

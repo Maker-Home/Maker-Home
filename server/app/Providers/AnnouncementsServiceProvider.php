@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
@@ -60,7 +60,7 @@ final class AnnouncementsServiceProvider extends ServiceProvider
     {
         $paths = $this->app->make(PathRecords::class);
         $paths->register('announcementId', fn (): PathRecordResolver => $this->app->make(AnnouncementPathResolver::class));
-        $paths->registerAnswer('announcementId', fn (): PathRecordAnswer => new LockedRowAnswer(
+        $paths->registerResource('announcementId', fn (): PathRecordResource => new LockedRowAnswer(
             $this->app->make(ReadPermission::class),
             'announcementId',
             Announcement::class,

@@ -129,7 +129,7 @@ final readonly class IncomingWebhookRows
         $row = $this->newRow($pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
         $row['kept_body'] = $this->keyring->encrypt(self::purpose(), $kept);
         $row['counted'] = $counted;
-        if ($this->senderIds->areKept()) {
+        if ($this->senderIds->isKept()) {
             $row['sender_call_id'] = $senderCallId;
         }
         $id = $this->store->write(WorkingTable::IncomingWebhooks, static fn (Builder $table): int => $table->insertGetId($row));
@@ -146,7 +146,7 @@ final readonly class IncomingWebhookRows
      */
     public function arrivedBefore(int $pluginRecordId, string $senderCallId): bool
     {
-        return $this->senderIds->areKept()
+        return $this->senderIds->isKept()
             && $this->store->table(WorkingTable::IncomingWebhooks)->where('plugin_id', $pluginRecordId)->where('sender_call_id', $senderCallId)->exists();
     }
 
@@ -293,7 +293,7 @@ final readonly class IncomingWebhookRows
     public function markProven(IncomingWebhookRow $row, ?string $senderCallId = null): void
     {
         $columns = ['proven' => true];
-        if ($senderCallId !== null && $this->senderIds->areKept()) {
+        if ($senderCallId !== null && $this->senderIds->isKept()) {
             $columns['sender_call_id'] = $senderCallId;
         }
         $this->update($row, $columns);
@@ -503,7 +503,7 @@ final readonly class IncomingWebhookRows
             ->whereIn('state', [IncomingWebhookState::Refused->value, IncomingWebhookState::Processed->value])
             ->where('received_at', '<', $moment)
             ->where(static fn (Builder $last): Builder => $last->whereNull('processed_at')->orWhere('processed_at', '<', $moment));
-        $keepsIds = $this->senderIds->areKept();
+        $keepsIds = $this->senderIds->isKept();
         $stamp = $now->format('Y-m-d H:i:s.uP');
 
         return $this->store->write(WorkingTable::IncomingWebhooks, static function (Builder $table) use ($done, $before, $idsBefore, $keepsIds, $stamp): int {

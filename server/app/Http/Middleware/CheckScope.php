@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
-use App\Contracts\Permissions\StudentReach;
+use App\Contracts\Permissions\StudentAuthorization;
 use App\Enums\Catalogue\TokenScope;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
@@ -38,9 +38,9 @@ final readonly class CheckScope
 {
     /**
      * @param  OperationDeclarations  $operations  Reads what the operation declares, for a narrowed token.
-     * @param  StudentReach  $students  Whether the token's person has students, for a permission the relationship `student` gives.
+     * @param  StudentAuthorization  $students  Whether the token's person has students, for a permission the relationship `student` gives.
      */
-    public function __construct(private OperationDeclarations $operations, private StudentReach $students) {}
+    public function __construct(private OperationDeclarations $operations, private StudentAuthorization $students) {}
 
     /**
      * The declaration of a route's scopes.
@@ -107,7 +107,7 @@ final readonly class CheckScope
             if (TokenChoice::decides($operation) && $operation->permission !== null) {
                 $refusal = TokenChoice::operationRefusal($caller, $operation);
                 // A person with students reaches them without the admin work, and their own students alone.
-                if ($refusal !== null && TokenChoice::operationGivenToStudents($operation) && $this->students->studentsOf($caller) !== null) {
+                if ($refusal !== null && TokenChoice::operationGivenToStudents($operation) && $this->students->getStudents($caller) !== null) {
                     $refusal = TokenChoice::operationRefusal($caller, $operation, true);
                 }
 

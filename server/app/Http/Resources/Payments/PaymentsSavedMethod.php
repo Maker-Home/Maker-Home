@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Payments;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Integrations\PaymentMethodType;
 use App\Http\Resources\Reference;
@@ -21,7 +21,7 @@ use App\Support\PublicId;
  * pay. Never its token, and never more of a card than its brand, its last four digits and when it
  * expires (PAY-1). Every field is the person's money (D187).
  */
-final readonly class PaymentsSavedMethod implements PersonRecordAnswer
+final readonly class PaymentsSavedMethod implements PersonRecordResource
 {
     /**
      * @param  PublicId  $id  The method's id.
@@ -75,7 +75,7 @@ final readonly class PaymentsSavedMethod implements PersonRecordAnswer
      * The person whose it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

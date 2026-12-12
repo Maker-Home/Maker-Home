@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Memberships;
 
-use App\Contracts\PathRecordAnswer;
+use App\Contracts\PathRecordResource;
 use App\Http\Controllers\Api\MembershipPlanChanges\ChangeMembershipPlan;
 use App\Http\Controllers\Api\Memberships\CancelMembership;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
@@ -38,7 +38,7 @@ use Illuminate\Routing\Route;
  * ({@see FirstTermStarts::holdToCancel()}), since the cancel gives the term's payment back (MEM-24). Either way
  * the record is the membership, so the tag is the one its read gives.
  */
-final readonly class MembershipRecordAnswer implements PathRecordAnswer
+final readonly class MembershipRecordAnswer implements PathRecordResource
 {
     /** The path parameter that names a membership. */
     public const string PARAMETER = 'membershipId';
@@ -70,7 +70,7 @@ final readonly class MembershipRecordAnswer implements PathRecordAnswer
      * @throws \RuntimeException When another write holds a ledger lock past the wait.
      */
     #[\Override]
-    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?MembershipAnswer
+    public function lockAndGet(ResolvedPath $path, Caller $caller): ?MembershipAnswer
     {
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Membership || ! $this->reads->holdsFor($caller, ReadMembership::class, $named)) {

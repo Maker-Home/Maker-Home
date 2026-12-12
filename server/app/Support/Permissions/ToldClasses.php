@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support\Permissions;
 
-use App\Contracts\Permissions\TellsOfPerson;
+use App\Contracts\Permissions\PersonDisclosure;
 use App\Enums\Catalogue\VisibilityClass;
 
 /**
  * Whether a caller may be told what a record tells of a person (docs/design.md SEC-10, R106): the one
- * rule, asked by the permission function for a record a path names ({@see TellsOfPerson}) and by a list
+ * rule, asked by the permission function for a record a path names ({@see PersonDisclosure}) and by a list
  * for each of its items, so the two never disagree. It holds when the caller may see every class told.
  */
 final class ToldClasses

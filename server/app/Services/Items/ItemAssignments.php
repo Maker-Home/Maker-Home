@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\VisibilityClass;
@@ -29,12 +29,12 @@ final readonly class ItemAssignments
     /**
      * @param  Items  $items  The term.
      * @param  RecurringItems  $holdings  The price of a take.
-     * @param  PermissionAnswer  $permissions  Whether the caller may see the person, and charge or waive.
+     * @param  Authorizer  $permissions  Whether the caller may see the person, and charge or waive.
      */
     public function __construct(
         private Items $items,
         private RecurringItems $holdings,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -94,7 +94,7 @@ final readonly class ItemAssignments
     private function notAllowed(Caller $caller, Permission $asked): ?Refusal
     {
         // A personal token its person narrowed charges or waives only where it was given money's changing (API-18).
-        $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->holdsForEveryRecord($caller, $asked);
+        $everyRecord = TokenChoice::refusal($caller, $asked, true) ?? $this->permissions->checkAllRecords($caller, $asked);
 
         return $everyRecord === true ? null : $everyRecord;
     }

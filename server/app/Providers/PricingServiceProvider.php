@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Ledger\InvoiceLineType;
@@ -99,9 +99,9 @@ final class PricingServiceProvider extends ServiceProvider
         $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
         $paths->register('lineType', fn (): PathRecordResolver => $this->app->make(LineTypePathResolver::class));
-        $paths->registerAnswer('discountCodeId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeAnswers::class)->one($code)));
-        $paths->registerAnswer(TaxClassAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(TaxClassAnswer::class));
-        $paths->registerAnswer(TaxTableRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(TaxTableRecordAnswer::class));
+        $paths->registerResource('discountCodeId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeAnswers::class)->one($code)));
+        $paths->registerResource(TaxClassAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(TaxClassAnswer::class));
+        $paths->registerResource(TaxTableRecordAnswer::NAME, fn (): PathRecordResource => $this->app->make(TaxTableRecordAnswer::class));
         $schemas = $this->app->make(PathParameterSchemas::class);
         $schemas->declare('taxClassKey', 'The tax class\'s key.', pattern: TaxClassPathResolver::KEY_PATTERN, maxLength: TaxClassPathResolver::KEY_MAX_LENGTH);
         $schemas->declare('lineType', 'A type of invoice line.', enum: InvoiceLineType::class);

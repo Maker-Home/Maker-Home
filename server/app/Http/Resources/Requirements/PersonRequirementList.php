@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Requirements;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Http\Resources\Reference;
 use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
@@ -19,7 +19,7 @@ use App\Support\PublicId;
  * act on the person in one of its steps. They are few, so they come whole, in one answer. It is the person's own
  * record.
  */
-final readonly class PersonRequirementList implements PersonRecordAnswer
+final readonly class PersonRequirementList implements PersonRecordResource
 {
     /**
      * @param  Reference  $person  The person.
@@ -36,7 +36,7 @@ final readonly class PersonRequirementList implements PersonRecordAnswer
      * The person whose requirements these are.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->person->id;
     }

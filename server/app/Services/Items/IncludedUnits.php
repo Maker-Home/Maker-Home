@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Items;
 
-use App\Contracts\Certifications\HeldCertifications;
+use App\Contracts\Certifications\GrantedCertifications;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\Memberships\TermPlans;
 use App\Enums\Items\IncludedUnitType;
@@ -42,7 +42,7 @@ use Illuminate\Database\Eloquent\Builder;
  * runs no later than the day before the holding ends, where it has an end, and a holding that ends before
  * the day is over covers nothing that day. A certification's row covers a person while their holding of
  * it counts that day, current or due for renewal, as the certifications part reads it
- * ({@see HeldCertifications}); a term given under it runs no later than the last day the holding is valid
+ * ({@see GrantedCertifications}); a term given under it runs no later than the last day the holding is valid
  * as it stands. Room is counted for each row on its own, and the rows covering a person add up. A
  * role's or a certification's number is for the person who holds it: its room is its units less that
  * person's own holdings of the item under it, counted as a plan's are, with the same rules of a unit in
@@ -96,7 +96,7 @@ final readonly class IncludedUnits
      * @param  TermPlans  $plans  The plan a membership is on, on a day.
      * @param  IncludedUnitsTable  $table  Whether the included units are there yet.
      * @param  RoleHoldings  $roles  The roles a person holds now.
-     * @param  HeldCertifications  $certifications  The certifications a person holds that count on a day.
+     * @param  GrantedCertifications  $certifications  The certifications a person holds that count on a day.
      * @param  MembershipDays  $days  The organization's day of a moment a role's holding ends at.
      */
     public function __construct(
@@ -104,7 +104,7 @@ final readonly class IncludedUnits
         private TermPlans $plans,
         private IncludedUnitsTable $table,
         private RoleHoldings $roles,
-        private HeldCertifications $certifications,
+        private GrantedCertifications $certifications,
         private MembershipDays $days,
     ) {}
 

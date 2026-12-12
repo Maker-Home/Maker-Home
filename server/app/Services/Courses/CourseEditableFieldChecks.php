@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Courses\InstructorEditableField;
 use App\Models\Courses\Course;
@@ -26,11 +26,11 @@ final readonly class CourseEditableFieldChecks
 
     /**
      * @param  CourseEditableFields  $fields  The lists as they stand.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds, for every person, what a field's own set asks.
+     * @param  Authorizer  $permissions  Whether the caller holds, for every person, what a field's own set asks.
      */
     public function __construct(
         private CourseEditableFields $fields,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -65,7 +65,7 @@ final readonly class CourseEditableFieldChecks
             }
             if (! in_array($item->identity(), $current, true)) {
                 $permission = $item->field->ownSetPermission();
-                $held = $this->permissions->holdsForEveryRecord($caller, $permission);
+                $held = $this->permissions->checkAllRecords($caller, $permission);
                 if ($held !== true) {
                     return $held->code !== RefusalCode::PermissionMissing ? $held : new Refusal(
                         RefusalCode::PermissionMissing,

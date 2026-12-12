@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Contract;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Support\Api\Visibility;
 use App\Support\PublicId;
@@ -13,7 +13,7 @@ use App\Support\PublicId;
  * Whether a field of an answer is always in it: the one rule the contract writes as `required` and the
  * answer writer keeps (docs/design.md API-1, SEC-10, R129).
  *
- * A field of a person's record ({@see PersonRecordAnswer}) is always there only where it says
+ * A field of a person's record ({@see PersonRecordResource}) is always there only where it says
  * {@see AlwaysPresent}; any other may be left out, where the caller may not see its visibility class, the
  * caller is not signed in and the person is not its own, or it holds a record that is not given. A field of any other resource is always there but where it says
  * {@see MayBeLeftOut}, or {@see ReadAlone}, which a row of a list leaves out. A field marked
@@ -87,7 +87,7 @@ final readonly class FieldPresence
             return [];
         }
         $reflection = new \ReflectionClass($class);
-        $isPerson = $reflection->implementsInterface(PersonRecordAnswer::class);
+        $isPerson = $reflection->implementsInterface(PersonRecordResource::class);
         $classes = [];
         foreach ($reflection->getProperties(\ReflectionProperty::IS_PUBLIC) as $property) {
             if ($property->isStatic() || ! self::withholdsItsRecord($property, $isPerson)) {

@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerAddress;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\NamedLock;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
@@ -52,8 +52,8 @@ use Tests\ApiTestCase;
 use Tests\Support\Api\SampleBook;
 use Tests\Support\Api\SampleOperations;
 use Tests\Support\Api\SampleRecord;
+use Tests\Support\Api\ScriptedAuthorizer;
 use Tests\Support\Api\ScriptedCallerIdentifier;
-use Tests\Support\Api\ScriptedPermissionAnswer;
 use Tests\Support\Api\ScriptedReauthentications;
 use Tests\Support\MemoryLogger;
 
@@ -67,7 +67,7 @@ final class PipelineTest extends ApiTestCase
 
     private ScriptedCallerIdentifier $callers;
 
-    private ScriptedPermissionAnswer $permissions;
+    private ScriptedAuthorizer $permissions;
 
     private ScriptedReauthentications $reauthentications;
 
@@ -80,10 +80,10 @@ final class PipelineTest extends ApiTestCase
     {
         parent::setUp();
         $this->callers = new ScriptedCallerIdentifier;
-        $this->permissions = new ScriptedPermissionAnswer;
+        $this->permissions = new ScriptedAuthorizer;
         $this->reauthentications = new ScriptedReauthentications;
         $this->swap(CallerIdentifier::class, $this->callers);
-        $this->swap(PermissionAnswer::class, $this->permissions);
+        $this->swap(Authorizer::class, $this->permissions);
         $this->swap(ReauthenticationVerifier::class, $this->reauthentications);
         $this->book = SampleOperations::register($this->app);
 
@@ -130,7 +130,7 @@ final class PipelineTest extends ApiTestCase
              * @param  Request  $request  The request.
              */
             #[\Override]
-            public function ofConnection(Request $request): Refusal
+            public function getConnectionAddress(Request $request): Refusal
             {
                 return StandardRefusals::addressBlocked();
             }
@@ -143,7 +143,7 @@ final class PipelineTest extends ApiTestCase
              * @param  Caller  $caller  The caller.
              */
             #[\Override]
-            public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
+            public function getCallerAddress(Request $request, AddressFacts $connection, Caller $caller): AddressFacts
             {
                 return $connection;
             }

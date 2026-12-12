@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Registrations\RegistrationMessageArrivedBy;
 use App\Enums\Registrations\RegistrationMessageWrittenAs;
@@ -24,7 +24,7 @@ use App\Support\PublicId;
  * where each stands is given to a caller who reads every registration; the person and an instructor are given
  * none of it, so neither side learns the other's address or channels.
  */
-final readonly class RegistrationMessage implements PersonRecordAnswer, ShownForRecord
+final readonly class RegistrationMessage implements PersonRecordResource, ShownForRecord
 {
     /**
      * @param  PublicId  $id  The message's id.
@@ -68,7 +68,7 @@ final readonly class RegistrationMessage implements PersonRecordAnswer, ShownFor
      * The person it belongs to: the person registered.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

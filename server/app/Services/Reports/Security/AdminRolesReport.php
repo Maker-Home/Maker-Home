@@ -30,7 +30,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money;
 use App\Support\Permissions\GivenRoleView;
 use App\Support\Permissions\HoldingLimit;
-use App\Support\Permissions\PermissionGiving;
+use App\Support\Permissions\PermissionGrant;
 use App\Support\Permissions\UnmetNeed;
 use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
@@ -397,7 +397,7 @@ final readonly class AdminRolesReport implements RowPermissionReport, WholeRepor
      * Where each certification gives what it carries: the limits its givings are given under, each once,
      * none for one given everywhere.
      *
-     * @param  array<int, list<PermissionGiving>>  $givings  What each certification gives, by its row key.
+     * @param  array<int, list<PermissionGrant>>  $givings  What each certification gives, by its row key.
      * @return array<int, list<HoldingLimit>> By the certification's row key.
      */
     private static function limitsOf(array $givings): array

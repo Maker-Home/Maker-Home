@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Access;
 
+use App\Contracts\Authorizer;
 use App\Contracts\People\PersonRecords;
-use App\Contracts\PermissionAnswer;
 use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * agreements were not asked of (MIG-24), the type of credential, and the person, tool, area and hardware it names. It never holds what was scanned. An admin reads it to
  * answer why someone was refused, and an area's steward to see what happened at their own area: a caller
  * whose holding is limited to an area is given the entries of that area, of every area inside it and of
- * the tools there, and no other, by the list's reach (`RowsReach`), cut in the query. A filter by id only
+ * the tools there, and no other, by the list's reach (`RowsAuthorization`), cut in the query. A filter by id only
  * narrows the rows the caller reads: a filter on nobody, or on a tool, an area or a piece of hardware that is
  * not there or that the caller's holdings do not reach, keeps none, each alike. A filter on a tool, an area or
  * a piece of hardware shows which entries were at it, and an entry gives that record only to a caller who may
@@ -45,7 +45,7 @@ final readonly class ListAccessRecords
     /**
      * @param  AccessRecords  $records  The entries and their answers.
      * @param  PersonRecords  $people  A person a filter names.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds a permission anywhere.
+     * @param  Authorizer  $permissions  Whether the caller holds a permission anywhere.
      * @param  Tools  $tools  A tool a filter names.
      * @param  Areas  $areas  An area a filter names.
      * @param  HardwareService  $hardware  A piece of hardware a filter names.
@@ -56,7 +56,7 @@ final readonly class ListAccessRecords
     public function __construct(
         private AccessRecords $records,
         private PersonRecords $people,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private Tools $tools,
         private Areas $areas,
         private HardwareService $hardware,
@@ -79,7 +79,7 @@ final readonly class ListAccessRecords
     {
         $caller = Caller::of($request);
         foreach ([[$request->toolId(), Permission::AccessToolView], [$request->areaId(), Permission::AccessAreaView], [$request->hardwareId(), Permission::AccessHardwareView]] as [$id, $permission]) {
-            $somewhere = $id === null ? true : $this->permissions->forOperation($caller, $permission);
+            $somewhere = $id === null ? true : $this->permissions->checkOperation($caller, $permission);
             if ($somewhere !== true) {
                 return $this->refused($caller, $somewhere);
             }

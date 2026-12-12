@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Activity\ActivitySource;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\SettingsReader;
@@ -86,8 +86,8 @@ final class ViolationsServiceProvider extends ServiceProvider
         $paths->register('violationTypeId', fn (): PathRecordResolver => $this->app->make(ViolationTypePathResolver::class));
         $paths->register('violationId', fn (): PathRecordResolver => $this->app->make(ViolationPathResolver::class));
         $paths->register('violationFileId', fn (): PathRecordResolver => $this->app->make(ViolationFilePathResolver::class));
-        $paths->registerAnswer('violationTypeId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationTypeId', ViolationType::class, ReadViolationType::class, static fn (ViolationType $type): ViolationTypeAnswer => ViolationTypeAnswer::of($type)));
-        $paths->registerAnswer('violationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationId', Violation::class, ReadViolation::class, fn (Violation $violation): ViolationAnswer => $this->app->make(ViolationAnswers::class)->one($violation)));
+        $paths->registerResource('violationTypeId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationTypeId', ViolationType::class, ReadViolationType::class, static fn (ViolationType $type): ViolationTypeAnswer => ViolationTypeAnswer::of($type)));
+        $paths->registerResource('violationId', fn (): PathRecordResource => new LockedRowAnswer($this->app->make(ReadPermission::class), 'violationId', Violation::class, ReadViolation::class, fn (Violation $violation): ViolationAnswer => $this->app->make(ViolationAnswers::class)->one($violation)));
         $this->app->make(FilePurposes::class)->declare(ViolationFiles::purpose());
         $this->app->make(PersonFieldRecords::class)->add(Violation::class);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ViolationReferenceHolder::class));

@@ -222,7 +222,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     {
         $entry = $this->toRole('aRoleTheSystemNeverStartedWith');
         $admin = $this->knownPerson();
-        $this->app->make(SystemAdmins::class)->make($admin);
+        $this->app->make(SystemAdmins::class)->grant($admin);
 
         $told = $this->toldOf($entry, $this->hook(HookName::RoleGranted, ['personId' => $this->people->person()->public_id]));
 
@@ -635,7 +635,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
         try {
             $grants = $this->app->make(RoleGrantService::class);
             $holdings = $this->app->make(RoleHoldings::class);
-            $this->app->make(SystemAdmins::class)->make($admin);
+            $this->app->make(SystemAdmins::class)->grant($admin);
             $boardRole = (new Role)->newQuery()->where('starting_key', StartingRoles::keyOf(StartingRoles::BOARD))->whereNull('retired_at')->firstOrFail();
             foreach ($board as $holder) {
                 $this->assertInstanceOf(RoleGrant::class, $grants->give($holder, $boardRole, null, ActedBy::system()));

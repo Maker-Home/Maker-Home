@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Courses;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Courses\RosterScope;
@@ -67,7 +67,7 @@ final readonly class CourseCertifications
      * @param  Courses  $courses  Makes and changes the course.
      * @param  Certifications  $certifications  Sets which course grants each.
      * @param  CertificationReferences  $references  Each certification named, reached and taken for update.
-     * @param  PermissionAnswer  $permissions  Whether the caller may manage certifications, and reaches one.
+     * @param  Authorizer  $permissions  Whether the caller may manage certifications, and reaches one.
      * @param  CertificationHoldings  $holdings  Which a person holds that count.
      * @param  CourseEditableFieldChecks  $editableChecks  Whether the caller may send a list of the fields instructors may set.
      * @param  CourseEditableFields  $editable  Writes that list.
@@ -79,7 +79,7 @@ final readonly class CourseCertifications
         private Courses $courses,
         private Certifications $certifications,
         private CertificationReferences $references,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private CertificationHoldings $holdings,
         private CourseEditableFieldChecks $editableChecks,
         private CourseEditableFields $editable,
@@ -284,7 +284,7 @@ final readonly class CourseCertifications
      */
     private function linked(Caller $caller, ?Course $course, array $ids, string $column, string $field, string $verb): array|Refusal
     {
-        $may = $this->permissions->forOperation($caller, Permission::CertificationsCertificationEdit);
+        $may = $this->permissions->checkOperation($caller, Permission::CertificationsCertificationEdit);
         if ($may instanceof Refusal) {
             return $may->code === RefusalCode::PermissionMissing ? new Refusal(
                 RefusalCode::PermissionMissing,
@@ -328,7 +328,7 @@ final readonly class CourseCertifications
         if ($scope !== RosterScope::NotCompleted) {
             return null;
         }
-        $everyone = $this->permissions->holdsForEveryRecord($caller, Permission::MembersPersonListView);
+        $everyone = $this->permissions->checkAllRecords($caller, Permission::MembersPersonListView);
         if ($everyone !== true) {
             return $everyone->code === RefusalCode::PermissionMissing ? new Refusal(
                 RefusalCode::PermissionMissing,
@@ -652,7 +652,7 @@ final readonly class CourseCertifications
     {
         $kept = [];
         foreach ($this->certifications->byKeys(array_values(array_diff($current, $named))) as $key => $certification) {
-            if ($this->permissions->forRecord($caller, $permission, $certification) !== true) {
+            if ($this->permissions->checkRecord($caller, $permission, $certification) !== true) {
                 $kept[] = $key;
             }
         }

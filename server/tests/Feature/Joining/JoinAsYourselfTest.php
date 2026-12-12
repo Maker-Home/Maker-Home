@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Joining;
 
+use App\Contracts\Authorizer;
 use App\Contracts\CallerIdentifier;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\PermissionAnswer;
-use App\Contracts\Permissions\RecordReach;
+use App\Contracts\Permissions\RecordAuthorization;
 use App\Contracts\Permissions\ScopeSubjects;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
@@ -101,7 +101,7 @@ final class JoinAsYourselfTest extends JoiningTestCase
     {
         $subjects = new FixedScopeSubjects;
         $this->swap(ScopeSubjects::class, $subjects);
-        foreach ([PermissionFunction::class, PermissionAnswer::class, RecordReach::class] as $holdsSubjects) {
+        foreach ([PermissionFunction::class, Authorizer::class, RecordAuthorization::class] as $holdsSubjects) {
             $this->app->forgetInstance($holdsSubjects);
         }
         $identified = new ScriptedCallerIdentifier;

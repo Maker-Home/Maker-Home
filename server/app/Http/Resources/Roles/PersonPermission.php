@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Roles;
 
-use App\Contracts\PersonRecordAnswer;
+use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Http\Resources\Reference;
@@ -17,10 +17,10 @@ use App\Support\PublicId;
 /**
  * One thing a person may do, which of their roles and their certifications give it, and whether they hold
  * it by their standing (docs/design.md PRM-3, PRM-5, PRM-8, PRM-11, DIR-2). A permission only a
- * certification gives has no roles. The person is named by {@see belongsTo()} and not by a
+ * certification gives has no roles. The person is named by {@see personId()} and not by a
  * field.
  */
-final readonly class PersonPermission implements PersonRecordAnswer
+final readonly class PersonPermission implements PersonRecordResource
 {
     /**
      * @param  Permission  $permission  The permission.
@@ -44,7 +44,7 @@ final readonly class PersonPermission implements PersonRecordAnswer
      * The person whose permission it is.
      */
     #[\Override]
-    public function belongsTo(): PublicId
+    public function personId(): PublicId
     {
         return $this->personId;
     }

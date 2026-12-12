@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Ledger;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
@@ -45,13 +45,13 @@ final readonly class InvoiceSearchSource implements SearchSource
     /**
      * @param  LedgerReader  $reader  Reads the invoices as their list does.
      * @param  PayerSight  $sight  Whether the caller sees each payer.
-     * @param  PermissionAnswer  $permissions  Whether the caller may list invoices.
+     * @param  Authorizer  $permissions  Whether the caller may list invoices.
      * @param  MembershipDays  $days  The day an invoice was raised, in the organization's time zone.
      */
     public function __construct(
         private LedgerReader $reader,
         private PayerSight $sight,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
         private MembershipDays $days,
     ) {}
 
@@ -202,7 +202,7 @@ final readonly class InvoiceSearchSource implements SearchSource
      */
     private function mayList(Caller $caller): bool
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::MoneyInvoiceView) === true
+        return $this->permissions->checkAllRecords($caller, Permission::MoneyInvoiceView) === true
             && $this->sight->forEveryone($caller) === true;
     }
 }

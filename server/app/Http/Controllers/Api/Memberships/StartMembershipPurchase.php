@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Memberships;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Purchases\PurchaseSubjectType;
@@ -67,14 +67,14 @@ final readonly class StartMembershipPurchase
      * @param  PurchaseCallers  $callers  The person calling, the caller's address, and the earlier purchase's secret.
      * @param  Purchases  $purchases  The earlier purchase named.
      * @param  FailureLimit  $failures  Records an earlier purchase named that does not exist.
-     * @param  PermissionAnswer  $permissions  Whether a person on record may join as themselves.
+     * @param  Authorizer  $permissions  Whether a person on record may join as themselves.
      */
     public function __construct(
         private MembershipJoins $joins,
         private PurchaseCallers $callers,
         private Purchases $purchases,
         private FailureLimit $failures,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -103,7 +103,7 @@ final readonly class StartMembershipPurchase
     public function __invoke(StartMembershipPurchaseRequest $request, Plan $planId): PurchaseStarted|Refusal|RefusalResponse
     {
         if (! MembershipJoins::joinsOnline($planId)) {
-            return $this->permissions->forOperation(Caller::of($request), Permission::MembersPlanView) === true ? StandardRefusals::notFound() : RecordPermissions::notPermitted($request, Permission::MembersPlanView);
+            return $this->permissions->checkOperation(Caller::of($request), Permission::MembersPlanView) === true ? StandardRefusals::notFound() : RecordPermissions::notPermitted($request, Permission::MembersPlanView);
         }
         $person = $this->callers->personOf($request);
         $address = $this->callers->addressOf($request);
@@ -112,7 +112,7 @@ final readonly class StartMembershipPurchase
             if ($sent !== []) {
                 return StandardRefusals::malformed(array_fill_keys($sent, 'A person on record joins as themselves and sends nothing.'), 'A caller who names a person joins as that person, with an empty body.');
             }
-            $allowed = $this->permissions->forRecord(Caller::of($request), Permission::MembersJoiningMineCreate, $person);
+            $allowed = $this->permissions->checkRecord(Caller::of($request), Permission::MembersJoiningMineCreate, $person);
             if ($allowed instanceof Refusal) {
                 return $allowed;
             }

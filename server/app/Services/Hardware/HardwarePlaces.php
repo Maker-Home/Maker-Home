@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
-use App\Contracts\PermissionAnswer;
+use App\Contracts\Authorizer;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Hardware\HardwareLocationType;
@@ -25,11 +25,11 @@ final readonly class HardwarePlaces
 {
     /**
      * @param  NamedPlaces  $places  Finds and asks about a tool or an area.
-     * @param  PermissionAnswer  $permissions  Whether the caller holds the permission for every record.
+     * @param  Authorizer  $permissions  Whether the caller holds the permission for every record.
      */
     public function __construct(
         private NamedPlaces $places,
-        private PermissionAnswer $permissions,
+        private Authorizer $permissions,
     ) {}
 
     /**
@@ -64,6 +64,6 @@ final readonly class HardwarePlaces
      */
     public function mayPlaceNowhere(Caller $caller): true|Refusal
     {
-        return $this->permissions->holdsForEveryRecord($caller, Permission::AccessHardwareEdit);
+        return $this->permissions->checkAllRecords($caller, Permission::AccessHardwareEdit);
     }
 }

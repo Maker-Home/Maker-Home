@@ -72,7 +72,7 @@ final readonly class SetCourseTaxClass
         if ($this->sight->readsCourse($caller, $courseId) !== true) {
             return RecordPermissions::notPermitted($request, Permission::EventsCourseView);
         }
-        if ($this->courses->lockAndAnswer(ResolvedPath::of($request), $caller) === null) {
+        if ($this->courses->lockAndGet(ResolvedPath::of($request), $caller) === null) {
             return StandardRefusals::notFound();
         }
         $course = CourseForAudience::courseOf($courseId);

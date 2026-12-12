@@ -9,8 +9,8 @@ use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Memberships\StandingCondition;
-use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Activity\ActivityType;
 use App\Enums\People\PersonInclude;
@@ -148,7 +148,7 @@ final class AgreementsServiceProvider extends ServiceProvider
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('agreementSignatureId', fn (): PathRecordResolver => $this->app->make(AgreementSignaturePathResolver::class));
-        $paths->registerAnswer(SignatureRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(SignatureRecordAnswer::class));
+        $paths->registerResource(SignatureRecordAnswer::PARAMETER, fn (): PathRecordResource => $this->app->make(SignatureRecordAnswer::class));
 
         $this->app->make(FilePurposes::class)->declare(SignatureScans::purpose());
         // A scan is the evidence of what was signed on paper, so it is never removed, as its signature is not.
