@@ -85,7 +85,7 @@ final class PersonPageTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
         $html = PersonPageAnswers::section((string) $page->getContent(), PersonSections::OVERVIEW);
 
-        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="agreements"', 'data-testid="recurringItems"', 'data-testid="sectionBilling"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionAccount"', 'data-testid="signIn"', 'data-testid="importRefresh"', 'data-testid="sectionActivity"', 'data-testid="recordAside"', 'data-testid="roles"', 'data-testid="household"', 'data-testid="guardians"'], false);
+        $page->assertSeeInOrder(['data-testid="sectionOverview"', 'data-testid="memberships"', 'data-testid="agreements"', 'data-testid="recurringItems"', 'data-testid="sectionBilling"', 'data-testid="sectionDetails"', 'data-testid="details"', 'data-testid="sectionAccount"', 'data-testid="signIn"', 'data-testid="roles"', 'data-testid="importRefresh"', 'data-testid="sectionActivity"', 'data-testid="recordAside"', 'data-testid="household"', 'data-testid="guardians"'], false);
         $this->assertStringNotContainsString('data-testid="history"', $html);
         $page->assertDontSee('data-testid="editDetails"', false);
         $page->assertSee('data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a>', false);

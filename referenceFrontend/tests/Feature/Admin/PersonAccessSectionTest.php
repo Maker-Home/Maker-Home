@@ -91,12 +91,13 @@ final class PersonAccessSectionTest extends AdminTestCase
             'includable' => ['identityChecks', 'affiliations'], 'includeWaiting' => [],
         ]));
         $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
         $this->answerOtherSections(self::OTHER);
 
         $summary = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'personSummary');
 
         $this->assertSame(['ID check', 'Affiliations', 'Roles'], array_slice(self::terms($summary), -3), 'The three lines follow Badge, in this order.');
-        $this->assertMatchesRegularExpression('#data-testid="summaryIdentityCheck">\s*<a href="\#overview"><time[^>]*>14 Mar 2026</time></a>\s*</dd>#', $summary);
+        $this->assertMatchesRegularExpression('#data-testid="summaryIdentityCheck">\s*<a href="\#overview"><time[^>]*>14 Mar 2026</time>\s*</a>\s*</dd>#', $summary);
         $this->assertStringContainsString('data-testid="summaryAffiliations"><a href="#overview">1 current</a></dd>', $summary, 'An affiliation ended is not counted.');
         $this->assertStringContainsString('data-testid="summaryRoles"><a href="#account">1 role</a></dd>', $summary);
         $this->assertStringContainsString('personSummary', ShowPerson::IDENTITY, 'A save of Check ID redraws the Summary.');
