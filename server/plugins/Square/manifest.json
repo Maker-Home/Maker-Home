@@ -17,7 +17,7 @@
     {"key": "donationCatalogIds", "type": "text", "secret": false, "description": "The ids of the catalogue items or categories whose sales at the register are donations, separated by commas. When it is empty no sale is read as a donation."}
   ],
   "leastAuthority": "Full authority over the seller's whole Square account. The access token the application's Credentials page gives cannot be limited: only a token given through Square's OAuth is held to some permissions, and this plugin takes no such token. Of that authority it uses PAYMENTS_READ and PAYMENTS_WRITE (to take, read and refund payments), CUSTOMERS_READ and CUSTOMERS_WRITE (to keep a saved card's customer and read a register sale's), MERCHANT_PROFILE_READ (to read the locations), ORDERS_READ (to read the tax of a register sale), ITEMS_READ (to read which catalogue item or category a register sale's line is, where donations are set), PAYOUTS_READ (to read payouts and their fees) and DISPUTES_READ, and nothing else; the token could do more, such as change the seller's items or account.",
-  "webhook": {"contractVersion": "3", "headers": [], "resendDays": 3},
+  "webhook": {"contractVersion": "4", "headers": [], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
   "devModeSetting": "sandbox",

@@ -6,8 +6,8 @@ namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentReports;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentReportType;
@@ -41,9 +41,9 @@ final readonly class PaymentReportHandOver
      * Whether a plugin may answer the reports a processed call carries.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose call it was.
-     * @param  ProcessedCall  $processed  What its `process()` answered.
+     * @param  WebhookResult  $processed  What its `process()` answered.
      */
-    public static function fits(InstalledPlugin $plugin, ProcessedCall $processed): bool
+    public static function fits(InstalledPlugin $plugin, WebhookResult $processed): bool
     {
         if ($processed->reports === []) {
             return true;
@@ -67,10 +67,10 @@ final readonly class PaymentReportHandOver
      * Give the core each report a processed call carries, in order, stopping at the first it cannot take.
      *
      * @param  InstalledPlugin  $plugin  The plugin whose proven call carried them.
-     * @param  ProcessedCall  $processed  What its `process()` answered.
+     * @param  WebhookResult  $processed  What its `process()` answered.
      * @return true|Refusal The refusal of the report the core could not take now; the call then holds its record.
      */
-    public function hand(InstalledPlugin $plugin, ProcessedCall $processed): true|Refusal
+    public function hand(InstalledPlugin $plugin, WebhookResult $processed): true|Refusal
     {
         foreach ($processed->reports as $report) {
             $taken = $report instanceof PaymentReport ? $this->payments->record($plugin, $report) : $this->subscriptions->record($plugin, $report);

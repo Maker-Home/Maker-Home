@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
@@ -139,9 +139,9 @@ final class AffiniPayHarness
      *
      * @param  array<string, mixed>  $event  The event.
      */
-    public function call(array $event): IncomingCall
+    public function call(array $event): IncomingWebhook
     {
-        return new IncomingCall((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $this->clock->now());
+        return new IncomingWebhook((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $this->clock->now());
     }
 
     /**
@@ -183,11 +183,11 @@ final class AffiniPayHarness
     /**
      * A call as it is stored: what is kept of its body, its type, and no headers.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    public static function stored(IncomingCall $call): IncomingCall
+    public static function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
+        return new IncomingWebhook(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
     }
 
     /**

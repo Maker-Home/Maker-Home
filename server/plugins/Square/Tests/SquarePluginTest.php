@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
@@ -20,7 +20,7 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -982,16 +982,16 @@ final class SquarePluginTest extends PaymentInterfaceConformance
 
         $this->assertNotSame([], $samples);
         foreach ($samples as [$call, $neverKept, $reports]) {
-            $proven = $plugin->prove($call);
-            $kept = $plugin->keep($call);
-            $processed = $plugin->process(new IncomingCall($kept, $call->contentType, [], $call->receivedAt));
+            $proven = $plugin->verify($call);
+            $kept = $plugin->redact($call);
+            $processed = $plugin->handle(new IncomingWebhook($kept, $call->contentType, [], $call->receivedAt));
 
             $this->assertNotInstanceOf(Refusal::class, $proven);
             foreach ($neverKept as $text) {
                 $this->assertStringContainsString($text, $call->body, 'The call as it arrives carries it.');
                 $this->assertStringNotContainsString($text, $kept);
             }
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertCount($reports, $processed->reports);
         }
         $this->assertSame(1, $this->methodsHeld(), 'The card the samples saved is held.');
@@ -1113,7 +1113,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $payment = $this->harness->square->payments[(string) $charge->companyReference];
 
@@ -1203,7 +1203,7 @@ final class SquarePluginTest extends PaymentInterfaceConformance
      * digits, its fingerprint, the cardholder's name and a billing address. A hook of the suite's, which the suite
      * declares.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     #[\Override]
     protected function sampleCalls(): array

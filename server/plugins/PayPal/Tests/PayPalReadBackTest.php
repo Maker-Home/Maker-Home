@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Contracts\Capabilities\ProcessedCall;
-use App\Enums\Integrations\CallProofVerdict;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\SignedNoticeReadBack;
@@ -60,12 +60,12 @@ final class PayPalReadBackTest extends TestCase
         $call = PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234A', '10.00'), $this->now, $this->now);
         $plugin = $this->harness->plugin();
 
-        $proof = $plugin->prove($call);
-        $processed = $plugin->process($this->stored($call));
+        $proof = $plugin->verify($call);
+        $processed = $plugin->handle($this->stored($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'The signature verifies.');
-        $this->assertInstanceOf(ProcessedCall::class, $processed, 'Answered as processed, so it holds nothing.');
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'The signature verifies.');
+        $this->assertInstanceOf(WebhookResult::class, $processed, 'Answered as processed, so it holds nothing.');
         $this->assertSame([], $processed->reports, 'Nothing reaches the ledger.');
         $this->assertSame([self::FORGED], $this->errors());
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v2/payments/refunds/'.self::REFUND));
@@ -83,9 +83,9 @@ final class PayPalReadBackTest extends TestCase
             'resource' => $this->disputeResource('OPEN'),
         ], $this->now, $this->now);
 
-        $processed = $this->harness->plugin()->process($this->stored($call));
+        $processed = $this->harness->plugin()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports);
         $this->assertSame([self::FORGED], $this->errors());
         $this->assertCount(1, $this->harness->paypal->requestsTo('GET', 'https://api-m.sandbox.paypal.com/v1/customer/disputes/PP-D-27803'));
@@ -99,9 +99,9 @@ final class PayPalReadBackTest extends TestCase
         $token = $this->savedAccount();
         $call = PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-3FG45678HI901234C', $token), $this->now, $this->now);
 
-        $processed = $this->harness->plugin()->process($this->stored($call));
+        $processed = $this->harness->plugin()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports, 'PayPal still holds the account, so it was not removed.');
         $this->assertSame([self::FORGED], $this->errors());
         $this->assertSame(1, $this->harness->paypal->methodsHeld());
@@ -114,9 +114,9 @@ final class PayPalReadBackTest extends TestCase
     {
         $call = PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-3FG45678HI901234D', 'vtokSampleAccountA'), $this->now->modify('-2 seconds'), $this->now);
 
-        $processed = $this->harness->plugin()->process($this->stored($call));
+        $processed = $this->harness->plugin()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame([PaymentReportType::MethodRemoved, 'vtokSampleAccountA', $this->now->getTimestamp()], [$report->type, $report->companyReference, $report->at->getTimestamp()], 'The moment is when it arrived: PayPal keeps none for a token it no longer has.');
@@ -131,9 +131,9 @@ final class PayPalReadBackTest extends TestCase
         $this->harness->paypal->shows('refund', [...$this->refundEvent('', '2.50')['resource'], 'update_time' => '2027-01-15T09:30:00Z']);
         $call = PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234E', '18.00'), $this->now, $this->now);
 
-        $processed = $this->harness->plugin()->process($this->stored($call));
+        $processed = $this->harness->plugin()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame([PaymentReportType::Refund, self::REFUND, self::CAPTURE, PaymentOutcome::Succeeded, 250, '2027-01-15T09:30:00+00:00'], [$report->type, $report->companyReference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount, $report->at->format('c')], 'The amount and the moment are PayPal\'s, not the body\'s.');
@@ -153,9 +153,9 @@ final class PayPalReadBackTest extends TestCase
             'resource' => [...$this->disputeResource('RESOLVED'), 'dispute_outcome' => ['outcome_code' => 'RESOLVED_SELLER_FAVOUR'], 'dispute_amount' => ['currency_code' => 'USD', 'value' => '1.00']],
         ], $this->now, $this->now);
 
-        $processed = $this->harness->plugin()->process($this->stored($call));
+        $processed = $this->harness->plugin()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame([PaymentReportType::Dispute, 'PP-D-27803', self::CAPTURE, PaymentDisputeState::Opened, 1800], [$report->type, $report->companyReference, $report->chargeCompanyReference, $report->disputeStatus, $report->amount?->amount]);
@@ -173,21 +173,21 @@ final class PayPalReadBackTest extends TestCase
         foreach (['unreachable', 'failing'] as $outage) {
             $this->harness->paypal->{$outage} = true;
             try {
-                $this->harness->plugin()->process($stored);
+                $this->harness->plugin()->handle($stored);
                 $faults[] = 'processed';
             } catch (PluginFailure $fault) {
                 $faults[] = $fault->getMessage();
             }
             $this->harness->paypal->{$outage} = false;
         }
-        $again = $this->harness->plugin()->process($stored);
+        $again = $this->harness->plugin()->handle($stored);
 
         foreach ($faults as $fault) {
             $this->assertStringStartsWith('A signed notification could not be read back from PayPal', $fault, 'A fault the guard records for an admin to see: the call is not parked unseen.');
             $this->assertStringNotContainsString(self::REFUND, $fault, 'The fault carries no id.');
         }
         $this->assertCount(2, $faults);
-        $this->assertInstanceOf(ProcessedCall::class, $again);
+        $this->assertInstanceOf(WebhookResult::class, $again);
         $this->assertCount(1, $again->reports, 'Replayed once PayPal answers, it reports what PayPal shows.');
         $this->assertSame([], $this->errors(), 'PayPal out of reach is never taken for a changed body.');
     }
@@ -200,12 +200,12 @@ final class PayPalReadBackTest extends TestCase
         $event = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234H', '10.00');
         $plugin = $this->harness->plugin();
 
-        $first = $plugin->prove(PayPalHarness::signed($event, $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, 'a1b2c3d4-0001-11ee-a1b2-0242ac120002'));
-        $second = $plugin->prove(PayPalHarness::signed($event, $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, 'a1b2c3d4-0002-11ee-a1b2-0242ac120002'));
+        $first = $plugin->verify(PayPalHarness::signed($event, $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, 'a1b2c3d4-0001-11ee-a1b2-0242ac120002'));
+        $second = $plugin->verify(PayPalHarness::signed($event, $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, 'a1b2c3d4-0002-11ee-a1b2-0242ac120002'));
 
         foreach ([$first, $second] as $proof) {
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame([CallProofVerdict::Proven, 'WH-4RF12345CD789012E-3FG45678HI901234H'], [$proof->verdict, $proof->senderCallId], 'The door answers the second as taken by its event\'s id.');
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame([WebhookVerificationStatus::Verified, 'WH-4RF12345CD789012E-3FG45678HI901234H'], [$proof->status, $proof->eventId], 'The door answers the second as taken by its event\'s id.');
         }
         $this->assertSame([], $this->errors());
     }
@@ -218,19 +218,19 @@ final class PayPalReadBackTest extends TestCase
         $transmission = 'a1b2c3d4-0003-11ee-a1b2-0242ac120002';
         $plugin = $this->harness->plugin();
 
-        $first = $plugin->prove(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234J', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
-        $rewritten = $plugin->prove(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234K', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
-        $unreadable = $plugin->prove(PayPalHarness::signed(['id' => 'NOT-OF-THE-WH-FORM'], $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
+        $first = $plugin->verify(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234J', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
+        $rewritten = $plugin->verify(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234K', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
+        $unreadable = $plugin->verify(PayPalHarness::signed(['id' => 'NOT-OF-THE-WH-FORM'], $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
 
-        $this->assertInstanceOf(CallProof::class, $first);
-        $this->assertSame('WH-4RF12345CD789012E-3FG45678HI901234J', $first->senderCallId);
+        $this->assertInstanceOf(WebhookVerification::class, $first);
+        $this->assertSame('WH-4RF12345CD789012E-3FG45678HI901234J', $first->eventId);
         foreach ([$rewritten, $unreadable] as $proof) {
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame([CallProofVerdict::Proven, 'WH-4RF12345CD789012E-3FG45678HI901234J'], [$proof->verdict, $proof->senderCallId], 'Named as the event its transmission carried first, so the door answers it as taken.');
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame([WebhookVerificationStatus::Verified, 'WH-4RF12345CD789012E-3FG45678HI901234J'], [$proof->status, $proof->eventId], 'Named as the event its transmission carried first, so the door answers it as taken.');
         }
-        $again = $plugin->prove(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234K', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
-        $this->assertInstanceOf(CallProof::class, $again);
-        $this->assertSame('WH-4RF12345CD789012E-3FG45678HI901234J', $again->senderCallId);
+        $again = $plugin->verify(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234K', '10.00'), $this->now, $this->now, [], PayPalHarness::WEBHOOK_ID, $transmission));
+        $this->assertInstanceOf(WebhookVerification::class, $again);
+        $this->assertSame('WH-4RF12345CD789012E-3FG45678HI901234J', $again->eventId);
         $this->assertCount(1, array_filter($this->errors(), static fn (string $message): bool => str_contains($message, 'another event than its transmission carried before')), 'Said once for the transmission, however often it comes.');
         $this->assertSame(['event' => 'WH-4RF12345CD789012E-3FG45678HI901234J', 'at' => $this->now->getTimestamp(), 'logged' => true], $this->harness->store->get('transmission:'.$transmission), 'Kept with when it arrived.');
     }
@@ -250,7 +250,7 @@ final class PayPalReadBackTest extends TestCase
             $stored = $this->stored(PayPalHarness::signed($this->removalEvent('WH-4TK12345CD789012E-'.md5($case), 'vtokSampleAccountA'), $this->now, $this->now));
 
             try {
-                $answer = $this->harness->plugin()->process($stored);
+                $answer = $this->harness->plugin()->handle($stored);
             } catch (PluginFailure) {
                 $answer = 'fault';
             }
@@ -270,7 +270,7 @@ final class PayPalReadBackTest extends TestCase
         $stored = $this->stored(PayPalHarness::signed($this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234L', '10.00'), $this->now, $this->now));
 
         $this->expectException(PluginNonsense::class);
-        $this->harness->plugin()->process($stored);
+        $this->harness->plugin()->handle($stored);
     }
 
     /**
@@ -282,15 +282,15 @@ final class PayPalReadBackTest extends TestCase
         $capture = PayPalHarness::captureEvent('WH-4CP12345CD789012E-3FG45678HI901234M', 'PAYMENT.CAPTURE.COMPLETED', self::CAPTURE, 'COMPLETED', null);
         $this->harness->paypal->shows('capture', $capture['resource']);
         $plugin = $this->harness->plugin();
-        $first = $plugin->process($this->stored(PayPalHarness::signed($capture, $this->now, $this->now)));
-        $this->assertInstanceOf(ProcessedCall::class, $first);
+        $first = $plugin->handle($this->stored(PayPalHarness::signed($capture, $this->now, $this->now)));
+        $this->assertInstanceOf(WebhookResult::class, $first);
         $this->assertCount(1, $first->reports, 'The token is held now.');
 
         $faults = 0;
         foreach ([['GET', '#^/v2/payments/captures/#', $capture], ['GET', '#^/v2/payments/refunds/#', $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234N', '10.00')]] as [$method, $path, $event]) {
             $this->harness->paypal->answerNext($method, $path, 503, '{"name":"SERVICE_UNAVAILABLE","message":"Service unavailable."}');
             try {
-                $plugin->process($this->stored(PayPalHarness::signed($event, $this->now, $this->now)));
+                $plugin->handle($this->stored(PayPalHarness::signed($event, $this->now, $this->now)));
             } catch (PluginFailure) {
                 $faults++;
             }
@@ -308,11 +308,11 @@ final class PayPalReadBackTest extends TestCase
         $this->harness->paypal->shows('dispute', [...$this->disputeResource('RESOLVED'), 'dispute_outcome' => ['outcome_code' => 'NONE']]);
         $stored = $this->stored(PayPalHarness::signed(['id' => 'WH-4DS12345CD789012E-3FG45678HI901234P', 'create_time' => '2027-01-16T10:00:05.000Z', 'event_type' => 'CUSTOMER.DISPUTE.RESOLVED', 'resource' => $this->disputeResource('OPEN')], $this->now, $this->now));
 
-        $first = $this->harness->plugin()->process($stored);
-        $again = $this->harness->plugin()->process($stored);
+        $first = $this->harness->plugin()->handle($stored);
+        $again = $this->harness->plugin()->handle($stored);
 
         foreach ([$first, $again] as $processed) {
-            $this->assertInstanceOf(ProcessedCall::class, $processed, 'Processed, so a replay never fails on it again.');
+            $this->assertInstanceOf(WebhookResult::class, $processed, 'Processed, so a replay never fails on it again.');
             $this->assertSame([], $processed->reports);
         }
         $this->assertSame([SignedNoticeReadBack::NOT_READ, SignedNoticeReadBack::NOT_READ], $this->errors());
@@ -329,12 +329,12 @@ final class PayPalReadBackTest extends TestCase
 
         foreach ([$refund, $dispute] as $event) {
             $call = PayPalHarness::signed($event, $this->now, $this->now);
-            $proof = $this->harness->plugin()->prove($call);
-            $processed = $this->harness->plugin()->process($this->stored($call));
+            $proof = $this->harness->plugin()->verify($call);
+            $processed = $this->harness->plugin()->handle($this->stored($call));
 
-            $this->assertInstanceOf(CallProof::class, $proof);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
             $this->assertNotSame('any record at all', $proof->recordKey, 'A forged id holds no record it chose.');
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertSame([], $processed->reports);
             $this->assertStringContainsString('not of its documented shape', $processed->summary);
         }
@@ -350,7 +350,7 @@ final class PayPalReadBackTest extends TestCase
         $event = $this->refundEvent('WH-4RF12345CD789012E-3FG45678HI901234S', '10.00');
         $event['resource']['update_time'] = '2030-01-01T00:00:00Z';
 
-        $report = $this->harness->plugin()->process($this->stored(PayPalHarness::signed($event, $this->now, $this->now)))->reports[0] ?? null;
+        $report = $this->harness->plugin()->handle($this->stored(PayPalHarness::signed($event, $this->now, $this->now)))->reports[0] ?? null;
 
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame($this->now->getTimestamp(), $report->at->getTimestamp());
@@ -451,10 +451,10 @@ final class PayPalReadBackTest extends TestCase
     /**
      * A call as it is stored: what is kept of its body, its type, and the headers its manifest keeps.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    private function stored(IncomingCall $call): IncomingCall
+    private function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall($this->harness->plugin()->keep($call), $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
+        return new IncomingWebhook($this->harness->plugin()->redact($call), $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

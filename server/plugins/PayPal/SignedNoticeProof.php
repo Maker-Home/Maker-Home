@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginCache;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
@@ -89,9 +89,9 @@ final readonly class SignedNoticeProof
     /**
      * Whether a call carries PayPal's signature at all, so it is to be proven here.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
-    public static function isSigned(IncomingCall $call): bool
+    public static function isSigned(IncomingWebhook $call): bool
     {
         return $call->header('PAYPAL-TRANSMISSION-SIG') !== null;
     }
@@ -99,16 +99,16 @@ final readonly class SignedNoticeProof
     /**
      * Prove a call as it arrived.
      *
-     * @param  IncomingCall  $call  The call, with its headers.
+     * @param  IncomingWebhook  $call  The call, with its headers.
      * @param  PayPalSettings  $settings  The environment and the webhook's id.
      * @param  PluginCache  $kept  The plugin's memory, where a certificate is kept.
-     * @return true|CallProof|Refusal True when it is PayPal's; a refused proof saying why; a refusal with
-     *                                code `unavailable` when it cannot be told now.
+     * @return true|WebhookVerification|Refusal True when it is PayPal's; a refused proof saying why; a refusal with
+     *                                          code `unavailable` when it cannot be told now.
      *
      * @throws PluginTimedOut When the certificate cannot be fetched in time.
      * @throws PluginFailure When the certificate's answer is cut off past the size limit.
      */
-    public function prove(IncomingCall $call, PayPalSettings $settings, PluginCache $kept): true|CallProof|Refusal
+    public function prove(IncomingWebhook $call, PayPalSettings $settings, PluginCache $kept): true|WebhookVerification|Refusal
     {
         $missing = $settings->signedRefusal();
         if ($missing !== null) {
@@ -119,21 +119,21 @@ final readonly class SignedNoticeProof
         $signature = $call->header('PAYPAL-TRANSMISSION-SIG');
         $address = $call->header('PAYPAL-CERT-URL');
         if ($id === null || $time === null || $signature === null || $address === null || $call->header('PAYPAL-AUTH-ALGO') !== self::ALGORITHM) {
-            return CallProof::refused('The call does not carry PayPal\'s signature with its transmission and certificate.');
+            return WebhookVerification::refused('The call does not carry PayPal\'s signature with its transmission and certificate.');
         }
         if (preg_match('/^[A-Za-z0-9-]{1,100}$/', $id) !== 1) {
-            return CallProof::refused('The call\'s transmission id is not of PayPal\'s form.');
+            return WebhookVerification::refused('The call\'s transmission id is not of PayPal\'s form.');
         }
         $sent = PayPalValues::time($time);
         if ($sent === null || abs($call->receivedAt->getTimestamp() - $sent->getTimestamp()) > self::WINDOW_SECONDS) {
-            return CallProof::refused('The call was not sent recently.');
+            return WebhookVerification::refused('The call was not sent recently.');
         }
         $decoded = base64_decode($signature, true);
         if ($decoded === false || $decoded === '') {
-            return CallProof::refused('The call\'s signature is not base64.');
+            return WebhookVerification::refused('The call\'s signature is not base64.');
         }
         if (preg_match(self::CERTIFICATE_ADDRESS, $address, $parts) !== 1) {
-            return CallProof::refused('The call names a certificate that is not one of PayPal\'s.');
+            return WebhookVerification::refused('The call names a certificate that is not one of PayPal\'s.');
         }
         if ($parts[1] !== $settings->certificateHost()) {
             if ($parts[1] === $settings->otherCertificateHost()) {
@@ -144,7 +144,7 @@ final readonly class SignedNoticeProof
                 return new Refusal(RefusalCode::Unavailable, 'The notification names a certificate of PayPal\'s other environment than the one in the settings.', 'The plugin cannot prove the call now.');
             }
 
-            return CallProof::refused('The call names a certificate that is not one of PayPal\'s.');
+            return WebhookVerification::refused('The call names a certificate that is not one of PayPal\'s.');
         }
         $certificate = $this->certificate($parts[2], $settings, $kept);
         if ($certificate instanceof Refusal) {
@@ -157,7 +157,7 @@ final readonly class SignedNoticeProof
             $verified = -1;
         }
         if ($verified !== 1) {
-            return CallProof::refused('The call\'s signature does not verify for the webhook in the settings.');
+            return WebhookVerification::refused('The call\'s signature does not verify for the webhook in the settings.');
         }
         $key = self::key($parts[2], $settings);
         $kept->put($key, $certificate, self::KEPT_SECONDS);

@@ -81,7 +81,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'FolderBackup');
 
         $this->assertSame(FolderBackupDestination::class, $manifest->class);
-        $this->assertSame([BackupDestinationAbility::GivesBack, BackupDestinationAbility::Lists, BackupDestinationAbility::Removes], $this->abilities());
+        $this->assertSame([BackupDestinationAbility::Downloads, BackupDestinationAbility::Lists, BackupDestinationAbility::Removes], $this->abilities());
         $this->assertNotNull($manifest->setting(FolderBackupDestination::FOLDER_SETTING));
     }
 
@@ -91,15 +91,15 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     public function test_a_backup_is_kept_under_its_name_beside_its_description_and_listed_newest_first(): void
     {
         $now = new \DateTimeImmutable;
-        $older = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-2 hours')))->store($this->backup('older', 'first'));
+        $older = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-2 hours')))->write($this->backup('older', 'first'));
         $destination = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-1 hour')));
-        $newer = $destination->store($this->backup('newer', 'second'));
+        $newer = $destination->write($this->backup('newer', 'second'));
 
         $this->assertInstanceOf(StoredBackup::class, $older);
         $this->assertInstanceOf(StoredBackup::class, $newer);
         $this->assertSame($this->folder.'/'.$newer->name, $newer->location);
         $this->assertFileExists($newer->location.'.meta.json');
-        $listed = $destination->stored();
+        $listed = $destination->list();
         $this->assertIsArray($listed);
         $this->assertSame([$newer->name, $older->name], array_map(static fn (StoredBackup $one): string => $one->name, $listed));
         $this->assertSame([], glob($this->folder.'/.*.partial') ?: [], 'No copy in progress is left behind.');
@@ -111,7 +111,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     public function test_a_description_written_when_the_type_was_called_kind_still_reads(): void
     {
         $destination = $this->destinationWriting($this->folder, new StoppedClock(new \DateTimeImmutable));
-        $stored = $destination->store($this->backup('earlier', 'bytes'));
+        $stored = $destination->write($this->backup('earlier', 'bytes'));
         $this->assertInstanceOf(StoredBackup::class, $stored);
         $description = (array) json_decode((string) file_get_contents($stored->location.'.meta.json'), true);
         $this->assertArrayHasKey('type', $description, 'A description is written under the name type.');
@@ -119,7 +119,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         unset($description['type']);
         file_put_contents($stored->location.'.meta.json', json_encode($description));
 
-        $listed = $destination->stored();
+        $listed = $destination->list();
         $this->assertIsArray($listed);
         $this->assertSame([[$stored->name, $stored->type]], array_map(static fn (StoredBackup $one): array => [$one->name, $one->type], $listed));
     }
@@ -134,7 +134,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         touch($inside.'/'.FolderBackupDestination::MARKER);
         $destination = $this->destinationWriting($inside);
 
-        $stored = $destination->store($this->backup('refused', 'bytes'));
+        $stored = $destination->write($this->backup('refused', 'bytes'));
         $test = $destination->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $stored);
@@ -152,7 +152,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $link = $this->makeFolder('linkHolder').'/toApplication';
         symlink($this->application, $link);
 
-        $this->assertInstanceOf(Refusal::class, $this->destinationWriting($link)->store($this->backup('linked', 'bytes')));
+        $this->assertInstanceOf(Refusal::class, $this->destinationWriting($link)->write($this->backup('linked', 'bytes')));
     }
 
     /**
@@ -184,7 +184,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $unmounted = $this->makeFolder('mountPoint', false);
         $destination = $this->destinationWriting($unmounted);
 
-        $stored = $destination->store($this->backup('unmounted', 'bytes'));
+        $stored = $destination->write($this->backup('unmounted', 'bytes'));
         $test = $destination->selfTest();
 
         $this->assertInstanceOf(Refusal::class, $stored);
@@ -202,7 +202,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         file_put_contents($this->folder.'/.database-killed.mhbk.partial', 'half a backup');
         file_put_contents($this->folder.'/.database-killed.mhbk.meta.json.partial', '{"name"');
 
-        $stored = $this->destination()->store($this->backup('next', 'bytes'));
+        $stored = $this->destination()->write($this->backup('next', 'bytes'));
 
         $this->assertInstanceOf(StoredBackup::class, $stored);
         $this->assertSame([], glob($this->folder.'/.*.partial') ?: []);
@@ -216,7 +216,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $backup = $this->backup('undescribed', 'bytes');
         mkdir($this->folder.'/'.$backup->name.'.meta.json');
 
-        $stored = $this->destination()->store($backup);
+        $stored = $this->destination()->write($backup);
 
         $this->assertInstanceOf(Refusal::class, $stored);
         $this->assertStringContainsString('could not be written', $stored->message);
@@ -232,7 +232,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $source = $this->file('the real bytes');
         $wrong = new BackupObject('mismatch-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::Database, $source, 14, hash('sha256', 'other bytes'));
 
-        $stored = $this->destination()->store($wrong);
+        $stored = $this->destination()->write($wrong);
 
         $this->assertInstanceOf(Refusal::class, $stored);
         $this->assertSame([], $this->contents($this->folder));
@@ -244,13 +244,13 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     public function test_a_backup_it_no_longer_holds_is_not_found(): void
     {
         $destination = $this->destination();
-        $stored = $destination->store($this->backup('gone', 'bytes'));
+        $stored = $destination->write($this->backup('gone', 'bytes'));
         $this->assertInstanceOf(StoredBackup::class, $stored);
         unlink($stored->location);
 
-        $this->assertSame(RefusalCode::NotFound, $this->codeOf($destination->giveBack($stored, $this->file(''))));
-        $this->assertSame(RefusalCode::NotFound, $this->codeOf($destination->remove($stored)));
-        $this->assertSame([], $destination->stored());
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($destination->download($stored, $this->file(''))));
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($destination->delete($stored)));
+        $this->assertSame([], $destination->list());
     }
 
     /**
@@ -275,7 +275,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
      */
     private function refusalOf(FolderBackupDestination $destination): string
     {
-        $stored = $destination->store($this->backup('refused', 'bytes'));
+        $stored = $destination->write($this->backup('refused', 'bytes'));
         $this->assertInstanceOf(Refusal::class, $stored);
 
         return $stored->message;

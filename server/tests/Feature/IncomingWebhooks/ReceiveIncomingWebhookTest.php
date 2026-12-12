@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\CallerIdentifier;
-use App\Contracts\Capabilities\CallAnswer;
+use App\Contracts\Capabilities\WebhookResponse;
 use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
@@ -125,7 +125,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_a_proven_call_its_plugin_gives_an_answer_for_is_answered_with_it_and_an_unproven_one_is_not(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'answersWithText']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'respondsWithBody']]);
         $body = (string) json_encode(['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
 
         $answered = $this->signed($plugin, ['record' => 'addressCheck', 'id' => 'check-1', 'answer' => 'the-challenge']);
@@ -140,14 +140,14 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_an_answer_a_plugin_gives_as_xml_is_sent_byte_for_byte_as_xml_and_not_written_as_json(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesText', 'answersWithText']]);
+        $plugin = $this->receiver(['abilities' => ['carriesText', 'respondsWithBody']]);
         $document = '<?xml version="1.0" encoding="UTF-8"?><Response></Response>';
 
         $answered = $this->signed($plugin, ['record' => 'reply', 'id' => 'reply-1', 'answer' => $document, 'answerAsXml' => true]);
 
         $answered->assertStatus(200);
         $this->assertSame($document, $answered->getContent(), 'The document goes out exactly as the plugin gave it: none of its <, > or & is written as an escape, as the JSON answers are.');
-        $this->assertSame(CallAnswer::XML_TYPE, $answered->headers->get('Content-Type'));
+        $this->assertSame(WebhookResponse::XML_TYPE, $answered->headers->get('Content-Type'));
     }
 
     public function test_an_answer_from_a_plugin_that_does_not_declare_it_answers_so_is_its_fault_and_never_sent(): void
@@ -278,7 +278,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_past_the_count_a_call_to_be_asked_back_whose_signature_verified_is_stored_and_an_unsigned_one_is_not(): void
     {
         $this->travelTo(now()->startOfHour()->addMinutes(10));
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:2:'.bin2hex(random_bytes(2)).'::9']);
         for ($call = 1; $call <= self::failures(); $call++) {
             $this->sendCall($plugin->id, '{"record":"counted"}')->assertStatus(401);
@@ -296,7 +296,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
     public function test_an_unsigned_call_to_be_asked_back_is_counted_as_it_is_stored_and_its_count_is_taken_back_once_it_is_proven(): void
     {
         $this->travelTo(now()->startOfHour()->addMinutes(10));
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $address = '2001:db8:2:'.bin2hex(random_bytes(2)).'::b';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         for ($call = 1; $call <= self::failures(); $call++) {
@@ -313,7 +313,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_an_unsigned_call_to_be_asked_back_is_held_to_its_own_size_and_a_signed_one_to_the_door_s(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $padding = str_repeat('x', IncomingWebhookSettings::DEFAULT_UNPROVEN_BODY_BYTES);
 
         $unsigned = $this->sendCall($plugin->id, (string) json_encode(['record' => 'big', 'id' => 'u', 'unsigned' => true, 'padding' => $padding]));
@@ -333,7 +333,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
         $settings = new StaticSettings($values);
         $settings->set(IncomingWebhookSettings::UNPROVEN_WAITING_MAX, 2);
         $this->swap(SettingsReader::class, $settings);
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'w', 'id' => 'one', 'unsigned' => true]))->assertStatus(204);
         $this->signed($plugin, ['record' => 'w', 'id' => 'two', 'askBack' => true])->assertStatus(204);
 
@@ -403,7 +403,7 @@ final class ReceiveIncomingWebhookTest extends IncomingWebhooksTestCase
 
     public function test_a_call_proven_only_by_asking_back_is_stored_unproven_for_the_job(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
 
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r5', 'id' => 'c5', 'unsigned' => true]))->assertStatus(204);
 

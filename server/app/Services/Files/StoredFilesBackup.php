@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Files;
 
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Jobs\Files\RemoveKeptFile;
 use App\Models\Files\StoredFile;
 use App\Support\Files\FileArchiveReader;
@@ -61,7 +61,7 @@ final readonly class StoredFilesBackup
             $values = (array) $row;
             $records[] = new RecordedFile(
                 (int) $values['plugin_id'],
-                new StorageEntry((string) $values['location'], (int) $values['kept_size_bytes'], (string) $values['kept_sha256']),
+                new StoredObject((string) $values['location'], (int) $values['kept_size_bytes'], (string) $values['kept_sha256']),
                 (string) $values['public_id'],
                 (string) $values['purpose'],
             );
@@ -86,7 +86,7 @@ final readonly class StoredFilesBackup
         $notWhole = [];
         foreach ($records as $record) {
             $opened = $this->files->openKept($record->pluginRecordId, $record->entry);
-            $status = $archive->file($record->pluginRecordId, $record->entry->location, $record->entry->sizeBytes, $record->entry->sha256, $opened instanceof Refusal ? null : $opened);
+            $status = $archive->file($record->pluginRecordId, $record->entry->path, $record->entry->sizeBytes, $record->entry->sha256, $opened instanceof Refusal ? null : $opened);
             if ($status !== FileArchiveWriter::WHOLE) {
                 $notWhole[] = $record;
                 $this->log->warning('A stored file is not in the backup whole', ['fileId' => $record->fileId, 'pluginRecordId' => $record->pluginRecordId, 'read' => $status === FileArchiveWriter::NOT_READ ? 'not given' : 'not as recorded']);
@@ -194,7 +194,7 @@ final readonly class StoredFilesBackup
             $put = $this->files->putKept($record->pluginRecordId, new StorageObject($file->location, $stream, $file->sizeBytes, $file->sha256));
             if ($put instanceof Refusal) {
                 $problems[] = "{$record->named()}: {$put->message}";
-            } elseif ($put->location !== $file->location) {
+            } elseif ($put->path !== $file->location) {
                 $this->files->removeKept($record->pluginRecordId, $put);
                 $problems[] = "{$record->named()}: its plugin keeps it now under another location, which its record does not name.";
             } else {

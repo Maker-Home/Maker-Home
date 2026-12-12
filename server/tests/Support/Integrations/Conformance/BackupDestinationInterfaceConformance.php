@@ -55,8 +55,8 @@ abstract class BackupDestinationInterfaceConformance extends TestCase
         $destination = $this->destination();
         $backup = $this->backup('whole', random_bytes(4096));
 
-        $stored = $destination->store($backup);
-        $again = $destination->store($backup);
+        $stored = $destination->write($backup);
+        $again = $destination->write($backup);
 
         $this->assertInstanceOf(StoredBackup::class, $stored);
         $this->assertSame([$backup->sizeBytes, $backup->sha256, BackupType::Database], [$stored->sizeBytes, $stored->sha256, $stored->type]);
@@ -68,24 +68,24 @@ abstract class BackupDestinationInterfaceConformance extends TestCase
     {
         $destination = $this->destination();
         $bytes = random_bytes(2048);
-        $stored = $destination->store($this->backup('declared', $bytes));
+        $stored = $destination->write($this->backup('declared', $bytes));
         $this->assertInstanceOf(StoredBackup::class, $stored);
         $abilities = $this->abilities();
 
-        if (in_array(BackupDestinationAbility::GivesBack, $abilities, true)) {
+        if (in_array(BackupDestinationAbility::Downloads, $abilities, true)) {
             $to = $this->file('');
-            $this->assertTrue($destination->giveBack($stored, $to));
+            $this->assertTrue($destination->download($stored, $to));
             $this->assertSame($bytes, file_get_contents($to));
         }
         if (in_array(BackupDestinationAbility::Lists, $abilities, true)) {
-            $listed = $destination->stored();
+            $listed = $destination->list();
             $this->assertIsArray($listed);
             $this->assertContains($stored->name, array_map(static fn (StoredBackup $one): string => $one->name, $listed));
         }
         if (in_array(BackupDestinationAbility::Removes, $abilities, true)) {
-            $this->assertTrue($destination->remove($stored));
+            $this->assertTrue($destination->delete($stored));
             if (in_array(BackupDestinationAbility::Lists, $abilities, true)) {
-                $listed = $destination->stored();
+                $listed = $destination->list();
                 $this->assertIsArray($listed);
                 $this->assertNotContains($stored->name, array_map(static fn (StoredBackup $one): string => $one->name, $listed));
             }

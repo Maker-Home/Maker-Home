@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -62,10 +62,10 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
         $body = SquareHarness::notification('payment.updated', 'payment', self::payment('PAYOTHERADDRESS'), 'event-address', $at);
 
-        $proof = $this->harness->plugin()->prove(SquareHarness::call($body, $at, null, 'https://elsewhere.example.org/hook'));
+        $proof = $this->harness->plugin()->verify(SquareHarness::call($body, $at, null, 'https://elsewhere.example.org/hook'));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -76,11 +76,11 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@'.SquareHarness::START);
         $call = SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment('PAYUNSIGNED'), 'event-unsigned', $at), $at);
 
-        $unsigned = $this->harness->plugin()->prove(new IncomingCall($call->body, $call->contentType, [], $at));
-        $unset = $this->harness->plugin(['signatureKey' => null])->prove($call);
+        $unsigned = $this->harness->plugin()->verify(new IncomingWebhook($call->body, $call->contentType, [], $at));
+        $unset = $this->harness->plugin(['signatureKey' => null])->verify($call);
 
-        $this->assertInstanceOf(CallProof::class, $unsigned);
-        $this->assertSame(CallProofVerdict::Refused, $unsigned->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $unsigned);
+        $this->assertSame(WebhookVerificationStatus::Refused, $unsigned->status);
         $this->assertInstanceOf(Refusal::class, $unset);
         $this->assertSame(RefusalCode::Unavailable, $unset->code);
     }
@@ -94,12 +94,12 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $retried = $arrives->modify('-'.(NotificationProof::MADE_WITHIN_SECONDS - 60).' seconds');
         $older = $arrives->modify('-'.(NotificationProof::MADE_WITHIN_SECONDS + 60).' seconds');
 
-        $retry = $this->harness->plugin()->prove(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment('PAYRETRIED'), 'event-retry', $retried), $arrives));
-        $old = $this->harness->plugin()->prove(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment('PAYRETRIED'), 'event-old', $older), $arrives));
+        $retry = $this->harness->plugin()->verify(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment('PAYRETRIED'), 'event-retry', $retried), $arrives));
+        $old = $this->harness->plugin()->verify(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment('PAYRETRIED'), 'event-old', $older), $arrives));
 
-        $this->assertInstanceOf(CallProof::class, $retry);
-        $this->assertInstanceOf(CallProof::class, $old);
-        $this->assertSame([CallProofVerdict::Proven, CallProofVerdict::Refused], [$retry->verdict, $old->verdict]);
+        $this->assertInstanceOf(WebhookVerification::class, $retry);
+        $this->assertInstanceOf(WebhookVerification::class, $old);
+        $this->assertSame([WebhookVerificationStatus::Verified, WebhookVerificationStatus::Refused], [$retry->status, $old->status]);
     }
 
     /**
@@ -115,10 +115,10 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $disputeCall = SquareHarness::call(SquareHarness::notification('dispute.created', 'dispute', $dispute, 'event-dispute', $at), $at);
         $plugin = $this->harness->plugin();
 
-        $proofs = [$plugin->prove($refundCall), $plugin->prove($disputeCall)];
+        $proofs = [$plugin->verify($refundCall), $plugin->verify($disputeCall)];
         [$refunded, $disputed] = self::reports($plugin, $refundCall, $disputeCall);
 
-        $this->assertSame([$paid, $paid], array_map(static fn (CallProof|Refusal $proof): ?string => $proof instanceof CallProof ? $proof->recordKey : null, $proofs));
+        $this->assertSame([$paid, $paid], array_map(static fn (WebhookVerification|Refusal $proof): ?string => $proof instanceof WebhookVerification ? $proof->recordKey : null, $proofs));
         $this->assertSame([PaymentReportType::Refund, $paid.'_R1', $paid, PaymentOutcome::Succeeded, 500], [$refunded->type, $refunded->companyReference, $refunded->chargeCompanyReference, $refunded->outcome, $refunded->amount?->amount]);
         $this->assertSame([PaymentReportType::Dispute, 'DISPUTE1', $paid, 1800, PaymentDisputeState::Opened], [$disputed->type, $disputed->companyReference, $disputed->chargeCompanyReference, $disputed->amount?->amount, $disputed->disputeStatus]);
         $this->assertCount(2, $this->harness->square->requestsTo('GET', 'payments/'.$paid), 'Each reads the payment it names once.');
@@ -136,17 +136,17 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $plugin = $this->harness->plugin();
 
         $this->harness->square->failingOn = ['GET payments/'.$paid];
-        $failed = $plugin->process($call);
+        $failed = $plugin->handle($call);
         $this->harness->square->failingOn = [];
         $this->harness->square->answersBare = ['GET payments/'.$paid];
-        $empty = $plugin->process($call);
-        $later = $plugin->process($call);
+        $empty = $plugin->handle($call);
+        $later = $plugin->handle($call);
 
         foreach (['a read that failed' => $failed, 'a read with no payment in it' => $empty] as $case => $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, "After {$case} the call waits, and is never taken as a register sale's.");
             $this->assertSame(RefusalCode::Unavailable, $answer->code);
         }
-        $this->assertInstanceOf(ProcessedCall::class, $later);
+        $this->assertInstanceOf(WebhookResult::class, $later);
         $this->assertCount(1, $later->reports, 'Once the payment is read, the refund is reported.');
     }
 
@@ -162,14 +162,14 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $card = ['id' => 'ccof:ATDESK1', 'customer_id' => 'CUSTATDESK', 'card_brand' => 'VISA', 'last_4' => '4242', 'exp_month' => 2, 'exp_year' => (int) $at->format('Y') + 4, 'enabled' => true];
         $plugin = $this->harness->plugin();
 
-        $processed = array_map(static fn (IncomingCall $call): ProcessedCall|Refusal => $plugin->process(SquareHarness::stored($call)), [
+        $processed = array_map(static fn (IncomingWebhook $call): WebhookResult|Refusal => $plugin->handle(SquareHarness::stored($call)), [
             SquareHarness::call(SquareHarness::notification('refund.created', 'refund', $refund, 'event-desk-refund', $at), $at),
             SquareHarness::call(SquareHarness::notification('dispute.created', 'dispute', $dispute, 'event-desk-dispute', $at), $at),
             SquareHarness::call(SquareHarness::notification('card.automatically_updated', 'card', $card, 'event-desk-card', $at), $at),
         ]);
 
         foreach ($processed as $answer) {
-            $this->assertInstanceOf(ProcessedCall::class, $answer);
+            $this->assertInstanceOf(WebhookResult::class, $answer);
             $this->assertSame([], $answer->reports, 'What is about a register sale goes the way register sales go.');
         }
     }
@@ -189,7 +189,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
             $reports = self::reports($plugin, SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', $dispute, 'event-'.$state, $at), $at));
             $read[$state] = $reports[0]->disputeStatus ?? null;
         }
-        $unknown = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', ['id' => 'DISPUTE_ODD', 'state' => 'SOMETHING_NEW', 'disputed_payment' => ['payment_id' => $paid]], 'event-odd', $at), $at)));
+        $unknown = $plugin->handle(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('dispute.state.updated', 'dispute', ['id' => 'DISPUTE_ODD', 'state' => 'SOMETHING_NEW', 'disputed_payment' => ['payment_id' => $paid]], 'event-odd', $at), $at)));
 
         $this->assertSame($states, $read);
         $this->assertInstanceOf(Refusal::class, $unknown, 'An object that cannot be read waits to be replayed, and is never marked as done.');
@@ -205,7 +205,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $payment = self::payment('PAYNOAPPLICATION');
         unset($payment['application_details']);
 
-        $processed = $this->harness->plugin()->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $payment, 'event-no-app', $at), $at)));
+        $processed = $this->harness->plugin()->handle(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', $payment, 'event-no-app', $at), $at)));
 
         $this->assertInstanceOf(Refusal::class, $processed, 'Under a version that lacks it, an own payment would otherwise read as a register sale.');
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
@@ -240,11 +240,11 @@ final class SquareReceiverTest extends WebhookReceiverConformance
         $register = [...self::payment('PAYREGISTER'), 'application_details' => ['square_product' => 'SQUARE_POS', 'application_id' => RecordedSquare::REGISTER_APPLICATION_ID]];
         $plugin = $this->harness->plugin();
 
-        $sale = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.created', 'payment', $register, 'event-sale', $at), $at)));
-        $payout = $plugin->process(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payout.paid', 'payout', ['id' => 'po_1', 'status' => 'PAID'], 'event-payout', $at), $at)));
+        $sale = $plugin->handle(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payment.created', 'payment', $register, 'event-sale', $at), $at)));
+        $payout = $plugin->handle(SquareHarness::stored(SquareHarness::call(SquareHarness::notification('payout.paid', 'payout', ['id' => 'po_1', 'status' => 'PAID'], 'event-payout', $at), $at)));
 
-        $this->assertInstanceOf(ProcessedCall::class, $sale);
-        $this->assertInstanceOf(ProcessedCall::class, $payout);
+        $this->assertInstanceOf(WebhookResult::class, $sale);
+        $this->assertInstanceOf(WebhookResult::class, $payout);
         $this->assertSame([[], []], [$sale->reports, $payout->reports]);
     }
 
@@ -291,7 +291,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives, a moment after Square made it.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', SquareHarness::withCardAsSent(self::payment($record)), 'event-'.$callId, $at->modify('-2 seconds')), $at);
     }
@@ -304,7 +304,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment($record), 'event-'.$callId, $at->modify('-2 seconds')), $at, 'NotTheSubscriptionsKey_000000');
     }
@@ -317,7 +317,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SquareHarness::call(SquareHarness::notification('payment.updated', 'payment', self::payment($record), 'event-'.$callId, $at->modify('-3 days')), $at);
     }
@@ -330,12 +330,12 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $signed = $this->genuineCall($record, $callId, $at);
         $changed = SquareHarness::notification('payment.updated', 'payment', [...self::payment($record), 'amount_money' => ['amount' => 1, 'currency' => 'USD']], 'event-'.$callId, $at->modify('-2 seconds'));
 
-        return new IncomingCall($changed, $signed->contentType, $signed->headers, $at);
+        return new IncomingWebhook($changed, $signed->contentType, $signed->headers, $at);
     }
 
     /**
@@ -346,7 +346,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -359,7 +359,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -430,15 +430,15 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * The reports processing a call, or several in turn, answers.
      *
      * @param  WebhookReceiver  $plugin  The plugin.
-     * @param  IncomingCall  ...$calls  The calls as they arrived.
+     * @param  IncomingWebhook  ...$calls  The calls as they arrived.
      * @return list<PaymentReport>
      */
-    private static function reports(WebhookReceiver $plugin, IncomingCall ...$calls): array
+    private static function reports(WebhookReceiver $plugin, IncomingWebhook ...$calls): array
     {
         $reports = [];
         foreach ($calls as $call) {
-            $processed = $plugin->process(SquareHarness::stored($call));
-            self::assertInstanceOf(ProcessedCall::class, $processed);
+            $processed = $plugin->handle(SquareHarness::stored($call));
+            self::assertInstanceOf(WebhookResult::class, $processed);
             foreach ($processed->reports as $report) {
                 self::assertInstanceOf(PaymentReport::class, $report);
                 $reports[] = $report;
@@ -498,7 +498,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -511,7 +511,7 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -555,11 +555,11 @@ final class SquareReceiverTest extends WebhookReceiverConformance
      * which the suite declares.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Square');
 
-        return in_array(WebhookReceiverAbility::AsksBack, $manifest->abilities, true);
+        return in_array(WebhookReceiverAbility::VerifiesWithSender, $manifest->abilities, true);
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Files;
 
-use App\Contracts\Capabilities\StorageEntry;
+use App\Contracts\Capabilities\StoredObject;
 
 /**
  * One stored file as a database records it, for a backup of the files and its restore (docs/design.md
@@ -15,13 +15,13 @@ final readonly class RecordedFile
 {
     /**
      * @param  int  $pluginRecordId  The record of the plugin that keeps it.
-     * @param  StorageEntry  $entry  Where that plugin keeps it, with the size and SHA-256 of what is kept.
+     * @param  StoredObject  $entry  Where that plugin keeps it, with the size and SHA-256 of what is kept.
      * @param  string  $fileId  The file's public id.
      * @param  string  $purpose  What it is kept for.
      */
     public function __construct(
         public int $pluginRecordId,
-        public StorageEntry $entry,
+        public StoredObject $entry,
         public string $fileId,
         public string $purpose,
     ) {}
@@ -31,7 +31,7 @@ final readonly class RecordedFile
      */
     public function key(): string
     {
-        return $this->pluginRecordId.'/'.$this->entry->location;
+        return $this->pluginRecordId.'/'.$this->entry->path;
     }
 
     /**

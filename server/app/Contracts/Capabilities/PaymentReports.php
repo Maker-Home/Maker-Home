@@ -11,7 +11,7 @@ use App\Support\Refusal;
  * Where what a payment plugin's incoming calls report is taken (docs/design.md section 8.2, INT-16,
  * SEC-26): a charge settled, a refund, a dispute, a saved method changed. The core implements it and
  * decides what each means; the plugin only translates, and answers its reports in what processing a
- * call answers ({@see ProcessedCall}). No plugin is handed this: the worker that processed a proven
+ * call answers ({@see WebhookResult}). No plugin is handed this: the worker that processed a proven
  * call gives each report to it with the plugin whose call it was, after the plugin's guarded call
  * has returned and before the call is marked processed, so a report is only ever of the plugin that
  * proved it, about that payment company's own charges, disputes and methods.

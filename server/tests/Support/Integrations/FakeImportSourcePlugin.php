@@ -10,8 +10,8 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestOutcome;
@@ -39,7 +39,7 @@ use App\Support\Refusal;
  * its key to write, or have it refuse every write, or those about one person, as a source that refuses or
  * cannot be reached.
  */
-final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInterface, PluginFactReporter
+final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInterface, PluginStatus
 {
     /** The front of each cursor it gives. */
     private const string CURSOR = 'fake-offset:';
@@ -305,12 +305,12 @@ final class FakeImportSourcePlugin implements ImportRollWriter, ImportSourceInte
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake source in memory')];
     }

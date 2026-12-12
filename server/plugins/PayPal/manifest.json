@@ -5,7 +5,7 @@
   "capability": "paymentInterface",
   "contractVersion": "2",
   "class": "Plugins\\PayPal\\PayPalPayments",
-  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "reportsSettlements", "readsSubscriptionPayments", "asksBack", "reportsFacts"],
+  "abilities": ["chargesSavedMethod", "refundsInPart", "reportsDisputes", "reportsSubscriptions", "reportsSettlements", "readsSubscriptionPayments", "verifiesWithSender", "reportsStatus"],
   "cancelUrl": "https://www.paypal.com/us/money-hub/article/how-to-cancel-recurring-subscriptions",
   "cancelInstructions": "Sign in to PayPal. Go to Settings, then Payments, and select Automatic payments. Select this merchant, and cancel the payment there.",
   "settings": [
@@ -18,7 +18,7 @@
   ],
   "devModeSetting": "sandbox",
   "leastAuthority": "A REST app of the account's own, with Accept payments, Advanced Credit and Debit Card Payments, the vault's Save payment methods and Transaction search, and nothing else, its webhook subscribed to the capture, refund, dispute and payment token events. PayPal must approve the account for advanced card payments before its card fields take a card, and for charging a saved PayPal account with the payer away. No API user name, password or signature of PayPal's classic API is given: confirming a legacy notification needs none.",
-  "webhook": {"contractVersion": "3", "headers": ["paypal-transmission-sig"], "resendDays": 3},
+  "webhook": {"contractVersion": "4", "headers": ["paypal-transmission-sig"], "resendDays": 3},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": [],
   "presents": "fields",

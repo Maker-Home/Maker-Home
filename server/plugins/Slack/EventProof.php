@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Slack;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -32,12 +32,12 @@ final readonly class EventProof
     /**
      * Prove a call as it arrived.
      *
-     * @param  IncomingCall  $call  The call, with its headers.
+     * @param  IncomingWebhook  $call  The call, with its headers.
      * @param  SlackSettings  $settings  The signing secret.
-     * @return true|CallProof|Refusal True when it is Slack's; a refused proof saying why; a refusal with
-     *                                code `unavailable` when it cannot be told now.
+     * @return true|WebhookVerification|Refusal True when it is Slack's; a refused proof saying why; a refusal with
+     *                                          code `unavailable` when it cannot be told now.
      */
-    public function prove(IncomingCall $call, SlackSettings $settings): true|CallProof|Refusal
+    public function prove(IncomingWebhook $call, SlackSettings $settings): true|WebhookVerification|Refusal
     {
         $missing = $settings->eventRefusal();
         if ($missing !== null) {
@@ -46,16 +46,16 @@ final readonly class EventProof
         $timestamp = $call->header('X-Slack-Request-Timestamp');
         $signature = $call->header('X-Slack-Signature');
         if ($timestamp === null || $signature === null) {
-            return CallProof::refused('The call carries no signature of Slack\'s.');
+            return WebhookVerification::refused('The call carries no signature of Slack\'s.');
         }
         if (preg_match('/^\d{1,12}$/', $timestamp) !== 1) {
-            return CallProof::refused('The call does not say readably when it was sent.');
+            return WebhookVerification::refused('The call does not say readably when it was sent.');
         }
         if (abs($call->receivedAt->getTimestamp() - (int) $timestamp) > self::WINDOW_SECONDS) {
-            return CallProof::refused('The call was not sent recently.');
+            return WebhookVerification::refused('The call was not sent recently.');
         }
         if (! hash_equals(self::signature((string) $settings->signingSecret, $timestamp, $call->body), $signature)) {
-            return CallProof::refused('The call\'s signature does not verify under the signing secret in the settings.');
+            return WebhookVerification::refused('The call\'s signature does not verify under the signing secret in the settings.');
         }
 
         return true;

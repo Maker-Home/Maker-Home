@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Hooks;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Http\Requests\ApiRequest;
 use App\Support\Contract\OpaqueBodyRequest;
 use Carbon\CarbonImmutable;
@@ -34,7 +34,7 @@ final class ReceiveIncomingWebhookRequest extends ApiRequest implements OpaqueBo
      *
      * @param  ClockInterface  $clock  The time now.
      */
-    public function call(ClockInterface $clock): IncomingCall
+    public function call(ClockInterface $clock): IncomingWebhook
     {
         $headers = [];
         foreach ($this->headers->all() as $name => $values) {
@@ -44,7 +44,7 @@ final class ReceiveIncomingWebhookRequest extends ApiRequest implements OpaqueBo
             }
         }
 
-        return new IncomingCall($this->getContent(), $this->headers->get('Content-Type'), $headers, CarbonImmutable::instance($clock->now())->utc()->toDateTimeImmutable());
+        return new IncomingWebhook($this->getContent(), $this->headers->get('Content-Type'), $headers, CarbonImmutable::instance($clock->now())->utc()->toDateTimeImmutable());
     }
 
     /**

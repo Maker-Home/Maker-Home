@@ -11,9 +11,9 @@ use App\Support\Integrations\KeptCallCardCheck;
  * for a finished payment (docs/design.md PAY-1, R317, INT-9). Such an id is the company's own and may be
  * all digits, so the card check sets those fields apart, as it sets apart every id a company gave a
  * finished charge, refund, dispute or payout, and holds every other value of the form to the check, each
- * alone ({@see KeptCallCardCheck}). A receiver names a field here only once a call is shown to need it.
+ * alone ({@see KeptCallCardCheck}). A receiver names a field here only once a webhook is shown to need it.
  */
-interface CompanyIdFields
+interface ProviderIdFields
 {
     /**
      * The names of the fields of a form kept whole that hold the payment company's own ids for a
@@ -21,5 +21,5 @@ interface CompanyIdFields
      *
      * @return list<string>
      */
-    public function companyIdFields(): array;
+    public function providerIdFields(): array;
 }

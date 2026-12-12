@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Unit\Integrations\FakePaymentPluginTest;
 
@@ -57,11 +57,11 @@ final class UnnamingPaymentSuite extends FakePaymentPluginTest
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingCall
+    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingWebhook
     {
         $this->company->send($callId, $body);
 
-        return new IncomingCall($body, 'application/json', [], $at);
+        return new IncomingWebhook($body, 'application/json', [], $at);
     }
 
     /**

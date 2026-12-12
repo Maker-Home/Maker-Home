@@ -15,11 +15,11 @@ use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SettingChoice;
-use App\Contracts\Capabilities\SettingChoices;
+use App\Contracts\Capabilities\SettingOptions;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Psr\Clock\ClockInterface;
@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
  * store the tokens, the company's id, and for each payment company the moment its switch "Post its sales and
  * refunds" was first seen on, from which that company's sales are posted (QBO-8).
  */
-final readonly class QuickBooksPlugin implements AccountingExporterInterface, OAuthConnector, PluginFactReporter, SettingChoices
+final readonly class QuickBooksPlugin implements AccountingExporterInterface, OAuthConnector, PluginStatus, SettingOptions
 {
     /** The prefix of the store's keys of the moments a company's switch was first seen on. */
     private const string SALES_FROM = 'postSalesFrom.';
@@ -294,7 +294,7 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
      * @return list<SettingChoice>|Refusal
      */
     #[\Override]
-    public function choices(string $list, ?string $search): array|Refusal
+    public function listOptions(string $list, ?string $search): array|Refusal
     {
         $asked = self::LISTS[$list] ?? null;
         if ($asked === null) {
@@ -322,13 +322,13 @@ final readonly class QuickBooksPlugin implements AccountingExporterInterface, OA
     }
 
     /**
-     * What it says of itself: whether it is connected, the company's name and since when, from its store alone;
+     * The details it gives of itself: whether it is connected, the company's name and since when, from its store alone;
      * never the company's id.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         $facts = [];
         $name = $this->context->store->get(QuickBooksConnection::COMPANY_NAME);

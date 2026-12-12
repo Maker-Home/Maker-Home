@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Refusal;
 use Tests\Support\Integrations\RecordingMessageReplies;
 
@@ -44,7 +44,7 @@ trait MessageReplyCases
      * @param  string  $words  What they wrote.
      * @param  string  $callId  An id of the call's own.
      */
-    abstract protected function messageReplyCall(?string $answers, string $from, string $words, string $callId): IncomingCall;
+    abstract protected function messageReplyCall(?string $answers, string $from, string $words, string $callId): IncomingWebhook;
 
     /**
      * The same reply as a program of the outside system sends it, such as a bot or an automatic answer.
@@ -52,7 +52,7 @@ trait MessageReplyCases
      * @param  string  $answers  The outside id of the message it answers.
      * @param  string  $callId  An id of the call's own.
      */
-    abstract protected function automaticReplyCall(string $answers, string $callId): IncomingCall;
+    abstract protected function automaticReplyCall(string $answers, string $callId): IncomingWebhook;
 
     /**
      * The outside id of a message the transport took, as it answered it.
@@ -68,7 +68,7 @@ trait MessageReplyCases
     {
         $processed = $this->messageReplyTaken($this->messageReplyCall($this->answeredMessage(), $this->replySender(), 'Yes, bring your own glasses.', 'message-reply-1'));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertCount(1, $this->messageReplies()->taken);
         $reply = $this->messageReplies()->taken[0];
         $this->assertSame([$this->answeredMessage(), $this->replySender(), 'Yes, bring your own glasses.', false], [$reply->reference, $reply->from, $reply->text, $reply->automatic]);
@@ -78,7 +78,7 @@ trait MessageReplyCases
     {
         $processed = $this->messageReplyTaken($this->messageReplyCall(null, $this->replySender(), 'Is this the right place to ask?', 'message-reply-2'));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertCount(1, $this->messageReplies()->taken);
         $this->assertNull($this->messageReplies()->taken[0]->reference, 'The core answers a reply that names nothing.');
     }
@@ -87,7 +87,7 @@ trait MessageReplyCases
     {
         $processed = $this->messageReplyTaken($this->automaticReplyCall($this->answeredMessage(), 'message-reply-3'));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], array_values(array_filter($this->messageReplies()->taken, static fn (object $reply): bool => ! $reply->automatic)), 'Nothing a program sent is handed in as a person\'s reply.');
     }
 
@@ -104,22 +104,22 @@ trait MessageReplyCases
      * A reply as the system takes it: proven, at the door or by asking back, then kept, then processed
      * from what was kept.
      *
-     * @param  IncomingCall  $call  The reply as it arrives.
+     * @param  IncomingWebhook  $call  The reply as it arrives.
      */
-    private function messageReplyTaken(IncomingCall $call): ProcessedCall|Refusal
+    private function messageReplyTaken(IncomingWebhook $call): WebhookResult|Refusal
     {
         $receiver = $this->messageReceiver();
-        $proof = $receiver->prove($call);
-        $this->assertInstanceOf(CallProof::class, $proof, 'A genuine reply is proven.');
-        $kept = $receiver->keep($call);
+        $proof = $receiver->verify($call);
+        $this->assertInstanceOf(WebhookVerification::class, $proof, 'A genuine reply is proven.');
+        $kept = $receiver->redact($call);
         $this->assertIsString($kept);
-        $stored = new IncomingCall($kept, $call->contentType, [], $call->receivedAt, 'StoredReplyRow0000000001');
-        if ($proof->verdict === CallProofVerdict::AskBack) {
-            $proof = $receiver->askBack($stored);
-            $this->assertInstanceOf(CallProof::class, $proof);
+        $stored = new IncomingWebhook($kept, $call->contentType, [], $call->receivedAt, 'StoredReplyRow0000000001');
+        if ($proof->status === WebhookVerificationStatus::VerifyWithSender) {
+            $proof = $receiver->verifyWithSender($stored);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
         }
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'A genuine reply is proven.');
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'A genuine reply is proven.');
 
-        return $receiver->process($stored);
+        return $receiver->handle($stored);
     }
 }

@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Integrations\StorageAbility;
 use App\Support\Files\FilesSettings;
 use App\Support\Integrations\InstalledPlugin;
@@ -47,13 +47,13 @@ final readonly class GuardedStoragePlugin implements StorageInterface
      * @param  StorageObject  $object  The object.
      */
     #[\Override]
-    public function put(StorageObject $object): StorageEntry|Refusal
+    public function put(StorageObject $object): StoredObject|Refusal
     {
         return $this->guard->call(
             $this->plugin,
             'storageInterface.put',
-            fn (): StorageEntry|Refusal => $this->inner->put($object),
-            static fn (mixed $answer): bool => $answer instanceof StorageEntry && $answer->sizeBytes === $object->sizeBytes && $answer->sha256 === $object->sha256,
+            fn (): StoredObject|Refusal => $this->inner->put($object),
+            static fn (mixed $answer): bool => $answer instanceof StoredObject && $answer->sizeBytes === $object->sizeBytes && $answer->sha256 === $object->sha256,
             FilesSettings::TRANSFER_SECONDS,
         );
     }
@@ -64,52 +64,52 @@ final readonly class GuardedStoragePlugin implements StorageInterface
      *
      * @param  StorageObject  $object  The object, as a backup holds it.
      */
-    public function putBack(StorageObject $object): StorageEntry|Refusal
+    public function putBack(StorageObject $object): StoredObject|Refusal
     {
         return $this->guard->call(
             $this->plugin,
             'storageInterface.put',
-            fn (): StorageEntry|Refusal => $this->inner->put($object),
-            static fn (mixed $answer): bool => $answer instanceof StorageEntry && $answer->sizeBytes === $object->sizeBytes && $answer->sha256 === $object->sha256,
+            fn (): StoredObject|Refusal => $this->inner->put($object),
+            static fn (mixed $answer): bool => $answer instanceof StoredObject && $answer->sizeBytes === $object->sizeBytes && $answer->sha256 === $object->sha256,
             FilesSettings::TRANSFER_SECONDS,
         );
     }
 
     /**
-     * Give a kept object back, guarded.
+     * Read a kept object back as a stream, guarded.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function open(StorageEntry $entry): \SplFileObject|Refusal
+    public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
-        return $this->guard->call($this->plugin, 'storageInterface.open', fn (): \SplFileObject|Refusal => $this->inner->open($entry), static fn (mixed $answer): bool => $answer instanceof \SplFileObject, FilesSettings::TRANSFER_SECONDS);
+        return $this->guard->call($this->plugin, 'storageInterface.readStream', fn (): \SplFileObject|Refusal => $this->inner->readStream($entry), static fn (mixed $answer): bool => $answer instanceof \SplFileObject, FilesSettings::TRANSFER_SECONDS);
     }
 
     /**
      * Whether it holds an object, guarded.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function holds(StorageEntry $entry): bool|Refusal
+    public function exists(StoredObject $entry): bool|Refusal
     {
-        return $this->guard->call($this->plugin, 'storageInterface.holds', fn (): bool|Refusal => $this->inner->holds($entry), static fn (mixed $answer): bool => is_bool($answer));
+        return $this->guard->call($this->plugin, 'storageInterface.exists', fn (): bool|Refusal => $this->inner->exists($entry), static fn (mixed $answer): bool => is_bool($answer));
     }
 
     /**
-     * Remove a kept object, guarded.
+     * Delete a kept object, guarded.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function remove(StorageEntry $entry): true|Refusal
+    public function delete(StoredObject $entry): true|Refusal
     {
-        return $this->guard->call($this->plugin, 'storageInterface.remove', fn (): true|Refusal => $this->inner->remove($entry), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'storageInterface.delete', fn (): true|Refusal => $this->inner->delete($entry), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**
-     * The locations it holds, guarded.
+     * The paths it holds, guarded.
      *
      * @param  ?string  $after  The last location of the page before.
      * @param  int  $limit  The most to answer.
@@ -118,7 +118,7 @@ final readonly class GuardedStoragePlugin implements StorageInterface
      * @throws \LogicException When the plugin does not declare that it lists.
      */
     #[\Override]
-    public function held(?string $after, int $limit): array|Refusal
+    public function list(?string $after, int $limit): array|Refusal
     {
         if (! $this->plugin->can(StorageAbility::Lists)) {
             throw new \LogicException("The plugin {$this->plugin->name()} does not declare lists; ask before relying on it.");
@@ -126,8 +126,8 @@ final readonly class GuardedStoragePlugin implements StorageInterface
 
         return $this->guard->call(
             $this->plugin,
-            'storageInterface.held',
-            fn (): array|Refusal => $this->inner->held($after, $limit),
+            'storageInterface.list',
+            fn (): array|Refusal => $this->inner->list($after, $limit),
             static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && count($answer) <= $limit && array_filter($answer, static fn (mixed $item): bool => ! is_string($item)) === [],
         );
     }

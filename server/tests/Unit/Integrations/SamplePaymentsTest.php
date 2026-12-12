@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
@@ -288,7 +288,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
     /**
      * It receives no calls, so it gives no sample of one.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     #[\Override]
     protected function sampleCalls(): array
@@ -313,7 +313,7 @@ class SamplePaymentsTest extends PaymentInterfaceConformance
      * @param  \DateTimeImmutable  $at  When.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }

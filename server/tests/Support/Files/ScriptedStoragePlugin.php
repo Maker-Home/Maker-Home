@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support\Files;
 
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Support\Refusal;
 use Closure;
 use Tests\Support\Integrations\FakeStoragePlugin;
@@ -50,51 +50,51 @@ final class ScriptedStoragePlugin implements StorageInterface
      * @param  StorageObject  $object  The object.
      */
     #[\Override]
-    public function put(StorageObject $object): StorageEntry|Refusal
+    public function put(StorageObject $object): StoredObject|Refusal
     {
         ($this->before)();
         $entry = $this->inner->put($object);
 
-        return $this->answersOtherBytes && $entry instanceof StorageEntry ? new StorageEntry($entry->location, $entry->sizeBytes, hash('sha256', 'other bytes')) : $entry;
+        return $this->answersOtherBytes && $entry instanceof StoredObject ? new StoredObject($entry->path, $entry->sizeBytes, hash('sha256', 'other bytes')) : $entry;
     }
 
     /**
      * As the fake.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function open(StorageEntry $entry): \SplFileObject|Refusal
+    public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
         ($this->before)();
 
-        return $this->inner->open($entry);
+        return $this->inner->readStream($entry);
     }
 
     /**
      * As the fake.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function holds(StorageEntry $entry): bool|Refusal
+    public function exists(StoredObject $entry): bool|Refusal
     {
         ($this->before)();
 
-        return $this->inner->holds($entry);
+        return $this->inner->exists($entry);
     }
 
     /**
      * As the fake.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function remove(StorageEntry $entry): true|Refusal
+    public function delete(StoredObject $entry): true|Refusal
     {
         ($this->before)();
 
-        return $this->inner->remove($entry);
+        return $this->inner->delete($entry);
     }
 
     /**
@@ -105,10 +105,10 @@ final class ScriptedStoragePlugin implements StorageInterface
      * @return list<string>
      */
     #[\Override]
-    public function held(?string $after, int $limit): array
+    public function list(?string $after, int $limit): array
     {
         ($this->before)();
 
-        return $this->inner->held($after, $limit);
+        return $this->inner->list($after, $limit);
     }
 }

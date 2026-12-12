@@ -27,9 +27,9 @@ final class ReauthenticationWordRuleTest extends TestCase
 
     public function test_a_calls_proof_and_a_made_up_id_are_allowed_and_beside_a_bare_one_it_is_still_found(): void
     {
-        $this->assertSame([], $this->rules('use App\Contracts\Capabilities\CallProof;', 'server/app/Services/Sample.php'));
+        $this->assertSame([], $this->rules('use App\Contracts\Capabilities\WebhookVerification;', 'server/app/Services/Sample.php'));
         $this->assertSame([], $this->rules("    private const string ID = 'ProofProofProofProof01';", 'server/tests/Feature/Sample.php'));
-        $this->assertSame(['reauthenticationWord'], $this->rules('    $proof = CallProof::refused($reason);', 'server/app/Services/Sample.php'));
+        $this->assertSame(['reauthenticationWord'], $this->rules('    $proof = WebhookVerification::refused($reason);', 'server/app/Services/Sample.php'));
     }
 
     public function test_the_plugins_migrations_documents_the_reader_and_the_record_are_not_read(): void

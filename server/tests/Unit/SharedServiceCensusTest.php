@@ -16,7 +16,7 @@ use App\Services\Integrations\GuardedImportSourcePlugin;
 use App\Services\Integrations\GuardedMessageTransportPlugin;
 use App\Services\Integrations\GuardedOAuthConnector;
 use App\Services\Integrations\GuardedPaymentPlugin;
-use App\Services\Integrations\GuardedSettingChoices;
+use App\Services\Integrations\GuardedSettingOptions;
 use App\Services\Integrations\GuardedStoragePlugin;
 use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\LaravelMailSender;
@@ -102,7 +102,7 @@ final class SharedServiceCensusTest extends TestCase
         GuardedImportSourcePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedMessageTransportPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedOAuthConnector::class => self::FOR_ONE_PLUGIN,
-        GuardedSettingChoices::class => self::FOR_ONE_PLUGIN,
+        GuardedSettingOptions::class => self::FOR_ONE_PLUGIN,
         GuardedPaymentPlugin::class => self::FOR_ONE_PLUGIN,
         GuardedStoragePlugin::class => self::FOR_ONE_PLUGIN,
         GuardedWebhookReceiver::class => self::FOR_ONE_PLUGIN,

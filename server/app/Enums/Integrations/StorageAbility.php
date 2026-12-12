@@ -12,6 +12,6 @@ use App\Contracts\Capabilities\StorageInterface;
  */
 enum StorageAbility: string implements PluginAbility
 {
-    /** It lists the locations of the objects it holds, a page at a time. */
+    /** It lists the paths of every object it holds, a page at a time. */
     case Lists = 'lists';
 }

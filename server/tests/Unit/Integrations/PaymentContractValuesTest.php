@@ -27,9 +27,9 @@ use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PluginNonsense;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EnvironmentName;
 use App\Enums\Integrations\Capability;
@@ -360,10 +360,10 @@ final class PaymentContractValuesTest extends TestCase
             'a donation given back in another currency' => [static fn (): object => self::outside($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(100, 'EUR'))],
             'a donation given back below nothing' => [static fn (): object => self::outside($at, givenBack: new Money(500, 'USD'), donation: new Money(500, 'USD'), givenBackDonation: new Money(-1, 'USD'))],
             'a payment changed before it was taken' => [static fn (): object => self::outside($at, changedAt: $at->modify('-1 second'))],
-            'a processed call that answers something other than a report' => [static fn (): object => new ProcessedCall('It reports.', self::untyped([$method]))],
-            'a processed call whose summary carries a card number' => [static fn (): object => new ProcessedCall('A charge to 4111 1111 1111 1111 succeeded.')],
-            'a processed call that says nothing' => [static fn (): object => new ProcessedCall('')],
-            'a processed call whose summary runs past its length' => [static fn (): object => new ProcessedCall(str_repeat('a', PaymentFields::WORDS_MAX_LENGTH + 1))],
+            'a processed call that answers something other than a report' => [static fn (): object => new WebhookResult('It reports.', self::untyped([$method]))],
+            'a processed call whose summary carries a card number' => [static fn (): object => new WebhookResult('A charge to 4111 1111 1111 1111 succeeded.')],
+            'a processed call that says nothing' => [static fn (): object => new WebhookResult('')],
+            'a processed call whose summary runs past its length' => [static fn (): object => new WebhookResult(str_repeat('a', PaymentFields::WORDS_MAX_LENGTH + 1))],
         ];
     }
 

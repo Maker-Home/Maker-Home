@@ -23,7 +23,7 @@ final class ListPluginsTest extends IntegrationsTestCase
 {
     public function test_every_installed_plugin_is_listed_as_its_manifest_describes_it(): void
     {
-        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         // Every earlier test's plugin that is on is listed from its record, and enough of them sort before
         // the tiny plugin to push it off the page: switched off, the page holds this test's and the tiny one.
         TestPluginFolders::switchOffTheGone($this->app->make(PluginFolders::class), $this->app->make(PluginRecords::class), $this->app->make(ActorContext::class));
@@ -43,7 +43,7 @@ final class ListPluginsTest extends IntegrationsTestCase
         $this->assertIsArray($mine);
         $this->assertSame(['messageTransportInterface', 1, 'settings'], [$mine['capability'], count($mine['sections']), $mine['sections'][0]['type']]);
         $section = $mine['sections'][0]['settings'];
-        $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsFacts'], 'A key that can only send.', [], 0],
+        $this->assertSame([MessageTransportInterface::VERSION, 'inUse', ['carriesEmail', 'reportsStatus'], 'A key that can only send.', [], 0],
             [$section['interfaceVersion'], $section['state'], $section['abilities'], $section['leastAuthority'], $section['listensTo'], $section['recentFaultCount']]);
         $this->assertSame([
             ['key' => 'signingSecret', 'type' => 'text', 'description' => 'The secret calls are signed with.', 'secret' => true, 'isSet' => true, 'value' => null, 'changeable' => true, 'list' => null, 'choice' => null, 'fields' => [], 'entries' => []],

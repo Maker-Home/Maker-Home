@@ -136,10 +136,10 @@ final readonly class BackupLibrary
      */
     public function takeBack(ChosenDestination $destination, StoredBackup $backup, ?BackupRunRecord $record, string $file): void
     {
-        if (! $destination->givesBack) {
+        if (! $destination->downloads) {
             throw new BackupFailure("The destination {$destination->name} does not give backups back, so none can be read from it.");
         }
-        $given = $destination->destination->giveBack($backup, $file);
+        $given = $destination->destination->download($backup, $file);
         if ($given instanceof Refusal) {
             throw new BackupFailure("The destination {$destination->name} did not give the backup {$backup->name} back: {$given->message}");
         }
@@ -161,7 +161,7 @@ final readonly class BackupLibrary
         if (! $destination->lists) {
             return [];
         }
-        $held = $destination->destination->stored();
+        $held = $destination->destination->list();
         if ($held instanceof Refusal) {
             throw new BackupFailure("The destination {$destination->name} could not list its backups: {$held->message}");
         }

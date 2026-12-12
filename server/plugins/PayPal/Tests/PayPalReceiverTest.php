@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -47,26 +47,26 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $plugin = $this->harness->plugin();
-        $this->assertTrue($this->asksBack());
+        $this->assertTrue($this->verifiesWithSender());
 
         $answers = [];
         foreach ([true, false] as $unreachable) {
             $call = $this->unsignedCall('I-3XV47BD5TPRA', 'call-failing-'.($unreachable ? 'unreachable' : 'unavailable'), $at);
             $this->failSender($unreachable);
             try {
-                $answers[] = $plugin->askBack($call);
+                $answers[] = $plugin->verifyWithSender($call);
             } catch (PluginTimedOut) {
                 $answers[] = 'timedOut';
             }
-            $answers[] = $plugin->askBack($call);
+            $answers[] = $plugin->verifyWithSender($call);
         }
 
         $this->assertSame('timedOut', $answers[0], 'Out of reach is a time out, which the guard answers as unavailable.');
         $this->assertInstanceOf(Refusal::class, $answers[2]);
         $this->assertSame(RefusalCode::Unavailable, $answers[2]->code, 'A 503 is unavailable, never refused.');
         foreach ([$answers[1], $answers[3]] as $after) {
-            $this->assertInstanceOf(CallProof::class, $after, 'Only the next asking back fails.');
-            $this->assertSame(CallProofVerdict::Proven, $after->verdict);
+            $this->assertInstanceOf(WebhookVerification::class, $after, 'Only the next asking back fails.');
+            $this->assertSame(WebhookVerificationStatus::Verified, $after->status);
         }
     }
 
@@ -87,7 +87,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $event = self::event($record, $callId);
         $this->harness->paypal->shows('capture', $event['resource']);
@@ -103,7 +103,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return PayPalHarness::signed(self::event($record, $callId), $at->modify('-3 seconds'), $at, ['paypal-transmission-sig' => base64_encode(random_bytes(256))]);
     }
@@ -116,7 +116,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return PayPalHarness::signed(self::event($record, $callId), $at->modify('-4 days'), $at);
     }
@@ -129,11 +129,11 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $signed = $this->genuineCall($record, $callId, $at);
 
-        return new IncomingCall(str_replace('"18.00"', '"1.00"', $signed->body), $signed->contentType, $signed->headers, $at);
+        return new IncomingWebhook(str_replace('"18.00"', '"1.00"', $signed->body), $signed->contentType, $signed->headers, $at);
     }
 
     /**
@@ -144,7 +144,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return PayPalHarness::legacy(self::legacyBody($record, $callId), $at);
     }
@@ -157,7 +157,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = self::legacyBody($record, $callId);
         $this->harness->paypal->sends($body);
@@ -239,7 +239,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -252,7 +252,7 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = self::legacyBody($record, $callId).'&notify_url='.rawurlencode('https://elsewhere.example.test/ipn');
         $this->harness->paypal->sends($body);
@@ -264,11 +264,11 @@ final class PayPalReceiverTest extends WebhookReceiverConformance
      * Whether its manifest declares that it asks back, read from the manifest.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'PayPal');
 
-        return in_array(WebhookReceiverAbility::AsksBack, $manifest->abilities, true);
+        return in_array(WebhookReceiverAbility::VerifiesWithSender, $manifest->abilities, true);
     }
 
     /**

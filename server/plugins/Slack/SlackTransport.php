@@ -4,9 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Slack;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\IncomingReply;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageReplies;
@@ -19,12 +18,13 @@ use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Enums\Integrations\PlaceMemberChange;
@@ -386,13 +386,13 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
     }
 
     /**
-     * Prove a call Slack posted, then name the record it is about; the address check is to be answered
+     * Verify a call Slack posted, then name the record it is about; the address check is to be answered
      * with its challenge.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $proven = $this->proof->prove($call, SlackSettings::read($this->context->settings));
         if ($proven !== true) {
@@ -400,58 +400,58 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         }
         $event = SlackEvent::read($call->body);
         if (is_string($event)) {
-            return CallProof::refused($event);
+            return WebhookVerification::refused($event);
         }
 
-        return CallProof::proven($event->recordKey, $event->challenge, $event->eventId);
+        return WebhookVerification::verified($event->recordKey, $event->challenge, $event->eventId);
     }
 
     /**
      * What is kept of a call ({@see KeptEvent}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptEvent::of($call);
     }
 
     /**
-     * Slack calls are never proven by asking back: each is signed.
+     * Slack calls are never verified by asking the sender: each is signed.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification
     {
-        return CallProof::refused('Slack signs every call, so none is asked back.');
+        return WebhookVerification::refused('Slack signs every call, so none is asked back.');
     }
 
     /**
-     * Process a proven call: a message a person sent in the app's direct messages is handed to the core as a
+     * Handle a verified call: a message a person sent in the app's direct messages is handed to the core as a
      * reply, and word that the app's token no longer works is warned of; every other event needs nothing done.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal A refusal with code `unavailable` when the core cannot take a reply now, so
-     *                               the call is processed again.
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal A refusal with code `unavailable` when the core cannot take a reply now, so
+     *                               the call is handled again.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time to post the core's words back.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $event = SlackEvent::read($call->body);
         if (is_string($event)) {
-            return new ProcessedCall('The call is not one of Slack\'s Events API, so nothing was done.');
+            return new WebhookResult('The call is not one of Slack\'s Events API, so nothing was done.');
         }
         if ($event->type === SlackEvent::URL_VERIFICATION) {
-            return new ProcessedCall('Slack checked the app\'s address.');
+            return new WebhookResult('Slack checked the app\'s address.');
         }
         if ($event->type === SlackEvent::APP_RATE_LIMITED) {
             $this->log->warning('Slack held back events to the app, which was over its limit', ['plugin' => $this->context->name]);
 
-            return new ProcessedCall('Slack says it held back events, because the app was over its limit.');
+            return new WebhookResult('Slack says it held back events, because the app was over its limit.');
         }
         if ($event->eventType === self::MESSAGE) {
             return $this->reply($call);
@@ -459,22 +459,22 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         if (in_array($event->eventType, self::TOKEN_GONE, true)) {
             $this->log->warning('The Slack app was removed or its token revoked', ['plugin' => $this->context->name, 'event' => $event->eventType]);
 
-            return new ProcessedCall('Slack says the app was removed from the workspace or its token revoked, so nothing can be posted until it is installed again and the new token set.');
+            return new WebhookResult('Slack says the app was removed from the workspace or its token revoked, so nothing can be posted until it is installed again and the new token set.');
         }
 
-        return new ProcessedCall("Slack's {$event->eventType} event needs nothing done.");
+        return new WebhookResult("Slack's {$event->eventType} event needs nothing done.");
     }
 
     /**
      * Hand a message a person sent in the app's direct messages to the core as a reply, and post back where it
      * was typed what the core says of one it did not place. Anything else of the `message` event is ignored.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal A refusal with code `unavailable` when the core cannot take it now.
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal A refusal with code `unavailable` when the core cannot take it now.
      *
      * @throws PluginTimedOut When Slack cannot be reached in time to post the words back.
      */
-    private function reply(IncomingCall $call): ProcessedCall|Refusal
+    private function reply(IncomingWebhook $call): WebhookResult|Refusal
     {
         $data = json_decode($call->body, true, 32);
         $event = is_array($data) && is_array($data['event'] ?? null) ? $data['event'] : [];
@@ -482,7 +482,7 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
         $user = $event['user'] ?? null;
         if (($event['channel_type'] ?? null) !== 'im' || isset($event['bot_id']) || isset($event['subtype'])
             || ! is_string($channel) || preg_match(self::DIRECT_CHANNEL, $channel) !== 1 || ! is_string($user) || preg_match(SlackEvent::ACCOUNT_ID, $user) !== 1) {
-            return new ProcessedCall('A message that is not a person\'s in the app\'s direct messages needs nothing done.');
+            return new WebhookResult('A message that is not a person\'s in the app\'s direct messages needs nothing done.');
         }
         $thread = $event['thread_ts'] ?? null;
         $thread = is_string($thread) && preg_match('/^\d+\.\d+$/', $thread) === 1 ? $thread : null;
@@ -500,11 +500,11 @@ final readonly class SlackTransport implements MessageTransportInterface, Persis
             return $taken;
         }
         if ($taken->placed) {
-            return new ProcessedCall('A reply in a direct message was handed in and placed.');
+            return new WebhookResult('A reply in a direct message was handed in and placed.');
         }
         $this->tell($channel, $thread, $taken);
 
-        return new ProcessedCall('A reply in a direct message was handed in and not placed.');
+        return new WebhookResult('A reply in a direct message was handed in and not placed.');
     }
 
     /**

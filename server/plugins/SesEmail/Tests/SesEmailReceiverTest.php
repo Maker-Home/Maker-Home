@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail\Tests;
 
-use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\DeliveryReport;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Hooks\OutboundAnswer;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
@@ -63,7 +63,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives, a moment after it was signed.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->notice($this->harness->key->notification($callId, SigningKey::bounce($record, ['gone@example.org'], 'Permanent', $at), $at->modify('-2 seconds')), $at);
     }
@@ -76,7 +76,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->notice($this->harness->key->notification($callId, SigningKey::bounce($record, ['gone@example.org'], 'Permanent', $at), $at->modify('-2 seconds'), new SigningKey), $at);
     }
@@ -89,7 +89,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $signedAt = $at->modify('-'.(NoticeProof::MAXIMUM_AGE_SECONDS + 1).' seconds');
 
@@ -104,7 +104,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = json_decode($this->harness->key->notification($callId, SigningKey::bounce($record, ['gone@example.org'], 'Permanent', $at), $at->modify('-2 seconds')), true);
         $this->assertIsArray($body);
@@ -121,7 +121,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->notice($this->harness->key->confirmation('SubscriptionConfirmation', $record, 'a-guessed-token', $at->modify('-2 seconds')), $at);
     }
@@ -134,7 +134,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -147,7 +147,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->confirmation($record, $at);
     }
@@ -160,7 +160,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -169,9 +169,9 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * Whether its manifest declares that it asks back, as the manifest says.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
-        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'SesEmail')->declares(WebhookReceiverAbility::AsksBack);
+        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'SesEmail')->declares(WebhookReceiverAbility::VerifiesWithSender);
     }
 
     /**
@@ -194,7 +194,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->notice($this->harness->key->confirmation('SubscriptionConfirmation', $record, RecordedAmazon::ISSUED_TOKEN, $at->modify('-2 seconds'), 'https://elsewhere.example.test/confirm'), $at);
     }
@@ -239,7 +239,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  string  $record  The notice's own id.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    private function confirmation(string $record, \DateTimeImmutable $at): IncomingCall
+    private function confirmation(string $record, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->notice($this->harness->key->confirmation('SubscriptionConfirmation', $record, RecordedAmazon::ISSUED_TOKEN, $at->modify('-2 seconds')), $at);
     }
@@ -272,12 +272,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-1', SigningKey::bounce('ses-message-1', ['gone@example.org', 'also-gone@example.org'], 'Permanent', $at->modify('-30 seconds')), $at), $at);
 
-        $proof = $this->harness->transport()->prove($call);
-        $processed = $this->harness->transport()->process($this->stored($call));
+        $proof = $this->harness->transport()->verify($call);
+        $processed = $this->harness->transport()->handle($this->stored($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, 'ses-message-1'], [$proof->verdict, $proof->recordKey]);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, 'ses-message-1'], [$proof->status, $proof->recordKey]);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $reports = array_values($this->harness->reports->reports);
         $this->assertCount(2, $reports, 'One report for each address the message was sent to.');
         $this->assertSame(['gone@example.org', 'also-gone@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, $reports));
@@ -294,10 +294,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_notice_is_named_by_amazon_s_own_id_for_it(): void
     {
-        $proof = $this->harness->transport()->prove($this->genuineCall('ses-message-30', 'notice-30', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-30', 'notice-30', new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame('notice-30', $proof->senderCallId);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame('notice-30', $proof->eventId);
     }
 
     /**
@@ -308,7 +308,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-2', SigningKey::bounce('ses-message-2', ['full@example.org'], 'Transient', $at), $at), $at);
 
-        $this->harness->transport()->process($this->stored($call));
+        $this->harness->transport()->handle($this->stored($call));
 
         $this->assertFalse(array_values($this->harness->reports->reports)[0]->permanent);
     }
@@ -321,7 +321,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-3', SigningKey::complaint('ses-message-3', 'annoyed@example.org', $at), $at), $at);
 
-        $this->harness->transport()->process($this->stored($call));
+        $this->harness->transport()->handle($this->stored($call));
 
         $report = array_values($this->harness->reports->reports)[0];
         $this->assertSame([DeliveryReportType::Complained, 'annoyed@example.org', true], [$report->type, $report->address, $report->permanent]);
@@ -338,7 +338,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $bounce['mail']['destination'] = ['member@example.org'];
         $call = $this->notice($this->harness->key->notification('notice-f', $bounce, $at), $at);
 
-        $this->harness->transport()->process($this->stored($call));
+        $this->harness->transport()->handle($this->stored($call));
 
         $this->assertSame(['member@example.org'], array_map(static fn (DeliveryReport $report): string => $report->address, array_values($this->harness->reports->reports)));
     }
@@ -353,9 +353,9 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $complaint['complaint']['complaintFeedbackType'] = 'not-spam';
         $call = $this->notice($this->harness->key->notification('notice-n', $complaint, $at), $at);
 
-        $processed = $this->harness->transport()->process($this->stored($call));
+        $processed = $this->harness->transport()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame(0, $this->harness->reports->handed);
     }
 
@@ -370,9 +370,9 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $odd['eventType'] = 'Rendering Failure for fine@example.org '.str_repeat('x', 300);
         $call = $this->notice($this->harness->key->notification('notice-o', $odd, $at), $at);
 
-        $processed = $this->harness->transport()->process($this->stored($call));
+        $processed = $this->harness->transport()->handle($this->stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame('SES reported another type of event about one message, for 0 address(es).', $processed->summary);
     }
 
@@ -384,7 +384,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-4', SigningKey::delivery('ses-message-4', 'fine@example.org', $at), $at), $at);
 
-        $this->assertInstanceOf(ProcessedCall::class, $this->harness->transport()->process($this->stored($call)));
+        $this->assertInstanceOf(WebhookResult::class, $this->harness->transport()->handle($this->stored($call)));
         $this->assertSame(0, $this->harness->reports->handed);
     }
 
@@ -397,7 +397,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-5', SigningKey::bounce('ses-message-5', ['gone@example.org'], 'Permanent', $at), $at), $at);
 
-        $processed = $this->harness->transport()->process($this->stored($call));
+        $processed = $this->harness->transport()->handle($this->stored($call));
 
         $this->assertInstanceOf(Refusal::class, $processed);
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
@@ -411,10 +411,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->notification('notice-6', SigningKey::bounce('ses-message-6', ['gone@example.org'], 'Permanent', $at), $at, null, 'arn:aws:sns:us-east-1:999999999999:someone-elses'), $at);
 
-        $proof = $this->harness->transport()->prove($call);
+        $proof = $this->harness->transport()->verify($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->key->fetched());
     }
 
@@ -427,10 +427,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $signedAt = $at->modify('-'.(NoticeProof::MAXIMUM_AGE_SECONDS + 1).' seconds');
         $call = $this->notice($this->harness->key->notification('notice-7', SigningKey::bounce('ses-message-7', ['gone@example.org'], 'Permanent', $signedAt), $signedAt), $at);
 
-        $proof = $this->harness->transport()->prove($call);
+        $proof = $this->harness->transport()->verify($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertStringContainsString('recently', (string) $proof->reason);
     }
 
@@ -451,10 +451,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
             return (string) json_encode($body);
         };
 
-        $first = $this->harness->transport()->prove($this->notice($named('notice-8', $other), $at));
-        $second = $this->harness->transport()->prove($this->notice($named('notice-8b', $other), $at));
-        $elsewhere = $this->harness->transport()->prove($this->notice($named('notice-8c', 'https://certificates.example.org/SimpleNotificationService-1.pem'), $at));
-        $genuine = $this->harness->transport()->prove($this->genuineCall('ses-message-9', 'notice-9', $at));
+        $first = $this->harness->transport()->verify($this->notice($named('notice-8', $other), $at));
+        $second = $this->harness->transport()->verify($this->notice($named('notice-8b', $other), $at));
+        $elsewhere = $this->harness->transport()->verify($this->notice($named('notice-8c', 'https://certificates.example.org/SimpleNotificationService-1.pem'), $at));
+        $genuine = $this->harness->transport()->verify($this->genuineCall('ses-message-9', 'notice-9', $at));
 
         foreach ([$first, $second] as $proof) {
             $this->assertInstanceOf(Refusal::class, $proof);
@@ -463,10 +463,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $errors = array_values(array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'));
         $this->assertCount(1, $errors, 'The error is logged once within the hour, whatever the address.');
         $this->assertSame([SigningKey::ADDRESS, $other], [$errors[0]['context']['settingAddress'] ?? null, $errors[0]['context']['noticeAddress'] ?? null]);
-        $this->assertInstanceOf(CallProof::class, $elsewhere);
-        $this->assertSame(CallProofVerdict::Refused, $elsewhere->verdict);
-        $this->assertInstanceOf(CallProof::class, $genuine);
-        $this->assertSame(CallProofVerdict::Proven, $genuine->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $elsewhere);
+        $this->assertSame(WebhookVerificationStatus::Refused, $elsewhere->status);
+        $this->assertInstanceOf(WebhookVerification::class, $genuine);
+        $this->assertSame(WebhookVerificationStatus::Verified, $genuine->status);
         $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'Only the address in the settings is fetched.');
     }
 
@@ -484,10 +484,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertIsArray($body);
         $body[$field] = $value;
 
-        $proof = $this->harness->transport()->prove($this->notice((string) json_encode($body), $at));
+        $proof = $this->harness->transport()->verify($this->notice((string) json_encode($body), $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->key->fetched());
     }
 
@@ -515,19 +515,19 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
 
         foreach (['k1', 'k2', 'k3'] as $id) {
-            $proof = $this->harness->transport()->prove($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+            $proof = $this->harness->transport()->verify($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
         }
         $this->assertSame([SigningKey::ADDRESS], $this->harness->key->fetched(), 'One call out for three notices.');
 
-        $forged = $this->harness->transport()->prove($this->forgedCall('ses-k4', 'notice-k4', $at));
-        $forgedAgain = $this->harness->transport()->prove($this->forgedCall('ses-k5', 'notice-k5', $at));
+        $forged = $this->harness->transport()->verify($this->forgedCall('ses-k4', 'notice-k4', $at));
+        $forgedAgain = $this->harness->transport()->verify($this->forgedCall('ses-k5', 'notice-k5', $at));
 
-        $this->assertInstanceOf(CallProof::class, $forged);
-        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
-        $this->assertInstanceOf(CallProof::class, $forgedAgain);
-        $this->assertSame(CallProofVerdict::Refused, $forgedAgain->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $forged);
+        $this->assertSame(WebhookVerificationStatus::Refused, $forged->status);
+        $this->assertInstanceOf(WebhookVerification::class, $forgedAgain);
+        $this->assertSame(WebhookVerificationStatus::Refused, $forgedAgain->status);
         $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'A failed signature fetches the certificate again, once in ten minutes.');
     }
 
@@ -542,7 +542,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->assertIsArray($body);
         $body['SigningCertURL'] = $elsewhere;
 
-        $proof = $this->harness->transport(['signingCertificateAddress' => $elsewhere])->prove($this->notice((string) json_encode($body), $at));
+        $proof = $this->harness->transport(['signingCertificateAddress' => $elsewhere])->verify($this->notice((string) json_encode($body), $at));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -560,7 +560,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     {
         $this->harness->outbound->serveAnswer(SigningKey::ADDRESS, $answer);
 
-        $proof = $this->harness->transport()->prove($this->genuineCall('ses-message-21', 'notice-21', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-21', 'notice-21', new \DateTimeImmutable('@1800000000')));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -593,7 +593,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
 
         foreach (['f1', 'f2', 'f3'] as $id) {
-            $proof = $this->harness->transport()->prove($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
+            $proof = $this->harness->transport()->verify($this->genuineCall('ses-'.$id, 'notice-'.$id, $at));
             $this->assertInstanceOf(Refusal::class, $proof);
             $this->assertSame(RefusalCode::Unavailable, $proof->code);
         }
@@ -608,12 +608,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     public function test_a_failed_fresh_fetch_is_not_repeated_for_every_failed_signature(): void
     {
         $at = new \DateTimeImmutable('@1800000000');
-        $proof = $this->harness->transport()->prove($this->genuineCall('ses-g1', 'notice-g1', $at));
-        $this->assertInstanceOf(CallProof::class, $proof);
+        $proof = $this->harness->transport()->verify($this->genuineCall('ses-g1', 'notice-g1', $at));
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->harness->outbound->serve(SigningKey::ADDRESS, 'Service unavailable', 503);
 
-        $this->harness->transport()->prove($this->forgedCall('ses-g2', 'notice-g2', $at));
-        $this->harness->transport()->prove($this->forgedCall('ses-g3', 'notice-g3', $at));
+        $this->harness->transport()->verify($this->forgedCall('ses-g2', 'notice-g2', $at));
+        $this->harness->transport()->verify($this->forgedCall('ses-g3', 'notice-g3', $at));
 
         $this->assertSame([SigningKey::ADDRESS, SigningKey::ADDRESS], $this->harness->key->fetched(), 'The kept one, and one fresh fetch.');
     }
@@ -635,10 +635,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $body = json_decode($this->harness->key->notification('notice-22', SigningKey::bounce('ses-message-22', ['gone@example.org'], 'Permanent', new \DateTimeImmutable('@1800000000')), new \DateTimeImmutable('@1800000000')), true);
         $this->assertIsArray($body);
         $body['SigningCertURL'] = $long;
-        $proof = $this->harness->transport()->prove($this->notice((string) json_encode($body), new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->notice((string) json_encode($body), new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], array_filter($this->harness->log->entries(), static fn (array $entry): bool => $entry['level'] === 'error'), 'Nothing of it is logged.');
     }
 
@@ -649,7 +649,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     {
         $this->harness->outbound->refuse(SigningKey::ADDRESS);
 
-        $proof = $this->harness->transport()->prove($this->genuineCall('ses-message-11', 'notice-11', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->genuineCall('ses-message-11', 'notice-11', new \DateTimeImmutable('@1800000000')));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -661,7 +661,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_without_the_topic_in_the_settings_nothing_can_be_told(): void
     {
-        $proof = $this->harness->transport(['topicArn' => null])->prove($this->genuineCall('ses-message-12', 'notice-12', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport(['topicArn' => null])->verify($this->genuineCall('ses-message-12', 'notice-12', new \DateTimeImmutable('@1800000000')));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -672,10 +672,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_body_that_is_not_a_notice_is_refused(): void
     {
-        $proof = $this->harness->transport()->prove($this->notice('{"hello": "world"}', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->notice('{"hello": "world"}', new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -686,10 +686,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->stored($this->confirmation('confirmation-1', $at));
 
-        $proof = $this->harness->transport()->askBack($call);
+        $proof = $this->harness->transport()->verifyWithSender($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
         $confirm = $this->harness->amazon->requestsTo('POST', '/')[0];
         $this->assertSame('sns.us-east-1.amazonaws.com', $confirm->getUri()->getHost());
         parse_str((string) $confirm->getBody(), $form);
@@ -704,10 +704,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_signed_subscription_confirmation_is_asked_back_as_one_whose_signature_verified(): void
     {
-        $proof = $this->harness->transport()->prove($this->confirmation('confirmation-5', new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->transport()->verify($this->confirmation('confirmation-5', new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::AskBack, true], [$proof->verdict, $proof->signed]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::VerifyWithSender, true], [$proof->status, $proof->signed]);
     }
 
     /**
@@ -718,10 +718,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->stored($this->notice($this->harness->key->confirmation('SubscriptionConfirmation', 'confirmation-2', 'a-guessed-token', $at), $at));
 
-        $proof = $this->harness->transport()->askBack($call);
+        $proof = $this->harness->transport()->verifyWithSender($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -732,7 +732,7 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $this->harness->amazon->unreachable = true;
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->askBack($this->stored($this->confirmation('confirmation-3', $at)));
+        $proof = $this->harness->transport()->verifyWithSender($this->stored($this->confirmation('confirmation-3', $at)));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -743,10 +743,10 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_notification_is_never_asked_back(): void
     {
-        $proof = $this->harness->transport()->askBack($this->stored($this->genuineCall('ses-message-13', 'notice-13', new \DateTimeImmutable('@1800000000'))));
+        $proof = $this->harness->transport()->verifyWithSender($this->stored($this->genuineCall('ses-message-13', 'notice-13', new \DateTimeImmutable('@1800000000'))));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->amazon->requests);
     }
 
@@ -758,12 +758,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $call = $this->notice($this->harness->key->confirmation('UnsubscribeConfirmation', 'unsubscribe-1', RecordedAmazon::ISSUED_TOKEN, $at), $at);
 
-        $proof = $this->harness->transport()->prove($call);
-        $processed = $this->harness->transport()->process($this->stored($call));
+        $proof = $this->harness->transport()->verify($call);
+        $processed = $this->harness->transport()->handle($this->stored($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertTrue($this->harness->log->has('warning', 'The notice topic\'s subscription has ended'));
     }
 
@@ -774,8 +774,8 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
-        $transport->askBack($this->stored($this->confirmation('confirmation-4', $at)));
-        $transport->process($this->stored($this->genuineCall('ses-message-14', 'notice-14', $at)));
+        $transport->verifyWithSender($this->stored($this->confirmation('confirmation-4', $at)));
+        $transport->handle($this->stored($this->genuineCall('ses-message-14', 'notice-14', $at)));
 
         $logged = (string) json_encode($this->harness->log->entries());
         foreach ([RecordedAmazon::ISSUED_TOKEN, 'gone@example.org', SesHarness::SECRET, SesHarness::KEY_ID] as $secret) {
@@ -789,12 +789,12 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
      * @param  string  $body  The body.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    private function notice(string $body, \DateTimeImmutable $at): IncomingCall
+    private function notice(string $body, \DateTimeImmutable $at): IncomingWebhook
     {
         $data = json_decode($body, true);
         $type = is_array($data) && is_string($data['Type'] ?? null) ? $data['Type'] : 'Notification';
 
-        return new IncomingCall($body, 'text/plain; charset=UTF-8', [
+        return new IncomingWebhook($body, 'text/plain; charset=UTF-8', [
             'x-amz-sns-message-type' => $type,
             'x-amz-sns-message-id' => is_array($data) && is_string($data['MessageId'] ?? null) ? $data['MessageId'] : '',
             'x-amz-sns-topic-arn' => SigningKey::TOPIC,
@@ -805,11 +805,11 @@ final class SesEmailReceiverTest extends WebhookReceiverConformance
     /**
      * A call as it is stored: what is kept of its body, its type, and no headers.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    private function stored(IncomingCall $call): IncomingCall
+    private function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall(KeptNotice::of($call), $call->contentType, [], $call->receivedAt);
+        return new IncomingWebhook(KeptNotice::of($call), $call->contentType, [], $call->receivedAt);
     }
 
     /**

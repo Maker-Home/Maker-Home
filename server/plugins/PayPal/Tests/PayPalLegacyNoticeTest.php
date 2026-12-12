@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\SubscriptionReport;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\SubscriptionReportType;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
 use Plugins\PayPal\PayPalApi;
@@ -46,10 +46,10 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $call = PayPalHarness::legacy(PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment()), $this->now);
 
-        $proof = $this->harness->plugin()->prove($call);
+        $proof = $this->harness->plugin()->verify($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::AskBack, 'I-3XV47BD5TPRA'], [$proof->verdict, $proof->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::VerifyWithSender, 'I-3XV47BD5TPRA'], [$proof->status, $proof->recordKey]);
         $this->assertSame([], $this->harness->paypal->requests());
     }
 
@@ -61,10 +61,10 @@ final class PayPalLegacyNoticeTest extends TestCase
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['notify_url' => 'https://listener.example.org/confirm', 'item_name' => 'Monthly dues & more']));
         $this->harness->paypal->sends($body);
 
-        $proof = $this->harness->plugin()->askBack($this->stored($body));
+        $proof = $this->harness->plugin()->verifyWithSender($this->stored($body));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, 'I-3XV47BD5TPRA'], [$proof->verdict, $proof->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, 'I-3XV47BD5TPRA'], [$proof->status, $proof->recordKey]);
         $asked = $this->harness->paypal->requests();
         $this->assertCount(1, $asked);
         $this->assertSame(PayPalSettings::LEGACY_CONFIRMATION[PayPalSettings::SANDBOX], $asked[0]->url(), 'The address asked is the settings\' and never one the message names.');
@@ -79,7 +79,7 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment());
 
-        $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->askBack($this->stored($body));
+        $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->verifyWithSender($this->stored($body));
 
         $this->assertSame('https://ipnpb.paypal.com/cgi-bin/webscr', $this->harness->paypal->requests()[0]->url());
     }
@@ -93,10 +93,10 @@ final class PayPalLegacyNoticeTest extends TestCase
         $this->harness->paypal->sends($sent);
         $forged = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['mc_gross' => '4500.00']));
 
-        $proof = $this->harness->plugin()->askBack($this->stored($forged));
+        $proof = $this->harness->plugin()->verifyWithSender($this->stored($forged));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict, 'The core discards a refused message and counts it (SEC-28).');
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status, 'The core discards a refused message and counts it (SEC-28).');
     }
 
     /**
@@ -116,12 +116,12 @@ final class PayPalLegacyNoticeTest extends TestCase
 
         foreach ($others as $body) {
             $this->harness->paypal->sends($body);
-            $proof = $plugin->askBack($this->stored($body));
-            $processed = $plugin->process($this->stored($body));
+            $proof = $plugin->verifyWithSender($this->stored($body));
+            $processed = $plugin->handle($this->stored($body));
 
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'PayPal says it is genuine, so nothing is counted against PayPal\'s own address (SEC-28).');
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'PayPal says it is genuine, so nothing is counted against PayPal\'s own address (SEC-28).');
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertSame([], $processed->reports);
             $this->assertStringContainsString('another account', $processed->summary);
         }
@@ -141,7 +141,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         }
         $plugin = $this->harness->plugin();
 
-        [$first, $again, $endedFirst, $endedAgain, $endedNext] = array_map(fn (string $body): ?string => $this->senderCallId($plugin->askBack($this->stored($body))), [$payment, $payment, $endedBody, $endedBody, $endedOther]);
+        [$first, $again, $endedFirst, $endedAgain, $endedNext] = array_map(fn (string $body): ?string => $this->eventId($plugin->verifyWithSender($this->stored($body))), [$payment, $payment, $endedBody, $endedBody, $endedOther]);
 
         $this->assertSame('payment:61E67681CH3238416:Completed', $first, 'A payment is named by its id with its status (PAY-54 step 4).');
         $this->assertSame($first, $again, 'A message posted again is the same call, so the worker sets it aside.');
@@ -165,12 +165,12 @@ final class PayPalLegacyNoticeTest extends TestCase
             $body = PayPalHarness::legacyBody($fields);
             $this->harness->paypal->sends($body);
 
-            $proof = $this->harness->plugin()->askBack($this->stored($body));
-            $processed = $this->harness->plugin()->process($this->stored($body));
+            $proof = $this->harness->plugin()->verifyWithSender($this->stored($body));
+            $processed = $this->harness->plugin()->handle($this->stored($body));
 
-            $this->assertInstanceOf(CallProof::class, $proof, $case);
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, $case);
-            $this->assertInstanceOf(ProcessedCall::class, $processed, $case);
+            $this->assertInstanceOf(WebhookVerification::class, $proof, $case);
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, $case);
+            $this->assertInstanceOf(WebhookResult::class, $processed, $case);
             $this->assertCount(1, $processed->reports, "{$case}: the address, in any case of letters, says the message is the account's own.");
             $this->assertSame(SubscriptionReportType::PaymentReceived, $processed->reports[0]->type, $case);
         }
@@ -194,7 +194,7 @@ final class PayPalLegacyNoticeTest extends TestCase
             $harness = new PayPalHarness($this->now);
             $plugin = $harness->plugin([PayPalSettings::SANDBOX_SETTING => $sandboxOn]);
 
-            $answers = [$plugin->prove(PayPalHarness::legacy($body, $this->now)), $plugin->prove(PayPalHarness::legacy($body, $this->now))];
+            $answers = [$plugin->verify(PayPalHarness::legacy($body, $this->now)), $plugin->verify(PayPalHarness::legacy($body, $this->now))];
 
             foreach ($answers as $answer) {
                 $this->assertInstanceOf(Refusal::class, $answer, "{$case}: the other environment would answer INVALID to a genuine message.");
@@ -203,9 +203,9 @@ final class PayPalLegacyNoticeTest extends TestCase
             $this->assertSame(['A PayPal legacy notification is of PayPal\'s other environment than the one in the settings'], $harness->log->messages('error'), "{$case}: one error, under a claim.");
             $this->assertSame([], $harness->paypal->requests(), $case);
         }
-        $same = $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->prove(PayPalHarness::legacy($live, $this->now));
-        $this->assertInstanceOf(CallProof::class, $same, 'A live message with the settings live is asked back.');
-        $this->assertSame(CallProofVerdict::AskBack, $same->verdict);
+        $same = $this->harness->plugin([PayPalSettings::SANDBOX_SETTING => false])->verify(PayPalHarness::legacy($live, $this->now));
+        $this->assertInstanceOf(WebhookVerification::class, $same, 'A live message with the settings live is asked back.');
+        $this->assertSame(WebhookVerificationStatus::VerifyWithSender, $same->status);
     }
 
     /**
@@ -215,7 +215,7 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $refund = static fn (string $id): array => PayPalHarness::subscriptionPayment(['txn_type' => '', 'payment_status' => 'Refunded', 'mc_gross' => '-10.00', 'txn_id' => $id, 'parent_txn_id' => '61E67681CH3238416']);
 
-        $reports = array_map(fn (string $id): mixed => $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody(array_filter($refund($id), static fn (string $value): bool => $value !== ''))))->reports[0] ?? null, ['7MS51296C8217391L', '8NT62307D9328402M']);
+        $reports = array_map(fn (string $id): mixed => $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody(array_filter($refund($id), static fn (string $value): bool => $value !== ''))))->reports[0] ?? null, ['7MS51296C8217391L', '8NT62307D9328402M']);
 
         foreach ($reports as $report) {
             $this->assertInstanceOf(SubscriptionReport::class, $report);
@@ -240,8 +240,8 @@ final class PayPalLegacyNoticeTest extends TestCase
                 $this->harness->paypal->sends($body);
                 $plugin = $this->harness->plugin($changes);
 
-                $atTheDoor = $plugin->prove(PayPalHarness::legacy($body, $this->now));
-                $askedBack = $plugin->askBack($this->stored($body));
+                $atTheDoor = $plugin->verify(PayPalHarness::legacy($body, $this->now));
+                $askedBack = $plugin->verifyWithSender($this->stored($body));
 
                 foreach (['at the door' => $atTheDoor, 'asked back' => $askedBack] as $where => $answer) {
                     $this->assertInstanceOf(Refusal::class, $answer, "{$case}, {$message}, {$where}: a genuine message is never refused for a setting missing.");
@@ -257,9 +257,9 @@ final class PayPalLegacyNoticeTest extends TestCase
      */
     public function test_a_payment_received_is_reported_with_paypal_s_time_and_the_payment_s_id_with_its_status(): void
     {
-        $processed = $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment())));
+        $processed = $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment())));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $report = $processed->reports[0] ?? null;
         $this->assertInstanceOf(SubscriptionReport::class, $report);
         $this->assertSame(
@@ -290,7 +290,7 @@ final class PayPalLegacyNoticeTest extends TestCase
             $fields = array_filter(PayPalHarness::subscriptionPayment($changes), static fn (string $value): bool => $value !== '');
             $harness = new PayPalHarness($this->now);
 
-            $report = $harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
+            $report = $harness->plugin()->handle($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
             $this->assertInstanceOf(SubscriptionReport::class, $report, $name);
             $this->assertSame([$type, $payment], [$report->type, $report->paymentReference], $name);
@@ -305,7 +305,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         $fields = PayPalHarness::subscriptionPayment(['payment_status' => 'Reversed', 'mc_gross' => '-45.00', 'txn_id' => '7MS51296C8217391L', 'parent_txn_id' => '61E67681CH3238416']);
         unset($fields['txn_type']);
 
-        $report = $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
+        $report = $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
         $this->assertInstanceOf(SubscriptionReport::class, $report);
         $this->assertSame([SubscriptionReportType::Refunded, '61E67681CH3238416', 'Reversed', 4500], [$report->type, $report->paymentReference, $report->companyStatus, $report->amount?->amount]);
@@ -318,7 +318,7 @@ final class PayPalLegacyNoticeTest extends TestCase
     {
         $fields = array_filter(PayPalHarness::subscriptionPayment(['txn_type' => 'subscr_signup', 'txn_id' => '', 'payment_status' => '', 'mc_gross' => '', 'mc_amount3' => '450.00', 'period3' => '1 Y', 'subscr_date' => '10:00:00 Feb 01, 2027 PST', 'payment_date' => '']), static fn (string $value): bool => $value !== '');
 
-        $report = $this->harness->plugin()->process($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
+        $report = $this->harness->plugin()->handle($this->stored(PayPalHarness::legacyBody($fields)))->reports[0] ?? null;
 
         $this->assertInstanceOf(SubscriptionReport::class, $report);
         $this->assertSame([SubscriptionReportType::Other, 45000, 12], [$report->type, $report->amount?->amount, $report->intervalMonths]);
@@ -334,7 +334,7 @@ final class PayPalLegacyNoticeTest extends TestCase
         foreach (['windows-1252' => '&memo=Caf%E9', 'UTF-8' => '&memo=Caf%C3%A9', 'ISO-8859-1' => '&memo=%FF%FE'] as $charset => $memo) {
             $body = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['charset' => $charset])).$memo;
 
-            $report = $this->harness->plugin()->process($this->stored($body))->reports[0] ?? null;
+            $report = $this->harness->plugin()->handle($this->stored($body))->reports[0] ?? null;
 
             $this->assertInstanceOf(SubscriptionReport::class, $report, $charset);
             $reports[$charset] = [$report->type, $report->subscriptionKey, $report->paymentReference, $report->companyStatus, $report->amount?->amount, $report->payerAddress];
@@ -351,13 +351,13 @@ final class PayPalLegacyNoticeTest extends TestCase
         $pairs = implode('&', array_map(static fn (int $index): string => 'v'.$index.'=1', range(0, 1000)));
         $notice = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment()).'&'.$pairs;
 
-        $junk = $this->harness->plugin()->prove(PayPalHarness::legacy($pairs, $this->now));
-        $read = $this->harness->plugin()->prove(PayPalHarness::legacy($notice, $this->now));
+        $junk = $this->harness->plugin()->verify(PayPalHarness::legacy($pairs, $this->now));
+        $read = $this->harness->plugin()->verify(PayPalHarness::legacy($notice, $this->now));
 
-        $this->assertInstanceOf(CallProof::class, $junk);
-        $this->assertSame(CallProofVerdict::Refused, $junk->verdict, 'Counted as any call with no proof is.');
-        $this->assertInstanceOf(CallProof::class, $read);
-        $this->assertSame([CallProofVerdict::AskBack, 'I-3XV47BD5TPRA'], [$read->verdict, $read->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $junk);
+        $this->assertSame(WebhookVerificationStatus::Refused, $junk->status, 'Counted as any call with no proof is.');
+        $this->assertInstanceOf(WebhookVerification::class, $read);
+        $this->assertSame([WebhookVerificationStatus::VerifyWithSender, 'I-3XV47BD5TPRA'], [$read->status, $read->recordKey]);
         $this->assertSame([], $this->harness->log->entries());
     }
 
@@ -376,12 +376,12 @@ final class PayPalLegacyNoticeTest extends TestCase
         foreach ($bodies as $case => $sent) {
             $this->harness->paypal->sends($sent);
 
-            $atTheDoor = $this->harness->plugin()->prove(PayPalHarness::legacy($sent, $this->now));
-            $askedBack = $this->harness->plugin()->askBack($this->stored($sent));
+            $atTheDoor = $this->harness->plugin()->verify(PayPalHarness::legacy($sent, $this->now));
+            $askedBack = $this->harness->plugin()->verifyWithSender($this->stored($sent));
 
             foreach ([$atTheDoor, $askedBack] as $proof) {
-                $this->assertInstanceOf(CallProof::class, $proof, $case);
-                $this->assertSame(CallProofVerdict::Refused, $proof->verdict, $case);
+                $this->assertInstanceOf(WebhookVerification::class, $proof, $case);
+                $this->assertSame(WebhookVerificationStatus::Refused, $proof->status, $case);
             }
         }
         $this->assertSame([], $this->harness->paypal->requests(), 'Nothing PayPal might read otherwise than here is sent to it.');
@@ -396,12 +396,12 @@ final class PayPalLegacyNoticeTest extends TestCase
         unset($fields['subscr_id']);
         $body = PayPalHarness::legacyBody($fields);
 
-        $proof = $this->harness->plugin()->prove(PayPalHarness::legacy($body, $this->now));
-        $processed = $this->harness->plugin()->process($this->stored($body));
+        $proof = $this->harness->plugin()->verify(PayPalHarness::legacy($body, $this->now));
+        $processed = $this->harness->plugin()->handle($this->stored($body));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
         $this->assertSame('payment:61E67681CH3238416', $proof->recordKey);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports);
     }
 
@@ -410,23 +410,23 @@ final class PayPalLegacyNoticeTest extends TestCase
      */
     public function test_a_call_that_is_neither_type_of_notification_is_refused_at_the_door(): void
     {
-        $proof = $this->harness->plugin()->prove(new IncomingCall('hello', 'text/plain', [], $this->now));
+        $proof = $this->harness->plugin()->verify(new IncomingWebhook('hello', 'text/plain', [], $this->now));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
-     * The sender's id a proof names, once it is held to be a proven one.
+     * The event id a verification names, once it is held to be a verified one.
      *
-     * @param  CallProof|Refusal  $proof  The proof.
+     * @param  WebhookVerification|Refusal  $proof  The verification.
      */
-    private function senderCallId(CallProof|Refusal $proof): ?string
+    private function eventId(WebhookVerification|Refusal $proof): ?string
     {
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
 
-        return $proof->senderCallId;
+        return $proof->eventId;
     }
 
     /**
@@ -434,10 +434,10 @@ final class PayPalLegacyNoticeTest extends TestCase
      *
      * @param  string  $body  Its body.
      */
-    private function stored(string $body): IncomingCall
+    private function stored(string $body): IncomingWebhook
     {
-        $arrived = new IncomingCall($body, 'application/x-www-form-urlencoded', [], $this->now);
+        $arrived = new IncomingWebhook($body, 'application/x-www-form-urlencoded', [], $this->now);
 
-        return new IncomingCall($this->harness->plugin()->keep($arrived), $arrived->contentType, [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
+        return new IncomingWebhook($this->harness->plugin()->redact($arrived), $arrived->contentType, [], $this->now, 'incoming-'.bin2hex(random_bytes(4)));
     }
 }

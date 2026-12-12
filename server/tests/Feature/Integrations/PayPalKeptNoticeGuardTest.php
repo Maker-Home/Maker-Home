@@ -39,8 +39,8 @@ final class PayPalKeptNoticeGuardTest extends IntegrationsTestCase
         $receipt = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receipt_id' => '3012-5109-3782-6103']));
         $card = PayPalHarness::legacyBody(PayPalHarness::subscriptionPayment(['receipt_id' => '3012-5109-3782-6103', 'invoice' => '4111 1111 1111 1111']));
 
-        $kept = $receiver->keep(PayPalHarness::legacy($receipt, $at));
-        $refused = $receiver->keep(PayPalHarness::legacy($card, $at));
+        $kept = $receiver->redact(PayPalHarness::legacy($receipt, $at));
+        $refused = $receiver->redact(PayPalHarness::legacy($card, $at));
 
         $this->assertSame($receipt, $kept, 'A genuine notice of a payment by card is kept whole, so PayPal can confirm it byte for byte.');
         $this->assertInstanceOf(Refusal::class, $refused, 'A card\'s number in another field is never kept.');

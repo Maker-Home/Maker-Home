@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\IncomingWebhooks;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\IncomingWebhooks\SenderCallIds;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
@@ -34,7 +34,7 @@ use Psr\Clock\ClockInterface;
  * in that order. A call refused at the door is kept through the rollback of the operation that refused
  * it. A failed row holds the later rows of its record; a refused one holds nothing.
  *
- * Of a call's body only what its receiver keeps is stored ({@see WebhookReceiver::keep()}), encrypted
+ * Of a call's body only what its receiver keeps is stored ({@see WebhookReceiver::redact()}), encrypted
  * under the master key for this purpose alone ({@see purpose()}), and its size as it arrived. A refused
  * call keeps nothing of its body, whether it was refused at the door or when its sender was asked. The
  * record a call is about is stored by a keyed digest of the plugin's key for it, under a secret that
@@ -112,7 +112,7 @@ final readonly class IncomingWebhookRows
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  string  $recordKey  The record it is about, as {@see recordKeyOf()} gives it.
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      * @param  string  $kept  What its receiver keeps of its body, stored encrypted in place of the body.
      * @param  bool  $proven  Whether it was proven at the door.
      * @param  list<string>  $keptHeaders  The headers, by lower-case name, its plugin keeps after the door.
@@ -123,7 +123,7 @@ final readonly class IncomingWebhookRows
      *                         against its address as it was stored, so the count is taken back once it is
      *                         proven ({@see takeBackCount()}).
      */
-    public function store(int $pluginRecordId, string $recordKey, IncomingCall $call, #[\SensitiveParameter] string $kept, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null, bool $counted = false): IncomingWebhookRow
+    public function store(int $pluginRecordId, string $recordKey, IncomingWebhook $call, #[\SensitiveParameter] string $kept, bool $proven, array $keptHeaders, string $callerAddress, ?string $senderCallId = null, bool $counted = false): IncomingWebhookRow
     {
         $headers = array_intersect_key($call->headers, array_flip($keptHeaders));
         $row = $this->newRow($pluginRecordId, $recordKey, IncomingWebhookState::Waiting, $proven, $call, $headers, null, $callerAddress);
@@ -155,11 +155,11 @@ final readonly class IncomingWebhookRows
      * when the operation that refused it rolls back.
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  string  $reason  Why it was refused, in words that carry nothing of it.
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      */
-    public function storeRefused(int $pluginRecordId, IncomingCall $call, string $reason, string $callerAddress): void
+    public function storeRefused(int $pluginRecordId, IncomingWebhook $call, string $reason, string $callerAddress): void
     {
         $row = $this->newRow($pluginRecordId, null, IncomingWebhookState::Refused, false, $call, [], $reason, $callerAddress);
         $this->outlasting->write(function () use ($row): void {
@@ -586,13 +586,13 @@ final readonly class IncomingWebhookRows
      * @param  ?string  $recordKey  The record it is about.
      * @param  IncomingWebhookState  $state  Its state.
      * @param  bool  $proven  Whether it is proven.
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  array<string, string>  $headers  The headers kept.
      * @param  ?string  $error  Why it was refused.
      * @param  string  $callerAddress  Where it came from, as a limit counts it.
      * @return array<string, string|int|bool|null>
      */
-    private function newRow(int $pluginRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingCall $call, array $headers, ?string $error, string $callerAddress): array
+    private function newRow(int $pluginRecordId, ?string $recordKey, IncomingWebhookState $state, bool $proven, IncomingWebhook $call, array $headers, ?string $error, string $callerAddress): array
     {
         return [
             'public_id' => $this->ids->next()->value,

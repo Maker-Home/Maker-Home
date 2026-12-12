@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\IntegrationSettings;
@@ -181,11 +181,11 @@ final class SlackHarness
      * @param  \DateTimeImmutable  $arrivedAt  When it arrives.
      * @param  ?string  $secret  The secret it is signed with; the app's when null.
      */
-    public static function call(string $body, \DateTimeImmutable $sentAt, \DateTimeImmutable $arrivedAt, ?string $secret = null): IncomingCall
+    public static function call(string $body, \DateTimeImmutable $sentAt, \DateTimeImmutable $arrivedAt, ?string $secret = null): IncomingWebhook
     {
         $timestamp = $sentAt->format('U');
 
-        return new IncomingCall($body, 'application/json', [
+        return new IncomingWebhook($body, 'application/json', [
             'x-slack-request-timestamp' => $timestamp,
             'x-slack-signature' => EventProof::signature($secret ?? self::SIGNING_SECRET, $timestamp, $body),
             'user-agent' => 'Slackbot 1.0 (+https://api.slack.com/robots)',
@@ -195,10 +195,10 @@ final class SlackHarness
     /**
      * A call as it is stored: what is kept of its body, its type, and no headers.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    public static function stored(IncomingCall $call): IncomingCall
+    public static function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
+        return new IncomingWebhook(KeptEvent::of($call), $call->contentType, [], $call->receivedAt);
     }
 }

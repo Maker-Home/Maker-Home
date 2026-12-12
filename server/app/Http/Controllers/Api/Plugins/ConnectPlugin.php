@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * Connect a plugin to its company by OAuth (docs/design.md INT-17): for a plugin that declares
- * `connectsByOAuth`, in any state. It answers the company's address where the admin grants access, which
+ * `connectsWithOAuth`, in any state. It answers the company's address where the admin grants access, which
  * carries a state of one use, tied to the plugin and the caller for ten minutes. The admin is sent back
  * to the return address, and the frontend there finishes with finishPluginConnection. The operation asks
  * for a recent reauthentication, since the tokens it leads to write at the company.

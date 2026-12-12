@@ -16,14 +16,14 @@ final readonly class ChosenDestination
     /**
      * @param  string  $name  The plugin's name.
      * @param  BackupDestinationInterface  $destination  The plugin, guarded.
-     * @param  bool  $givesBack  Whether it gives a stored backup back.
+     * @param  bool  $downloads  Whether it gives a stored backup back.
      * @param  bool  $lists  Whether it lists what it holds.
      * @param  bool  $removes  Whether it removes a backup it holds.
      */
     public function __construct(
         public string $name,
         public BackupDestinationInterface $destination,
-        public bool $givesBack,
+        public bool $downloads,
         public bool $lists,
         public bool $removes,
     ) {}

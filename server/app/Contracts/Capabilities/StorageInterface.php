@@ -10,64 +10,65 @@ use App\Support\Refusal;
 /**
  * The `storageInterface` capability (docs/design.md section 6.2, SEC-17, CNT-3): where the system keeps
  * the files it stores, a photo, a page's file, an export, already in the form the core keeps them in,
- * encrypted where their purpose asks. It puts a stream under a name, gives one back, removes one and says
- * whether it holds one. Whether it lists what it holds is its declared ability
- * ({@see StorageAbility}).
+ * encrypted where their purpose asks. It puts a stream at a path, reads one back as a stream, deletes one
+ * and says whether one exists. Whether it lists every path it holds is its declared ability
+ * ({@see StorageAbility}). The methods take Laravel's filesystem words, `put`, `readStream`, `exists` and
+ * `delete`, and the standard verb for a paged listing, `list`.
  *
- * The core chooses every name, a plain path of segments, and records where each object is kept. A
- * plugin refuses a name or a location that would reach outside its own store. It decides nothing about
- * a file: who may read it, its type, its size and how long it is kept are the core's.
+ * The core chooses every path, a plain path of segments, and records where each object is kept. A
+ * plugin refuses a path that would reach outside its own store. It decides nothing about a file: who may
+ * read it, its type, its size and how long it is kept are the core's.
  */
 interface StorageInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '1';
+    public const string VERSION = '2';
 
     /**
-     * Keep one object under its name. Putting it again under a name it already holds with the same
-     * checksum stores nothing again and answers as the first did; with another checksum it replaces it.
+     * Keep one object at its path. Putting it again at a path it already holds with the same checksum
+     * stores nothing again and answers as the first did; with another checksum it replaces it.
      *
      * @param  StorageObject  $object  What to keep, read from its stream's start.
-     * @return StorageEntry|Refusal A refusal with code `malformed` for a name that would reach outside its
+     * @return StoredObject|Refusal A refusal with code `malformed` for a path that would reach outside its
      *                              store, `unavailable` when it cannot take it now or the copy cannot be
      *                              made whole.
      */
-    public function put(StorageObject $object): StorageEntry|Refusal;
+    public function put(StorageObject $object): StoredObject|Refusal;
 
     /**
-     * Give a kept object back, as a stream read from its start.
+     * Read a kept object back, as a stream read from its start.
      *
-     * @param  StorageEntry  $entry  The object, as {@see put()} answered it.
+     * @param  StoredObject  $object  The object, as {@see put()} answered it.
      * @return \SplFileObject|Refusal A refusal with code `notFound` when it no longer holds it, `malformed`
-     *                                for a location outside its store, `unavailable` when it cannot now.
+     *                                for a path outside its store, `unavailable` when it cannot now.
      */
-    public function open(StorageEntry $entry): \SplFileObject|Refusal;
+    public function readStream(StoredObject $object): \SplFileObject|Refusal;
 
     /**
-     * Whether it holds an object.
+     * Whether an object exists in its store.
      *
-     * @param  StorageEntry  $entry  The object.
-     * @return bool|Refusal A refusal with code `malformed` for a location outside its store,
-     *                      `unavailable` when it cannot say now.
+     * @param  StoredObject  $object  The object.
+     * @return bool|Refusal A refusal with code `malformed` for a path outside its store, `unavailable` when
+     *                      it cannot say now.
      */
-    public function holds(StorageEntry $entry): bool|Refusal;
+    public function exists(StoredObject $object): bool|Refusal;
 
     /**
-     * Remove a kept object.
+     * Delete a kept object.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $object  The object.
      * @return true|Refusal A refusal with code `notFound` when it no longer holds it, `malformed` for a
-     *                      location outside its store, `unavailable` when it cannot now.
+     *                      path outside its store, `unavailable` when it cannot now.
      */
-    public function remove(StorageEntry $entry): true|Refusal;
+    public function delete(StoredObject $object): true|Refusal;
 
     /**
-     * The locations of the objects it holds, in byte order, a page at a time. Only a plugin that
-     * declares it lists is asked.
+     * The paths of every object it holds, in byte order, a page at a time. Only a plugin that declares
+     * it lists is asked.
      *
-     * @param  ?string  $after  The last location of the page before; null for the first page.
-     * @param  int  $limit  The most locations to answer, from 1.
+     * @param  ?string  $after  The last path of the page before; null for the first page.
+     * @param  int  $limit  The most paths to answer, from 1.
      * @return list<string>|Refusal A refusal with code `unavailable` when it cannot list now.
      */
-    public function held(?string $after, int $limit): array|Refusal;
+    public function list(?string $after, int $limit): array|Refusal;
 }

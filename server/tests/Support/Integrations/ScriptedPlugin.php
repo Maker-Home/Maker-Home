@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\CallAnswer;
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResponse;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * whether its signing secret is set, and told to answer nonsense it names the secret itself. It lists no
  * place a post may go to.
  */
-final readonly class ScriptedPlugin implements MessageTransportInterface, PluginFactReporter, SharedPlacePoster, WebhookReceiver
+final readonly class ScriptedPlugin implements MessageTransportInterface, PluginStatus, SharedPlacePoster, WebhookReceiver
 {
     /** The header of the signature. */
     public const string SIGNATURE = 'x-test-signature';
@@ -86,7 +86,7 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         $secret = $this->context->settings->text('signingSecret');
         if ($this->script->before($this->context->name, 'facts')) {
@@ -130,12 +130,12 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
     }
 
     /**
-     * Prove a call by its signature, or ask back for an unsigned one.
+     * Verify a call by its signature, or verify with the sender for an unsigned one.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $this->script->before($this->context->name, 'prove');
         if ($this->script->refuses($this->context->name, 'prove')) {
@@ -145,30 +145,30 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
         $record = is_array($data) && is_string($data['record'] ?? null) ? $data['record'] : null;
         $signature = $call->header(self::SIGNATURE);
         if ($signature === null && is_array($data) && ($data['unsigned'] ?? false) === true && $record !== null) {
-            return CallProof::askBack($record);
+            return WebhookVerification::verifyWithSender($record);
         }
         $secret = $this->context->settings->text('signingSecret');
         if ($signature === null || $secret === null || ! hash_equals(self::signature($call->body, $secret), $signature)) {
-            return CallProof::refused('The signature is not valid.');
+            return WebhookVerification::refused('The signature is not valid.');
         }
 
         if (is_array($data) && ($data['askBack'] ?? false) === true && $record !== null) {
-            return CallProof::askBack($record, true);
+            return WebhookVerification::verifyWithSender($record, true);
         }
         $answer = is_array($data) && is_string($data['answer'] ?? null) ? $data['answer'] : null;
-        $senderCallId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
-        $answerType = is_array($data) && ($data['answerAsXml'] ?? false) === true ? CallAnswer::XML_TYPE : CallAnswer::CONTENT_TYPE;
+        $eventId = is_array($data) && is_string($data['senderId'] ?? null) ? $data['senderId'] : null;
+        $answerType = is_array($data) && ($data['answerAsXml'] ?? false) === true ? WebhookResponse::XML_TYPE : WebhookResponse::CONTENT_TYPE;
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer, $senderCallId, $answerType);
+        return $record === null ? WebhookVerification::refused('The call names no record.') : WebhookVerification::verified($record, $answer, $eventId, $answerType);
     }
 
     /**
      * Keep the call's body without its field `notKept`, or behave as the script says.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string|Refusal
+    public function redact(IncomingWebhook $call): string|Refusal
     {
         $this->script->before($this->context->name, 'keep');
         if ($this->script->refuses($this->context->name, 'keep')) {
@@ -184,31 +184,31 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
     }
 
     /**
-     * Prove a call by asking back: genuine unless it says otherwise.
+     * Verify a call by asking the sender: genuine unless it says otherwise.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification
     {
         $this->script->before($this->context->name, 'askBack');
         $data = json_decode($call->body, true);
         if (! is_array($data) || ! is_string($data['record'] ?? null) || ($data['genuine'] ?? true) === false) {
-            return CallProof::refused('The sender did not confirm it.');
+            return WebhookVerification::refused('The sender did not confirm it.');
         }
 
-        $senderCallId = $data['senderId'] ?? $data['id'] ?? null;
+        $eventId = $data['senderId'] ?? $data['id'] ?? null;
 
-        return CallProof::proven($data['record'], null, is_string($senderCallId) && $senderCallId !== '' ? $senderCallId : null);
+        return WebhookVerification::verified($data['record'], null, is_string($eventId) && $eventId !== '' ? $eventId : null);
     }
 
     /**
      * Keep the call's id, or fail as the script says.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $this->script->before($this->context->name, 'process');
         $data = json_decode($call->body, true);
@@ -220,7 +220,7 @@ final readonly class ScriptedPlugin implements MessageTransportInterface, Plugin
         $this->script->processed[$this->context->name][] = $id;
         $this->script->handed[$this->context->name][] = ['idempotencyKey' => $call->idempotencyKey, 'headers' => $call->headers];
 
-        return new ProcessedCall('Kept the call.');
+        return new WebhookResult('Kept the call.');
     }
 
     /**

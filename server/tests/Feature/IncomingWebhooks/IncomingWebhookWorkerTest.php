@@ -107,7 +107,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
     public function test_a_call_proven_only_by_asking_back_is_proven_by_the_job_first_and_one_not_confirmed_holds_nothing(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $address = '2001:db8:9:'.bin2hex(random_bytes(2)).'::5';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r3', 'id' => 'forged', 'unsigned' => true, 'genuine' => false]))->assertStatus(204);
@@ -128,7 +128,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
     public function test_a_second_arrival_of_an_event_proven_by_asking_back_is_taken_and_not_worked_again_and_another_event_is_worked(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $senderId = 'EvASKED'.bin2hex(random_bytes(4));
         $otherId = 'EvOTHER'.bin2hex(random_bytes(4));
         $event = (string) json_encode(['record' => 'r5', 'id' => 'first', 'unsigned' => true, 'senderId' => $senderId]);
@@ -146,7 +146,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
     public function test_a_second_arrival_proven_by_asking_back_is_marked_proven_only_in_the_write_that_marks_it_processed(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $event = (string) json_encode(['record' => 'r10', 'id' => 'again', 'unsigned' => true, 'senderId' => 'EvTWICE'.bin2hex(random_bytes(4))]);
         $this->sendCall($plugin->id, $event)->assertStatus(204);
         $this->sendCall($plugin->id, $event)->assertStatus(204);
@@ -168,7 +168,7 @@ final class IncomingWebhookWorkerTest extends IncomingWebhooksTestCase
 
     public function test_a_call_proven_by_asking_back_that_names_no_sender_s_id_is_its_plugin_s_fault_and_waits_unworked(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'r9', 'unsigned' => true]))->assertStatus(204);
 
         $this->workCalls($plugin->id);

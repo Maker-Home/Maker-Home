@@ -94,7 +94,7 @@ final class TwilioPluginTest extends MessageTransportInterfaceConformance
         $this->assertNull(PluginFolders::unfit($manifest));
         $this->assertSame(Capability::MessageTransportInterface, $manifest->capability);
         $this->assertSame([MessageTransportAbility::CarriesText, MessageTransportAbility::ReportsDeliveries], $this->abilities());
-        $this->assertTrue($manifest->declares(WebhookReceiverAbility::AnswersWithText), 'An incoming message is answered with an empty document.');
+        $this->assertTrue($manifest->declares(WebhookReceiverAbility::RespondsWithBody), 'An incoming message is answered with an empty document.');
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertSame([], $manifest->webhookHeaders, 'No header is needed after the door.');
         $this->assertTrue(PluginFolders::reachesOutside($manifest), 'It reaches an outside system, so a developer\'s machine holds it back.');

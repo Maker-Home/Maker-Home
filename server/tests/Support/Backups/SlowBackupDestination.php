@@ -38,7 +38,7 @@ final readonly class SlowBackupDestination implements BackupDestinationInterface
      * @param  BackupObject  $backup  The backup.
      */
     #[\Override]
-    public function store(BackupObject $backup): StoredBackup
+    public function write(BackupObject $backup): StoredBackup
     {
         ($this->takeTime)();
 
@@ -46,13 +46,13 @@ final readonly class SlowBackupDestination implements BackupDestinationInterface
     }
 
     /**
-     * Give a backup back, after the time.
+     * Download a backup, after the time.
      *
      * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The local file, which is left as it is.
      */
     #[\Override]
-    public function giveBack(StoredBackup $backup, string $toPath): true
+    public function download(StoredBackup $backup, string $toPath): true
     {
         ($this->takeTime)();
 
@@ -65,18 +65,18 @@ final readonly class SlowBackupDestination implements BackupDestinationInterface
      * @return list<StoredBackup>
      */
     #[\Override]
-    public function stored(): array
+    public function list(): array
     {
         return [];
     }
 
     /**
-     * Remove nothing.
+     * Delete nothing.
      *
      * @param  StoredBackup  $backup  The backup.
      */
     #[\Override]
-    public function remove(StoredBackup $backup): true|Refusal
+    public function delete(StoredBackup $backup): true|Refusal
     {
         return true;
     }

@@ -61,7 +61,7 @@ final class PluginTagsTest extends IntegrationsTestCase
     public function test_a_plugin_that_says_what_it_is_and_an_import_source_each_save_twice_from_the_tag_their_last_save_answered(): void
     {
         [$adminId, $as] = $this->person([...self::KEEPER, Permission::SystemImportRunView]);
-        $reporter = $this->enable($this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]));
+        $reporter = $this->enable($this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]));
         $source = $this->enable($this->placePlugin([
             'capability' => 'importSourceInterface',
             'contractVersion' => '1',

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginTimedOut;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -18,11 +18,11 @@ use App\Support\Refusal;
  *
  * One PayPal does not confirm is refused, and the core discards it and counts it against the address it
  * came from (SEC-28). One PayPal confirms is proven, named by the sender's id of its own
- * ({@see LegacyNotice::senderCallId()}), so one posted again is set aside. That holds for a message
+ * ({@see LegacyNotice::eventId()}), so one posted again is set aside. That holds for a message
  * meant for another account as well: anyone can have PayPal send their own account's messages here, and
  * a refusal would count them against PayPal's own address, which every account's messages come from, so
  * the account's own would be turned away (R204). Such a message is processed to nothing, which
- * {@see PayPalPayments::process()} decides. When PayPal cannot be asked now, or gives another answer,
+ * {@see PayPalPayments::handle()} decides. When PayPal cannot be asked now, or gives another answer,
  * nothing is told, and the message is asked about again later.
  */
 final readonly class LegacyConfirmation
@@ -35,19 +35,19 @@ final readonly class LegacyConfirmation
     /**
      * Prove a stored legacy notification.
      *
-     * @param  IncomingCall  $call  The call as stored, with its body.
+     * @param  IncomingWebhook  $call  The call as stored, with its body.
      * @param  PayPalSettings  $settings  The environment and the account.
-     * @return CallProof|Refusal Proven, about its subscription and named by its sender's id; refused when
-     *                           PayPal does not confirm it; a refusal with code `unavailable` when PayPal
-     *                           cannot be asked now.
+     * @return WebhookVerification|Refusal Proven, about its subscription and named by its sender's id; refused when
+     *                                     PayPal does not confirm it; a refusal with code `unavailable` when PayPal
+     *                                     cannot be asked now.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      */
-    public function prove(IncomingCall $call, PayPalSettings $settings): CallProof|Refusal
+    public function prove(IncomingWebhook $call, PayPalSettings $settings): WebhookVerification|Refusal
     {
         $notice = LegacyNotice::read($call->body);
         if (is_string($notice)) {
-            return CallProof::refused($notice);
+            return WebhookVerification::refused($notice);
         }
         $missing = $settings->legacyRefusal();
         if ($missing !== null) {
@@ -55,12 +55,12 @@ final readonly class LegacyConfirmation
         }
         $answer = $this->api->confirmLegacy($settings->legacyConfirmation(), $call->body);
         if ($answer['status'] === 200 && $answer['word'] === 'INVALID') {
-            return CallProof::refused('PayPal did not confirm the message.');
+            return WebhookVerification::refused('PayPal did not confirm the message.');
         }
         if ($answer['status'] !== 200 || $answer['word'] !== 'VERIFIED') {
             return new Refusal(RefusalCode::Unavailable, "PayPal gave no confirmation of the message (status {$answer['status']}).", 'The payment company could not be asked now.');
         }
 
-        return CallProof::proven($notice->recordKey, null, $notice->senderCallId());
+        return WebhookVerification::verified($notice->recordKey, null, $notice->eventId());
     }
 }

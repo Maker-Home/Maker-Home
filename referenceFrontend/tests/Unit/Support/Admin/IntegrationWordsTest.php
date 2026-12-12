@@ -39,8 +39,8 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Lists the backups it keeps', IntegrationWords::ability(Capability::BackupDestinationInterface, 'lists'));
         $this->assertSame('Lists the files it keeps', IntegrationWords::ability(Capability::StorageInterface, 'lists'));
         $this->assertSame('Sends text messages', IntegrationWords::ability(Capability::MessageTransportInterface, 'carriesText'));
-        $this->assertNull(IntegrationWords::ability(Capability::PaymentInterface, 'asksBack'));
-        $this->assertNull(IntegrationWords::ability(Capability::MessageTransportInterface, 'answersWithText'));
+        $this->assertNull(IntegrationWords::ability(Capability::PaymentInterface, 'verifiesWithSender'));
+        $this->assertNull(IntegrationWords::ability(Capability::MessageTransportInterface, 'respondsWithBody'));
         $this->assertSame('Prints receipts', IntegrationWords::ability(Capability::PaymentInterface, 'printsReceipts'));
     }
 
@@ -67,7 +67,7 @@ final class IntegrationWordsTest extends TestCase
         $this->assertSame('Payments, self test', IntegrationWords::action('paymentInterface.selfTest'));
         $this->assertSame('Payments, begin checkout', IntegrationWords::action('paymentInterface.beginCheckout'));
         $this->assertSame('Calendar, publish listing', IntegrationWords::action('calendarInterface.publishListing'));
-        $this->assertSame('Webhook receiver, process', IntegrationWords::action('webhookReceiver.process'));
+        $this->assertSame('Webhook receiver, handle', IntegrationWords::action('webhookReceiver.handle'));
         $this->assertSame('Send', IntegrationWords::action('send'));
         $this->assertSame('Not recorded', IntegrationWords::action(''));
         foreach (Capability::cases() as $capability) {

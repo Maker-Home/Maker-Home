@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
@@ -19,7 +19,7 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
@@ -69,7 +69,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertFileExists(dirname(__DIR__).'/checkout.js');
         $this->assertEquals(AffiniPayPlugin::checkoutHosts(), $manifest->checkoutHosts, 'A checkout allows the hosts the manifest names, and no more.');
         $this->assertSame(['api.affinipay.com'], $manifest->checkoutHosts->connectHosts, 'The fields call the gateway\'s API at one host alone.');
-        $this->assertTrue($manifest->declares(WebhookReceiverAbility::AsksBack), 'Its events are signed by nothing, so each is proven by asking the gateway.');
+        $this->assertTrue($manifest->declares(WebhookReceiverAbility::VerifiesWithSender), 'Its events are signed by nothing, so each is proven by asking the gateway.');
         $this->assertFalse($manifest->declares(PaymentAbility::AdoptsSavedMethods), 'Adopting the saved cards waits for the proof (MIG-10, MIG-12).');
         $this->assertNotInstanceOf(PaymentMethodAdopter::class, $this->plugin());
         $this->assertFalse($manifest->declares(PaymentAbility::AuthorizesWithoutCapture), 'The gateway takes the whole of a hold and never less, so it does not hold.');
@@ -988,12 +988,12 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
                 $this->assertStringContainsString($text, $call->body, 'A text never kept is one the call carries.');
                 $this->assertStringNotContainsString($text, $kept->body);
             }
-            $processed = $plugin->process($kept);
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $processed = $plugin->handle($kept);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertCount($reports, $processed->reports);
         }
-        $updated = $plugin->process($this->kept($plugin, $samples[1][0]));
-        $this->assertInstanceOf(ProcessedCall::class, $updated);
+        $updated = $plugin->handle($this->kept($plugin, $samples[1][0]));
+        $this->assertInstanceOf(WebhookResult::class, $updated);
         $report = $updated->reports[0] ?? null;
         $this->assertInstanceOf(PaymentReport::class, $report);
         $this->assertSame('1881', $report->method?->lastFour, 'A saved card\'s update reports the last four digits from the gateway\'s copy.');
@@ -1189,13 +1189,13 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $transaction = $this->harness->gateway->transactionBySource($charge->reference);
         $this->assertNotNull($transaction);
         $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', AffiniPayHarness::withMethodAsSent($transaction));
 
-        return new IncomingCall((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $at);
+        return new IncomingWebhook((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $at);
     }
 
     /**
@@ -1278,7 +1278,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
      * which reports nothing. Each with the texts of it that are never kept, and how many reports
      * processing gives of what is kept.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     #[\Override]
     protected function sampleCalls(): array
@@ -1293,7 +1293,7 @@ final class AffiniPayPluginTest extends PaymentInterfaceConformance
         $this->assertNotNull($saved);
         $card = $this->harness->gateway->changeCard($saved->token, ['number' => '************1881', 'exp_month' => 4]);
         $elsewhere = $this->harness->gateway->madeElsewhere('CHARGE', 4200);
-        $call = fn (string $id, string $type, array $data): IncomingCall => new IncomingCall((string) json_encode($this->harness->gateway->recordEvent($id, $type, $data), JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $this->harness->clock->now());
+        $call = fn (string $id, string $type, array $data): IncomingWebhook => new IncomingWebhook((string) json_encode($this->harness->gateway->recordEvent($id, $type, $data), JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $this->harness->clock->now());
 
         return [
             [$call('evt_sample_refund', 'transaction.completed', AffiniPayHarness::withMethodAsSent($refunded)), AffiniPayHarness::neverKept(), 1],

@@ -5,14 +5,14 @@
   "capability": "messageTransportInterface",
   "contractVersion": "7",
   "class": "Plugins\\Slack\\SlackTransport",
-  "abilities": ["carriesChat", "toSharedPlace", "findsAccountByEmail", "keepsPlaceMembers", "keepsPersistentPlaces", "receivesReplies", "answersWithText"],
+  "abilities": ["carriesChat", "toSharedPlace", "findsAccountByEmail", "keepsPlaceMembers", "keepsPersistentPlaces", "receivesReplies", "respondsWithBody"],
   "settings": [
     {"key": "botToken", "type": "text", "secret": true, "description": "The app's bot token, which begins xoxb-, from the app's OAuth and Permissions page once it is installed in the workspace."},
     {"key": "signingSecret", "type": "text", "secret": true, "description": "The app's signing secret, from its Basic Information page. Slack signs every event it posts with it."},
     {"key": "channels", "type": "text", "secret": false, "description": "The channels a post may go to, by their ids (such as C0123456789), separated by commas. The app must be a member of each. A post to any other channel is refused. Nothing personal is sent to a channel, so these are the shared channels and the private admin channels."}
   ],
   "leastAuthority": "A bot token with the scopes chat:write (to post as the app to a channel it is a member of and in its direct messages), users:read and users:read.email (to find a person's account by their email address), channels:read and groups:read (to list the channels and read their members and descriptions), channels:manage and groups:write (to create a channel, to add and remove people in a public or a private one, and to set a channel's description), channels:join (to join a public channel), and im:history (to read the direct messages people send the app, so a reply typed under its message reaches the conversation it answers), and nothing else. Subscribe the app to the event message.im. It reads no channel's messages, and cannot invite people to the workspace or change it. By default Slack lets only the workspace's owners and admins, and a channel's managers, remove people from a public channel, while any member may in a private one. The app manages a channel it created. For any other channel whose members it keeps, make the channel private and add the app to it, or let members remove people in the workspace's settings.",
-  "webhook": {"contractVersion": "3", "resendDays": 1},
+  "webhook": {"contractVersion": "4", "resendDays": 1},
   "services": ["Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface", "App\\Contracts\\Capabilities\\MessageReplies"],
   "devModeCredentials": "Give this plugin only the bot token and the signing secret of a workspace kept for testing, never those of the workspace people really use. Slack marks no workspace as a test one, so nothing here can check it. Run the plugin's test and read the workspace it names.",
   "listensTo": []

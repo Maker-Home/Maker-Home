@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\RandomSource;
 use App\Enums\WorkingTable;
 use App\Services\IncomingWebhooks\IncomingWebhookDigestKey;
@@ -56,7 +56,7 @@ final class IncomingWebhookDigestKeyTest extends IncomingWebhooksTestCase
             $this->useKeyring(new Keyring($current, [], $random));
             $rows = $this->app->make(IncomingWebhookRows::class);
             $call = (string) json_encode(['record' => $token, 'id' => 'after']);
-            $after = $rows->store((int) $plugin->recordId, $rows->recordKeyOf($token), new IncomingCall($call, 'application/json', [], CarbonImmutable::now()->toDateTimeImmutable()), $call, true, [], 'test');
+            $after = $rows->store((int) $plugin->recordId, $rows->recordKeyOf($token), new IncomingWebhook($call, 'application/json', [], CarbonImmutable::now()->toDateTimeImmutable()), $call, true, [], 'test');
             $next = $rows->next((int) $plugin->recordId, $rows->recordKeyOf($token));
 
             $this->assertSame([$this->rows($plugin)[0]->record_key, $this->rows($plugin)[0]->record_key], array_column($this->rows($plugin), 'record_key'), 'The call after the replacement is about the same record as the one before.');

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
@@ -263,7 +263,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return $this->callOf($callId, FakePaymentPlugin::chargeCallBody($callId, $charge), $at);
     }
@@ -275,9 +275,9 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * @param  string  $body  Its body.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingCall
+    protected function callOf(string $callId, string $body, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall($body, 'application/json', FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $at->getTimestamp()), $at);
+        return new IncomingWebhook($body, 'application/json', FakeWebhookReceiver::signatureHeaders(self::SECRET, $body, $at->getTimestamp()), $at);
     }
 
     /**
@@ -285,7 +285,7 @@ class FakePaymentPluginTest extends PaymentInterfaceConformance
      * card it updated, with its holder's name, billing address and fingerprint beside its hints. Each
      * gives one report.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     #[\Override]
     protected function sampleCalls(): array

@@ -19,7 +19,7 @@ use App\Support\Memberships\Money;
  * acts on what it reads; the outcome here is what the call said, for a plugin that cannot be asked. A
  * report can arrive before the charge it names is recorded here, and the core keeps it until it is. A
  * dispute says how it stands. A plugin hands its reports over in what processing a call answers
- * ({@see ProcessedCall}), and the core takes them with the plugin's name.
+ * ({@see WebhookResult}), and the core takes them with the plugin's name.
  *
  * A report of a saved method names it by its token, so no dump, log or JSON of a report shows that.
  */

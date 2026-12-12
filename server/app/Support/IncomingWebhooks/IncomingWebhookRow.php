@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Support\IncomingWebhooks;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
 use App\Support\PublicId;
 
 /**
  * One stored incoming call (docs/design.md OPS-13, INT-9), as the webhook queue holds it. Its body is
- * what its receiver kept of the call ({@see WebhookReceiver::keep()}),
+ * what its receiver kept of the call ({@see WebhookReceiver::redact()}),
  * never logged and never shown in a dump (LOG-3). A refused call keeps none, a call the purge cleared
  * keeps none and says when it was cleared, one whose kept body no key reads carries none and says so, and
  * a row read for a list carries none.
@@ -71,13 +71,13 @@ final readonly class IncomingWebhookRow
      *
      * @throws \LogicException When its body was not kept or not read, which a caller checks first.
      */
-    public function call(): IncomingCall
+    public function call(): IncomingWebhook
     {
         if ($this->body === null) {
             throw new \LogicException('A stored call is handed to its plugin only with its body.');
         }
 
-        return new IncomingCall($this->body, $this->contentType, $this->headers, $this->receivedAt, $this->publicId->value);
+        return new IncomingWebhook($this->body, $this->contentType, $this->headers, $this->receivedAt, $this->publicId->value);
     }
 
     /**

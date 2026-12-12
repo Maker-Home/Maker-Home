@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Twilio;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\WebhookVerification;
 
 /**
  * Proves a call Twilio posted (docs/design.md SEC-26), as Twilio's page on its security documents it.
@@ -59,37 +59,37 @@ final readonly class CallSignature
     /**
      * Prove a call as it arrived.
      *
-     * @param  IncomingCall  $call  The call, with its headers.
+     * @param  IncomingWebhook  $call  The call, with its headers.
      * @param  TwilioCall  $form  Its body, read.
      * @param  TwilioSettings  $settings  The address, the secret and the key's id; complete for calls.
-     * @return true|CallProof|string True when it is Twilio's; a refused proof saying why; the id of the
-     *                               other signing key a call names, which cannot be proven now.
+     * @return true|WebhookVerification|string True when it is Twilio's; a refused proof saying why; the id of the
+     *                                         other signing key a call names, which cannot be proven now.
      */
-    public static function check(IncomingCall $call, TwilioCall $form, TwilioSettings $settings): true|CallProof|string
+    public static function check(IncomingWebhook $call, TwilioCall $form, TwilioSettings $settings): true|WebhookVerification|string
     {
         $signature = $call->header(self::HEADER);
         if ($signature === null || $signature === '') {
-            return CallProof::refused('The call carries no signature of Twilio\'s.');
+            return WebhookVerification::refused('The call carries no signature of Twilio\'s.');
         }
         $algorithm = 'sha1';
         $named = $call->header(self::SETTINGS_HEADER);
         if ($named === null && $settings->signingKeyId !== null) {
-            return CallProof::refused('The call is signed with the account\'s token, and the settings name a signing key of the account\'s own.');
+            return WebhookVerification::refused('The call is signed with the account\'s token, and the settings name a signing key of the account\'s own.');
         }
         if ($named !== null) {
             if (preg_match('/^key=([A-Za-z0-9_-]{1,100}),algorithm=([A-Z0-9_]{1,40})$/', trim($named), $parts) !== 1) {
-                return CallProof::refused('The call names its signing key in a form Twilio does not give.');
+                return WebhookVerification::refused('The call names its signing key in a form Twilio does not give.');
             }
             if ($parts[1] !== $settings->signingKeyId) {
                 return $parts[1];
             }
             if (! isset(self::ALGORITHMS[$parts[2]])) {
-                return CallProof::refused('The call is signed with an algorithm the plugin does not know.');
+                return WebhookVerification::refused('The call is signed with an algorithm the plugin does not know.');
             }
             $algorithm = self::ALGORITHMS[$parts[2]];
         }
         if (! hash_equals(self::of($settings->signedAddress(), $form->fields, (string) $settings->signingSecret, $algorithm), $signature)) {
-            return CallProof::refused('The call\'s signature does not verify under the signing secret in the settings.');
+            return WebhookVerification::refused('The call\'s signature does not verify under the signing secret in the settings.');
         }
 
         return true;

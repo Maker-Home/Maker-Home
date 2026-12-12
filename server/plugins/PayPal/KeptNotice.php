@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\IncomingWebhooks\KeptFields;
 
 /**
@@ -45,13 +45,13 @@ final readonly class KeptNotice
     /**
      * What is kept of a notification: a legacy one whole, the fields a signed one's processing reads.
      *
-     * @param  IncomingCall  $call  The call as it arrived, proven or to be asked back.
+     * @param  IncomingWebhook  $call  The call as it arrived, proven or to be asked back.
      * @param  bool  $legacy  Whether it is a legacy notification, as the plugin's one decider says; any
      *                        other call is kept as a signed one is, whatever its type.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
-    public static function of(IncomingCall $call, bool $legacy): string
+    public static function of(IncomingWebhook $call, bool $legacy): string
     {
         if ($legacy) {
             return $call->body;

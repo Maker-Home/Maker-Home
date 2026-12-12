@@ -6,9 +6,9 @@ namespace Plugins\LocalDisk\Tests;
 
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\StorageAbility;
 use App\Support\Backups\ApplicationFolders;
@@ -92,8 +92,8 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     {
         $entry = $this->plugin()->put($this->object('ab/cd/object', 'the bytes'));
 
-        $this->assertInstanceOf(StorageEntry::class, $entry);
-        $this->assertSame('ab/cd/object', $entry->location);
+        $this->assertInstanceOf(StoredObject::class, $entry);
+        $this->assertSame('ab/cd/object', $entry->path);
         $this->assertSame('the bytes', file_get_contents($this->folder.'/ab/cd/object'));
         $this->assertSame(['object'], array_values(array_diff(scandir($this->folder.'/ab/cd') ?: [], ['.', '..'])), 'No copy in progress is left behind.');
     }
@@ -106,10 +106,10 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $store = $this->plugin();
         $kept = $store->put($this->object('ab/cd/kept', 'kept'));
         $removed = $store->put($this->object('ab/ef/removed', 'removed'));
-        $this->assertInstanceOf(StorageEntry::class, $kept);
-        $this->assertInstanceOf(StorageEntry::class, $removed);
+        $this->assertInstanceOf(StoredObject::class, $kept);
+        $this->assertInstanceOf(StoredObject::class, $removed);
 
-        $this->assertTrue($store->remove($removed));
+        $this->assertTrue($store->delete($removed));
 
         $this->assertDirectoryDoesNotExist($this->folder.'/ab/ef');
         $this->assertFileExists($this->folder.'/ab/cd/kept');
@@ -144,8 +144,8 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         $store = $this->plugin();
 
         $put = $store->put($this->object('link/planted', 'bytes'));
-        $opened = $store->open(new StorageEntry('link/secret', 15, hash('sha256', 'not the store\'s')));
-        $linked = $store->open(new StorageEntry('fileLink', 15, hash('sha256', 'not the store\'s')));
+        $opened = $store->readStream(new StoredObject('link/secret', 15, hash('sha256', 'not the store\'s')));
+        $linked = $store->readStream(new StoredObject('fileLink', 15, hash('sha256', 'not the store\'s')));
 
         $this->assertInstanceOf(Refusal::class, $put);
         $this->assertSame(RefusalCode::Malformed, $put->code);
@@ -180,16 +180,16 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     {
         $store = $this->plugin();
         $entry = $store->put($this->object('ab/cd/object', 'the bytes'));
-        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertInstanceOf(StoredObject::class, $entry);
         $elsewhere = $this->makeFolder('elsewhere');
         mkdir($elsewhere.'/cd');
         file_put_contents($elsewhere.'/cd/object', 'the bytes');
         rename($this->folder.'/ab', $this->folder.'/moved');
         symlink($elsewhere, $this->folder.'/ab');
 
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->open($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->holds($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->remove($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->readStream($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->exists($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->delete($entry)));
         $this->assertFileExists($elsewhere.'/cd/object');
     }
 
@@ -204,7 +204,7 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
             chmod($folder, $mode);
             $store = $this->storeWriting($folder);
 
-            $this->assertInstanceOf(StorageEntry::class, $store->put($this->object('ab/cd/object', 'bytes')));
+            $this->assertInstanceOf(StoredObject::class, $store->put($this->object('ab/cd/object', 'bytes')));
 
             clearstatcache();
             $this->assertSame($mode, fileperms($folder.'/ab') & 0o777, sprintf('%o', $mode));
@@ -266,7 +266,7 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     public function test_a_copy_that_does_not_match_its_checksum_is_refused_and_not_kept(): void
     {
         $object = $this->object('ab/mismatch', 'the real bytes');
-        $wrong = new StorageObject($object->name, $object->content, $object->sizeBytes, hash('sha256', 'other bytes'));
+        $wrong = new StorageObject($object->path, $object->content, $object->sizeBytes, hash('sha256', 'other bytes'));
 
         $put = $this->plugin()->put($wrong);
 
@@ -327,8 +327,8 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         file_put_contents($this->folder.'/ab/.hidden', 'not a copy of a put');
         $store = $this->plugin();
 
-        $this->assertSame(['ab/.object.0123456789ab.partial'], $store->held(null, 100), 'Listed, so nothing of a file stays unnamed; any other hidden file is not.');
-        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->open(new StorageEntry('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
+        $this->assertSame(['ab/.object.0123456789ab.partial'], $store->list(null, 100), 'Listed, so nothing of a file stays unnamed; any other hidden file is not.');
+        $this->assertSame(RefusalCode::Malformed, $this->refusalCode($store->readStream(new StoredObject('ab/.object.0123456789ab.partial', 11, hash('sha256', 'half a file')))));
     }
 
     /**
@@ -348,7 +348,7 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
         touch($abandoned, time() - LocalDiskStorage::ABANDONED_SECONDS - 60);
         touch($elsewhere, time() - LocalDiskStorage::ABANDONED_SECONDS - 60);
 
-        $this->assertInstanceOf(StorageEntry::class, $this->plugin()->put($this->object('ab/cd/object', 'the bytes')));
+        $this->assertInstanceOf(StoredObject::class, $this->plugin()->put($this->object('ab/cd/object', 'the bytes')));
 
         $this->assertFileDoesNotExist($abandoned);
         $this->assertFileExists($writing, 'A copy written lately may be another put\'s, still being written.');
@@ -384,9 +384,9 @@ final class LocalDiskStorageTest extends StorageInterfaceConformance
     /**
      * The code of an answer that must be a refusal.
      *
-     * @param  StorageEntry|\SplFileObject|bool|Refusal  $answer  The answer.
+     * @param  StoredObject|\SplFileObject|bool|Refusal  $answer  The answer.
      */
-    private function refusalCode(StorageEntry|\SplFileObject|bool|Refusal $answer): RefusalCode
+    private function refusalCode(StoredObject|\SplFileObject|bool|Refusal $answer): RefusalCode
     {
         $this->assertInstanceOf(Refusal::class, $answer);
 

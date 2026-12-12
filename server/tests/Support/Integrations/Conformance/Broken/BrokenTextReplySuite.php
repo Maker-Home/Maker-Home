@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Integrations\Conformance\TextReplyCases;
@@ -70,8 +70,8 @@ final class BrokenTextReplySuite extends TestCase
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall((string) json_encode(['from' => $from, 'words' => $words, 'id' => $callId]), 'application/json', [], $at);
+        return new IncomingWebhook((string) json_encode(['from' => $from, 'words' => $words, 'id' => $callId]), 'application/json', [], $at);
     }
 }

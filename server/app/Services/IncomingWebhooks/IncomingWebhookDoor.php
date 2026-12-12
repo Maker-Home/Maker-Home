@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\IncomingWebhooks;
 
-use App\Contracts\Capabilities\CallAnswer;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResponse;
 use App\Contracts\NamedLock;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\GuardedWebhookReceiver;
 use App\Services\Integrations\PluginAdministration;
@@ -61,18 +61,18 @@ use Psr\Log\LoggerInterface;
  * with nothing of its body, counted as a refused credential, a failure of the class against its address
  * written as a `badCredential` security event, and answered as an unproven credential.
  *
- * Of a call that is stored, only what its receiver keeps of the body is stored ({@see WebhookReceiver::keep()}),
+ * Of a call that is stored, only what its receiver keeps of the body is stored ({@see WebhookReceiver::redact()}),
  * asked of the call as it arrived once it is proven or to be asked back, and stored encrypted; when the
  * receiver cannot say it now, the call is not stored and is answered as one that cannot be taken now, so
  * its sender sends it again. Nobody has proven the bytes of a call to be asked back: where what its
  * plugin keeps of them fails the card check, or its keep throws on them, that is the caller's doing, and
  * the call is stored refused and counted as a refused call is, with no fault of the plugin's
- * ({@see GuardedWebhookReceiver::keep()}); of a proven call it is the plugin's fault. The record a call is about is stored, queued and locked by a keyed digest of
+ * ({@see GuardedWebhookReceiver::redact()}); of a proven call it is the plugin's fault. The record a call is about is stored, queued and locked by a keyed digest of
  * the plugin's key for it ({@see IncomingWebhookRows::recordKeyOf()}), since a plugin's key can be a
  * token, such as a saved card's id; ordering and holding need only that two calls name the same record.
  *
  * A proven call is answered with no body, or with the short body its receiver gave for its sender to
- * read ({@see CallAnswer}), such as the answer to an address check. The caller has proven nothing until
+ * read ({@see WebhookResponse}), such as the answer to an address check. The caller has proven nothing until
  * then, so it learns nothing of the plugin: when the plugin cannot tell
  * now, or answers with a refusal of its own, the answer is one fixed refusal that names nothing, and what
  * the plugin said goes to the log. Nothing of a call's body is logged (LOG-3).
@@ -110,17 +110,17 @@ final readonly class IncomingWebhookDoor
      * Take one call. The caller is inside the operation's transaction.
      *
      * @param  InstalledPlugin  $plugin  The plugin the call is to.
-     * @param  IncomingCall  $call  The call, with its headers.
+     * @param  IncomingWebhook  $call  The call, with its headers.
      * @param  string  $callerAddress  Where it came from, as the caller-address function gave it.
-     * @return true|CallAnswer|Refusal|RefusalResponse True when it is stored, or was taken before; what to
-     *                                                 answer it with when it is proven and its receiver gave an answer;
-     *                                                 a refusal with code `notFound` for a plugin with no door,
-     *                                                 `requestTooLarge` for a body past the setting, `noCredential`
-     *                                                 for a call that is not proven, `unavailable` when it cannot be
-     *                                                 told now; the answer `overLimit`, with `Retry-After`, for a
-     *                                                 call not proven from an address past the class's failure number.
+     * @return true|WebhookResponse|Refusal|RefusalResponse True when it is stored, or was taken before; what to
+     *                                                      answer it with when it is proven and its receiver gave an answer;
+     *                                                      a refusal with code `notFound` for a plugin with no door,
+     *                                                      `requestTooLarge` for a body past the setting, `noCredential`
+     *                                                      for a call that is not proven, `unavailable` when it cannot be
+     *                                                      told now; the answer `overLimit`, with `Retry-After`, for a
+     *                                                      call not proven from an address past the class's failure number.
      */
-    public function receive(InstalledPlugin $plugin, IncomingCall $call, string $callerAddress): true|CallAnswer|Refusal|RefusalResponse
+    public function receive(InstalledPlugin $plugin, IncomingWebhook $call, string $callerAddress): true|WebhookResponse|Refusal|RefusalResponse
     {
         if (! $plugin->hasAddress() || $plugin->recordId === null) {
             if ($plugin->receivesCalls() && $plugin->unfit !== null && $plugin->state === PluginState::InUse) {
@@ -140,11 +140,11 @@ final readonly class IncomingWebhookDoor
         if ($receiver instanceof Refusal) {
             return $receiver->code === RefusalCode::Unavailable ? $this->notNow($plugin, $receiver) : StandardRefusals::notFound();
         }
-        $proof = $receiver->prove($call);
+        $proof = $receiver->verify($call);
         if ($proof instanceof Refusal) {
             return $this->notNow($plugin, $proof);
         }
-        if ($proof->verdict !== CallProofVerdict::Proven && ! ($proof->verdict === CallProofVerdict::AskBack && $proof->signed)) {
+        if ($proof->status !== WebhookVerificationStatus::Verified && ! ($proof->status === WebhookVerificationStatus::VerifyWithSender && $proof->signed)) {
             $overLimit = $this->failures->overLimit(RateLimitClass::IncomingNotification, $callerAddress);
             if ($overLimit !== null) {
                 $this->log->warning('Incoming call not taken: it is not proven and its address is over the limit of unproven calls', ['plugin' => $plugin->name()]);
@@ -152,11 +152,11 @@ final readonly class IncomingWebhookDoor
                 return $overLimit;
             }
         }
-        if ($proof->verdict === CallProofVerdict::Refused || $proof->recordKey === null) {
+        if ($proof->status === WebhookVerificationStatus::Refused || $proof->recordKey === null) {
             return $this->refuse($plugin->recordId, $plugin, $call, (string) $proof->reason, $callerAddress);
         }
-        $proven = $proof->verdict === CallProofVerdict::Proven;
-        $kept = $receiver->keep($call, $proven);
+        $proven = $proof->status === WebhookVerificationStatus::Verified;
+        $kept = $receiver->redact($call, $proven);
         if ($kept instanceof Refusal) {
             return ! $proven && $kept->code === RefusalCode::NoCredential
                 ? $this->refuse($plugin->recordId, $plugin, $call, 'what its plugin keeps of it could not be kept.', $callerAddress)
@@ -174,11 +174,11 @@ final readonly class IncomingWebhookDoor
         if (! $this->locks->takeForTransaction(IncomingWebhookLocks::arrival($plugin->recordId, $recordKey), self::ARRIVAL_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'The call could not be stored just now. Try again shortly.', 'Another call about the same record was still being stored.');
         }
-        $senderCallId = $proven ? $proof->senderCallId : null;
+        $senderCallId = $proven ? $proof->eventId : null;
         if ($senderCallId !== null && $this->rows->arrivedBefore($plugin->recordId, $senderCallId)) {
             $this->log->info('Incoming call taken before: answered as taken, not stored again', ['plugin' => $plugin->name()]);
 
-            return $proof->answer ?? true;
+            return $proof->response ?? true;
         }
         $counted = false;
         if (! $proven) {
@@ -195,7 +195,7 @@ final readonly class IncomingWebhookDoor
         $this->jobs->dispatch(new WorkIncomingWebhooks($plugin->id->value, $recordKey));
         $this->log->info('Incoming call stored', ['plugin' => $plugin->name(), 'incomingWebhookId' => $row->publicId->value, 'proven' => $row->proven]);
 
-        return $proven && $proof->answer !== null ? $proof->answer : true;
+        return $proven && $proof->response !== null ? $proof->response : true;
     }
 
     /**
@@ -204,13 +204,13 @@ final readonly class IncomingWebhookDoor
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  string  $reason  Why it was refused, in words that carry nothing of it.
      * @param  string  $callerAddress  Where it came from, as the caller-address function gave it.
      * @return Refusal|RefusalResponse A refusal with code `noCredential`; the answer `overLimit` where the
      *                                 address reached the class's failure number since it was asked.
      */
-    private function refuse(int $pluginRecordId, InstalledPlugin $plugin, IncomingCall $call, string $reason, string $callerAddress): Refusal|RefusalResponse
+    private function refuse(int $pluginRecordId, InstalledPlugin $plugin, IncomingWebhook $call, string $reason, string $callerAddress): Refusal|RefusalResponse
     {
         $this->rows->storeRefused($pluginRecordId, $call, $reason, SourceLimiter::countedAs($callerAddress));
         $this->log->warning('Incoming call refused', ['plugin' => $plugin->name()]);
@@ -225,10 +225,10 @@ final readonly class IncomingWebhookDoor
      * the setting allows, when the sender is to try again later; null when it is stored.
      *
      * @param  InstalledPlugin  $plugin  The plugin, which has a record.
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  bool  $signed  Whether its signature verified.
      */
-    private function unprovenRefusal(InstalledPlugin $plugin, IncomingCall $call, bool $signed): ?Refusal
+    private function unprovenRefusal(InstalledPlugin $plugin, IncomingWebhook $call, bool $signed): ?Refusal
     {
         $maxBytes = $this->settings->integer(IncomingWebhookSettings::UNPROVEN_BODY_BYTES);
         if (! $signed && strlen($call->body) > $maxBytes) {

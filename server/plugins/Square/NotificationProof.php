@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Plugins\Square;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -38,13 +38,13 @@ final readonly class NotificationProof
     /**
      * Prove a notification as it arrived.
      *
-     * @param  IncomingCall  $call  The call, with its headers.
+     * @param  IncomingWebhook  $call  The call, with its headers.
      * @param  SquareSettings  $settings  The signature key and the notification address.
-     * @return SquareNotification|CallProof|Refusal The notification, when it is Square's; a refused proof
-     *                                              saying why; a refusal with code `unavailable` when it
-     *                                              cannot be told now.
+     * @return SquareNotification|WebhookVerification|Refusal The notification, when it is Square's; a refused proof
+     *                                                        saying why; a refusal with code `unavailable` when it
+     *                                                        cannot be told now.
      */
-    public function prove(IncomingCall $call, SquareSettings $settings): SquareNotification|CallProof|Refusal
+    public function prove(IncomingWebhook $call, SquareSettings $settings): SquareNotification|WebhookVerification|Refusal
     {
         $missing = $settings->notificationRefusal();
         if ($missing !== null) {
@@ -52,18 +52,18 @@ final readonly class NotificationProof
         }
         $signature = $call->header(self::HEADER);
         if ($signature === null || $signature === '') {
-            return CallProof::refused('The call carries no signature of Square\'s.');
+            return WebhookVerification::refused('The call carries no signature of Square\'s.');
         }
         if (! hash_equals(self::signature((string) $settings->signatureKey, (string) $settings->notificationUrl, $call->body), $signature)) {
-            return CallProof::refused('The call\'s signature does not verify under the signature key and the notification address in the settings.');
+            return WebhookVerification::refused('The call\'s signature does not verify under the signature key and the notification address in the settings.');
         }
         $notification = SquareNotification::read($call->body);
         if (is_string($notification)) {
-            return CallProof::refused($notification);
+            return WebhookVerification::refused($notification);
         }
         $age = $call->receivedAt->getTimestamp() - $notification->createdAt->getTimestamp();
         if ($age > self::MADE_WITHIN_SECONDS || $age < -self::AHEAD_SECONDS) {
-            return CallProof::refused('The notification was not created recently.');
+            return WebhookVerification::refused('The notification was not created recently.');
         }
 
         return $notification;

@@ -261,7 +261,7 @@ final readonly class BackupMaker
             $reason = $unexpected instanceof BackupFailure ? $unexpected->getMessage() : 'The backup of the stored files stopped on an unexpected '.$unexpected::class.'.';
             $this->log->error('A backup of the stored files failed', ['batch' => $batch, 'reason' => $reason, ...($unexpected instanceof BackupFailure ? [] : ['exception' => $unexpected])]);
             if ($stored !== null && $destination->removes) {
-                $removed = $destination->destination->remove($stored);
+                $removed = $destination->destination->delete($stored);
                 if ($removed instanceof Refusal) {
                     $this->log->warning('A file of a failed backup could not be removed from the destination', ['destination' => $destination->name, 'backup' => $stored->name, 'reason' => $removed->message]);
                 }
@@ -335,18 +335,18 @@ final readonly class BackupMaker
      */
     private function store(ChosenDestination $destination, BackupObject $backup, string $batch): StoredBackup
     {
-        $stored = $destination->destination->store($backup);
+        $stored = $destination->destination->write($backup);
         if ($stored instanceof Refusal && $destination->lists && $destination->removes) {
             $this->log->warning('The destination did not take a backup, so older ones are removed to make room and it is offered again', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $stored->message]);
             $this->keepNewest($destination, max(1, $this->keepCount() - 1), $batch);
-            $stored = $destination->destination->store($backup);
+            $stored = $destination->destination->write($backup);
         }
         if ($stored instanceof Refusal) {
             throw new BackupFailure("The destination {$destination->name} did not take the backup: {$stored->message}");
         }
         if ($stored->sha256 !== $backup->sha256 || $stored->sizeBytes !== $backup->sizeBytes) {
             if ($destination->removes) {
-                $destination->destination->remove($stored);
+                $destination->destination->delete($stored);
             }
 
             throw new BackupFailure("The destination {$destination->name} holds something other than the backup it was sent.");
@@ -372,7 +372,7 @@ final readonly class BackupMaker
         if (! $destination->lists || ! $destination->removes) {
             return;
         }
-        $held = $destination->destination->stored();
+        $held = $destination->destination->list();
         if ($held instanceof Refusal) {
             $this->log->warning('The backups the destination holds could not be listed, so none was removed', ['destination' => $destination->name, 'reason' => $held->message]);
 
@@ -395,7 +395,7 @@ final readonly class BackupMaker
                     continue;
                 }
             }
-            $removed = $destination->destination->remove($backup);
+            $removed = $destination->destination->delete($backup);
             if ($removed instanceof Refusal) {
                 $this->log->warning('An old backup could not be removed', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $removed->message]);
             }
@@ -509,7 +509,7 @@ final readonly class BackupMaker
 
                     continue;
                 }
-                $removed = $destination->destination->remove($backup);
+                $removed = $destination->destination->delete($backup);
                 if ($removed instanceof Refusal) {
                     $this->log->warning('A file of a failed backup could not be removed from the destination', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $removed->message]);
                 }

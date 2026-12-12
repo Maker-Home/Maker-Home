@@ -69,7 +69,7 @@ final readonly class IntegrationWords
 
     /** What a backup plugin can do, by the value the API sends. */
     private const array BACKUP_ABILITIES = [
-        'givesBack' => 'Gives a backup back, to test a restore',
+        'downloads' => 'Downloads a backup, to test a restore',
         'lists' => 'Lists the backups it keeps',
         'removes' => 'Deletes old backups',
     ];
@@ -179,16 +179,16 @@ final readonly class IntegrationWords
      */
     public static function ability(Capability|string|null $capability, string $ability): ?string
     {
-        if (in_array($ability, ['asksBack', 'answersWithText'], true)) {
+        if (in_array($ability, ['verifiesWithSender', 'respondsWithBody'], true)) {
             return null;
         }
-        if ($ability === 'reportsFacts') {
+        if ($ability === 'reportsStatus') {
             return 'Tells you a few things about itself on this page';
         }
         if ($ability === 'addsAccessRule') {
             return 'Adds a check to access';
         }
-        if ($ability === 'connectsByOAuth') {
+        if ($ability === 'connectsWithOAuth') {
             return 'Connects by signing in at its company, with Connect on this page';
         }
         $words = match ($capability) {

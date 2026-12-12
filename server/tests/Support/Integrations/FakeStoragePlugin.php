@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support\Integrations;
 
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * under its name, gives them back, lists them in byte order and removes them, and refuses a name that is
  * not a plain path of segments, as a real store must.
  */
-final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
+final class FakeStoragePlugin implements PluginStatus, StorageInterface
 {
     /** One segment of a name, as the conformance suite holds every plugin to. */
     private const string SEGMENT = '/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}\z/';
@@ -43,9 +43,9 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
      * @param  StorageObject  $object  The object.
      */
     #[\Override]
-    public function put(StorageObject $object): StorageEntry|Refusal
+    public function put(StorageObject $object): StoredObject|Refusal
     {
-        if (! self::plain($object->name)) {
+        if (! self::plain($object->path)) {
             return self::outside();
         }
         $object->content->rewind();
@@ -56,27 +56,27 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
         if (strlen($bytes) !== $object->sizeBytes || hash('sha256', $bytes) !== $object->sha256) {
             return new Refusal(RefusalCode::Unavailable, 'The copy does not match the file it was made from.', 'The fake store checks what it is given.');
         }
-        $this->held[$object->name] = $bytes;
+        $this->held[$object->path] = $bytes;
 
-        return new StorageEntry($object->name, $object->sizeBytes, $object->sha256);
+        return new StoredObject($object->path, $object->sizeBytes, $object->sha256);
     }
 
     /**
-     * Give a held object's bytes back as a stream.
+     * Read a held object's bytes back as a stream.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function open(StorageEntry $entry): \SplFileObject|Refusal
+    public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
-        if (! self::plain($entry->location)) {
+        if (! self::plain($entry->path)) {
             return self::outside();
         }
-        if (! isset($this->held[$entry->location])) {
+        if (! isset($this->held[$entry->path])) {
             return StandardRefusals::notFound();
         }
         $stream = new \SplFileObject('php://temp', 'w+b');
-        $stream->fwrite($this->held[$entry->location]);
+        $stream->fwrite($this->held[$entry->path]);
         $stream->rewind();
 
         return $stream;
@@ -85,42 +85,42 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
     /**
      * Whether it holds an object.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function holds(StorageEntry $entry): bool|Refusal
+    public function exists(StoredObject $entry): bool|Refusal
     {
-        return self::plain($entry->location) ? isset($this->held[$entry->location]) : self::outside();
+        return self::plain($entry->path) ? isset($this->held[$entry->path]) : self::outside();
     }
 
     /**
-     * Remove a held object.
+     * Delete a held object.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function remove(StorageEntry $entry): true|Refusal
+    public function delete(StoredObject $entry): true|Refusal
     {
-        if (! self::plain($entry->location)) {
+        if (! self::plain($entry->path)) {
             return self::outside();
         }
-        if (! isset($this->held[$entry->location])) {
+        if (! isset($this->held[$entry->path])) {
             return StandardRefusals::notFound();
         }
-        unset($this->held[$entry->location]);
+        unset($this->held[$entry->path]);
 
         return true;
     }
 
     /**
-     * The locations it holds, in byte order, a page at a time.
+     * The paths it holds, in byte order, a page at a time.
      *
      * @param  ?string  $after  The last location of the page before.
      * @param  int  $limit  The most to answer.
      * @return list<string>
      */
     #[\Override]
-    public function held(?string $after, int $limit): array
+    public function list(?string $after, int $limit): array
     {
         $locations = array_map(strval(...), array_keys($this->held));
         usort($locations, strcmp(...));
@@ -154,12 +154,12 @@ final class FakeStoragePlugin implements PluginFactReporter, StorageInterface
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake store in memory')];
     }

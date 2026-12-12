@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
@@ -31,15 +30,16 @@ use App\Contracts\Capabilities\PaymentSubscriptionPayment;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
@@ -85,7 +85,7 @@ use PHPUnit\Framework\TestCase;
  * and never answer a refusal, are found by the system's own id, and taken or given back no second time
  * when the same request is sent again.
  *
- * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::keep()})
+ * For one that receives calls, what is kept of a call reporting a charge ({@see WebhookReceiver::redact()})
  * is what asking back and processing are handed, as the system hands them; it holds nothing the card
  * check reads as a card's number and none of the details of a card the subclass says its call carries
  * ({@see neverKept()}), and processing it reports the charge. The same holds of each other type of call
@@ -197,7 +197,7 @@ abstract class PaymentInterfaceConformance extends TestCase
      * @param  string  $callId  The call's own id at its sender.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    abstract protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingCall;
+    abstract protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): ?IncomingWebhook;
 
     /**
      * How a plugin that receives calls proves a genuine call reporting a charge: false at the door, by
@@ -242,7 +242,7 @@ abstract class PaymentInterfaceConformance extends TestCase
      * the texts of it that are never kept, and how many reports processing what is kept of it gives.
      * Empty for a plugin that receives no calls.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     abstract protected function sampleCalls(): array;
 
@@ -875,16 +875,16 @@ abstract class PaymentInterfaceConformance extends TestCase
         $first = $this->proven($plugin, $call);
         $again = $this->proven($plugin, $this->chargeCall($charge, 'call-'.$charge->reference, $at->modify('+30 seconds')) ?? $call);
         $stored = $this->kept($plugin, $call);
-        $processed = [$plugin->process($stored), $plugin->process($stored)];
+        $processed = [$plugin->handle($stored), $plugin->handle($stored)];
 
-        $this->assertSame([CallProofVerdict::Proven, CallProofVerdict::Proven], [$first->verdict, $again->verdict]);
+        $this->assertSame([WebhookVerificationStatus::Verified, WebhookVerificationStatus::Verified], [$first->status, $again->status]);
         if ($this->provesByAskingBack()) {
-            $this->assertNotNull($first->senderCallId, 'A report proven by asking back is named, since no age rule stops it being posted again.');
+            $this->assertNotNull($first->eventId, 'A report proven by asking back is named, since no age rule stops it being posted again.');
         }
-        $this->assertSame([$first->recordKey, $first->senderCallId], [$again->recordKey, $again->senderCallId], 'The same call is named the same each time, so the door takes it once.');
-        $this->assertContainsOnlyInstancesOf(ProcessedCall::class, $processed);
-        $this->assertInstanceOf(ProcessedCall::class, $processed[0]);
-        $this->assertInstanceOf(ProcessedCall::class, $processed[1]);
+        $this->assertSame([$first->recordKey, $first->eventId], [$again->recordKey, $again->eventId], 'The same call is named the same each time, so the door takes it once.');
+        $this->assertContainsOnlyInstancesOf(WebhookResult::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed[0]);
+        $this->assertInstanceOf(WebhookResult::class, $processed[1]);
         $this->assertCount(1, $processed[0]->reports);
         $this->assertEquals($processed[0]->reports, $processed[1]->reports, 'Processing it again answers the same report, which the core takes once.');
         $report = $processed[0]->reports[0];
@@ -907,7 +907,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         }
         $this->assertInstanceOf(WebhookReceiver::class, $plugin);
         $this->assertNotSame([], $this->neverKept(), 'A plugin that receives calls says what of a card its call carries.');
-        $this->assertSame(CallProofVerdict::Proven, $this->proven($plugin, $call)->verdict);
+        $this->assertSame(WebhookVerificationStatus::Verified, $this->proven($plugin, $call)->status);
 
         $kept = $this->kept($plugin, $call);
 
@@ -916,8 +916,8 @@ abstract class PaymentInterfaceConformance extends TestCase
             $this->assertStringContainsString($text, $call->body, 'A detail never kept is one the call carries.');
             $this->assertStringNotContainsString($text, $kept->body, 'What is kept of a call holds a detail of a card that is never kept.');
         }
-        $processed = $plugin->process($kept);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $processed = $plugin->handle($kept);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);
@@ -937,7 +937,7 @@ abstract class PaymentInterfaceConformance extends TestCase
         $types = [];
 
         foreach ($samples as $index => [$call, $never, $reports]) {
-            $this->assertSame(CallProofVerdict::Proven, $this->proven($plugin, $call, false)->verdict, "Sample call {$index} is proven.");
+            $this->assertSame(WebhookVerificationStatus::Verified, $this->proven($plugin, $call, false)->status, "Sample call {$index} is proven.");
             $kept = $this->kept($plugin, $call);
 
             $this->assertFalse(KeptCallCardCheck::holds($kept->body, $call, $plugin), "What is kept of sample call {$index} holds what could be a card's number, read as the guard reads it.");
@@ -945,8 +945,8 @@ abstract class PaymentInterfaceConformance extends TestCase
                 $this->assertStringContainsString($text, $call->body, "A detail never kept is one sample call {$index} carries.");
                 $this->assertStringNotContainsString($text, $kept->body, "What is kept of sample call {$index} holds a detail of a card that is never kept.");
             }
-            $processed = $plugin->process($kept);
-            $this->assertInstanceOf(ProcessedCall::class, $processed, "What is kept of sample call {$index} is processed.");
+            $processed = $plugin->handle($kept);
+            $this->assertInstanceOf(WebhookResult::class, $processed, "What is kept of sample call {$index} is processed.");
             $this->assertCount($reports, $processed->reports, "What is kept of sample call {$index} gives the reports the call gives.");
             foreach ($processed->reports as $report) {
                 if ($report instanceof PaymentReport) {
@@ -970,15 +970,15 @@ abstract class PaymentInterfaceConformance extends TestCase
      * idempotency key, the same each time it is handed.
      *
      * @param  WebhookReceiver  $receiver  The plugin, receiving.
-     * @param  IncomingCall  $call  The call as it arrives.
+     * @param  IncomingWebhook  $call  The call as it arrives.
      */
-    protected function kept(WebhookReceiver $receiver, IncomingCall $call): IncomingCall
+    protected function kept(WebhookReceiver $receiver, IncomingWebhook $call): IncomingWebhook
     {
-        $kept = $receiver->keep($call);
+        $kept = $receiver->redact($call);
 
         $this->assertIsString($kept, 'A plugin says what is kept of a call it took.');
 
-        return new IncomingCall($kept, $call->contentType, array_intersect_key($call->headers, array_flip($this->keptHeaders())), $call->receivedAt, 'StoredCallRow00000000001');
+        return new IncomingWebhook($kept, $call->contentType, array_intersect_key($call->headers, array_flip($this->keptHeaders())), $call->receivedAt, 'StoredCallRow00000000001');
     }
 
     /**
@@ -991,27 +991,27 @@ abstract class PaymentInterfaceConformance extends TestCase
      * type does.
      *
      * @param  WebhookReceiver  $receiver  The plugin, receiving.
-     * @param  IncomingCall  $call  The call as it arrives.
+     * @param  IncomingWebhook  $call  The call as it arrives.
      * @param  bool  $ofACharge  True for a call reporting a charge, false for a sample of another type.
      */
-    private function proven(WebhookReceiver $receiver, IncomingCall $call, bool $ofACharge = true): CallProof
+    private function proven(WebhookReceiver $receiver, IncomingWebhook $call, bool $ofACharge = true): WebhookVerification
     {
-        $atDoor = $receiver->prove($call);
+        $atDoor = $receiver->verify($call);
 
-        $this->assertInstanceOf(CallProof::class, $atDoor);
-        $byAskingBack = $ofACharge ? $this->provesByAskingBack() : $atDoor->verdict === CallProofVerdict::AskBack;
+        $this->assertInstanceOf(WebhookVerification::class, $atDoor);
+        $byAskingBack = $ofACharge ? $this->provesByAskingBack() : $atDoor->status === WebhookVerificationStatus::VerifyWithSender;
         if (! $byAskingBack) {
-            $this->assertNotSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A plugin that proves at the door answers proven or refused there.');
+            $this->assertNotSame(WebhookVerificationStatus::VerifyWithSender, $atDoor->status, 'A plugin that proves at the door answers proven or refused there.');
 
             return $atDoor;
         }
-        $this->assertSame(CallProofVerdict::AskBack, $atDoor->verdict, 'A call proven by asking back is answered ask back at the door.');
-        $askedBack = $receiver->askBack($this->kept($receiver, $call));
+        $this->assertSame(WebhookVerificationStatus::VerifyWithSender, $atDoor->status, 'A call proven by asking back is answered ask back at the door.');
+        $askedBack = $receiver->verifyWithSender($this->kept($receiver, $call));
 
-        $this->assertInstanceOf(CallProof::class, $askedBack);
-        if ($askedBack->verdict === CallProofVerdict::Proven) {
+        $this->assertInstanceOf(WebhookVerification::class, $askedBack);
+        if ($askedBack->status === WebhookVerificationStatus::Verified) {
             $this->assertSame($atDoor->recordKey, $askedBack->recordKey, 'A call proven by asking back is about the record the door named.');
-            $this->assertNotNull($askedBack->senderCallId, 'A call proven by asking back names the sender\'s id for it.');
+            $this->assertNotNull($askedBack->eventId, 'A call proven by asking back names the sender\'s id for it.');
         }
 
         return $askedBack;

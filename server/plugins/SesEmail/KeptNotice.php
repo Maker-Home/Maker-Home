@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 
 /**
  * What is kept of a notice Amazon's notice service posted (docs/design.md INT-9, LOG-3): the whole body. A
@@ -16,9 +16,9 @@ final readonly class KeptNotice
     /**
      * What is kept of a notice: its body, whole.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    public static function of(IncomingCall $call): string
+    public static function of(IncomingWebhook $call): string
     {
         return $call->body;
     }

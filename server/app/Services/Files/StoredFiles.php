@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Files;
 
 use App\Contracts\AuditedRecord;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Permissions\RecordOfPerson;
 use App\Contracts\RandomSource;
@@ -194,7 +194,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         $local->rewind();
         $entry = $storage->put(new StorageObject($name, $local, $taken->keptSizeBytes, $taken->keptSha256));
         if ($entry instanceof Refusal) {
-            $this->removeKept($recordId, new StorageEntry($name, $taken->keptSizeBytes, $taken->keptSha256));
+            $this->removeKept($recordId, new StoredObject($name, $taken->keptSizeBytes, $taken->keptSha256));
 
             return $this->refusedBy($plugin->name(), 'put', $entry, 'The file cannot be kept now.');
         }
@@ -214,7 +214,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
             'size_bytes' => $taken->sizeBytes,
             'sha256' => $declared->encrypted ? null : $taken->sha256,
             'plugin_id' => $recordId,
-            'location' => $entry->location,
+            'location' => $entry->path,
             'kept_size_bytes' => $entry->sizeBytes,
             'kept_sha256' => $entry->sha256,
             'encrypted_key' => $encryptedKey,
@@ -305,7 +305,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         if ($file === null) {
             return StandardRefusals::notFound();
         }
-        $kept = $this->openKept($file->plugin_id, new StorageEntry($file->location, $file->kept_size_bytes, $file->kept_sha256));
+        $kept = $this->openKept($file->plugin_id, new StoredObject($file->location, $file->kept_size_bytes, $file->kept_sha256));
         if ($kept instanceof Refusal) {
             $this->log->warning('A stored file could not be opened', ['storedFileId' => $file->public_id]);
 
@@ -427,16 +427,16 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * was removed, or after the change that kept it rolled back. One already gone is removed.
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  StorageEntry  $entry  Where it keeps the file.
+     * @param  StoredObject  $entry  Where it keeps the file.
      * @return true|Refusal A refusal with code `unavailable` when the plugin cannot remove it now.
      */
-    public function removeKept(int $pluginRecordId, StorageEntry $entry): true|Refusal
+    public function removeKept(int $pluginRecordId, StoredObject $entry): true|Refusal
     {
         $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
-        $removed = $storage[1]->remove($entry);
+        $removed = $storage[1]->delete($entry);
         if ($removed instanceof Refusal && $removed->code === RefusalCode::NotFound) {
             return true;
         }
@@ -453,16 +453,16 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * the files ({@see StoredFilesBackup}), which never decrypts one.
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  StorageEntry  $entry  Where it keeps the file.
+     * @param  StoredObject  $entry  Where it keeps the file.
      * @return \SplFileObject|Refusal A refusal with code `unavailable` when the plugin does not give it.
      */
-    public function openKept(int $pluginRecordId, StorageEntry $entry): \SplFileObject|Refusal
+    public function openKept(int $pluginRecordId, StoredObject $entry): \SplFileObject|Refusal
     {
         $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
-        $kept = $storage[1]->open($entry);
+        $kept = $storage[1]->readStream($entry);
 
         return $kept instanceof Refusal ? $this->refusedBy($storage[0], 'open', $kept, 'The file cannot be opened now.') : $kept;
     }
@@ -471,16 +471,16 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * Whether a plugin holds a file, for a backup's restore.
      *
      * @param  int  $pluginRecordId  The plugin's record.
-     * @param  StorageEntry  $entry  Where it keeps the file.
+     * @param  StoredObject  $entry  Where it keeps the file.
      * @return bool|Refusal A refusal with code `unavailable` when the plugin cannot say.
      */
-    public function holdsKept(int $pluginRecordId, StorageEntry $entry): bool|Refusal
+    public function holdsKept(int $pluginRecordId, StoredObject $entry): bool|Refusal
     {
         $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
             return $storage;
         }
-        $holds = $storage[1]->holds($entry);
+        $holds = $storage[1]->exists($entry);
 
         return $holds instanceof Refusal ? $this->refusedBy($storage[0], 'holds', $holds, 'Whether the file is kept cannot be said now.') : $holds;
     }
@@ -492,9 +492,9 @@ final readonly class StoredFiles implements PersonReferenceHolder
      *
      * @param  int  $pluginRecordId  The plugin's record.
      * @param  StorageObject  $object  The file as it is kept, under the location its record names.
-     * @return StorageEntry|Refusal A refusal with code `unavailable` when the plugin does not take it.
+     * @return StoredObject|Refusal A refusal with code `unavailable` when the plugin does not take it.
      */
-    public function putKept(int $pluginRecordId, StorageObject $object): StorageEntry|Refusal
+    public function putKept(int $pluginRecordId, StorageObject $object): StoredObject|Refusal
     {
         $storage = $this->keeping($pluginRecordId);
         if ($storage instanceof Refusal) {
@@ -525,7 +525,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         $found = [];
         $after = null;
         do {
-            $page = $storage[1]->held($after, self::PAGE);
+            $page = $storage[1]->list($after, self::PAGE);
             if ($page instanceof Refusal) {
                 return $this->refusedBy($storage[0], 'held', $page, 'What the plugin holds cannot be listed now.');
             }

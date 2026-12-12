@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Integrations;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PaymentCardDigits;
@@ -47,22 +47,22 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
     ) {}
 
     /**
-     * Prove a call at the door, guarded.
+     * Verify a call at the door, guarded.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
-        $asksBack = $this->plugin->can(WebhookReceiverAbility::AsksBack);
-        $answersWithText = $this->plugin->can(WebhookReceiverAbility::AnswersWithText);
+        $verifiesWithSender = $this->plugin->can(WebhookReceiverAbility::VerifiesWithSender);
+        $respondsWithBody = $this->plugin->can(WebhookReceiverAbility::RespondsWithBody);
         $payments = $this->words !== null;
 
         return $this->guard->call(
             $this->plugin,
-            'webhookReceiver.prove',
-            $this->held('webhookReceiver.prove', fn (): CallProof|Refusal => $this->inner->prove($call)),
-            static fn (mixed $answer): bool => $answer instanceof CallProof && ($asksBack || $answer->verdict !== CallProofVerdict::AskBack) && ($answersWithText || $answer->answer === null)
+            'webhookReceiver.verify',
+            $this->held('webhookReceiver.verify', fn (): WebhookVerification|Refusal => $this->inner->verify($call)),
+            static fn (mixed $answer): bool => $answer instanceof WebhookVerification && ($verifiesWithSender || $answer->status !== WebhookVerificationStatus::VerifyWithSender) && ($respondsWithBody || $answer->response === null)
                 && (! $payments || self::holdsNoCard($answer)),
         );
     }
@@ -72,65 +72,65 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
      * plugin's own text is held to, so an answer that could hold a card's number is nonsense and
      * nothing of the call is stored.
      *
-     * Of a call nobody has proven, one the door is to store for its sender to be asked back, the bytes
+     * Of a call nobody has verified, one the door is to store for its sender to be asked back, the bytes
      * are a stranger's: what its plugin keeps of them that fails the card check, or a keep that throws
      * on them, is the caller's doing and not the plugin's (SEC-26, INT-11). It is answered as a refusal
      * with code `noCredential`, no fault is recorded, and the door stores the call refused and counts it
      * against its address. A throw of the database is the plugin's fault whatever the call, since it
      * leaves the transaction unusable.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
-     * @param  bool  $proven  Whether it was proven at the door; false for one to be asked back.
+     * @param  IncomingWebhook  $call  The call as it arrived.
+     * @param  bool  $verified  Whether it was verified at the door; false for one to be verified with its sender.
      */
     #[\Override]
-    public function keep(IncomingCall $call, bool $proven = true): string|Refusal
+    public function redact(IncomingWebhook $call, bool $verified = true): string|Refusal
     {
         $payments = $this->words !== null;
         $keeps = fn (mixed $answer): bool => is_string($answer) && (! $payments || ! KeptCallCardCheck::holds($answer, $call, $this->inner));
-        $kept = $this->held('webhookReceiver.keep', fn (): string|Refusal => $this->inner->keep($call));
+        $kept = $this->held('webhookReceiver.redact', fn (): string|Refusal => $this->inner->redact($call));
 
         return $this->guard->call(
             $this->plugin,
-            'webhookReceiver.keep',
-            $proven ? $kept : self::keptOfAStranger($kept, $keeps),
+            'webhookReceiver.redact',
+            $verified ? $kept : self::keptOfAStranger($kept, $keeps),
             $keeps,
         );
     }
 
     /**
-     * Prove a stored call by asking its sender back, guarded.
+     * Verify a stored call by asking its sender, guarded.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      *
      * @throws \LogicException When the plugin does not declare that it asks back.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
-        if (! $this->plugin->can(WebhookReceiverAbility::AsksBack)) {
+        if (! $this->plugin->can(WebhookReceiverAbility::VerifiesWithSender)) {
             throw new \LogicException("The plugin {$this->plugin->name()} does not ask back.");
         }
         $payments = $this->words !== null;
 
         return $this->guard->call(
             $this->plugin,
-            'webhookReceiver.askBack',
-            $this->held('webhookReceiver.askBack', fn (): CallProof|Refusal => $this->inner->askBack($call)),
-            static fn (mixed $answer): bool => $answer instanceof CallProof && $answer->verdict !== CallProofVerdict::AskBack && $answer->answer === null
-                && ($answer->verdict !== CallProofVerdict::Proven || $answer->senderCallId !== null)
+            'webhookReceiver.verifyWithSender',
+            $this->held('webhookReceiver.verifyWithSender', fn (): WebhookVerification|Refusal => $this->inner->verifyWithSender($call)),
+            static fn (mixed $answer): bool => $answer instanceof WebhookVerification && $answer->status !== WebhookVerificationStatus::VerifyWithSender && $answer->response === null
+                && ($answer->status !== WebhookVerificationStatus::Verified || $answer->eventId !== null)
                 && (! $payments || self::holdsNoCard($answer)),
         );
     }
 
     /**
-     * Process a proven call, guarded.
+     * Handle a verified call, guarded.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
-        return $this->guard->call($this->plugin, 'webhookReceiver.process', $this->held('webhookReceiver.process', fn (): ProcessedCall|Refusal => $this->inner->process($call)), fn (mixed $answer): bool => $answer instanceof ProcessedCall && PaymentReportHandOver::fits($this->plugin, $answer));
+        return $this->guard->call($this->plugin, 'webhookReceiver.handle', $this->held('webhookReceiver.handle', fn (): WebhookResult|Refusal => $this->inner->handle($call)), fn (mixed $answer): bool => $answer instanceof WebhookResult && PaymentReportHandOver::fits($this->plugin, $answer));
     }
 
     /**
@@ -139,11 +139,11 @@ final readonly class GuardedWebhookReceiver implements WebhookReceiver
      * sender's id, which outlives the call's body, holds nothing the card check reads as a card's number
      * (PAY-1, R313, R317). A proof that fails either is nonsense.
      *
-     * @param  CallProof  $proof  The proof.
+     * @param  WebhookVerification  $proof  The proof.
      */
-    private static function holdsNoCard(CallProof $proof): bool
+    private static function holdsNoCard(WebhookVerification $proof): bool
     {
-        return PaymentFields::isWords($proof->reason) && ($proof->senderCallId === null || ! PaymentCardDigits::otherText()->holds($proof->senderCallId));
+        return PaymentFields::isWords($proof->reason) && ($proof->eventId === null || ! PaymentCardDigits::otherText()->holds($proof->eventId));
     }
 
     /**

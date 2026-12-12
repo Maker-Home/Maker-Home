@@ -5,7 +5,7 @@
   "capability": "accountingExporterInterface",
   "contractVersion": "1",
   "class": "Plugins\\QuickBooks\\QuickBooksPlugin",
-  "abilities": ["connectsByOAuth", "reportsFacts", "reconcilesFeed", "reportsBalances"],
+  "abilities": ["connectsWithOAuth", "reportsStatus", "reconcilesFeed", "reportsBalances"],
   "settings": [
     {"key": "clientId", "type": "text", "secret": false, "needed": true, "description": "The Client ID of the app made for this system in Intuit's developer portal, under Keys and credentials: the production one, or the development one while the sandbox is on."},
     {"key": "clientSecret", "type": "text", "secret": true, "needed": true, "description": "The app's Client Secret, from the same page."},

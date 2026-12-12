@@ -17,7 +17,7 @@ use App\Support\Integrations\PaymentFields;
  *
  * The gateway signs nothing it posts, and its reference says anyone can post to that address, so an
  * event that arrives proves nothing by itself: it names the event, and the gateway is asked for that
- * event by its id ({@see AffiniPayPlugin::askBack()}). Of a call only the event's id and type are kept
+ * event by its id ({@see AffiniPayPlugin::verifyWithSender()}). Of a call only the event's id and type are kept
  * ({@see KeptEvent}), and what is reported is worked out from the gateway's own copy alone
  * ({@see report()}), read again when the call is processed; the caller's copy is read at the door for the
  * record it names, and for nothing else.

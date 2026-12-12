@@ -4,21 +4,21 @@ declare(strict_types=1);
 
 namespace Plugins\Twilio;
 
-use App\Contracts\Capabilities\CallAnswer;
-use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\DeliveryReport;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResponse;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\MessageChannel;
@@ -202,18 +202,18 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     }
 
     /**
-     * Prove a call by its signature, then name the record it is about and Twilio's own id for it: for a
+     * Verify a call by its signature, then name the record it is about and Twilio's own id for it: for a
      * delivery state, its message, named with its status, answered with no body; for a message, the number
      * it came from, named by the message, answered with an empty TwiML document so that Twilio sends
-     * nothing back. A call for another account is refused; a signed call of neither type is proven and
+     * nothing back. A call for another account is refused; a signed call of neither type is verified and
      * needs nothing done.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
-     * @return CallProof|Refusal A refusal with code `unavailable` when the settings are not complete, or
-     *                           the call names a signing key that is not the one set.
+     * @param  IncomingWebhook  $call  The call as it arrived.
+     * @return WebhookVerification|Refusal A refusal with code `unavailable` when the settings are not complete, or
+     *                                     the call names a signing key that is not the one set.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $settings = TwilioSettings::read($this->context->settings);
         $missing = $settings->callsRefusal();
@@ -227,61 +227,61 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
 
             return self::unavailable('A call from Twilio names a signing key that is not the one in the plugin\'s settings. Set the key\'s id and its secret.', 'The plugin cannot prove the call now.');
         }
-        if ($checked instanceof CallProof) {
+        if ($checked instanceof WebhookVerification) {
             return $checked;
         }
         if ($form->field('AccountSid') !== $settings->accountSid) {
-            return CallProof::refused('The call is for an account other than the one in the settings.');
+            return WebhookVerification::refused('The call is for an account other than the one in the settings.');
         }
         $id = $form->messageId();
 
         return match ($form->type()) {
             TwilioCall::STATE => $id === null || $form->status() === null
-                ? CallProof::proven('unreadableState')
-                : CallProof::proven($id, null, $id.':'.$form->status()),
-            TwilioCall::MESSAGE => CallProof::proven(self::numberKey($form->field('From')), self::NO_REPLY, $id, CallAnswer::XML_TYPE),
-            default => CallProof::proven('otherCall'),
+                ? WebhookVerification::verified('unreadableState')
+                : WebhookVerification::verified($id, null, $id.':'.$form->status()),
+            TwilioCall::MESSAGE => WebhookVerification::verified(self::numberKey($form->field('From')), self::NO_REPLY, $id, WebhookResponse::XML_TYPE),
+            default => WebhookVerification::verified('otherCall'),
         };
     }
 
     /**
      * What is kept of a call ({@see KeptCall}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptCall::of(TwilioCall::read($call->body));
     }
 
     /**
-     * Twilio signs every call, so none is asked back.
+     * Twilio signs every call, so none is verified with its sender.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification
     {
-        return CallProof::refused('Twilio signs every call, so none is asked back.');
+        return WebhookVerification::refused('Twilio signs every call, so none is asked back.');
     }
 
     /**
-     * Hand what a proven call reports to the core: a failed delivery state as a bounce, a number that
+     * Hand what a verified call reports to the core: a failed delivery state as a bounce, a number that
      * opted out at Twilio as a stop as well, and a reply of stop or help as itself.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal The core's refusal when it cannot take a report or a reply now.
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal The core's refusal when it cannot take a report or a reply now.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $form = TwilioCall::read($call->body);
 
         return match ($form->type()) {
             TwilioCall::STATE => $this->processState($form, $call->receivedAt),
             TwilioCall::MESSAGE => $this->processMessage($form),
-            default => new ProcessedCall('The call is neither a text\'s delivery state nor a message, so nothing was done.'),
+            default => new WebhookResult('The call is neither a text\'s delivery state nor a message, so nothing was done.'),
         };
     }
 
@@ -291,16 +291,16 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      * @param  TwilioCall  $form  The state.
      * @param  \DateTimeImmutable  $arrived  When the call arrived, the report's moment: Twilio gives none.
      */
-    private function processState(TwilioCall $form, \DateTimeImmutable $arrived): ProcessedCall|Refusal
+    private function processState(TwilioCall $form, \DateTimeImmutable $arrived): WebhookResult|Refusal
     {
         $status = $form->status();
         if ($status === null) {
-            return new ProcessedCall('The delivery state cannot be read, so nothing was done.');
+            return new WebhookResult('The delivery state cannot be read, so nothing was done.');
         }
         $code = $form->errorCode();
         $fault = DeliveryFaults::of($status, $code);
         if ($fault === null) {
-            return new ProcessedCall("Twilio says a text is {$status}, which reports nothing.");
+            return new WebhookResult("Twilio says a text is {$status}, which reports nothing.");
         }
         $to = trim((string) $form->field('To'));
         $id = $form->messageId();
@@ -312,7 +312,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
         }
         $withCode = $code === null ? '' : " with error {$code}";
         if ($to === '' || $id === null) {
-            return new ProcessedCall("Twilio says a text failed{$withCode} and names no number, so no report could be made.");
+            return new WebhookResult("Twilio says a text failed{$withCode} and names no number, so no report could be made.");
         }
         if ($fault->senderAtFault) {
             $this->alert('senderFault:'.$code, 'Twilio did not deliver a text for a fault of the sender\'s, not the number\'s', ['errorCode' => $code]);
@@ -322,7 +322,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
             return $taken;
         }
 
-        return new ProcessedCall("Twilio says a text failed{$withCode}, and a ".($fault->permanent ? 'lasting' : 'passing').' bounce was reported'.($fault->stops ? ' with a stop at the number.' : '.'));
+        return new WebhookResult("Twilio says a text failed{$withCode}, and a ".($fault->permanent ? 'lasting' : 'passing').' bounce was reported'.($fault->stops ? ' with a stop at the number.' : '.'));
     }
 
     /**
@@ -330,22 +330,22 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
      *
      * @param  TwilioCall  $form  The message.
      */
-    private function processMessage(TwilioCall $form): ProcessedCall|Refusal
+    private function processMessage(TwilioCall $form): WebhookResult|Refusal
     {
         $reply = $form->reply();
         if ($reply !== TwilioCall::STOP && $reply !== TwilioCall::HELP) {
-            return new ProcessedCall('A message that is neither stop nor help needs nothing done.');
+            return new WebhookResult('A message that is neither stop nor help needs nothing done.');
         }
         $from = trim((string) $form->field('From'));
         if ($from === '') {
-            return new ProcessedCall("A reply of {$reply} names no number, so nothing was done.");
+            return new WebhookResult("A reply of {$reply} names no number, so nothing was done.");
         }
         $taken = $reply === TwilioCall::STOP ? $this->replies->stop($from) : $this->replies->help($from);
         if ($taken instanceof Refusal) {
             return $taken;
         }
 
-        return new ProcessedCall("A reply of {$reply} was taken.");
+        return new WebhookResult("A reply of {$reply} was taken.");
     }
 
     /**
@@ -403,7 +403,7 @@ final readonly class TwilioPlugin implements MessageTransportInterface, WebhookR
     {
         $from = trim((string) $from);
 
-        return $from !== '' && mb_strlen($from) <= CallProof::RECORD_KEY_MAX_LENGTH && preg_match('/[\x00-\x1F\x7F]/', $from) === 0 ? $from : 'unreadableMessage';
+        return $from !== '' && mb_strlen($from) <= WebhookVerification::RECORD_KEY_MAX_LENGTH && preg_match('/[\x00-\x1F\x7F]/', $from) === 0 ? $from : 'unreadableMessage';
     }
 
     /**

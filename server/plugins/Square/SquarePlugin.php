@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Square;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
@@ -28,9 +27,10 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -535,59 +535,59 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
     }
 
     /**
-     * Prove a notification Square posted, and name the payment it is about.
+     * Verify a notification Square posted, and name the payment it is about.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $proven = $this->proof->prove($call, $this->settings());
 
-        return $proven instanceof SquareNotification ? CallProof::proven($proven->recordKey, null, $proven->eventId) : $proven;
+        return $proven instanceof SquareNotification ? WebhookVerification::verified($proven->recordKey, null, $proven->eventId) : $proven;
     }
 
     /**
      * What is kept of a call ({@see KeptNotification}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptNotification::of($call);
     }
 
     /**
-     * Square signs every notification, so none is asked back.
+     * Square signs every notification, so none is verified with its sender.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification
     {
-        return CallProof::refused('Square signs every notification, so none is asked back.');
+        return WebhookVerification::refused('Square signs every notification, so none is asked back.');
     }
 
     /**
-     * Process a proven notification: answer what it reports, which the core takes. For a refund or a
+     * Handle a verified notification: answer what it reports, which the core takes. For a refund or a
      * dispute it reads, once, the payment named, to tell one of its own application's from a register
      * sale's; it acts on nothing and keeps nothing, so processing it again answers the same.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal A refusal with code `unavailable` for a notification whose object
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal A refusal with code `unavailable` for a notification whose object
      *                               cannot be read as the plugin's API version gives it, settings that are not
      *                               complete, or a payment named that Square cannot show now; the call
      *                               then waits to be replayed.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $notification = SquareNotification::read($call->body);
         if (is_string($notification)) {
-            return new ProcessedCall('The call is not a notification of Square\'s, so nothing was done.');
+            return new WebhookResult('The call is not a notification of Square\'s, so nothing was done.');
         }
         $settings = $this->settings();
         $named = null;
@@ -608,13 +608,13 @@ final readonly class SquarePlugin implements PaymentInterface, PaymentOutsideRep
         }
         $report = $this->translation->of($notification, $settings->applicationId, $named);
         if (is_string($report)) {
-            return new ProcessedCall($report);
+            return new WebhookResult($report);
         }
         if ($report instanceof Refusal) {
             return $report;
         }
 
-        return new ProcessedCall("Square's {$notification->type} reports a {$report->type->value}.", [$report]);
+        return new WebhookResult("Square's {$notification->type} reports a {$report->type->value}.", [$report]);
     }
 
     /**

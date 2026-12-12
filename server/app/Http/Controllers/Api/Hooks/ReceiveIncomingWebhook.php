@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Hooks;
 
-use App\Contracts\Capabilities\CallAnswer;
+use App\Contracts\Capabilities\WebhookResponse;
 use App\Http\Requests\Hooks\ReceiveIncomingWebhookRequest;
 use App\Services\IncomingWebhooks\IncomingWebhookDoor;
 use App\Support\Api\AddressFacts;
@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
  * answer has no body, but for a proven call whose plugin declares that it answers so and gave a short
  * text for its sender to read, such as the answer to an address check, which is sent as plain text, or a
  * short XML document where its sender reads one, a few printable characters at most
- * ({@see CallAnswer::MAX_LENGTH}). It is public: the call carries no
+ * ({@see WebhookResponse::MAX_LENGTH}). It is public: the call carries no
  * credential of this API, only the plugin's own proof.
  *
  * The door proves every call first, and stores a proven call whatever its address's count, since a
@@ -63,7 +63,7 @@ final readonly class ReceiveIncomingWebhook
 
         return match (true) {
             $received === true => null,
-            $received instanceof CallAnswer => new OpaqueAnswer($received),
+            $received instanceof WebhookResponse => new OpaqueAnswer($received),
             default => $received,
         };
     }

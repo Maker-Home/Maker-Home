@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\TextReplies;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\TextReplyCases;
 
@@ -35,25 +35,25 @@ final class BrokenTextReceiver implements WebhookReceiver
     ) {}
 
     /**
-     * Prove every reply, named by its id.
+     * Verify every reply, named by its id.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function verify(IncomingWebhook $call): WebhookVerification
     {
         $data = self::data($call->body);
 
-        return CallProof::proven($data['from'] ?? 'unknown', null, $data['id'] ?? null);
+        return WebhookVerification::verified($data['from'] ?? 'unknown', null, $data['id'] ?? null);
     }
 
     /**
      * Keep a stop or a request for help as its number and which, and any other reply as its id alone.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         if ($this->flaw === BrokenTextReplyFlaw::KeepsTheWords) {
             return $call->body;
@@ -65,29 +65,29 @@ final class BrokenTextReceiver implements WebhookReceiver
     }
 
     /**
-     * Nothing is asked back.
+     * Nothing is verified with its sender.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification
     {
-        return CallProof::refused('Every reply is proven at the door.');
+        return WebhookVerification::refused('Every reply is proven at the door.');
     }
 
     /**
      * Hand a stop or a request for help to the core.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $data = self::data($call->body);
         $reply = $data['reply'] ?? $this->replyOf($data['words'] ?? '');
         $from = $data['from'] ?? null;
         if ($reply === null || $from === null || ($reply === 'stop' && $this->flaw === BrokenTextReplyFlaw::TellsNoStop)) {
-            return new ProcessedCall('Nothing to do.');
+            return new WebhookResult('Nothing to do.');
         }
         if ($reply === 'stop' && $this->flaw !== BrokenTextReplyFlaw::StopIsHelp) {
             $this->stopsWorked++;
@@ -99,7 +99,7 @@ final class BrokenTextReceiver implements WebhookReceiver
             return $taken;
         }
 
-        return new ProcessedCall('A reply was taken.');
+        return new WebhookResult('A reply was taken.');
     }
 
     /**

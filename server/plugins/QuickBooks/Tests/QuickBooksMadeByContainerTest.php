@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\AccountingExporterInterface;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\SettingChoices;
+use App\Contracts\Capabilities\SettingOptions;
 use App\Services\Integrations\PluginFolders;
 use Plugins\QuickBooks\QuickBooksApi;
 use Plugins\QuickBooks\QuickBooksPlugin;
@@ -31,7 +31,7 @@ final class QuickBooksMadeByContainerTest extends TestCase
 
         $this->assertInstanceOf(AccountingExporterInterface::class, $made);
         $this->assertInstanceOf(OAuthConnector::class, $made);
-        $this->assertInstanceOf(SettingChoices::class, $made);
+        $this->assertInstanceOf(SettingOptions::class, $made);
         $this->assertContains(QuickBooksApi::class, PluginFolders::classesOf(QuickBooksPlugin::class), 'The API is handed the plugin\'s own HTTP client.');
     }
 }

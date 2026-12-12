@@ -17,11 +17,11 @@ use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginInterface;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\SettingChoices;
+use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
@@ -441,7 +441,7 @@ final readonly class PluginRegistry
         }
 
         $test = fn (): SelfTestOutcome|Refusal => $this->guard->call($plugin, $plugin->manifest->actionPrefix().'.selfTest', static fn (): SelfTestOutcome|Refusal => $made->selfTest(), static fn (mixed $answer): bool => $answer instanceof SelfTestOutcome);
-        if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth) || $plugin->recordId === null) {
+        if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth) || $plugin->recordId === null) {
             return $test();
         }
         // A test may renew the plugin's tokens, so it runs under the lock every renewal holds (INT-17).
@@ -458,7 +458,7 @@ final readonly class PluginRegistry
 
     /**
      * What a plugin says of itself for its page, in any state, guarded (R575): nothing from one that does
-     * not declare {@see PluginOwnAbility::ReportsFacts}, that has no record yet, or that does not fit. An
+     * not declare {@see PluginOwnAbility::ReportsStatus}, that has no record yet, or that does not fit. An
      * answer of more than {@see PluginFact::MOST_OWN} lines, or one that holds the value of a secret
      * setting, is nonsense: a fault, and no line of it is shown.
      *
@@ -467,22 +467,22 @@ final readonly class PluginRegistry
      */
     public function ownFacts(InstalledPlugin $plugin): array|Refusal
     {
-        if (! $plugin->can(PluginOwnAbility::ReportsFacts) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
+        if (! $plugin->can(PluginOwnAbility::ReportsStatus) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
             return [];
         }
         $made = $this->make($plugin, null, false);
         if ($made instanceof Refusal) {
             return $made;
         }
-        if (! $made instanceof PluginFactReporter) {
+        if (! $made instanceof PluginStatus) {
             return [];
         }
         $secrets = $this->secretsOf($plugin);
 
         return $this->guard->call(
             $plugin,
-            $plugin->manifest->actionPrefix().'.facts',
-            static fn (): array => $made->facts(),
+            $plugin->manifest->actionPrefix().'.details',
+            static fn (): array => $made->details(),
             static fn (mixed $answer): bool => is_array($answer) && self::factsAllowed($answer, $secrets),
         );
     }
@@ -503,7 +503,7 @@ final readonly class PluginRegistry
 
     /**
      * A plugin's OAuth connection (INT-17), in any state, guarded: one that declares
-     * {@see PluginOwnAbility::ConnectsByOAuth}, has a record and fits. The caller holds the plugin's
+     * {@see PluginOwnAbility::ConnectsWithOAuth}, has a record and fits. The caller holds the plugin's
      * connection lock ({@see PluginConnections}).
      *
      * @param  InstalledPlugin  $plugin  The plugin.
@@ -512,8 +512,8 @@ final readonly class PluginRegistry
      */
     public function oauthConnector(InstalledPlugin $plugin): GuardedOAuthConnector|Refusal
     {
-        if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth) || $plugin->recordId === null) {
-            return new Refusal(RefusalCode::NotFound, 'This plugin is not connected by signing in at its company.', 'The plugin does not declare connectsByOAuth, or has no record yet.');
+        if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth) || $plugin->recordId === null) {
+            return new Refusal(RefusalCode::NotFound, 'This plugin is not connected by signing in at its company.', 'The plugin does not declare connectsWithOAuth, or has no record yet.');
         }
         $fits = $plugin->fits();
         if ($fits instanceof Refusal) {
@@ -524,18 +524,18 @@ final readonly class PluginRegistry
             return $made;
         }
 
-        return $made instanceof OAuthConnector ? new GuardedOAuthConnector($this->guard, $plugin, $made) : new Refusal(RefusalCode::Unavailable, 'The plugin cannot be connected now.', 'The plugin declares connectsByOAuth and its class does not implement OAuthConnector.');
+        return $made instanceof OAuthConnector ? new GuardedOAuthConnector($this->guard, $plugin, $made) : new Refusal(RefusalCode::Unavailable, 'The plugin cannot be connected now.', 'The plugin declares connectsWithOAuth and its class does not implement OAuthConnector.');
     }
 
     /**
      * A plugin's lists of choices for its settings (INT-17), in any state, guarded: one whose class
-     * implements {@see SettingChoices}, has a record and fits.
+     * implements {@see SettingOptions}, has a record and fits.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
-     * @return GuardedSettingChoices|Refusal A refusal with code `notFound` for one with no record or no lists,
+     * @return GuardedSettingOptions|Refusal A refusal with code `notFound` for one with no record or no lists,
      *                                       `unavailable` when it cannot be made.
      */
-    public function settingChoices(InstalledPlugin $plugin): GuardedSettingChoices|Refusal
+    public function settingOptions(InstalledPlugin $plugin): GuardedSettingOptions|Refusal
     {
         if ($plugin->recordId === null) {
             return new Refusal(RefusalCode::NotFound, 'Save the plugin\'s settings before picking from its lists.', 'The plugin has no record yet.');
@@ -549,12 +549,12 @@ final readonly class PluginRegistry
             return $made;
         }
 
-        return $made instanceof SettingChoices ? new GuardedSettingChoices($this->guard, $plugin, $made) : new Refusal(RefusalCode::NotFound, 'This plugin has no lists to pick from.', 'The plugin\'s class does not implement SettingChoices.');
+        return $made instanceof SettingOptions ? new GuardedSettingOptions($this->guard, $plugin, $made) : new Refusal(RefusalCode::NotFound, 'This plugin has no lists to pick from.', 'The plugin\'s class does not implement SettingOptions.');
     }
 
     /**
      * The problems with its settings a plugin reports for its page, in any state, guarded as its facts are
-     * (INT-6): none from one that does not declare {@see PluginOwnAbility::ReportsFacts}, that has no
+     * (INT-6): none from one that does not declare {@see PluginOwnAbility::ReportsStatus}, that has no
      * record yet, or that does not fit. An answer of more than {@see PluginProblem::MOST}, or one that
      * holds the value of a secret setting, is nonsense: a fault, and none of it is shown.
      *
@@ -563,14 +563,14 @@ final readonly class PluginRegistry
      */
     public function ownProblems(InstalledPlugin $plugin): array|Refusal
     {
-        if (! $plugin->can(PluginOwnAbility::ReportsFacts) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
+        if (! $plugin->can(PluginOwnAbility::ReportsStatus) || $plugin->recordId === null || $plugin->fits() instanceof Refusal) {
             return [];
         }
         $made = $this->make($plugin, null, false);
         if ($made instanceof Refusal) {
             return $made;
         }
-        if (! $made instanceof PluginFactReporter) {
+        if (! $made instanceof PluginStatus) {
             return [];
         }
         $secrets = $this->secretsOf($plugin);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Settings;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Settings\ReencryptableStore;
@@ -143,7 +143,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $this->assertInstanceOf(SettingView::class, $this->app->make(SettingsStore::class)->set($setting, 'census'));
                 $this->app->make(PluginStores::class)->for((int) $plugin->recordId)->putSecret('census', 'census-store-secret');
                 $this->app->make(WebhookSubscriptions::class)->add('https://example.org/census', [HookName::PersonCreated]);
-                $this->app->make(IncomingWebhookRows::class)->store((int) $plugin->recordId, 'census', new IncomingCall('{"census":true}', 'application/json', [], new \DateTimeImmutable), '{"census":true}', true, [], 'census');
+                $this->app->make(IncomingWebhookRows::class)->store((int) $plugin->recordId, 'census', new IncomingWebhook('{"census":true}', 'application/json', [], new \DateTimeImmutable), '{"census":true}', true, [], 'census');
                 $this->app->make(IdempotencyKeyStore::class)->keep(new IdempotencyClaim($this->ids->next()->value, 'census', 'key-'.bin2hex(random_bytes(6)), 'fingerprint'), new Response('{"census":true}', 201));
                 $files = $this->app->make(SettingDeclarations::class)->find(FilesSettings::PLUGIN);
                 $this->assertInstanceOf(SettingDeclaration::class, $files);

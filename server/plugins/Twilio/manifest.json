@@ -5,7 +5,7 @@
   "capability": "messageTransportInterface",
   "contractVersion": "7",
   "class": "Plugins\\Twilio\\TwilioPlugin",
-  "abilities": ["carriesText", "reportsDeliveries", "answersWithText"],
+  "abilities": ["carriesText", "reportsDeliveries", "respondsWithBody"],
   "settings": [
     {"key": "accountSid", "type": "text", "secret": false, "description": "The id of the Twilio account the texts are sent from, which begins AC. An account kept for texts alone is best, since its token then reaches nothing else."},
     {"key": "apiKeySid", "type": "text", "secret": false, "description": "The id of the API key the plugin sends with. It names the key and opens nothing alone. Use a restricted key that may only create a message and read the one Messaging Service below."},
@@ -17,7 +17,7 @@
     {"key": "validitySeconds", "type": "integer", "secret": false, "description": "How long, in seconds, a text may wait at Twilio to be sent before it fails: 1 to 36000. Left empty, it is 14400, four hours."}
   ],
   "leastAuthority": "Sending uses a restricted API key that may create a message and read the one Messaging Service, and nothing else: a standard key reaches everything but the account itself and its keys, so it is not the least. Twilio signs its calls with the account's primary token unless a signing key of the account's own is set for the address. With such a key the plugin holds nothing that reaches the whole account; without one it holds the account's token, which has full authority over the account, so use a signing key, or else an account kept for texts alone.",
-  "webhook": {"contractVersion": "3", "resendDays": 1},
+  "webhook": {"contractVersion": "4", "resendDays": 1},
   "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\TextReplies", "Illuminate\\Http\\Client\\Factory", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

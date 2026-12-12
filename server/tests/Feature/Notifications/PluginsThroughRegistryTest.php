@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Notifications;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\Mailers;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Contracts\Hooks\OutboundHttp;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Enums\Notifications\Channel;
 use App\Models\People\Person;
 use App\Services\Hooks\CheckedOutboundHttp;
@@ -188,9 +188,9 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         $bounce['mail']['destination'] = [$this->emailOf($person)];
         $receiver = $this->app->make(PluginRegistry::class)->webhookReceiver($ses);
         $this->assertNotInstanceOf(Refusal::class, $receiver);
-        $processed = $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), static fn (): mixed => $receiver->process(new IncomingCall($key->notification('notice-1', $bounce, $at), 'text/plain', [], $at)));
+        $processed = $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), static fn (): mixed => $receiver->handle(new IncomingWebhook($key->notification('notice-1', $bounce, $at), 'text/plain', [], $at)));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([['email', 'bounced']], $this->channelStates($person));
         $listed = DB::table('do_not_send_addresses')->pluck('address')->all();
         $this->assertContains($this->emailOf($person), $listed, 'The address the message was sent to is listed.');
@@ -224,7 +224,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             $receiver = $this->app->make(PluginRegistry::class)->webhookReceiver($ses);
             $this->assertNotInstanceOf(Refusal::class, $receiver);
 
-            return $receiver->prove(new IncomingCall($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
+            return $receiver->verify(new IncomingWebhook($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
         };
 
         DB::beginTransaction();
@@ -235,8 +235,8 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         DB::commit();
 
         foreach ([$first, $second] as $proof) {
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
         }
         $requests = $listener->requests();
         $this->assertCount(1, $requests, 'The certificate fetched in a call that rolled back is kept for the next call.');
@@ -276,7 +276,7 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
             $receiver = $this->app->make(PluginRegistry::class)->webhookReceiver($ses);
             $this->assertNotInstanceOf(Refusal::class, $receiver);
 
-            return $receiver->prove(new IncomingCall($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
+            return $receiver->verify(new IncomingWebhook($key->notification($noticeId, SigningKey::bounce('ses-'.$noticeId, ['gone@example.org'], 'Permanent', $at), $at), 'text/plain', [], $at));
         };
 
         DB::beginTransaction();
@@ -287,12 +287,12 @@ final class PluginsThroughRegistryTest extends NotificationsTestCase
         DB::commit();
         $later = $prove('notice-t3');
 
-        $this->assertInstanceOf(CallProof::class, $first);
-        $this->assertSame(CallProofVerdict::Proven, $first->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $first);
+        $this->assertSame(WebhookVerificationStatus::Verified, $first->status);
         $this->assertInstanceOf(Refusal::class, $second, 'While the fetch it would make is claimed, a notice cannot be proven now, and Amazon sends it again.');
         $this->assertSame(RefusalCode::Unavailable, $second->code);
-        $this->assertInstanceOf(CallProof::class, $later);
-        $this->assertSame(CallProofVerdict::Proven, $later->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $later);
+        $this->assertSame(WebhookVerificationStatus::Verified, $later->status);
         $this->assertCount(1, $listener->requests(), 'One fetch for the three notices.');
     }
 

@@ -118,6 +118,6 @@ final readonly class BackupDestinations
             return $destination;
         }
 
-        return new ChosenDestination($chosen->name(), $destination, $chosen->can(BackupDestinationAbility::GivesBack), $chosen->can(BackupDestinationAbility::Lists), $chosen->can(BackupDestinationAbility::Removes));
+        return new ChosenDestination($chosen->name(), $destination, $chosen->can(BackupDestinationAbility::Downloads), $chosen->can(BackupDestinationAbility::Lists), $chosen->can(BackupDestinationAbility::Removes));
     }
 }

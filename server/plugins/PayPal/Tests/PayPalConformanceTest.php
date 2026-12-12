@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
@@ -13,14 +12,15 @@ use App\Contracts\Capabilities\PaymentCheckoutRequest;
 use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentPeriodRequest;
-use App\Contracts\Capabilities\ProcessedCall;
-use App\Enums\Integrations\CallProofVerdict;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentPresentationType;
 use App\Enums\Integrations\PluginOwnAbility;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Memberships\Money;
@@ -63,7 +63,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
 
         $this->assertSame(PayPalPayments::class, $manifest->class);
         $this->assertSame(PayPalHarness::KEPT_HEADERS, $manifest->webhookHeaders, 'A stored call keeps the header that tells a signed notification from a legacy one.');
-        $this->assertSame([...$this->abilities(), WebhookReceiverAbility::AsksBack, PluginOwnAbility::ReportsFacts], $manifest->abilities);
+        $this->assertSame([...$this->abilities(), WebhookReceiverAbility::VerifiesWithSender, PluginOwnAbility::ReportsStatus], $manifest->abilities);
         $this->assertSame(PaymentPresentationType::Fields, $manifest->presents);
         $this->assertSame([], $manifest->redirectHosts, 'The plugin sends the payer to no page of PayPal\'s.');
         $this->assertSame('checkout.js', $manifest->checkoutScript);
@@ -82,22 +82,22 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
         $plugin = $this->harness->plugin();
 
         foreach ($this->sampleCalls() as $index => [$call, $neverKept, $reports]) {
-            $kept = $plugin->keep($call);
-            $stored = new IncomingCall($kept, $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'StoredSampleCall'.$index);
-            $proof = $plugin->prove($call);
-            if ($proof instanceof CallProof && $proof->verdict === CallProofVerdict::AskBack) {
-                $proof = $plugin->askBack($stored);
+            $kept = $plugin->redact($call);
+            $stored = new IncomingWebhook($kept, $call->contentType, array_intersect_key($call->headers, array_flip(PayPalHarness::KEPT_HEADERS)), $call->receivedAt, 'StoredSampleCall'.$index);
+            $proof = $plugin->verify($call);
+            if ($proof instanceof WebhookVerification && $proof->status === WebhookVerificationStatus::VerifyWithSender) {
+                $proof = $plugin->verifyWithSender($stored);
             }
-            $processed = $plugin->process($stored);
+            $processed = $plugin->handle($stored);
 
-            $this->assertInstanceOf(CallProof::class, $proof, "Sample {$index}.");
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, "Sample {$index}.");
+            $this->assertInstanceOf(WebhookVerification::class, $proof, "Sample {$index}.");
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, "Sample {$index}.");
             $this->assertFalse(KeptCallCardCheck::holds($kept, $call, $plugin), "Sample {$index}: what is kept passes the card check, a receipt id set apart.");
             foreach ($neverKept as $text) {
                 $this->assertStringContainsString($text, $call->body);
                 $this->assertStringNotContainsString($text, $kept, "Sample {$index}.");
             }
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertCount($reports, $processed->reports, "Sample {$index}.");
         }
     }
@@ -266,7 +266,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function chargeCall(PaymentCharge $charge, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $event = PayPalHarness::captureEvent('WH-'.substr(hash('sha256', $callId), 0, 20), 'PAYMENT.CAPTURE.COMPLETED', (string) $charge->companyReference, 'COMPLETED', PayPalValues::customId($charge->reference));
 
@@ -341,7 +341,7 @@ final class PayPalConformanceTest extends PaymentInterfaceConformance
      * is kept whole, so nothing of it is left out. PayPal shows the refund when it is read back, and holds
      * the saved account no more.
      *
-     * @return list<array{0: IncomingCall, 1: list<string>, 2: int}>
+     * @return list<array{0: IncomingWebhook, 1: list<string>, 2: int}>
      */
     #[\Override]
     protected function sampleCalls(): array

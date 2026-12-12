@@ -103,12 +103,12 @@ final class BackupScheduleTest extends BackupsTestCase
         file_put_contents($file, 'bytes');
         $backup = new BackupObject('database-slow.mhbk', BackupType::Database, $file, 5, hash('sha256', 'bytes'));
 
-        $stored = $destination->store($backup);
+        $stored = $destination->write($backup);
         $this->assertInstanceOf(StoredBackup::class, $stored, 'A store of two minutes is answered, not refused as a call past its limit.');
-        $givenBack = $destination->giveBack($stored, $file);
+        $givenBack = $destination->download($stored, $file);
         $selfTest = $destination->selfTest();
         $seconds = 3700;
-        $tooSlow = $destination->store($backup);
+        $tooSlow = $destination->write($backup);
 
         $this->assertTrue($givenBack);
         $this->assertInstanceOf(Refusal::class, $selfTest, 'Its own test is an ordinary call, held to the ordinary limit.');

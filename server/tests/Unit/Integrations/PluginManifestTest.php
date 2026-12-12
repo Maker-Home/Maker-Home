@@ -28,13 +28,13 @@ final class PluginManifestTest extends TestCase
     {
         $manifest = PluginManifest::read((string) json_encode([
             ...TestPluginFolders::scriptedManifest('Mail'),
-            'abilities' => ['carriesEmail', 'asksBack'],
+            'abilities' => ['carriesEmail', 'verifiesWithSender'],
             'webhook' => ['contractVersion' => '1', 'headers' => ['X-Event-Type', 'x-event-type', 'x-delivery-id']],
         ]), 'Mail');
 
         $this->assertSame(['Mail', Capability::MessageTransportInterface, MessageTransportInterface::VERSION, '1'], [$manifest->name, $manifest->capability, $manifest->contractVersion, $manifest->webhookContractVersion]);
-        $this->assertSame([MessageTransportAbility::CarriesEmail, WebhookReceiverAbility::AsksBack], $manifest->abilities);
-        $this->assertTrue($manifest->declares(WebhookReceiverAbility::AsksBack));
+        $this->assertSame([MessageTransportAbility::CarriesEmail, WebhookReceiverAbility::VerifiesWithSender], $manifest->abilities);
+        $this->assertTrue($manifest->declares(WebhookReceiverAbility::VerifiesWithSender));
         $this->assertSame(PluginSettingType::Address, $manifest->setting('endpoint')?->type);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);
         $this->assertFalse($manifest->setting('signingSecret')->needed, 'A setting is not needed unless its manifest marks it.');
@@ -56,7 +56,7 @@ final class PluginManifestTest extends TestCase
             'no version' => [['version' => ''], 'has no version'],
             'no capability there is' => [['capability' => 'teleporter'], 'capability there is not'],
             'an ability of no contract' => [['abilities' => ['flies']], 'ability its contracts do not name'],
-            'asking back without a webhook' => [['abilities' => ['asksBack'], 'webhook' => null], 'ability its contracts do not name'],
+            'asking back without a webhook' => [['abilities' => ['verifiesWithSender'], 'webhook' => null], 'ability its contracts do not name'],
             'a setting of no type' => [['settings' => [['key' => 'x', 'type' => 'colour']]], 'of a type there is not'],
             'a setting needed by a word' => [['settings' => [['key' => 'x', 'type' => 'text', 'needed' => 'yes']]], 'of a type there is not'],
             'a setting given twice' => [['settings' => [['key' => 'x', 'type' => 'text'], ['key' => 'x', 'type' => 'text']]], 'given twice'],

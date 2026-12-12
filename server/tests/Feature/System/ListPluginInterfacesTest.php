@@ -67,13 +67,13 @@ final class ListPluginInterfacesTest extends SystemTestCase
         $this->assertSame(['common', 'capability', 'receiver', 'rule', 'declared', 'context'], array_values(array_unique($roles)), 'In the order of the roles.');
         $byId = array_column($items, null, 'id');
         $this->assertSame('the manifest\'s webhook', $byId['webhookReceiver']['declaredBy']);
-        $this->assertSame('3', $byId['webhookReceiver']['version']);
+        $this->assertSame('4', $byId['webhookReceiver']['version']);
         $this->assertSame('the ability addsAccessRule', $byId['accessRule']['declaredBy']);
-        $this->assertSame('the ability connectsByOAuth', $byId['oAuthConnector']['declaredBy']);
-        $this->assertSame('a setting of type choice, or a choice map, in the manifest', $byId['settingChoices']['declaredBy']);
+        $this->assertSame('the ability connectsWithOAuth', $byId['oAuthConnector']['declaredBy']);
+        $this->assertSame('a setting of type choice, or a choice map, in the manifest', $byId['settingOptions']['declaredBy']);
         $this->assertSame('1', $byId['accessRule']['version']);
         $this->assertSame('pricing', $byId['priceRule']['part']);
-        $this->assertSame('reportsFacts', array_column($items[0]['methods'], 'ability', 'name')['facts']);
+        $this->assertSame('reportsStatus', array_column($items[0]['methods'], 'ability', 'name')['details']);
         $this->assertNotEmpty($response->json('manifestFields'));
         $this->assertContains(['name' => 'name', 'summary' => 'The plugin\'s name, which is its folder\'s.', 'required' => true], self::withoutTags($response->json('manifestFields')));
         $this->assertContains('Psr\\Clock\\ClockInterface', $response->json('allowedServices'));

@@ -27,7 +27,7 @@ use App\Support\Refusal;
  * are calls of this contract that a plugin without them refuses, and each ability that adds calls is an
  * PHP interface of its own, which a plugin that declares it also implements. Verifying and reading its
  * incoming calls is {@see WebhookReceiver}, which a plugin that receives calls implements beside this;
- * a plugin answers what those calls report in the {@see ProcessedCall} its processing returns, and the
+ * a plugin answers what those calls report in the {@see WebhookResult} its processing returns, and the
  * worker hands them to the core's {@see PaymentReports} and {@see SubscriptionReports}. A plugin is
  * handed neither seam, and one whose manifest names either is unfit.
  *

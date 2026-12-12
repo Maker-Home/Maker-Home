@@ -9,9 +9,10 @@ namespace Tests\Support\Standards;
  * Each old word has its own allowlist.
  *
  * - `provider`: the installable folder that connects an outside system is a plugin, and the word
- *   "provider" alone is no word of this project (docs/design.md section 4). What keeps it is the
- *   framework's and the libraries' own: Laravel's service providers and user provider, the sign-on
- *   library's column, and classes the framework and the libraries name so.
+ *   "provider" alone is used only in code, for a payment company (docs/design.md section 4). What keeps it
+ *   is a payment provider's names of code, and the framework's and the libraries' own: Laravel's service
+ *   providers and user provider, the sign-on library's column, and classes the framework and the libraries
+ *   name so.
  * - `queue`: what needs a person is a task on a task list, and the word "queue" alone is no word of this
  *   project (docs/design.md section 4). What keeps it is the job queue's and the webhook queue's own, in
  *   full, and the framework's: Laravel's queue, its connections, its workers and its named queues, which
@@ -28,7 +29,7 @@ final class OldWordAllowlist
 {
     /** @var array<string, string> Each old word, found in any case, with what a line that holds it is told. */
     public const array WORDS = [
-        'provider' => 'the old word for a plugin, which is no word of this project: a plugin, the payment company or the outside system',
+        'provider' => 'the old word for a plugin: a plugin, the outside system, or a payment provider\'s name of code',
         'queue' => 'the word queue alone, which is no word of this project: a task list, a task, or the job queue or the webhook queue in full',
     ];
 
@@ -46,6 +47,8 @@ final class OldWordAllowlist
     /** @var array<string, list<string>> For each old word, what may hold its letters anywhere: the framework's and the libraries' names. */
     public const array ANYWHERE = [
         'provider' => [
+            // A payment provider's names of code (docs/design.md section 4, payment company).
+            '/\b[Pp]rovider(?:IdFields|Reference|Status)\b/',
             '/[A-Za-z]*ServiceProvider[A-Za-z]*/',
             '/[Ss]ervice[ _]?[Pp]roviders?/',
             '/App\\\\+Providers/',

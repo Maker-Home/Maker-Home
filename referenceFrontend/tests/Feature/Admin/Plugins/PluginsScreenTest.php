@@ -649,7 +649,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     public function test_what_a_plugin_can_do_is_said_in_words_and_a_problem_says_what_it_was_doing(): void
     {
         $this->holding(PermissionKey::SystemPluginView);
-        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesSavedMethod', 'refundsInPart', 'asksBack']]));
+        $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesSavedMethod', 'refundsInPart', 'verifiesWithSender']]));
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId000000000000001',
             'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 hour'), 'type' => 'threw', 'action' => 'paymentInterface.chargeSavedMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
@@ -658,7 +658,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $response->assertSeeInOrder(['What it can do', 'Charges a saved payment method while the payer is away, as for a renewal', 'Refunds part of a payment']);
-        $response->assertDontSee('asksBack')->assertDontSee('chargesSavedMethod');
+        $response->assertDontSee('verifiesWithSender')->assertDontSee('chargesSavedMethod');
         $response->assertSeeInOrder(['Error', 'Payments, charge saved method', '<summary>Show</summary>', 'It stopped with an error.'], false);
         $response->assertDontSee('paymentInterface.chargeSavedMethod');
         $response->assertSee('data-label="What it was doing"', false);

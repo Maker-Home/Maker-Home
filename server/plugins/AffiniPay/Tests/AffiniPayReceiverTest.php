@@ -4,19 +4,19 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentCheckoutOutcome;
 use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PaymentReport;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
 use App\Enums\Integrations\PaymentReportType;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PaymentCardDigits;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -52,9 +52,9 @@ final class AffiniPayReceiverTest extends TestCase
      */
     public function test_a_body_that_is_no_event_is_refused_at_the_door(): void
     {
-        $proof = $this->harness->plugin()->prove($this->harness->call(['type' => 'transaction.completed', 'data' => []]));
+        $proof = $this->harness->plugin()->verify($this->harness->call(['type' => 'transaction.completed', 'data' => []]));
 
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->gateway->requests());
     }
 
@@ -66,10 +66,10 @@ final class AffiniPayReceiverTest extends TestCase
         $transaction = $this->charged('door-'.AffiniPayHarness::randomPart());
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_door', 'transaction.completed', $transaction));
 
-        $proof = $this->harness->plugin()->prove($call);
+        $proof = $this->harness->plugin()->verify($call);
 
-        $this->assertSame([CallProofVerdict::AskBack, $transaction['id']], [$proof->verdict, $proof->recordKey]);
-        $this->assertNull($proof->senderCallId, 'An unproven call is named by nobody, so a forged one cannot take a real one\'s place.');
+        $this->assertSame([WebhookVerificationStatus::VerifyWithSender, $transaction['id']], [$proof->status, $proof->recordKey]);
+        $this->assertNull($proof->eventId, 'An unproven call is named by nobody, so a forged one cannot take a real one\'s place.');
     }
 
     /**
@@ -79,10 +79,10 @@ final class AffiniPayReceiverTest extends TestCase
     {
         $transaction = $this->charged('forged-'.AffiniPayHarness::randomPart());
 
-        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call(['id' => 'evt_forged', 'type' => 'transaction.completed', 'created' => '1800000000', 'data' => $transaction])));
+        $proof = $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($this->harness->call(['id' => 'evt_forged', 'type' => 'transaction.completed', 'created' => '1800000000', 'data' => $transaction])));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertCount(1, $this->harness->gateway->requestsTo('GET', '/v1/events/evt_forged'));
     }
 
@@ -96,14 +96,14 @@ final class AffiniPayReceiverTest extends TestCase
         $event = $this->harness->gateway->recordEvent('evt_changed', 'transaction.completed', AffiniPayHarness::withMethodAsSent($transaction));
         $forged = $this->harness->call([...$event, 'created' => '2001-01-01T00:00:00.000Z', 'data' => [...$event['data'], 'amount' => 1, 'status' => 'FAILED', 'data' => ['systemReference' => 'another-reference']]]);
 
-        $kept = $this->harness->plugin()->keep($forged);
-        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($forged));
+        $kept = $this->harness->plugin()->redact($forged);
+        $proof = $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($forged));
         $before = count($this->harness->gateway->requestsTo('GET', '/v1/events/evt_changed'));
-        $report = $this->onlyReport($this->harness->plugin()->process(AffiniPayHarness::stored($forged)));
+        $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($forged)));
 
         $this->assertSame('{"id":"evt_changed","type":"transaction.completed"}', $kept, 'Nothing of a call but its event\'s id and type is kept (R351).');
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, $transaction['id'], 'evt_changed'], [$proof->verdict, $proof->recordKey, $proof->senderCallId]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, $transaction['id'], 'evt_changed'], [$proof->status, $proof->recordKey, $proof->eventId]);
         $this->assertSame($before + 1, count($this->harness->gateway->requestsTo('GET', '/v1/events/evt_changed')), 'Processing reads the event from the gateway again.');
         $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Succeeded, 1800], [$report->type, $report->reference, $report->companyReference, $report->outcome, $report->amount?->amount], 'What is reported is the gateway\'s copy, never what the caller wrote.');
     }
@@ -116,10 +116,10 @@ final class AffiniPayReceiverTest extends TestCase
         $transaction = $this->charged('retyped-'.AffiniPayHarness::randomPart());
         $event = $this->harness->gateway->recordEvent('evt_retyped', 'transaction.completed', $transaction);
 
-        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call([...$event, 'type' => 'transaction.voided'])));
+        $proof = $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($this->harness->call([...$event, 'type' => 'transaction.voided'])));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -131,17 +131,17 @@ final class AffiniPayReceiverTest extends TestCase
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_edge', 'transaction.completed', $transaction)));
         $this->harness->gateway->failNext('GET /v1/events/*', 404, null);
 
-        $atEdge = $this->harness->plugin()->askBack($call);
+        $atEdge = $this->harness->plugin()->verifyWithSender($call);
         $this->harness->gateway->failNext('GET /v1/events/*', 404, null);
-        $processed = $this->harness->plugin()->process($call);
-        $again = $this->harness->plugin()->askBack($call);
+        $processed = $this->harness->plugin()->handle($call);
+        $again = $this->harness->plugin()->verifyWithSender($call);
 
         $this->assertInstanceOf(Refusal::class, $atEdge, 'A 404 an edge or a proxy gave says nothing of the event, so the call is never refused for it.');
         $this->assertSame(RefusalCode::Unavailable, $atEdge->code);
         $this->assertInstanceOf(Refusal::class, $processed, 'A read that fails while processing is unavailable, and the call is tried again.');
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
-        $this->assertInstanceOf(CallProof::class, $again);
-        $this->assertSame(CallProofVerdict::Proven, $again->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $again);
+        $this->assertSame(WebhookVerificationStatus::Verified, $again->status);
     }
 
     /**
@@ -151,18 +151,18 @@ final class AffiniPayReceiverTest extends TestCase
     {
         $plugin = $this->harness->plugin();
         $cardLikeRecord = $this->harness->call(['id' => 'evt_cardlike', 'type' => 'transaction.completed', 'data' => ['id' => '4242424242424242', 'type' => 'CHARGE']]);
-        $tooLarge = new IncomingCall('{"id":"evt_too_large","type":"transaction.completed","data":{"id":"txn_toolarge1","type":"CHARGE","amount":1e999}}', 'application/json', [], $this->harness->clock->now());
+        $tooLarge = new IncomingWebhook('{"id":"evt_too_large","type":"transaction.completed","data":{"id":"txn_toolarge1","type":"CHARGE","amount":1e999}}', 'application/json', [], $this->harness->clock->now());
         $cardLikeId = $this->harness->call(['id' => '4242424242424242', 'type' => 'transaction.completed', 'data' => ['id' => 'txn_cardlike1', 'type' => 'CHARGE']]);
 
         foreach ([$cardLikeRecord, $tooLarge] as $call) {
-            $proof = $plugin->prove($call);
-            $kept = $plugin->keep($call);
+            $proof = $plugin->verify($call);
+            $kept = $plugin->redact($call);
 
-            $this->assertSame(CallProofVerdict::AskBack, $proof->verdict);
+            $this->assertSame(WebhookVerificationStatus::VerifyWithSender, $proof->status);
             $this->assertFalse(PaymentCardDigits::otherText()->holds($kept), 'What is kept never fails the card check, so the plugin is never faulted for a stranger\'s body.');
             $this->assertSame(['id', 'type'], array_keys((array) json_decode($kept, true)));
         }
-        $this->assertSame(CallProofVerdict::Refused, $plugin->prove($cardLikeId)->verdict, 'An event\'s id that reads as a card\'s number is refused at the door, and counted against its address.');
+        $this->assertSame(WebhookVerificationStatus::Refused, $plugin->verify($cardLikeId)->status, 'An event\'s id that reads as a card\'s number is refused at the door, and counted against its address.');
         $this->assertSame([], $this->harness->gateway->requests(), 'The door asks the gateway nothing.');
     }
 
@@ -175,11 +175,11 @@ final class AffiniPayReceiverTest extends TestCase
         $event = ['id' => 'evt_newline', 'type' => 'transaction.completed', 'data' => ['id' => 'txn_newline1', 'type' => 'CHARGE']];
 
         foreach ([['id' => "evt_newline\n"], ['type' => "transaction.completed\n"], ['data' => ['id' => "txn_newline1\n", 'type' => 'CHARGE']]] as $change) {
-            $proof = $plugin->prove($this->harness->call([...$event, ...$change]));
+            $proof = $plugin->verify($this->harness->call([...$event, ...$change]));
 
-            $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+            $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         }
-        $this->assertSame(CallProofVerdict::AskBack, $plugin->prove($this->harness->call($event))->verdict);
+        $this->assertSame(WebhookVerificationStatus::VerifyWithSender, $plugin->verify($this->harness->call($event))->status);
         $this->assertSame([], $this->harness->gateway->requests());
     }
 
@@ -191,7 +191,7 @@ final class AffiniPayReceiverTest extends TestCase
         $transaction = $this->charged('address-'.AffiniPayHarness::randomPart());
         $event = [...$this->harness->gateway->recordEvent('evt_address', 'transaction.completed', $transaction), 'url' => 'https://elsewhere.example.org/v1/events/evt_address'];
 
-        $this->harness->plugin()->askBack(AffiniPayHarness::stored($this->harness->call($event)));
+        $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($this->harness->call($event)));
 
         $asked = $this->harness->gateway->requests();
         $this->assertSame('https://api.8am.com/v1/events/evt_address', $asked[count($asked) - 1]->url());
@@ -206,7 +206,7 @@ final class AffiniPayReceiverTest extends TestCase
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_later', 'transaction.completed', $transaction)));
         $this->harness->gateway->failing = true;
 
-        $proof = $this->harness->plugin()->askBack($call);
+        $proof = $this->harness->plugin()->verifyWithSender($call);
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -223,7 +223,7 @@ final class AffiniPayReceiverTest extends TestCase
         $this->assertNotNull($transaction);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_failed', 'transaction.failed', $transaction)));
 
-        $report = $this->onlyReport($this->harness->plugin()->process($call));
+        $report = $this->onlyReport($this->harness->plugin()->handle($call));
 
         $this->assertSame([PaymentReportType::Charge, $reference, $transaction['id'], PaymentOutcome::Failed, PaymentFailureReason::PayerMustAct, 1800], [$report->type, $report->reference, $report->companyReference, $report->outcome, $report->failureReason, $report->amount?->amount]);
     }
@@ -242,8 +242,8 @@ final class AffiniPayReceiverTest extends TestCase
         $this->assertNotNull($transaction);
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_refund', 'transaction.completed', $transaction));
 
-        $proof = $this->harness->plugin()->prove($call);
-        $report = $this->onlyReport($this->harness->plugin()->process(AffiniPayHarness::stored($call)));
+        $proof = $this->harness->plugin()->verify($call);
+        $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($call)));
 
         $this->assertSame($charge['id'], $proof->recordKey);
         $this->assertSame([PaymentReportType::Refund, $refundReference, $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
@@ -258,11 +258,11 @@ final class AffiniPayReceiverTest extends TestCase
         $refund = $this->harness->gateway->madeElsewhere('REFUND', 500, ['charge_id' => $charge['id']]);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_dashboard', 'transaction.completed', $refund)));
 
-        $proof = $this->harness->plugin()->askBack($call);
-        $report = $this->onlyReport($this->harness->plugin()->process($call));
+        $proof = $this->harness->plugin()->verifyWithSender($call);
+        $report = $this->onlyReport($this->harness->plugin()->handle($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, $charge['id']], [$proof->verdict, $proof->recordKey], 'A genuine refund the system did not make is never refused as forged.');
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, $charge['id']], [$proof->status, $proof->recordKey], 'A genuine refund the system did not make is never refused as forged.');
         $this->assertSame([PaymentReportType::Refund, null, $refund['id'], $charge['id'], PaymentOutcome::Succeeded, 500], [$report->type, $report->reference, $report->companyReference, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount]);
     }
 
@@ -274,12 +274,12 @@ final class AffiniPayReceiverTest extends TestCase
         $charge = $this->harness->gateway->madeElsewhere('CHARGE', 4200, ['data' => ['invoice' => 'INV-7']]);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_elsewhere', 'transaction.completed', $charge)));
 
-        $proof = $this->harness->plugin()->askBack($call);
-        $processed = $this->harness->plugin()->process($call);
+        $proof = $this->harness->plugin()->verifyWithSender($call);
+        $processed = $this->harness->plugin()->handle($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'A genuine event about another application\'s charge is never refused as forged.');
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'A genuine event about another application\'s charge is never refused as forged.');
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports, 'Only what is about a payment the system made is reported (R363).');
     }
 
@@ -292,9 +292,9 @@ final class AffiniPayReceiverTest extends TestCase
         $refund = $this->harness->gateway->madeElsewhere('REFUND', 4200, ['charge_id' => $charge['id']]);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_elsewhere_refund', 'transaction.completed', $refund)));
 
-        $processed = $this->harness->plugin()->process($call);
+        $processed = $this->harness->plugin()->handle($call);
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports);
         $this->assertCount(1, $this->harness->gateway->requestsTo('GET', '/v1/transactions/'.$charge['id']), 'Whether the charge is the system\'s is read from the gateway.');
     }
@@ -309,9 +309,9 @@ final class AffiniPayReceiverTest extends TestCase
             $hold = [...$this->harness->gateway->madeElsewhere('CHARGE', 1800), 'status' => $status, 'auto_capture' => false, 'data' => ['systemReference' => $reference]];
             $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_hold_'.strtolower($status), 'transaction.authorized', $hold)));
 
-            $processed = $this->harness->plugin()->process($call);
+            $processed = $this->harness->plugin()->handle($call);
 
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
             $this->assertSame([], $processed->reports, "A hold {$status} was never taken, so it is never a charge that succeeded.");
         }
     }
@@ -324,12 +324,12 @@ final class AffiniPayReceiverTest extends TestCase
         $charge = $this->harness->gateway->madeElsewhere('CHARGE', 4200, ['status' => 'REVIEWING']);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_unknown_status', 'transaction.updated', $charge)));
 
-        $proof = $this->harness->plugin()->askBack($call);
-        $processed = $this->harness->plugin()->process($call);
+        $proof = $this->harness->plugin()->verifyWithSender($call);
+        $processed = $this->harness->plugin()->handle($call);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports);
     }
 
@@ -347,11 +347,11 @@ final class AffiniPayReceiverTest extends TestCase
         $made = $this->harness->clock->now()->getTimestamp();
         $this->harness->clock->advance(3600);
 
-        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($later));
-        $report = $this->onlyReport($this->harness->plugin()->process(AffiniPayHarness::stored($later)));
+        $proof = $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($later));
+        $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($later)));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
         $this->assertSame($made, $report->at->getTimestamp(), 'The caller\'s time is never kept: the update is reported at the gateway\'s.');
     }
 
@@ -368,12 +368,12 @@ final class AffiniPayReceiverTest extends TestCase
         $this->assertNotNull($voided);
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_voided', 'transaction.voided', $voided)));
 
-        $proof = $this->harness->plugin()->askBack($call);
-        $report = $this->onlyReport($this->harness->plugin()->process($call));
+        $proof = $this->harness->plugin()->verifyWithSender($call);
+        $report = $this->onlyReport($this->harness->plugin()->handle($call));
         $read = $this->harness->plugin()->readCharge($reference);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, $charge['id']], [$proof->verdict, $proof->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, $charge['id']], [$proof->status, $proof->recordKey]);
         $this->assertSame([PaymentReportType::Refund, null, $charge['id'], PaymentOutcome::Succeeded, null, 1800], [$report->type, $report->reference, $report->chargeCompanyReference, $report->outcome, $report->failureReason, $report->amount?->amount], 'A void of a charge taken gives it back in full, and is never a failure to be retried.');
         $this->assertEquals($this->harness->clock->now(), $report->at);
         $this->assertNotSame($charge['id'], $report->companyReference);
@@ -395,7 +395,7 @@ final class AffiniPayReceiverTest extends TestCase
         $this->assertNotNull($voided);
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_part_voided', 'transaction.voided', AffiniPayHarness::withMethodAsSent($voided)));
 
-        $report = $this->onlyReport($this->harness->plugin()->process(AffiniPayHarness::stored($call)));
+        $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($call)));
 
         $this->assertSame([PaymentReportType::Refund, $charge['id'], PaymentOutcome::Succeeded, 1300], [$report->type, $report->chargeCompanyReference, $report->outcome, $report->amount?->amount], 'A void gives back what was left of the charge, never the whole on top of the refund already given.');
     }
@@ -412,11 +412,11 @@ final class AffiniPayReceiverTest extends TestCase
         $card = $this->harness->gateway->changeCard($saved->savedMethod->token, ['number' => '************1881', 'exp_month' => 3, 'exp_year' => $year]);
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_card', 'payment_method.updated', $card));
 
-        $proof = $this->harness->plugin()->askBack(AffiniPayHarness::stored($call));
-        $report = $this->onlyReport($this->harness->plugin()->process(AffiniPayHarness::stored($call)));
+        $proof = $this->harness->plugin()->verifyWithSender(AffiniPayHarness::stored($call));
+        $report = $this->onlyReport($this->harness->plugin()->handle(AffiniPayHarness::stored($call)));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, $saved->savedMethod->token], [$proof->verdict, $proof->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, $saved->savedMethod->token], [$proof->status, $proof->recordKey]);
         $this->assertSame([PaymentReportType::MethodUpdated, $saved->savedMethod->token, '1881', 3, $year], [$report->type, $report->companyReference, $report->method?->lastFour, $report->method?->expiryMonth, $report->method?->expiryYear]);
     }
 
@@ -427,9 +427,9 @@ final class AffiniPayReceiverTest extends TestCase
     {
         $call = $this->harness->call($this->harness->gateway->recordEvent('evt_recurring', 'recurring_charge.created', ['id' => 'rc_1aB2', 'status' => 'ACTIVE']));
 
-        $processed = $this->harness->plugin()->process(AffiniPayHarness::stored($call));
+        $processed = $this->harness->plugin()->handle(AffiniPayHarness::stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([], $processed->reports);
     }
 
@@ -441,10 +441,10 @@ final class AffiniPayReceiverTest extends TestCase
         $transaction = $this->charged('logged-'.AffiniPayHarness::randomPart());
         $call = AffiniPayHarness::stored($this->harness->call($this->harness->gateway->recordEvent('evt_logged', 'transaction.completed', $transaction)));
         $plugin = $this->harness->plugin();
-        $plugin->askBack($call);
-        $plugin->process($call);
+        $plugin->verifyWithSender($call);
+        $plugin->handle($call);
         $this->harness->gateway->failing = true;
-        $plugin->askBack($call);
+        $plugin->verifyWithSender($call);
 
         $logged = (string) json_encode($this->harness->log->entries());
         foreach ([RecordedGateway::SECRET_KEY, (string) $transaction['id'], 'evt_logged'] as $secret) {
@@ -470,11 +470,11 @@ final class AffiniPayReceiverTest extends TestCase
     /**
      * The one report a processed call answers.
      *
-     * @param  ProcessedCall|Refusal  $processed  What processing answered, which must be a processed call.
+     * @param  WebhookResult|Refusal  $processed  What processing answered, which must be a processed call.
      */
-    private function onlyReport(ProcessedCall|Refusal $processed): PaymentReport
+    private function onlyReport(WebhookResult|Refusal $processed): PaymentReport
     {
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertCount(1, $processed->reports);
         $report = $processed->reports[0];
         $this->assertInstanceOf(PaymentReport::class, $report);

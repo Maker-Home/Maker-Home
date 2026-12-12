@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Plugins\Slack\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Tests\Support\Integrations\Conformance\MessageReplyCases;
@@ -64,7 +64,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives, a moment after Slack sent it.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-2 seconds'), $at);
     }
@@ -77,7 +77,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-2 seconds'), $at, str_repeat('0', 32));
     }
@@ -90,7 +90,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return SlackHarness::call(SlackHarness::event('user_change', ['id' => $record, 'deleted' => false], self::eventId($callId), $at), $at->modify('-1 hour'), $at);
     }
@@ -103,12 +103,12 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $signed = $this->genuineCall($record, $callId, $at);
         $changed = SlackHarness::event('user_change', ['id' => $record.'-other', 'deleted' => false], self::eventId($callId), $at);
 
-        return new IncomingCall($changed, $signed->contentType, $signed->headers, $at);
+        return new IncomingWebhook($changed, $signed->contentType, $signed->headers, $at);
     }
 
     /**
@@ -119,7 +119,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -132,7 +132,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -165,13 +165,13 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
 
-        $byId = $transport->prove(SlackHarness::call(SlackHarness::event('app_home_opened', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
-        $byNone = $transport->prove(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0456ABCDE', $at), $at, $at));
+        $byId = $transport->verify(SlackHarness::call(SlackHarness::event('app_home_opened', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
+        $byNone = $transport->verify(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0456ABCDE', $at), $at, $at));
 
-        $this->assertInstanceOf(CallProof::class, $byId);
-        $this->assertSame([CallProofVerdict::Proven, 'U0123ABCDE'], [$byId->verdict, $byId->recordKey]);
-        $this->assertInstanceOf(CallProof::class, $byNone);
-        $this->assertSame([CallProofVerdict::Proven, 'Ev0456ABCDE'], [$byNone->verdict, $byNone->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $byId);
+        $this->assertSame([WebhookVerificationStatus::Verified, 'U0123ABCDE'], [$byId->status, $byId->recordKey]);
+        $this->assertInstanceOf(WebhookVerification::class, $byNone);
+        $this->assertSame([WebhookVerificationStatus::Verified, 'Ev0456ABCDE'], [$byNone->status, $byNone->recordKey]);
     }
 
     /**
@@ -181,10 +181,10 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('-301 seconds'), $at));
+        $proof = $this->harness->transport()->verify(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('-301 seconds'), $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Refused, 'The call was not sent recently.'], [$proof->verdict, $proof->reason]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Refused, 'The call was not sent recently.'], [$proof->status, $proof->reason]);
     }
 
     /**
@@ -194,10 +194,10 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('+301 seconds'), $at));
+        $proof = $this->harness->transport()->verify(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at->modify('+301 seconds'), $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -207,12 +207,12 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
         $signed = SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at);
-        $changed = new IncomingCall(str_replace('U0123ABCDE', 'U0999OTHERX', $signed->body), $signed->contentType, $signed->headers, $at);
+        $changed = new IncomingWebhook(str_replace('U0123ABCDE', 'U0999OTHERX', $signed->body), $signed->contentType, $signed->headers, $at);
 
-        $proof = $this->harness->transport()->prove($changed);
+        $proof = $this->harness->transport()->verify($changed);
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Refused, 'The call\'s signature does not verify under the signing secret in the settings.'], [$proof->verdict, $proof->reason]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Refused, 'The call\'s signature does not verify under the signing secret in the settings.'], [$proof->status, $proof->reason]);
     }
 
     /**
@@ -222,10 +222,10 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->prove(new IncomingCall(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), 'application/json', [], $at));
+        $proof = $this->harness->transport()->verify(new IncomingWebhook(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), 'application/json', [], $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Refused, 'The call carries no signature of Slack\'s.'], [$proof->verdict, $proof->reason]);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Refused, 'The call carries no signature of Slack\'s.'], [$proof->status, $proof->reason]);
     }
 
     /**
@@ -235,7 +235,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport(['signingSecret' => null])->prove(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
+        $proof = $this->harness->transport(['signingSecret' => null])->verify(SlackHarness::call(SlackHarness::event('user_change', 'U0123ABCDE', 'Ev0123ABCDE', $at), $at, $at));
 
         $this->assertInstanceOf(Refusal::class, $proof);
         $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -248,10 +248,10 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->prove(SlackHarness::call('{"type":"something_else"}', $at, $at));
+        $proof = $this->harness->transport()->verify(SlackHarness::call('{"type":"something_else"}', $at, $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -263,13 +263,13 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
 
-        $event = $transport->prove($this->genuineCall('U0123ABCDE', 'named', $at));
-        $check = $transport->prove(SlackHarness::call(SlackHarness::urlVerification('3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'), $at, $at));
+        $event = $transport->verify($this->genuineCall('U0123ABCDE', 'named', $at));
+        $check = $transport->verify(SlackHarness::call(SlackHarness::urlVerification('3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P'), $at, $at));
 
-        $this->assertInstanceOf(CallProof::class, $event);
-        $this->assertSame(self::eventId('named'), $event->senderCallId, 'Slack sends a retry with the same event id.');
-        $this->assertInstanceOf(CallProof::class, $check);
-        $this->assertNull($check->senderCallId);
+        $this->assertInstanceOf(WebhookVerification::class, $event);
+        $this->assertSame(self::eventId('named'), $event->eventId, 'Slack sends a retry with the same event id.');
+        $this->assertInstanceOf(WebhookVerification::class, $check);
+        $this->assertNull($check->eventId);
     }
 
     /**
@@ -281,18 +281,18 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $challenge = '3eZbrw1aBm2rZgRNFdxV2595E9CY3gmdALWMmHkvFXO7tYXAYM8P';
         $transport = $this->harness->transport();
 
-        $proof = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at));
-        $forged = $transport->prove(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at, str_repeat('0', 32)));
-        $notTheCheck = $transport->prove($this->genuineCall('U0123ABCDE', 'check', $at));
+        $proof = $transport->verify(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at));
+        $forged = $transport->verify(SlackHarness::call(SlackHarness::urlVerification($challenge), $at, $at, str_repeat('0', 32)));
+        $notTheCheck = $transport->verify($this->genuineCall('U0123ABCDE', 'check', $at));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame([CallProofVerdict::Proven, 'urlVerification'], [$proof->verdict, $proof->recordKey]);
-        $this->assertSame([$challenge, 'text/plain; charset=utf-8'], [$proof->answer?->body, $proof->answer?->contentType]);
-        $this->assertInstanceOf(CallProof::class, $forged);
-        $this->assertSame(CallProofVerdict::Refused, $forged->verdict);
-        $this->assertNull($forged->answer, 'A call not proven is given no answer.');
-        $this->assertInstanceOf(CallProof::class, $notTheCheck);
-        $this->assertNull($notTheCheck->answer, 'Any other call is answered with no body.');
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame([WebhookVerificationStatus::Verified, 'urlVerification'], [$proof->status, $proof->recordKey]);
+        $this->assertSame([$challenge, 'text/plain; charset=utf-8'], [$proof->response?->body, $proof->response?->contentType]);
+        $this->assertInstanceOf(WebhookVerification::class, $forged);
+        $this->assertSame(WebhookVerificationStatus::Refused, $forged->status);
+        $this->assertNull($forged->response, 'A call not proven is given no answer.');
+        $this->assertInstanceOf(WebhookVerification::class, $notTheCheck);
+        $this->assertNull($notTheCheck->response, 'Any other call is answered with no body.');
     }
 
     /**
@@ -302,9 +302,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
     {
         $at = new \DateTimeImmutable('@1800000000');
 
-        $proof = $this->harness->transport()->askBack(SlackHarness::stored($this->genuineCall('U0123ABCDE', 'asked', $at)));
+        $proof = $this->harness->transport()->verifyWithSender(SlackHarness::stored($this->genuineCall('U0123ABCDE', 'asked', $at)));
 
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->slack->requests());
     }
 
@@ -316,12 +316,12 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
 
-        $uninstalled = $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::event('app_uninstalled', '', 'Ev0789ABCDE', $at), $at, $at)));
-        $limited = $transport->process(SlackHarness::stored(SlackHarness::call('{"token":"Jhj5dZrVaK7ZwHHjRyZWjbDl","type":"app_rate_limited","team_id":"T0123ABCDE","minute_rate_limited":1800000000,"api_app_id":"A0123ABCDE"}', $at, $at)));
+        $uninstalled = $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::event('app_uninstalled', '', 'Ev0789ABCDE', $at), $at, $at)));
+        $limited = $transport->handle(SlackHarness::stored(SlackHarness::call('{"token":"Jhj5dZrVaK7ZwHHjRyZWjbDl","type":"app_rate_limited","team_id":"T0123ABCDE","minute_rate_limited":1800000000,"api_app_id":"A0123ABCDE"}', $at, $at)));
 
-        $this->assertInstanceOf(ProcessedCall::class, $uninstalled);
+        $this->assertInstanceOf(WebhookResult::class, $uninstalled);
         $this->assertStringContainsString('removed from the workspace', $uninstalled->summary);
-        $this->assertInstanceOf(ProcessedCall::class, $limited);
+        $this->assertInstanceOf(WebhookResult::class, $limited);
         $this->assertTrue($this->harness->log->has('warning', 'The Slack app was removed or its token revoked'));
         $this->assertTrue($this->harness->log->has('warning', 'Slack held back events to the app, which was over its limit'));
     }
@@ -334,9 +334,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
         $call = $this->genuineCall('U0123ABCDE', 'logged', $at);
-        $transport->prove($call);
-        $transport->process(SlackHarness::stored($call));
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0999ABCDE', $at), $at, $at)));
+        $transport->verify($call);
+        $transport->handle(SlackHarness::stored($call));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::event('tokens_revoked', '', 'Ev0999ABCDE', $at), $at, $at)));
 
         $logged = (string) json_encode($this->harness->log->entries());
         foreach (['U0123ABCDE', 'Jhj5dZrVaK7ZwHHjRyZWjbDl', SlackHarness::SIGNING_SECRET] as $secret) {
@@ -382,7 +382,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -391,9 +391,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * Whether its manifest declares that it asks back, as the manifest says: it does not.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
-        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Slack')->declares(WebhookReceiverAbility::AsksBack);
+        return PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Slack')->declares(WebhookReceiverAbility::VerifiesWithSender);
     }
 
     /**
@@ -415,7 +415,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -428,7 +428,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -475,9 +475,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $this->harness->replies->answer = new ReplyTaken(false, 'To answer a message, reply in its thread.');
         $at = new \DateTimeImmutable('@1800000000');
 
-        $processed = $this->harness->transport()->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Hello?', null, 'Ev0REPLY0005', $at), $at, $at)));
+        $processed = $this->harness->transport()->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Hello?', null, 'Ev0REPLY0005', $at), $at, $at)));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $posts = $this->harness->slack->requestsTo('chat.postMessage');
         $this->assertCount(1, $posts);
         $this->assertSame([RecordedSlack::DIRECT, 'To answer a message, reply in its thread.'], [$posts[0]->data()['channel'], $posts[0]->data()['text']]);
@@ -492,9 +492,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
 
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks', self::POSTED_TS, 'Ev0REPLY0006', $at), $at, $at)));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks', self::POSTED_TS, 'Ev0REPLY0006', $at), $at, $at)));
         $this->harness->replies->answer = new ReplyTaken(false);
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks again', self::POSTED_TS, 'Ev0REPLY0007', $at), $at, $at)));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Thanks again', self::POSTED_TS, 'Ev0REPLY0007', $at), $at, $at)));
 
         $this->assertSame([], $this->harness->slack->requestsTo('chat.postMessage'));
     }
@@ -507,9 +507,9 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $transport = $this->harness->transport();
 
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Changed', self::POSTED_TS, 'Ev0REPLY0008', $at, ['subtype' => 'message_changed']), $at, $at)));
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'In a channel', self::POSTED_TS, 'Ev0REPLY0009', $at, ['channel_type' => 'channel']), $at, $at)));
-        $transport->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Here is a photo', self::POSTED_TS, 'Ev0REPLY0010', $at, ['files' => [['id' => 'F1'], ['id' => 'F2']]]), $at, $at)));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Changed', self::POSTED_TS, 'Ev0REPLY0008', $at, ['subtype' => 'message_changed']), $at, $at)));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'In a channel', self::POSTED_TS, 'Ev0REPLY0009', $at, ['channel_type' => 'channel']), $at, $at)));
+        $transport->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, 'Here is a photo', self::POSTED_TS, 'Ev0REPLY0010', $at, ['files' => [['id' => 'F1'], ['id' => 'F2']]]), $at, $at)));
 
         $this->assertCount(1, $this->harness->replies->taken, 'Only the person\'s own new message is a reply.');
         $this->assertSame(['Here is a photo', 2], [$this->harness->replies->taken[0]->text, $this->harness->replies->taken[0]->attachmentsDropped]);
@@ -523,7 +523,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
         $at = new \DateTimeImmutable('@1800000000');
         $typed = 'Ask <@U0456OTHERX|sam> &amp; see <https://example.org/kit|the kit list> or <https://example.org> &lt;3';
 
-        $this->harness->transport()->process(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, $typed, self::POSTED_TS, 'Ev0REPLY0011', $at), $at, $at)));
+        $this->harness->transport()->handle(SlackHarness::stored(SlackHarness::call(SlackHarness::directMessage(RecordedSlack::ACCOUNT, $typed, self::POSTED_TS, 'Ev0REPLY0011', $at), $at, $at)));
 
         $this->assertSame('Ask @sam & see the kit list (https://example.org/kit) or https://example.org <3', $this->harness->replies->taken[0]->text);
     }
@@ -555,7 +555,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  string  $callId  Made into the call's event id.
      */
     #[\Override]
-    protected function messageReplyCall(?string $answers, string $from, string $words, string $callId): IncomingCall
+    protected function messageReplyCall(?string $answers, string $from, string $words, string $callId): IncomingWebhook
     {
         $at = new \DateTimeImmutable('@1800000000');
 
@@ -569,7 +569,7 @@ final class SlackReceiverTest extends WebhookReceiverConformance
      * @param  string  $callId  Made into the call's event id.
      */
     #[\Override]
-    protected function automaticReplyCall(string $answers, string $callId): IncomingCall
+    protected function automaticReplyCall(string $answers, string $callId): IncomingWebhook
     {
         $at = new \DateTimeImmutable('@1800000000');
 

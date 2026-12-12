@@ -196,7 +196,7 @@ final class PluginConnectionPageTest extends IntegrationScreenTestCase
             'fits' => true,
             'unfitReason' => null,
             'noDevelopmentMode' => false, 'devMode' => false, 'devModeCredentials' => null,
-            'abilities' => ['connectsByOAuth', 'reportsBalances'],
+            'abilities' => ['connectsWithOAuth', 'reportsBalances'],
             'settings' => [
                 ['key' => 'clientId', 'etag' => '"r10"', 'type' => 'text', 'description' => 'The client ID.', 'secret' => false, 'isSet' => true, 'value' => 'ABC', 'changeable' => true],
                 ['key' => 'creditAccount', 'etag' => '"r11"', 'type' => 'choice', 'description' => 'The liability account for members\' credit.', 'secret' => false, 'isSet' => true, 'value' => null, 'changeable' => true,

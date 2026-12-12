@@ -958,6 +958,30 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
+    public function test_a_contract_method_that_begins_with_a_preposition_or_a_participle_is_found_outside_the_folders_still_to_be_renamed(): void
+    {
+        $sample = <<<'PHP'
+            <?php
+            declare(strict_types=1);
+            namespace App\Contracts\Sample;
+            interface Sample
+            {
+                /** One. */
+                public function ofEach(array $keys): array;
+                /** Two. */
+                public function held(): array;
+                /** Three. */
+                public function listGuardiansByPerson(array $people): array;
+                /** Four. */
+                public function isOffered(): bool;
+            }
+            PHP;
+
+        $this->assertSame(['ofEach', 'held'], array_map(static fn (Finding $finding): string => $finding->function, array_values(array_filter($this->findings('server/app/Contracts/Sample/Sample.php', $sample), static fn (Finding $finding): bool => $finding->rule === 'contractMethodName'))));
+        $this->assertSame([], $this->rules('server/app/Contracts/People/Sample.php', $sample), 'A folder still to be renamed is not read.');
+        $this->assertSame([], $this->rules('server/app/Services/Sample.php', str_replace('interface Sample', 'interface Elsewhere', $sample)), 'Only the contracts are read.');
+    }
+
     public function test_a_test_that_travels_back_from_a_clock_its_base_stopped_after_its_own_set_up_is_found(): void
     {
         $base = <<<'PHP'

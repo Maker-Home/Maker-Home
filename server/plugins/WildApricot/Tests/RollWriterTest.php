@@ -333,7 +333,7 @@ final class RollWriterTest extends TestCase
      */
     private function factOf(WildApricotImportSource $source, string $label): string
     {
-        $found = array_values(array_filter($source->facts(), static fn (PluginFact $fact): bool => $fact->label === $label));
+        $found = array_values(array_filter($source->details(), static fn (PluginFact $fact): bool => $fact->label === $label));
         $this->assertCount(1, $found);
 
         return $found[0]->value;

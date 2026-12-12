@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentAuthorizer;
 use App\Contracts\Capabilities\PaymentCaptureRequest;
 use App\Contracts\Capabilities\PaymentCharge;
@@ -43,14 +42,15 @@ use App\Contracts\Capabilities\PaymentTransactionPage;
 use App\Contracts\Capabilities\PaymentTransactionReporter;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SubscriptionReport;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PaymentFailureReason;
@@ -102,7 +102,7 @@ use Psr\Clock\ClockInterface;
  * Told to by the {@see PluginScript}, a call throws, answers nonsense or takes longer than its limit;
  * told to by its company ({@see FakePaymentCompany::$answersWrong}), it answers wrongly in one way.
  */
-final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentSubscriptionPaymentReader, PaymentTransactionReporter, PluginFactReporter, WebhookReceiver
+final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChargeMadeElsewhereReader, PaymentInterface, PaymentMethodAdopter, PaymentMethodReceiver, PaymentOutsideReporter, PaymentSettlementReporter, PaymentSubscriptionEnder, PaymentSubscriptionPaymentReader, PaymentTransactionReporter, PluginStatus, WebhookReceiver
 {
     /** The setting that holds the secret its calls are signed with. */
     public const string SECRET_SETTING = 'signingSecret';
@@ -823,18 +823,18 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * Prove a call by its signature, or, over a company that signs nothing, ask back for one that names
+     * Verify a call by its signature, or, over a company that signs nothing, verify with the sender for one that names
      * its charge.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function verify(IncomingWebhook $call): WebhookVerification
     {
         if (! $this->company->signsCalls) {
             $record = self::data($call)['record'] ?? null;
 
-            return is_string($record) && $record !== '' ? CallProof::askBack($record) : CallProof::refused('The call names no charge.');
+            return is_string($record) && $record !== '' ? WebhookVerification::verifyWithSender($record) : WebhookVerification::refused('The call names no charge.');
         }
         $secret = $this->context->settings->text(self::SECRET_SETTING);
         $signature = $call->header(FakeWebhookReceiver::SIGNATURE);
@@ -842,25 +842,25 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         if ($secret === null || $signature === null || $timestamp === null || preg_match('/^\d+$/', $timestamp) !== 1
             || abs($call->receivedAt->getTimestamp() - (int) $timestamp) > self::TOLERANCE_SECONDS
             || ! hash_equals(hash_hmac('sha256', $timestamp.'.'.$call->body, $secret), $signature)) {
-            return CallProof::refused('The signature or its timestamp is not valid.');
+            return WebhookVerification::refused('The signature or its timestamp is not valid.');
         }
         $data = self::data($call);
         $record = $data['record'] ?? null;
         $id = $data['id'] ?? null;
 
-        return is_string($record) && $record !== '' ? CallProof::proven($record, null, is_string($id) && $id !== '' ? $id : null) : CallProof::refused('The call names no charge.');
+        return is_string($record) && $record !== '' ? WebhookVerification::verified($record, null, is_string($id) && $id !== '' ? $id : null) : WebhookVerification::refused('The call names no charge.');
     }
 
     /**
      * Keep the fields it reads, or the whole body where its company says it keeps calls whole; told to by
      * its company, it keeps a card's number beside them, as no plugin may.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         if (($this->company->answersWrong['keep'] ?? null) === 'cardNumber') {
             return self::keptOf($call->body).' 4111 1111 1111 1111';
@@ -873,18 +873,18 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * Prove a stored call by asking the company for the call by its id: genuine when what it kept of the
+     * Verify a stored call by asking the company for the call by its id: genuine when what it kept of the
      * call it sent under that id is that very body, whenever it sent it. A company that signs its calls
      * is never asked back. While the company is told its next asking back fails, a refusal with code
-     * `unavailable`, and nothing is proven or refused.
+     * `unavailable`, and nothing is verified or refused.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         if ($this->company->signsCalls) {
-            return CallProof::refused('This company signs its calls and is never asked back.');
+            return WebhookVerification::refused('This company signs its calls and is never asked back.');
         }
         $data = self::data($call);
         $id = $data['id'] ?? null;
@@ -898,22 +898,22 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         }
         $sent = is_string($id) ? ($this->company->sentCalls[$id] ?? null) : null;
         if (! is_string($id) || $sent === null || ! is_string($record) || $record === '') {
-            return CallProof::refused('The company sent no call under the id it names.');
+            return WebhookVerification::refused('The company sent no call under the id it names.');
         }
         if (! hash_equals($this->company->keepsWhole ? $sent : self::keptOf($sent), $call->body)) {
-            return CallProof::refused('It does not say what the company sent under its id.');
+            return WebhookVerification::refused('It does not say what the company sent under its id.');
         }
 
-        return CallProof::proven($record, null, ($this->company->answersWrong['askBack'] ?? null) === 'unnamed' ? null : $id);
+        return WebhookVerification::verified($record, null, ($this->company->answersWrong['askBack'] ?? null) === 'unnamed' ? null : $id);
     }
 
     /**
-     * Answer what the call reports, as it reports it, the same each time it is processed.
+     * Answer what the call reports, as it reports it, the same each time it is handled.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         if (($this->company->answersWrong['process'] ?? null) === 'refusal') {
             return new Refusal(RefusalCode::Unavailable, 'Card 4111 1111 1111 1111 cannot be read now.', 'The company\'s own words.');
@@ -928,16 +928,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         $chosen = is_string($data['outcome'] ?? null) ? FakePaymentCompany::outcomeOf($data['outcome']) : null;
         $record = $data['record'] ?? null;
         if ($chosen === null || ! is_string($record) || ! is_int($data['at'] ?? null) || ! is_int($data['amount'] ?? null) || ! is_string($data['currency'] ?? null)) {
-            return new ProcessedCall('The call reports nothing this system takes.');
+            return new WebhookResult('The call reports nothing this system takes.');
         }
         $reference = $data['reference'] ?? null;
         $refund = ($data['type'] ?? null) === self::REFUND_CALL;
         $charge = $data['charge'] ?? null;
         if ($refund && ! is_string($charge)) {
-            return new ProcessedCall('The call reports nothing this system takes.');
+            return new WebhookResult('The call reports nothing this system takes.');
         }
 
-        return new ProcessedCall($refund ? 'It reports a refund.' : 'It reports a charge.', [new PaymentReport(
+        return new WebhookResult($refund ? 'It reports a refund.' : 'It reports a charge.', [new PaymentReport(
             $refund ? PaymentReportType::Refund : PaymentReportType::Charge,
             $record,
             new \DateTimeImmutable('@'.$data['at']),
@@ -955,16 +955,16 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      *
      * @param  array<array-key, mixed>  $data  The call's body.
      */
-    private static function subscriptionReported(array $data): ProcessedCall
+    private static function subscriptionReported(array $data): WebhookResult
     {
         $subscription = is_array($data['subscription'] ?? null) ? $data['subscription'] : [];
         $type = is_string($subscription['type'] ?? null) ? SubscriptionReportType::tryFrom($subscription['type']) : null;
         if ($type === null || ! is_string($data['record'] ?? null) || ! is_int($data['at'] ?? null)) {
-            return new ProcessedCall('The call reports nothing this system takes.');
+            return new WebhookResult('The call reports nothing this system takes.');
         }
         $text = static fn (string $key): ?string => is_string($subscription[$key] ?? null) ? $subscription[$key] : null;
 
-        return new ProcessedCall('It reports a subscription.', [new SubscriptionReport(
+        return new WebhookResult('It reports a subscription.', [new SubscriptionReport(
             $type,
             $data['record'],
             new \DateTimeImmutable('@'.$data['at']),
@@ -982,7 +982,7 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
      *
      * @param  array<array-key, mixed>  $data  The call's body.
      */
-    private static function methodReported(array $data): ProcessedCall
+    private static function methodReported(array $data): WebhookResult
     {
         $method = is_array($data['method'] ?? null) ? $data['method'] : [];
         $token = $method['token'] ?? null;
@@ -991,10 +991,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
         $month = $method['expMonth'] ?? null;
         $year = $method['expYear'] ?? null;
         if (! is_string($token) || ! is_string($brand) || ! is_string($lastFour) || ! is_int($month) || ! is_int($year) || ! is_int($data['at'] ?? null)) {
-            return new ProcessedCall('The call reports nothing this system takes.');
+            return new WebhookResult('The call reports nothing this system takes.');
         }
 
-        return new ProcessedCall('It reports a saved card it updated.', [new PaymentReport(
+        return new WebhookResult('It reports a saved card it updated.', [new PaymentReport(
             PaymentReportType::MethodUpdated,
             $token,
             new \DateTimeImmutable('@'.$data['at']),
@@ -1131,10 +1131,10 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     /**
      * The call's JSON body as an object.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @return array<array-key, mixed>
      */
-    private static function data(IncomingCall $call): array
+    private static function data(IncomingWebhook $call): array
     {
         $data = json_decode($call->body, true);
 
@@ -1142,12 +1142,12 @@ final readonly class FakePaymentPlugin implements PaymentAuthorizer, PaymentChar
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake payment company in memory')];
     }

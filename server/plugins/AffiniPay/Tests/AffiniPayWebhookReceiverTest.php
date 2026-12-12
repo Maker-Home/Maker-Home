@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Enums\Integrations\WebhookReceiverAbility;
 use Illuminate\Http\Client\Request;
@@ -51,7 +51,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->call($this->harness->gateway->recordEvent($callId, 'transaction.completed', AffiniPayHarness::withMethodAsSent($this->transaction($record, 1800))), $at);
     }
@@ -64,7 +64,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->call(['id' => $callId.'-forged', 'type' => 'transaction.completed', 'created' => $at->format('Y-m-d\TH:i:s.v\Z'), 'data' => $this->transaction($record, 1800)], $at);
     }
@@ -77,7 +77,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->call($this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800)), $at->modify('+30 days'));
     }
@@ -91,7 +91,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800));
 
@@ -106,7 +106,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->forgedCall($record, $callId, $at);
     }
@@ -119,7 +119,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->genuineCall($record, $callId, $at);
     }
@@ -163,9 +163,9 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  array<string, mixed>  $event  The event.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    private function call(array $event, \DateTimeImmutable $at): IncomingCall
+    private function call(array $event, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $at);
+        return new IncomingWebhook((string) json_encode($event, JSON_UNESCAPED_SLASHES), 'application/json', ['user-agent' => 'Gateway-Events/1.0'], $at);
     }
 
     /**
@@ -196,7 +196,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -209,7 +209,7 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $event = $this->harness->gateway->recordEvent($callId, 'transaction.completed', $this->transaction($record, 1800));
 
@@ -254,9 +254,9 @@ final class AffiniPayWebhookReceiverTest extends WebhookReceiverConformance
      * Whether its manifest declares that it asks the gateway back, as it does.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
-        return in_array(WebhookReceiverAbility::AsksBack, AffiniPayHarness::manifest()->abilities, true);
+        return in_array(WebhookReceiverAbility::VerifiesWithSender, AffiniPayHarness::manifest()->abilities, true);
     }
 
     /**

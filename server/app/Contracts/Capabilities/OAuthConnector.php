@@ -8,7 +8,7 @@ use App\Enums\Integrations\PluginOwnAbility;
 use App\Support\Refusal;
 
 /**
- * The calls of {@see PluginOwnAbility::ConnectsByOAuth} (docs/design.md INT-17): a plugin connected to its
+ * The calls of {@see PluginOwnAbility::ConnectsWithOAuth} (docs/design.md INT-17): a plugin connected to its
  * outside system by OAuth's authorization code grant implements this beside its capability's contract.
  *
  * The core makes the state, keeps it for one use, tied to the plugin and the admin, and checks it before

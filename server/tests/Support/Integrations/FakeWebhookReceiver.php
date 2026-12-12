@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\IncomingWebhooks\KeptFields;
 use App\Support\Refusal;
@@ -69,51 +69,51 @@ final class FakeWebhookReceiver implements WebhookReceiver
     }
 
     /**
-     * Prove a call by its signature, or ask back for one with none.
+     * Verify a call by its signature, or verify with the sender for one with none.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function verify(IncomingWebhook $call): WebhookVerification
     {
         $record = self::field($call, 'record');
         $signature = $call->header(self::SIGNATURE);
         $timestamp = $call->header(self::TIMESTAMP);
         if ($signature === null && $timestamp === null && $record !== null) {
-            return CallProof::askBack($record);
+            return WebhookVerification::verifyWithSender($record);
         }
         if ($signature === null || $timestamp === null || preg_match('/^\d+$/', $timestamp) !== 1
             || abs($call->receivedAt->getTimestamp() - (int) $timestamp) > self::TOLERANCE_SECONDS
             || ! hash_equals(hash_hmac('sha256', $timestamp.'.'.$call->body, $this->secret), $signature)) {
-            return CallProof::refused('The signature or its timestamp is not valid.');
+            return WebhookVerification::refused('The signature or its timestamp is not valid.');
         }
 
         $answer = self::field($call, 'answer');
 
-        return $record === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, $answer);
+        return $record === null ? WebhookVerification::refused('The call names no record.') : WebhookVerification::verified($record, $answer);
     }
 
     /**
      * Keep the fields it reads.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptFields::ofJson($call->body, self::KEPT);
     }
 
     /**
-     * Prove a call by asking its sender back: genuine, and named by its id, unless it says otherwise; a
+     * Verify a call by asking its sender: genuine, and named by its id, unless it says otherwise; a
      * refusal with code `unavailable` while its sender fails.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $record = self::field($call, 'record');
         $id = self::field($call, 'id');
@@ -126,35 +126,35 @@ final class FakeWebhookReceiver implements WebhookReceiver
         }
         $data = json_decode($call->body, true);
         if ($record === null || $id === null || (is_array($data) && ($data['genuine'] ?? true) === false)) {
-            return CallProof::refused('The sender did not confirm the call.');
+            return WebhookVerification::refused('The sender did not confirm the call.');
         }
 
-        return CallProof::proven($record, null, $id);
+        return WebhookVerification::verified($record, null, $id);
     }
 
     /**
      * Keep the call's id, once.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall
+    public function handle(IncomingWebhook $call): WebhookResult
     {
         $id = self::field($call, 'id') ?? '';
         if (! in_array($id, $this->processed, true)) {
             $this->processed[] = $id;
         }
 
-        return new ProcessedCall('Kept the call.');
+        return new WebhookResult('Kept the call.');
     }
 
     /**
      * A text field of the call's JSON body.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  string  $name  The field.
      */
-    private static function field(IncomingCall $call, string $name): ?string
+    private static function field(IncomingWebhook $call, string $name): ?string
     {
         $data = json_decode($call->body, true);
         $value = is_array($data) ? ($data[$name] ?? null) : null;

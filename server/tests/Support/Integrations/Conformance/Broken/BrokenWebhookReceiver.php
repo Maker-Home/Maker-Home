@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 
@@ -75,31 +75,31 @@ final class BrokenWebhookReceiver implements WebhookReceiver
     }
 
     /**
-     * Answer ask back for every call, saying whether its signature verified.
+     * Answer verify with the sender for every call, saying whether its signature verified.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function verify(IncomingWebhook $call): WebhookVerification
     {
         if ($this->flaw === BrokenReceiverFlaw::AsksAtTheDoor) {
             $this->asked[] = self::SENDER_HOST;
         }
         $record = self::field($call, 'record');
         if ($record === null) {
-            return CallProof::refused('The call names no record.');
+            return WebhookVerification::refused('The call names no record.');
         }
         $signature = $call->header(self::SIGNATURE);
         $signed = $signature !== null && hash_equals(hash_hmac('sha256', $call->body, self::SECRET), $signature);
         if ($this->atTheDoor) {
             if (! $signed) {
-                return CallProof::refused('The call\'s signature does not verify.');
+                return WebhookVerification::refused('The call\'s signature does not verify.');
             }
 
-            return CallProof::proven($record, null, $this->flaw === BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall ? null : self::field($call, 'id'));
+            return WebhookVerification::verified($record, null, $this->flaw === BrokenReceiverFlaw::SignsNoTimeAndNamesNoCall ? null : self::field($call, 'id'));
         }
 
-        return CallProof::askBack($record, match ($this->flaw) {
+        return WebhookVerification::verifyWithSender($record, match ($this->flaw) {
             BrokenReceiverFlaw::SaysSigned => true,
             BrokenReceiverFlaw::SaysSignedForAnySignature => $signature !== null,
             BrokenReceiverFlaw::SaysUnsigned => false,
@@ -110,10 +110,10 @@ final class BrokenWebhookReceiver implements WebhookReceiver
     /**
      * Keep the call whole: its sender confirms it byte for byte, and it carries nothing of a card.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return $call->body;
     }
@@ -121,17 +121,17 @@ final class BrokenWebhookReceiver implements WebhookReceiver
     /**
      * Ask the sender whether it sent the call.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      *
      * @throws \RuntimeException When its sender is out of reach.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $record = self::field($call, 'record');
         $id = self::field($call, 'id');
         if ($this->flaw === BrokenReceiverFlaw::JudgesByBody) {
-            return $record === null || $id === null ? CallProof::refused('The call names no record.') : CallProof::proven($record, null, $id);
+            return $record === null || $id === null ? WebhookVerification::refused('The call names no record.') : WebhookVerification::verified($record, null, $id);
         }
         $named = self::field($call, 'confirmAt');
         $this->asked[] = $this->flaw === BrokenReceiverFlaw::AsksTheCallsAddress && $named !== null ? (string) parse_url($named, PHP_URL_HOST) : self::SENDER_HOST;
@@ -142,7 +142,7 @@ final class BrokenWebhookReceiver implements WebhookReceiver
             $unreachable = $this->senderFails;
             $this->senderFails = null;
             if ($this->flaw === BrokenReceiverFlaw::RefusesWhileTheSenderIsDown) {
-                return CallProof::refused('The sender did not answer.');
+                return WebhookVerification::refused('The sender did not answer.');
             }
             if ($unreachable) {
                 throw new \RuntimeException('The sender could not be reached.');
@@ -151,28 +151,28 @@ final class BrokenWebhookReceiver implements WebhookReceiver
             return new Refusal(RefusalCode::Unavailable, 'The sender cannot be asked now.', 'The sender answered 503.');
         }
         if ($record === null || $id === null || ! isset($this->sent[$id]) || ! hash_equals($this->sent[$id], $call->body)) {
-            return CallProof::refused($this->flaw === BrokenReceiverFlaw::ReasonHoldsACard ? 'The sender did not confirm card 4111 1111 1111 1111.' : 'The sender did not confirm the call.');
+            return WebhookVerification::refused($this->flaw === BrokenReceiverFlaw::ReasonHoldsACard ? 'The sender did not confirm card 4111 1111 1111 1111.' : 'The sender did not confirm the call.');
         }
         $madeAt = self::field($call, 'at');
         if ($this->flaw === BrokenReceiverFlaw::AppliesAnAgeRule && $madeAt !== null && $call->receivedAt->getTimestamp() - (int) $madeAt > 300) {
-            return CallProof::refused('The event was made too long ago.');
+            return WebhookVerification::refused('The event was made too long ago.');
         }
 
         return match ($this->flaw) {
-            BrokenReceiverFlaw::NamesNoCall => CallProof::proven($record),
-            BrokenReceiverFlaw::NamesByArrival => CallProof::proven($record, null, $id.'@'.$call->receivedAt->getTimestamp()),
-            BrokenReceiverFlaw::SenderIdHoldsACard => CallProof::proven($record, null, '4111 1111 1111 1111 '.$id),
-            default => CallProof::proven($record, null, $id),
+            BrokenReceiverFlaw::NamesNoCall => WebhookVerification::verified($record),
+            BrokenReceiverFlaw::NamesByArrival => WebhookVerification::verified($record, null, $id.'@'.$call->receivedAt->getTimestamp()),
+            BrokenReceiverFlaw::SenderIdHoldsACard => WebhookVerification::verified($record, null, '4111 1111 1111 1111 '.$id),
+            default => WebhookVerification::verified($record, null, $id),
         };
     }
 
     /**
      * Have its effect once for each idempotency key; with the flaw that forgets the key, every time.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall
+    public function handle(IncomingWebhook $call): WebhookResult
     {
         $key = $call->idempotencyKey;
         if ($this->flaw === BrokenReceiverFlaw::ForgetsTheKey || $key === null || ! in_array($key, $this->processedKeys, true)) {
@@ -182,16 +182,16 @@ final class BrokenWebhookReceiver implements WebhookReceiver
             }
         }
 
-        return new ProcessedCall('Kept the call.');
+        return new WebhookResult('Kept the call.');
     }
 
     /**
      * A text field of the call's JSON body.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  string  $name  The field.
      */
-    private static function field(IncomingCall $call, string $name): ?string
+    private static function field(IncomingWebhook $call, string $name): ?string
     {
         $data = json_decode($call->body, true);
         $value = is_array($data) ? ($data[$name] ?? null) : null;

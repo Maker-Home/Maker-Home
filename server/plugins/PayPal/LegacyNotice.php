@@ -28,7 +28,7 @@ use App\Support\Integrations\PaymentFields;
  * (`parent_txn_id`, else `txn_id`). The sender's id for a message, which sets aside one posted again (PAY-54
  * step 4), is the payment's id with its status where it names both, and otherwise its type, its
  * subscription and a digest of its body, since PayPal confirms a message only byte for byte
- * ({@see senderCallId()}).
+ * ({@see eventId()}).
  *
  * What it reports, in the system's terms. A message that names a payment (`txn_id`) is judged by its
  * `payment_status`, whatever its type, so a payment of a type the plugin does not list is never lost:
@@ -119,12 +119,12 @@ final readonly class LegacyNotice
     }
 
     /**
-     * The sender's id for the message, the same each time PayPal posts it (PAY-54 step 4): a payment's id
+     * The id of the message's event, the same each time PayPal posts it (PAY-54 step 4): a payment's id
      * with its status, since PayPal warns that the id alone may come more than once; for a message that
      * names no payment with a status, as a subscription's own events do not, its type, its subscription
      * and a digest of its body.
      */
-    public function senderCallId(): string
+    public function eventId(): string
     {
         $payment = self::idOf($this->fields, 'txn_id');
         $status = self::words($this->fields['payment_status'] ?? '');

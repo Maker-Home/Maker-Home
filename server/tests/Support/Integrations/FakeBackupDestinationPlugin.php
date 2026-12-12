@@ -7,8 +7,8 @@ namespace Tests\Support\Integrations;
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Support\Api\StandardRefusals;
@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  * A working backup destination in memory (docs/design.md INT-5, OPS-34): it keeps each backup's bytes,
  * gives them back, lists them the newest first and removes them.
  */
-final class FakeBackupDestinationPlugin implements BackupDestinationInterface, PluginFactReporter
+final class FakeBackupDestinationPlugin implements BackupDestinationInterface, PluginStatus
 {
     /** @var array<string, array{backup: StoredBackup, bytes: string}> What it holds, by name. */
     private array $held = [];
@@ -45,7 +45,7 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
      * @param  BackupObject  $backup  The backup.
      */
     #[\Override]
-    public function store(BackupObject $backup): StoredBackup
+    public function write(BackupObject $backup): StoredBackup
     {
         $existing = $this->held[$backup->name] ?? null;
         if ($existing !== null && $existing['backup']->sha256 === $backup->sha256) {
@@ -65,7 +65,7 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
      * @param  string  $toPath  The file.
      */
     #[\Override]
-    public function giveBack(StoredBackup $backup, string $toPath): true|Refusal
+    public function download(StoredBackup $backup, string $toPath): true|Refusal
     {
         $held = $this->held[$backup->name] ?? null;
         if ($held === null) {
@@ -82,7 +82,7 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
      * @return list<StoredBackup>
      */
     #[\Override]
-    public function stored(): array
+    public function list(): array
     {
         $backups = array_map(static fn (array $held): StoredBackup => $held['backup'], array_values($this->held));
         usort($backups, static fn (StoredBackup $one, StoredBackup $other): int => $other->storedAt <=> $one->storedAt);
@@ -91,12 +91,12 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     }
 
     /**
-     * Remove a held backup.
+     * Delete a held backup.
      *
      * @param  StoredBackup  $backup  The backup.
      */
     #[\Override]
-    public function remove(StoredBackup $backup): true|Refusal
+    public function delete(StoredBackup $backup): true|Refusal
     {
         if (! isset($this->held[$backup->name])) {
             return StandardRefusals::notFound();
@@ -107,12 +107,12 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake backup destination in memory')];
     }

@@ -364,7 +364,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
         $choices = $this->exporter();
         $this->assertInstanceOf(QuickBooksPlugin::class, $choices);
 
-        $found = $choices->choices('expenseAccounts', 'pay');
+        $found = $choices->listOptions('expenseAccounts', 'pay');
 
         $this->assertIsArray($found);
         $this->assertSame(['Instructor Pay'], array_map(static fn (SettingChoice $choice): string => $choice->name, $found));
@@ -485,7 +485,7 @@ final class QuickBooksPluginTest extends AccountingExporterInterfaceConformance
      */
     public function test_its_facts_name_the_company_by_its_name_and_never_by_its_id(): void
     {
-        $facts = $this->harness->connected()->facts();
+        $facts = $this->harness->connected()->details();
 
         $words = implode(' ', array_map(static fn (PluginFact $fact): string => $fact->label.' '.$fact->value, $facts));
         $this->assertStringContainsString('Connected to Sandbox Company_US_1', $words);

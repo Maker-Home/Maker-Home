@@ -19,7 +19,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginInterface as EveryPlugin;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\PluginStore;
-use App\Contracts\Capabilities\SettingChoices;
+use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\Pricing\PriceRule;
@@ -71,7 +71,7 @@ final readonly class PluginInterfaces
         PriceRule::class => ServerPart::Pricing,
         TaxRule::class => ServerPart::Pricing,
         OAuthConnector::class => ServerPart::Integrations,
-        SettingChoices::class => ServerPart::Integrations,
+        SettingOptions::class => ServerPart::Integrations,
         PluginContext::class => ServerPart::Integrations,
         PluginSettings::class => ServerPart::Integrations,
         PluginStore::class => ServerPart::Integrations,
@@ -85,7 +85,7 @@ final readonly class PluginInterfaces
         PriceRule::class => PluginInterfaceRole::Rule,
         TaxRule::class => PluginInterfaceRole::Rule,
         OAuthConnector::class => PluginInterfaceRole::Declared,
-        SettingChoices::class => PluginInterfaceRole::Declared,
+        SettingOptions::class => PluginInterfaceRole::Declared,
         PluginContext::class => PluginInterfaceRole::Context,
         PluginSettings::class => PluginInterfaceRole::Context,
         PluginStore::class => PluginInterfaceRole::Context,
@@ -102,11 +102,11 @@ final readonly class PluginInterfaces
         'A system admin enables the plugin and enters its keys.',
     ];
 
-    /** How a plugin says it receives calls. */
+    /** How a plugin says it receives webhooks. */
     private const string RECEIVER_DECLARED_BY = 'the manifest\'s webhook';
 
-    /** How a plugin says it answers the lists its settings of type `choice` are picked from. */
-    private const string SETTING_CHOICES_DECLARED_BY = 'a setting of type choice, or a choice map, in the manifest';
+    /** How a plugin says it answers the lists of options its settings of type `choice` are picked from. */
+    private const string SETTING_OPTIONS_DECLARED_BY = 'a setting of type choice, or a choice map, in the manifest';
 
     /** Where the fakes and the conformance suites are, from the repository's root. */
     private const string TEST_SUPPORT = 'server/tests/Support/Integrations';
@@ -498,8 +498,8 @@ final readonly class PluginInterfaces
         if ($role === PluginInterfaceRole::Receiver) {
             return self::RECEIVER_DECLARED_BY;
         }
-        if ($class === SettingChoices::class) {
-            return self::SETTING_CHOICES_DECLARED_BY;
+        if ($class === SettingOptions::class) {
+            return self::SETTING_OPTIONS_DECLARED_BY;
         }
         if ($role !== PluginInterfaceRole::Rule && $role !== PluginInterfaceRole::Declared) {
             return null;

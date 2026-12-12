@@ -13,15 +13,15 @@ use App\Contracts\Capabilities\WebhookReceiver;
 enum WebhookReceiverAbility: string implements PluginAbility
 {
     /**
-     * It proves a call that carries no signature by asking its sender back, from an address fixed in its
-     * settings. Such a call is stored unproven at the door and proven by the job as its first step.
+     * It verifies a webhook that carries no signature by asking its sender, from an address fixed in its
+     * settings. Such a webhook is stored unverified at the door and verified by the job as its first step.
      */
-    case AsksBack = 'asksBack';
+    case VerifiesWithSender = 'verifiesWithSender';
 
     /**
-     * It answers a call it has proven with a short plain text, or a short XML document, for an outside
-     * system that checks an address by what it answers, as a chat product does when its address is
-     * saved, or that reads such a document in answer, as a text service does.
+     * It responds to a webhook it has verified with a short body, plain text or a short XML document, for
+     * an outside system that checks an address by what it answers, as a chat product does when its
+     * address is saved, or that reads such a document in response, as a text service does.
      */
-    case AnswersWithText = 'answersWithText';
+    case RespondsWithBody = 'respondsWithBody';
 }

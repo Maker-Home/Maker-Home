@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Square;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\IncomingWebhooks\KeptFields;
 
 /**
@@ -36,11 +36,11 @@ final readonly class KeptNotification
     /**
      * What is kept of a notification, as JSON of the shape Square sends.
      *
-     * @param  IncomingCall  $call  The call as it arrived, proven.
+     * @param  IncomingWebhook  $call  The call as it arrived, proven.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
-    public static function of(IncomingCall $call): string
+    public static function of(IncomingWebhook $call): string
     {
         $data = json_decode($call->body, true, 32);
         $inner = is_array($data) ? SquareTerms::part($data, 'data') : [];

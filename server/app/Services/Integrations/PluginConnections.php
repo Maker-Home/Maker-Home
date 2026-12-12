@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Connecting a plugin to its outside system by OAuth (docs/design.md INT-17): one mechanism for every
- * plugin that declares {@see PluginOwnAbility::ConnectsByOAuth}, naming none.
+ * plugin that declares {@see PluginOwnAbility::ConnectsWithOAuth}, naming none.
  *
  * Connect makes a state of one use, keeps its hash for ten minutes tied to the plugin, the caller and the
  * address the caller is sent back to, and asks the plugin where to send the caller. Finishing takes the state
@@ -208,7 +208,7 @@ final readonly class PluginConnections
      */
     public function connected(InstalledPlugin $plugin): ?bool
     {
-        if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth)) {
+        if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth)) {
             return null;
         }
         $connector = $this->registry->oauthConnector($plugin);

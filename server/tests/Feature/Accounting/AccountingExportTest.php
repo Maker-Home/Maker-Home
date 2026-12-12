@@ -62,7 +62,7 @@ final class AccountingExportTest extends IntegrationsTestCase
             'capability' => 'accountingExporterInterface',
             'contractVersion' => AccountingExporterInterface::VERSION,
             'class' => FakeAccountingExporterPlugin::class,
-            'abilities' => ['connectsByOAuth'],
+            'abilities' => ['connectsWithOAuth'],
             'settings' => [],
             'webhook' => null,
             'services' => [],

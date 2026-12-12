@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Twilio\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\MemoryPluginCache;
@@ -171,7 +171,7 @@ final class TwilioHarness
      * @param  array<string, string>  $headers  More headers, by lower-case name.
      * @param  string  $algorithm  The hash it is signed with.
      */
-    public static function call(array $fields, \DateTimeImmutable $at, ?string $secret = null, array $headers = [], string $algorithm = 'sha1'): IncomingCall
+    public static function call(array $fields, \DateTimeImmutable $at, ?string $secret = null, array $headers = [], string $algorithm = 'sha1'): IncomingWebhook
     {
         $pairs = [];
         foreach ($fields as $name => $value) {
@@ -179,7 +179,7 @@ final class TwilioHarness
         }
         $address = explode('#', self::CALL_ADDRESS)[0];
 
-        return new IncomingCall(http_build_query($fields), 'application/x-www-form-urlencoded', [
+        return new IncomingWebhook(http_build_query($fields), 'application/x-www-form-urlencoded', [
             'x-twilio-signature' => CallSignature::of($address, $pairs, $secret ?? self::AUTH_TOKEN, $algorithm),
             'user-agent' => 'TwilioProxy/1.1',
             ...$headers,
@@ -189,10 +189,10 @@ final class TwilioHarness
     /**
      * A call as it is stored: what is kept of its body, its type, and no headers.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    public static function stored(IncomingCall $call): IncomingCall
+    public static function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall(KeptCall::of(TwilioCall::read($call->body)), $call->contentType, [], $call->receivedAt, 'StoredCallRow00000000001');
+        return new IncomingWebhook(KeptCall::of(TwilioCall::read($call->body)), $call->contentType, [], $call->receivedAt, 'StoredCallRow00000000001');
     }
 }

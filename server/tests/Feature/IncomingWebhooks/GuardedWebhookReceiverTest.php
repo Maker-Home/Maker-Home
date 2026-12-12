@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentInterface;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
@@ -42,29 +42,29 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
 
     public function test_a_payment_plugins_proof_whose_reason_is_not_plain_words_or_whose_sender_s_id_reads_as_a_card_is_nonsense(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
-        $call = new IncomingCall('{}', 'application/json', [], new \DateTimeImmutable);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
+        $call = new IncomingWebhook('{}', 'application/json', [], new \DateTimeImmutable);
 
-        foreach ([CallProof::refused('Card '.self::CARD.' was declined.'), CallProof::refused("Two\nlines."), CallProof::proven('r', null, str_replace(' ', '', self::CARD))] as $proof) {
-            $this->assertInstanceOf(Refusal::class, $this->guarded($plugin, $proof, true)->prove($call));
-            $this->assertInstanceOf(Refusal::class, $this->guarded($plugin, $proof, true)->askBack($call));
-            $this->assertInstanceOf(CallProof::class, $this->guarded($plugin, $proof, false)->askBack($call), 'Only a payment plugin\'s proof is held to the card check.');
+        foreach ([WebhookVerification::refused('Card '.self::CARD.' was declined.'), WebhookVerification::refused("Two\nlines."), WebhookVerification::verified('r', null, str_replace(' ', '', self::CARD))] as $proof) {
+            $this->assertInstanceOf(Refusal::class, $this->guarded($plugin, $proof, true)->verify($call));
+            $this->assertInstanceOf(Refusal::class, $this->guarded($plugin, $proof, true)->verifyWithSender($call));
+            $this->assertInstanceOf(WebhookVerification::class, $this->guarded($plugin, $proof, false)->verifyWithSender($call), 'Only a payment plugin\'s proof is held to the card check.');
         }
-        foreach ([CallProof::refused('The signature is not valid.'), CallProof::proven('r', null, 'evt_20260101_000042')] as $proof) {
-            $this->assertInstanceOf(CallProof::class, $this->guarded($plugin, $proof, true)->prove($call));
-            $this->assertInstanceOf(CallProof::class, $this->guarded($plugin, $proof, true)->askBack($call));
+        foreach ([WebhookVerification::refused('The signature is not valid.'), WebhookVerification::verified('r', null, 'evt_20260101_000042')] as $proof) {
+            $this->assertInstanceOf(WebhookVerification::class, $this->guarded($plugin, $proof, true)->verify($call));
+            $this->assertInstanceOf(WebhookVerification::class, $this->guarded($plugin, $proof, true)->verifyWithSender($call));
         }
         $this->assertSame(array_fill(0, 6, 'nonsense'), DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all());
     }
 
     public function test_what_a_payment_plugin_keeps_of_a_call_nobody_proved_that_reads_as_a_card_or_a_keep_that_throws_is_refused_with_no_fault(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
-        $call = new IncomingCall('{"record":"r"}', 'application/json', [], new \DateTimeImmutable);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
+        $call = new IncomingWebhook('{"record":"r"}', 'application/json', [], new \DateTimeImmutable);
 
-        $card = $this->guarded($plugin, '{"record":"r","number":"'.self::CARD.'"}', true)->keep($call, false);
-        $thrown = $this->guarded($plugin, new \RuntimeException('Card '.self::CARD), true)->keep($call, false);
-        $clean = $this->guarded($plugin, '{"record":"r"}', true)->keep($call, false);
+        $card = $this->guarded($plugin, '{"record":"r","number":"'.self::CARD.'"}', true)->redact($call, false);
+        $thrown = $this->guarded($plugin, new \RuntimeException('Card '.self::CARD), true)->redact($call, false);
+        $clean = $this->guarded($plugin, '{"record":"r"}', true)->redact($call, false);
 
         $this->assertInstanceOf(Refusal::class, $card);
         $this->assertInstanceOf(Refusal::class, $thrown);
@@ -72,8 +72,8 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $this->assertSame('{"record":"r"}', $clean);
         $this->assertSame([], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('type')->all(), 'A stranger\'s bytes are no fault of the plugin\'s.');
 
-        $proven = $this->guarded($plugin, '{"record":"r","number":"'.self::CARD.'"}', true)->keep($call);
-        $provenThrown = $this->guarded($plugin, new \RuntimeException('It broke.'), true)->keep($call);
+        $proven = $this->guarded($plugin, '{"record":"r","number":"'.self::CARD.'"}', true)->redact($call);
+        $provenThrown = $this->guarded($plugin, new \RuntimeException('It broke.'), true)->redact($call);
 
         $this->assertInstanceOf(Refusal::class, $proven);
         $this->assertInstanceOf(Refusal::class, $provenThrown);
@@ -89,7 +89,7 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
         $this->swap(FakePaymentCompany::class, $company);
         $plugin = $this->enable($this->placePlugin([
             'capability' => Capability::PaymentInterface->value, 'contractVersion' => PaymentInterface::VERSION, 'class' => FakePaymentPlugin::class,
-            'abilities' => [...array_map(static fn (PaymentAbility $ability): string => $ability->value, PaymentAbility::cases()), 'asksBack'],
+            'abilities' => [...array_map(static fn (PaymentAbility $ability): string => $ability->value, PaymentAbility::cases()), 'verifiesWithSender'],
             'services' => [ClockInterface::class], 'presents' => 'fields', 'checkoutScript' => 'checkout.js',
             'scriptHosts' => [FakePaymentCompany::FIELDS_HOST], 'frameHosts' => [FakePaymentCompany::FIELDS_HOST], 'connectHosts' => [FakePaymentCompany::API_HOST],
         ]), settings: [FakePaymentPlugin::SECRET_SETTING => self::SECRET]);
@@ -112,66 +112,66 @@ final class GuardedWebhookReceiverTest extends IncomingWebhooksTestCase
      * A receiver whose every call answers one thing, as the guard hands it out.
      *
      * @param  InstalledPlugin  $plugin  The plugin it is said to be.
-     * @param  CallProof|string|\Throwable  $answer  What its proofs answer, what it keeps, or what each call throws.
+     * @param  WebhookVerification|string|\Throwable  $answer  What its proofs answer, what it keeps, or what each call throws.
      * @param  bool  $payments  Whether it is a payment plugin's, whose own words are held.
      */
-    private function guarded(InstalledPlugin $plugin, CallProof|string|\Throwable $answer, bool $payments): GuardedWebhookReceiver
+    private function guarded(InstalledPlugin $plugin, WebhookVerification|string|\Throwable $answer, bool $payments): GuardedWebhookReceiver
     {
         $inner = new readonly class($answer) implements WebhookReceiver
         {
             /**
-             * @param  CallProof|string|\Throwable  $answer  What each call answers or throws.
+             * @param  WebhookVerification|string|\Throwable  $answer  What each call answers or throws.
              */
-            public function __construct(private CallProof|string|\Throwable $answer) {}
+            public function __construct(private WebhookVerification|string|\Throwable $answer) {}
 
             /**
-             * Prove a call as told.
+             * Verify a call as told.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              *
              * @throws \Throwable What it is told to throw.
              */
             #[\Override]
-            public function prove(IncomingCall $call): CallProof
+            public function verify(IncomingWebhook $call): WebhookVerification
             {
-                return $this->answer instanceof CallProof ? $this->answer : throw $this->thrown();
+                return $this->answer instanceof WebhookVerification ? $this->answer : throw $this->thrown();
             }
 
             /**
-             * Keep what it is told.
+             * Redact as it is told.
              *
-             * @param  IncomingCall  $call  The call as it arrived.
+             * @param  IncomingWebhook  $call  The call as it arrived.
              *
              * @throws \Throwable What it is told to throw.
              */
             #[\Override]
-            public function keep(IncomingCall $call): string
+            public function redact(IncomingWebhook $call): string
             {
                 return is_string($this->answer) ? $this->answer : throw $this->thrown();
             }
 
             /**
-             * Ask back as told.
+             * Verify with the sender as told.
              *
-             * @param  IncomingCall  $call  The call as stored.
+             * @param  IncomingWebhook  $call  The call as stored.
              *
              * @throws \Throwable What it is told to throw.
              */
             #[\Override]
-            public function askBack(IncomingCall $call): CallProof
+            public function verifyWithSender(IncomingWebhook $call): WebhookVerification
             {
-                return $this->prove($call);
+                return $this->verify($call);
             }
 
             /**
-             * Process nothing.
+             * Handle nothing.
              *
-             * @param  IncomingCall  $call  The call as stored.
+             * @param  IncomingWebhook  $call  The call as stored.
              */
             #[\Override]
-            public function process(IncomingCall $call): ProcessedCall
+            public function handle(IncomingWebhook $call): WebhookResult
             {
-                return new ProcessedCall('Nothing.');
+                return new WebhookResult('Nothing.');
             }
 
             /**

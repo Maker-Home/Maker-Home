@@ -4,18 +4,18 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail;
 
-use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\DeliveryReports;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\MessageChannel;
 use App\Support\Refusal;
@@ -179,13 +179,13 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
     }
 
     /**
-     * Prove a notice by its signature, then name the message it is about; a subscription confirmation
-     * is asked back.
+     * Verify a notice by its signature, then name the message it is about; a subscription confirmation
+     * is verified with its sender.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $notice = $this->proof->prove($call, SesSettings::read($this->context->settings), $this->context);
         if (! $notice instanceof Notice) {
@@ -193,16 +193,16 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
         }
         $recordKey = self::recordKeyOf($notice);
 
-        return $notice['Type'] === 'SubscriptionConfirmation' ? CallProof::askBack($recordKey, true) : CallProof::proven($recordKey, null, self::senderIdOf($notice));
+        return $notice['Type'] === 'SubscriptionConfirmation' ? WebhookVerification::verifyWithSender($recordKey, true) : WebhookVerification::verified($recordKey, null, self::senderIdOf($notice));
     }
 
     /**
      * What is kept of a call ({@see KeptNotice}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptNotice::of($call);
     }
@@ -211,20 +211,20 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
      * Confirm a subscription to the topic in the settings, with the token the confirmation carries:
      * Amazon takes it only when it issued it for that topic.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return CallProof|Refusal A refusal with code `unavailable` when Amazon cannot be asked now.
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookVerification|Refusal A refusal with code `unavailable` when Amazon cannot be asked now.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $notice = NoticeProof::read($call->body);
         if (is_string($notice) || $notice['Type'] !== 'SubscriptionConfirmation' || ! is_string($notice['Token'])) {
-            return CallProof::refused('Only a subscription confirmation is asked back.');
+            return WebhookVerification::refused('Only a subscription confirmation is asked back.');
         }
         $settings = SesSettings::read($this->context->settings);
         $topic = $settings->topicArn;
         if ($topic === null || $notice['TopicArn'] !== $topic) {
-            return CallProof::refused('The confirmation is for a topic other than the one in the settings.');
+            return WebhookVerification::refused('The confirmation is for a topic other than the one in the settings.');
         }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -241,37 +241,37 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
                 return new Refusal(RefusalCode::Unavailable, 'Amazon\'s notification service could not be asked to confirm the subscription now.', 'The confirmation is held until it is replayed.');
             }
 
-            return CallProof::refused('Amazon did not confirm the subscription ('.self::codeOf($failed).').');
+            return WebhookVerification::refused('Amazon did not confirm the subscription ('.self::codeOf($failed).').');
         }
         $this->log->info('Subscription to the notice topic confirmed', ['plugin' => $this->context->name]);
 
-        return CallProof::proven(self::recordKeyOf($notice), null, self::senderIdOf($notice) ?? 'confirmation:'.hash('sha256', $call->body));
+        return WebhookVerification::verified(self::recordKeyOf($notice), null, self::senderIdOf($notice) ?? 'confirmation:'.hash('sha256', $call->body));
     }
 
     /**
      * Hand each bounce and complaint a notice reports to the core.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal The core's refusal when it cannot take a report now.
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal The core's refusal when it cannot take a report now.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $notice = NoticeProof::read($call->body);
         if (is_string($notice)) {
-            return new ProcessedCall('The call is not a notification, so nothing was done.');
+            return new WebhookResult('The call is not a notification, so nothing was done.');
         }
         if ($notice['Type'] === 'SubscriptionConfirmation') {
-            return new ProcessedCall('The subscription to the topic is confirmed.');
+            return new WebhookResult('The subscription to the topic is confirmed.');
         }
         if ($notice['Type'] === 'UnsubscribeConfirmation') {
             $this->log->warning('The notice topic\'s subscription has ended', ['plugin' => $this->context->name]);
 
-            return new ProcessedCall('Amazon says the subscription to the topic has ended, so no bounce or complaint is heard until it is subscribed again.');
+            return new WebhookResult('Amazon says the subscription to the topic has ended, so no bounce or complaint is heard until it is subscribed again.');
         }
         $delivery = DeliveryNotice::read(is_string($notice['Message']) ? $notice['Message'] : '');
         if ($delivery === null) {
-            return new ProcessedCall('The notification is not one of SES\'s about a message, so nothing was done.');
+            return new WebhookResult('The notification is not one of SES\'s about a message, so nothing was done.');
         }
         foreach ($delivery->reports as $report) {
             $taken = $this->reports->record($report);
@@ -280,7 +280,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
             }
         }
 
-        return new ProcessedCall(sprintf('SES reported %s about one message, for %d address(es).', $delivery->type === DeliveryNotice::OTHER_TYPE ? $delivery->type : 'a '.$delivery->type, count($delivery->reports)));
+        return new WebhookResult(sprintf('SES reported %s about one message, for %d address(es).', $delivery->type === DeliveryNotice::OTHER_TYPE ? $delivery->type : 'a '.$delivery->type, count($delivery->reports)));
     }
 
     /**
@@ -306,7 +306,7 @@ final readonly class SesEmailTransport implements MessageTransportInterface, Web
         $delivery = $notice['Type'] === 'Notification' && is_string($notice['Message']) ? DeliveryNotice::read($notice['Message']) : null;
         $key = $delivery->messageId ?? (is_string($notice['MessageId']) ? $notice['MessageId'] : '');
 
-        return mb_substr($key, 0, CallProof::RECORD_KEY_MAX_LENGTH);
+        return mb_substr($key, 0, WebhookVerification::RECORD_KEY_MAX_LENGTH);
     }
 
     /**

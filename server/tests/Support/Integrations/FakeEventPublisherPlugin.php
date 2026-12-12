@@ -7,8 +7,8 @@ namespace Tests\Support\Integrations;
 use App\Contracts\Capabilities\EventListingRequest;
 use App\Contracts\Capabilities\EventPublisherInterface;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PostedEventListing;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Catalogue\RefusalCode;
@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * never posted is not found. Made for a place posted by hand, it refuses every call, as a place that gives a
  * program no way in does, so each listing waits for a person.
  */
-final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginFactReporter
+final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginStatus
 {
     /** The address its listings are at, before each one's id. */
     public const string ADDRESS = 'https://listings.example.org/events/';
@@ -144,12 +144,12 @@ final class FakeEventPublisherPlugin implements EventPublisherInterface, PluginF
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake listing site in memory')];
     }

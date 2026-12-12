@@ -11,8 +11,8 @@ use App\Contracts\Capabilities\ImportRollWriter;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -112,7 +112,7 @@ use Psr\Log\NullLogger;
  * Every read and the plugin's own test are paced to the account's documented limits, and, where the setting
  * `requestsPerMinute` is set, to that ceiling over every type of request ({@see AccountApi::paceTo()}).
  */
-final readonly class WildApricotImportSource implements ImportRollWriter, ImportSourceInterface, PluginFactReporter
+final readonly class WildApricotImportSource implements ImportRollWriter, ImportSourceInterface, PluginStatus
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -237,7 +237,7 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         $accountId = $this->context->settings->integer('accountId');
         $keySaved = $this->context->settings->text('apiKey') !== null;

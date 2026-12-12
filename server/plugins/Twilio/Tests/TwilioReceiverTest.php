@@ -4,15 +4,15 @@ declare(strict_types=1);
 
 namespace Plugins\Twilio\Tests;
 
-use App\Contracts\Capabilities\CallAnswer;
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResponse;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\DeliveryReportType;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Integrations\PluginManifest;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -70,7 +70,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return TwilioHarness::call(TwilioHarness::state($record, $callId === 'call-2' ? 'failed' : 'undelivered', '30003'), $at);
     }
@@ -83,7 +83,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return TwilioHarness::call(TwilioHarness::state($record, 'undelivered', '30003'), $at, 'aSecretThatIsNotTheAccountsToken0');
     }
@@ -96,7 +96,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->genuineCall($record, $callId, $at->modify('+1 day'));
     }
@@ -109,11 +109,11 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $call = $this->genuineCall($record, $callId, $at);
 
-        return new IncomingCall(str_replace(urlencode(RecordedTwilio::MOBILE), urlencode('+15550109999'), $call->body), $call->contentType, $call->headers, $at);
+        return new IncomingWebhook(str_replace(urlencode(RecordedTwilio::MOBILE), urlencode('+15550109999'), $call->body), $call->contentType, $call->headers, $at);
     }
 
     /**
@@ -124,7 +124,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -137,7 +137,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -150,7 +150,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -163,7 +163,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  Unused.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -257,11 +257,11 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * suite declares.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
         $manifest = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Twilio');
 
-        return in_array(WebhookReceiverAbility::AsksBack, $manifest->abilities, true);
+        return in_array(WebhookReceiverAbility::VerifiesWithSender, $manifest->abilities, true);
     }
 
     /**
@@ -318,7 +318,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return TwilioHarness::call(TwilioHarness::message($from, $words, self::messageSid($callId)), $at);
     }
@@ -355,10 +355,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_field_twilio_adds_without_notice_still_verifies(): void
     {
-        $proof = $this->receiver()->prove(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'ChannelPrefix' => 'sms', 'ANewField' => 'its value'], new \DateTimeImmutable('@1800000000')));
+        $proof = $this->receiver()->verify(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'ChannelPrefix' => 'sms', 'ANewField' => 'its value'], new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
     }
 
     /**
@@ -368,12 +368,12 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     {
         $call = TwilioHarness::call(TwilioHarness::message(TwilioHarness::PHONE, '  Stop ', self::messageSid('spaced')), new \DateTimeImmutable('@1800000000'));
 
-        $proof = $this->receiver()->prove($call);
-        $processed = $this->receiver()->process(TwilioHarness::stored($call));
+        $proof = $this->receiver()->verify($call);
+        $processed = $this->receiver()->handle(TwilioHarness::stored($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'Nothing is trimmed before the signature is checked.');
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'Nothing is trimmed before the signature is checked.');
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([TwilioHarness::PHONE], $this->harness->replies->stopped, 'The words are trimmed only to read them.');
     }
 
@@ -383,15 +383,15 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     public function test_a_call_signed_over_another_address_or_with_another_secret_or_none_is_refused(): void
     {
         $call = TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000'));
-        $unsigned = new IncomingCall($call->body, $call->contentType, [], $call->receivedAt);
+        $unsigned = new IncomingWebhook($call->body, $call->contentType, [], $call->receivedAt);
 
         foreach ([
-            $this->harness->plugin(['callAddress' => 'https://server.example.org/api/v1/incomingWebhooks/twilioPluginId'])->prove($call),
-            $this->harness->plugin(['signingSecret' => 'anotherSecretOfTheAccount'])->prove($call),
-            $this->receiver()->prove($unsigned),
+            $this->harness->plugin(['callAddress' => 'https://server.example.org/api/v1/incomingWebhooks/twilioPluginId'])->verify($call),
+            $this->harness->plugin(['signingSecret' => 'anotherSecretOfTheAccount'])->verify($call),
+            $this->receiver()->verify($unsigned),
         ] as $proof) {
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         }
     }
 
@@ -400,10 +400,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_the_fragment_of_the_address_is_not_signed(): void
     {
-        $proof = $this->harness->plugin(['callAddress' => 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=2'])->prove(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->plugin(['callAddress' => 'https://server.example.org:8443/api/v1/incomingWebhooks/twilioPluginId#rc=2'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
     }
 
     /**
@@ -411,10 +411,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_call_for_another_account_is_refused(): void
     {
-        $proof = $this->receiver()->prove(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'AccountSid' => 'AC'.str_repeat('9', 32)], new \DateTimeImmutable('@1800000000')));
+        $proof = $this->receiver()->verify(TwilioHarness::call([...TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), 'AccountSid' => 'AC'.str_repeat('9', 32)], new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -426,10 +426,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
 
         foreach (['HMAC_SHA256' => 'sha256', 'HMAC_SHA1' => 'sha1'] as $named => $algorithm) {
             $call = TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000'), 'theSigningKeysSecret', ['x-twilio-webhooks-signature-settings' => "key=SharedKey01,algorithm={$named}"], $algorithm);
-            $proof = $plugin->prove($call);
+            $proof = $plugin->verify($call);
 
-            $this->assertInstanceOf(CallProof::class, $proof);
-            $this->assertSame(CallProofVerdict::Proven, $proof->verdict, $named);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
+            $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, $named);
         }
     }
 
@@ -441,8 +441,8 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $plugin = $this->harness->plugin(['signingKeyId' => 'SharedKey01', 'signingSecret' => 'theSigningKeysSecret']);
         $call = TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000'), 'theNewKeysSecret', ['x-twilio-webhooks-signature-settings' => 'key=SharedKey02,algorithm=HMAC_SHA256'], 'sha256');
 
-        $first = $plugin->prove($call);
-        $second = $plugin->prove($call);
+        $first = $plugin->verify($call);
+        $second = $plugin->verify($call);
 
         foreach ([$first, $second] as $answer) {
             $this->assertInstanceOf(Refusal::class, $answer, 'The setting may be out of date, so the call is not taken as a forgery.');
@@ -456,10 +456,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_call_with_no_key_named_while_a_signing_key_is_set_is_refused(): void
     {
-        $proof = $this->harness->plugin(['signingKeyId' => 'SharedKey01'])->prove(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
+        $proof = $this->harness->plugin(['signingKeyId' => 'SharedKey01'])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
     }
 
     /**
@@ -468,7 +468,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     public function test_without_the_settings_for_calls_nothing_can_be_told(): void
     {
         foreach (['signingSecret' => null, 'callAddress' => 'https://server.example.org/calls?plugin=twilio', 'accountSid' => null] as $key => $value) {
-            $proof = $this->harness->plugin([$key => $value])->prove(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
+            $proof = $this->harness->plugin([$key => $value])->verify(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('a', 32), 'delivered'), new \DateTimeImmutable('@1800000000')));
 
             $this->assertInstanceOf(Refusal::class, $proof, $key);
             $this->assertSame(RefusalCode::Unavailable, $proof->code);
@@ -481,19 +481,19 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     public function test_a_state_is_named_by_its_message_and_status_and_a_message_by_its_message(): void
     {
         $sid = 'SM'.str_repeat('b', 32);
-        $state = $this->receiver()->prove(TwilioHarness::call(TwilioHarness::state($sid, 'sent'), new \DateTimeImmutable('@1800000000')));
-        $message = $this->receiver()->prove(TwilioHarness::call(TwilioHarness::message(TwilioHarness::PHONE, 'Hello', $sid), new \DateTimeImmutable('@1800000000')));
-        $neither = $this->receiver()->prove(TwilioHarness::call(['AccountSid' => RecordedTwilio::ACCOUNT, 'Something' => 'else'], new \DateTimeImmutable('@1800000000')));
+        $state = $this->receiver()->verify(TwilioHarness::call(TwilioHarness::state($sid, 'sent'), new \DateTimeImmutable('@1800000000')));
+        $message = $this->receiver()->verify(TwilioHarness::call(TwilioHarness::message(TwilioHarness::PHONE, 'Hello', $sid), new \DateTimeImmutable('@1800000000')));
+        $neither = $this->receiver()->verify(TwilioHarness::call(['AccountSid' => RecordedTwilio::ACCOUNT, 'Something' => 'else'], new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(CallProof::class, $state);
-        $this->assertSame([$sid, $sid.':sent'], [$state->recordKey, $state->senderCallId]);
-        $this->assertNull($state->answer, 'A state is answered with no body.');
-        $this->assertInstanceOf(CallProof::class, $message);
-        $this->assertSame([TwilioHarness::PHONE, $sid], [$message->recordKey, $message->senderCallId], 'A message is about the number it came from.');
-        $this->assertSame([TwilioPlugin::NO_REPLY, CallAnswer::XML_TYPE], [$message->answer?->body, $message->answer?->contentType], 'A message is answered with an empty document, never with plain text, which Twilio would text back.');
-        $this->assertInstanceOf(CallProof::class, $neither);
-        $this->assertSame([CallProofVerdict::Proven, null], [$neither->verdict, $neither->senderCallId], 'A signed call of neither type is proven, and needs nothing done.');
-        $this->assertInstanceOf(ProcessedCall::class, $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(['AccountSid' => RecordedTwilio::ACCOUNT, 'Something' => 'else'], new \DateTimeImmutable('@1800000000')))));
+        $this->assertInstanceOf(WebhookVerification::class, $state);
+        $this->assertSame([$sid, $sid.':sent'], [$state->recordKey, $state->eventId]);
+        $this->assertNull($state->response, 'A state is answered with no body.');
+        $this->assertInstanceOf(WebhookVerification::class, $message);
+        $this->assertSame([TwilioHarness::PHONE, $sid], [$message->recordKey, $message->eventId], 'A message is about the number it came from.');
+        $this->assertSame([TwilioPlugin::NO_REPLY, WebhookResponse::XML_TYPE], [$message->response?->body, $message->response?->contentType], 'A message is answered with an empty document, never with plain text, which Twilio would text back.');
+        $this->assertInstanceOf(WebhookVerification::class, $neither);
+        $this->assertSame([WebhookVerificationStatus::Verified, null], [$neither->status, $neither->eventId], 'A signed call of neither type is proven, and needs nothing done.');
+        $this->assertInstanceOf(WebhookResult::class, $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(['AccountSid' => RecordedTwilio::ACCOUNT, 'Something' => 'else'], new \DateTimeImmutable('@1800000000')))));
     }
 
     /**
@@ -534,9 +534,9 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $sid = 'SM'.str_repeat('c', 32);
         $call = TwilioHarness::call(TwilioHarness::state($sid, $status, $code), new \DateTimeImmutable('@1800000000'));
 
-        $processed = $this->receiver()->process(TwilioHarness::stored($call));
+        $processed = $this->receiver()->handle(TwilioHarness::stored($call));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $reports = array_values($this->harness->reports->reports);
         if ($permanent === null) {
             $this->assertSame([], $reports);
@@ -554,7 +554,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     public function test_an_admin_hears_of_a_fault_of_the_sender_s_at_most_once_an_hour(): void
     {
         foreach (['c', 'd', 'e'] as $letter) {
-            $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat($letter, 32), 'failed', '30034'), new \DateTimeImmutable('@1800000000'))));
+            $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat($letter, 32), 'failed', '30034'), new \DateTimeImmutable('@1800000000'))));
         }
 
         $this->assertCount(3, $this->harness->reports->reports);
@@ -566,9 +566,9 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_a_failed_state_that_names_no_number_reports_nothing_and_says_so(): void
     {
-        $processed = $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '30005', null), new \DateTimeImmutable('@1800000000'))));
+        $processed = $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '30005', null), new \DateTimeImmutable('@1800000000'))));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertStringContainsString('no report could be made', $processed->summary);
         $this->assertSame([], $this->harness->reports->reports);
     }
@@ -610,12 +610,12 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     {
         $call = TwilioHarness::call(TwilioHarness::message(TwilioHarness::PHONE, $words, self::messageSid($words), $optOutType), new \DateTimeImmutable('@1800000000'));
 
-        $proof = $this->receiver()->prove($call);
-        $processed = $this->receiver()->process(TwilioHarness::stored($call));
+        $proof = $this->receiver()->verify($call);
+        $processed = $this->receiver()->handle(TwilioHarness::stored($call));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict);
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame([$taken === 'stop' ? [TwilioHarness::PHONE] : [], $taken === 'help' ? [TwilioHarness::PHONE] : []], [$this->harness->replies->stopped, $this->harness->replies->helped]);
         $this->assertStringNotContainsString(RecordingTextReplies::STOP_WORDS, $processed->summary, 'The core\'s words are not sent back: Twilio has replied already.');
     }
@@ -647,7 +647,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     {
         $this->harness->reports->refusing = true;
 
-        $processed = $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '30005'), new \DateTimeImmutable('@1800000000'))));
+        $processed = $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '30005'), new \DateTimeImmutable('@1800000000'))));
 
         $this->assertInstanceOf(Refusal::class, $processed);
         $this->assertSame(RefusalCode::Unavailable, $processed->code);
@@ -660,7 +660,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
     {
         $this->harness->replies->refusing = true;
 
-        $processed = $this->receiver()->process(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '21610'), new \DateTimeImmutable('@1800000000'))));
+        $processed = $this->receiver()->handle(TwilioHarness::stored(TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'undelivered', '21610'), new \DateTimeImmutable('@1800000000'))));
 
         $this->assertInstanceOf(Refusal::class, $processed);
         $this->assertSame([], $this->harness->reports->reports, 'Nothing is reported until the stop is taken.');
@@ -675,7 +675,7 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
         $stop = TwilioHarness::stored(TwilioHarness::call(TwilioHarness::message(RecordedTwilio::MOBILE, 'STOP', self::messageSid('twice')), new \DateTimeImmutable('@1800000000')));
 
         foreach ([$state, $stop, $state, $stop] as $call) {
-            $this->receiver()->process($call);
+            $this->receiver()->handle($call);
         }
 
         $this->assertCount(1, $this->harness->reports->reports);
@@ -687,10 +687,10 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
      */
     public function test_no_call_is_asked_back(): void
     {
-        $proof = $this->receiver()->askBack(TwilioHarness::stored($this->genuineCall('record-1', 'call-1', new \DateTimeImmutable('@1800000000'))));
+        $proof = $this->receiver()->verifyWithSender(TwilioHarness::stored($this->genuineCall('record-1', 'call-1', new \DateTimeImmutable('@1800000000'))));
 
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Refused, $proof->verdict);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Refused, $proof->status);
         $this->assertSame([], $this->harness->twilio->requests());
     }
 
@@ -707,11 +707,11 @@ final class TwilioReceiverTest extends WebhookReceiverConformance
             TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('c', 32), 'failed', '30034'), new \DateTimeImmutable('@1800000000')),
             TwilioHarness::call(TwilioHarness::state('SM'.str_repeat('d', 32), 'failed', '21610'), new \DateTimeImmutable('@1800000000')),
         ] as $call) {
-            foreach ([$plugin->prove($call), $this->receiver()->prove($call)] as $proof) {
+            foreach ([$plugin->verify($call), $this->receiver()->verify($call)] as $proof) {
                 $said[] = $proof instanceof Refusal ? print_r($proof, true) : (string) $proof->reason;
             }
-            $said[] = print_r($this->receiver()->process(TwilioHarness::stored($call)), true);
-            $said[] = print_r($this->receiver()->process(new IncomingCall($call->body, $call->contentType, [], $call->receivedAt)), true);
+            $said[] = print_r($this->receiver()->handle(TwilioHarness::stored($call)), true);
+            $said[] = print_r($this->receiver()->handle(new IncomingWebhook($call->body, $call->contentType, [], $call->receivedAt)), true);
         }
 
         $written = json_encode($this->harness->log->entries()).implode("\n", $said);

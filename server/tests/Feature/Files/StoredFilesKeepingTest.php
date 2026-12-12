@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Files;
 
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginState;
@@ -118,7 +118,7 @@ final class StoredFilesKeepingTest extends FilesTestCase
 
         $put = $files->putKept($file->plugin_id, new StorageObject($file->location, $this->stream($bytes), $file->kept_size_bytes, $file->kept_sha256));
 
-        $this->assertInstanceOf(StorageEntry::class, $put, 'A lost disk\'s files go back to the plugin that keeps them.');
+        $this->assertInstanceOf(StoredObject::class, $put, 'A lost disk\'s files go back to the plugin that keeps them.');
         $this->assertSame($bytes, file_get_contents($this->folder.'/'.$file->location));
 
         $other = $this->placeStorage($this->newFolder('files'));

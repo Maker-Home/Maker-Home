@@ -46,7 +46,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $large = (string) json_encode(['record' => 'r1', 'id' => 'unreached', 'unsigned' => true, 'padding' => str_repeat('x', self::LARGE_PADDING)]);
@@ -91,7 +91,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
     {
         $log = new MemoryLogger;
         $this->swap(LoggerInterface::class, $log);
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         foreach (['a', 'b'] as $record) {
@@ -114,7 +114,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 
     public function test_a_call_waiting_for_its_sender_replayed_starts_its_delays_again_and_given_up_keeps_nothing_and_is_not_replayed(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'askBack', 'throw');
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $large = (string) json_encode(['record' => 'r6', 'id' => 'outage', 'unsigned' => true, 'padding' => str_repeat('x', self::LARGE_PADDING)]);
@@ -216,7 +216,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 
     public function test_a_job_that_fails_for_good_settles_only_a_call_it_began_a_proven_one_failed_and_an_unproven_one_waiting_to_be_asked_again(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->travelTo(CarbonImmutable::now()->setMicrosecond(0));
         $this->signed($plugin, ['record' => 'proven', 'id' => 'p'])->assertStatus(204);
         $this->sendCall($plugin->id, (string) json_encode(['record' => 'unproven', 'id' => 'u', 'unsigned' => true]))->assertStatus(204);
@@ -283,7 +283,7 @@ final class IncomingWebhookWorkerFailuresTest extends IncomingWebhooksTestCase
 
     public function test_a_call_refused_at_the_door_keeps_nothing_and_is_not_replayed(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $body = (string) json_encode(['record' => 'r5', 'id' => 'replayed']);
         $this->sendCall($plugin->id, $body, [ScriptedPlugin::SIGNATURE => 'made-with-a-secret-since-replaced'])->assertStatus(401);
         $row = $this->rows($plugin)[0];

@@ -11,7 +11,7 @@ use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SettingChoice;
-use App\Contracts\Capabilities\SettingChoices;
+use App\Contracts\Capabilities\SettingOptions;
 use App\Contracts\Capabilities\StoredBackup;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * refuses any other; its lists are `accounts` and `items`. Its capability is a backup destination only
  * because one must be named, and it stores nothing.
  */
-final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAuthConnector, SettingChoices
+final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAuthConnector, SettingOptions
 {
     /** The address it sends an admin to. */
     public const string AUTHORIZE = 'https://company.example/authorize';
@@ -48,19 +48,19 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * @param  BackupObject  $backup  The backup.
      */
     #[\Override]
-    public function store(BackupObject $backup): Refusal
+    public function write(BackupObject $backup): Refusal
     {
         return StandardRefusals::busy();
     }
 
     /**
-     * It gives nothing back.
+     * It downloads nothing.
      *
      * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The file.
      */
     #[\Override]
-    public function giveBack(StoredBackup $backup, string $toPath): Refusal
+    public function download(StoredBackup $backup, string $toPath): Refusal
     {
         return StandardRefusals::notFound();
     }
@@ -71,18 +71,18 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * @return list<StoredBackup>
      */
     #[\Override]
-    public function stored(): array
+    public function list(): array
     {
         return [];
     }
 
     /**
-     * It removes nothing.
+     * It deletes nothing.
      *
      * @param  StoredBackup  $backup  The backup.
      */
     #[\Override]
-    public function remove(StoredBackup $backup): Refusal
+    public function delete(StoredBackup $backup): Refusal
     {
         return StandardRefusals::notFound();
     }
@@ -165,7 +165,7 @@ final readonly class OAuthTestPlugin implements BackupDestinationInterface, OAut
      * @return list<SettingChoice>|Refusal
      */
     #[\Override]
-    public function choices(string $list, ?string $search): array|Refusal
+    public function listOptions(string $list, ?string $search): array|Refusal
     {
         $all = match ($list) {
             'accounts' => [new SettingChoice('35', 'Checking'), new SettingChoice('36', 'Square Clearing'), new SettingChoice('80', 'Bank Fees')],

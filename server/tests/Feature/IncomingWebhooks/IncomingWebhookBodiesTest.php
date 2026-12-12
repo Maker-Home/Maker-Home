@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\IncomingWebhooks;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\RandomSource;
 use App\Enums\WorkingTable;
 use App\Services\Audit\WorkingStore;
@@ -32,7 +32,7 @@ final class IncomingWebhookBodiesTest extends IncomingWebhooksTestCase
         $retired = MasterKey::fromText($retiredText);
         $current = MasterKey::fromText(($retired->version + 1).':'.bin2hex(random_bytes(MasterKey::BYTES)));
         $kept = '{"record":"r","id":"kept-under-the-retired-key"}';
-        $stored = DB::transaction(fn (): IncomingWebhookRow => $this->rowsOn(new Keyring($retired, [], $random))->store((int) $plugin->recordId, 'r', new IncomingCall($kept, 'application/json', [], new \DateTimeImmutable), $kept, true, [], 'test'));
+        $stored = DB::transaction(fn (): IncomingWebhookRow => $this->rowsOn(new Keyring($retired, [], $random))->store((int) $plugin->recordId, 'r', new IncomingWebhook($kept, 'application/json', [], new \DateTimeImmutable), $kept, true, [], 'test'));
         $store = new IncomingWebhookBodies($this->app->make(WorkingStore::class), new Keyring($current, [$retired], $random));
 
         $listed = array_values(array_filter(iterator_to_array($store->underOldKeys(), false), static fn (StoredSecret $secret): bool => $secret->id === (string) $stored->id));

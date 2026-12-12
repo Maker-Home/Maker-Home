@@ -79,7 +79,7 @@ final readonly class RenewPluginConnections implements SchedulableJob
     {
         $renew = static function () use ($registry, $connections, $log): bool {
             foreach ($registry->installed() as $plugin) {
-                if (! $plugin->can(PluginOwnAbility::ConnectsByOAuth) || $plugin->recordId === null || $connections->connected($plugin) !== true) {
+                if (! $plugin->can(PluginOwnAbility::ConnectsWithOAuth) || $plugin->recordId === null || $connections->connected($plugin) !== true) {
                     continue;
                 }
                 $renewed = $connections->renew($plugin);

@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Enums\Integrations\PaymentReportType;
 use App\Support\Refusal;
 use Psr\Log\LoggerInterface;
@@ -67,11 +67,11 @@ final readonly class SignedNoticeReadBack
      *                       access token or answers with an error, or its answer is cut off past the size limit.
      * @throws PluginNonsense When PayPal's answer is of another thing than was asked for.
      */
-    public function process(SignedNotice $notice, PayPalSettings $settings, \DateTimeImmutable $arrivedAt): ProcessedCall
+    public function process(SignedNotice $notice, PayPalSettings $settings, \DateTimeImmutable $arrivedAt): WebhookResult
     {
         $said = $notice->report;
         if ($said === null) {
-            return new ProcessedCall($notice->summary);
+            return new WebhookResult($notice->summary);
         }
         $refused = $settings->callRefusal();
         if ($refused !== null) {
@@ -87,15 +87,15 @@ final readonly class SignedNoticeReadBack
         if ($read === false) {
             $this->log->error(self::NOT_READ, ['type' => $said->type->value]);
 
-            return new ProcessedCall("PayPal's {$notice->type} notification names a {$said->type->value} PayPal shows in a way the plugin cannot read, so it reports nothing.");
+            return new WebhookResult("PayPal's {$notice->type} notification names a {$said->type->value} PayPal shows in a way the plugin cannot read, so it reports nothing.");
         }
         if ($read === null) {
             $this->log->error(self::NOT_SHOWN, ['type' => $said->type->value]);
 
-            return new ProcessedCall("PayPal's {$notice->type} notification names a {$said->type->value} PayPal does not show, so it reports nothing.");
+            return new WebhookResult("PayPal's {$notice->type} notification names a {$said->type->value} PayPal does not show, so it reports nothing.");
         }
 
-        return new ProcessedCall("PayPal's {$notice->type} notification reports a {$read->type->value}, as PayPal shows it.", [$read]);
+        return new WebhookResult("PayPal's {$notice->type} notification reports a {$read->type->value}, as PayPal shows it.", [$read]);
     }
 
     /**

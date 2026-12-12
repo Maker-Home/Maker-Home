@@ -48,7 +48,7 @@ final class ReadPluginTest extends IntegrationsTestCase
 
     public function test_a_plugin_that_declares_it_says_what_it_says_of_itself_after_its_settings(): void
     {
-        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         $plugin = $this->enable($name, PluginState::Off, ['signingSecret' => 'kept-secret-value']);
         $silent = $this->enable($this->placePlugin(), PluginState::Off, ['signingSecret' => 'other-secret-value']);
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
@@ -61,14 +61,14 @@ final class ReadPluginTest extends IntegrationsTestCase
         $response->assertStatus(200)->assertJsonCount(2, 'sections')->assertJsonPath('sections.1.type', 'facts')
             ->assertJsonPath('sections.1.settings', null)
             ->assertJsonPath('sections.1.facts.lines', [['label' => 'Signing secret', 'value' => 'Set', 'at' => null, 'tone' => null]]);
-        $this->assertContains('reportsFacts', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
+        $this->assertContains('reportsStatus', (array) $response->json('sections.0.settings.abilities'), 'The ability is declared like any other.');
         $this->assertStringNotContainsString('kept-secret-value', (string) $response->getContent());
         $quiet->assertStatus(200)->assertJsonCount(1, 'sections');
     }
 
     public function test_a_line_that_names_a_secret_is_never_shown_and_is_recorded_as_a_fault_without_it(): void
     {
-        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
         $this->script->misbehave($name, 'facts', 'nonsense');
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
@@ -79,13 +79,13 @@ final class ReadPluginTest extends IntegrationsTestCase
         $response->assertStatus(200)->assertJsonCount(1, 'sections')->assertJsonPath('sections.0.type', 'settings');
         $this->assertStringNotContainsString('leaked-secret-value', (string) $response->getContent());
         $faults = DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->get(['type', 'action', 'summary']);
-        $this->assertSame([['nonsense', 'messageTransportInterface.facts']], $faults->map(static fn (object $fault): array => [$fault->type, $fault->action])->all());
+        $this->assertSame([['nonsense', 'messageTransportInterface.details']], $faults->map(static fn (object $fault): array => [$fault->type, $fault->action])->all());
         $this->assertStringNotContainsString('leaked-secret-value', (string) json_encode($faults->all()));
     }
 
     public function test_a_problem_a_plugin_reports_with_its_settings_is_shown_first_in_its_own_words_and_it_stays_on(): void
     {
-        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'kept-secret-value']);
         $this->script->problems[$name] = [['Messages can\'t be sent', 'The company does not let the plugin send. Turn on sending for the account at the company.']];
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);
@@ -100,7 +100,7 @@ final class ReadPluginTest extends IntegrationsTestCase
 
     public function test_a_problem_that_names_a_secret_is_never_shown_and_is_recorded_as_a_fault_without_it(): void
     {
-        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsFacts']]);
+        $name = $this->placePlugin(['abilities' => ['carriesEmail', 'reportsStatus']]);
         $plugin = $this->enable($name, PluginState::InUse, ['signingSecret' => 'leaked-secret-value']);
         $this->script->misbehave($name, 'problems', 'nonsense');
         [$adminId, $as] = $this->person([Permission::SystemPluginView, Permission::SystemPluginSettingView]);

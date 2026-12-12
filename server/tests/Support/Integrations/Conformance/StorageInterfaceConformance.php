@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\StorageAbility;
 use App\Support\Refusal;
@@ -62,14 +62,14 @@ abstract class StorageInterfaceConformance extends TestCase
         $object = $this->object($this->freshName('whole'), $bytes);
 
         $entry = $plugin->put($object);
-        $again = $plugin->put($this->object($object->name, $bytes));
+        $again = $plugin->put($this->object($object->path, $bytes));
 
-        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertInstanceOf(StoredObject::class, $entry);
         $this->assertSame([strlen($bytes), hash('sha256', $bytes)], [$entry->sizeBytes, $entry->sha256]);
-        $this->assertInstanceOf(StorageEntry::class, $again);
-        $this->assertSame($entry->location, $again->location);
-        $this->assertTrue($plugin->holds($entry));
-        $this->assertSame($bytes, $this->read($plugin->open($entry)));
+        $this->assertInstanceOf(StoredObject::class, $again);
+        $this->assertSame($entry->path, $again->path);
+        $this->assertTrue($plugin->exists($entry));
+        $this->assertSame($bytes, $this->read($plugin->readStream($entry)));
     }
 
     public function test_other_bytes_put_under_a_name_replace_what_it_held(): void
@@ -80,9 +80,9 @@ abstract class StorageInterfaceConformance extends TestCase
 
         $second = $plugin->put($this->object($name, 'the second bytes'));
 
-        $this->assertInstanceOf(StorageEntry::class, $first);
-        $this->assertInstanceOf(StorageEntry::class, $second);
-        $this->assertSame('the second bytes', $this->read($plugin->open($second)));
+        $this->assertInstanceOf(StoredObject::class, $first);
+        $this->assertInstanceOf(StoredObject::class, $second);
+        $this->assertSame('the second bytes', $this->read($plugin->readStream($second)));
     }
 
     public function test_an_empty_object_is_kept_too(): void
@@ -91,23 +91,23 @@ abstract class StorageInterfaceConformance extends TestCase
 
         $entry = $plugin->put($this->object($this->freshName('empty'), ''));
 
-        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertInstanceOf(StoredObject::class, $entry);
         $this->assertSame(0, $entry->sizeBytes);
-        $this->assertSame('', $this->read($plugin->open($entry)));
+        $this->assertSame('', $this->read($plugin->readStream($entry)));
     }
 
     public function test_a_removed_object_is_not_held_and_not_found(): void
     {
         $plugin = $this->plugin();
         $entry = $plugin->put($this->object($this->freshName('removed'), 'bytes'));
-        $this->assertInstanceOf(StorageEntry::class, $entry);
+        $this->assertInstanceOf(StoredObject::class, $entry);
 
-        $removed = $plugin->remove($entry);
+        $removed = $plugin->delete($entry);
 
         $this->assertTrue($removed);
-        $this->assertFalse($plugin->holds($entry));
-        $this->assertSame(RefusalCode::NotFound, $this->codeOf($plugin->open($entry)));
-        $this->assertSame(RefusalCode::NotFound, $this->codeOf($plugin->remove($entry)));
+        $this->assertFalse($plugin->exists($entry));
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($plugin->readStream($entry)));
+        $this->assertSame(RefusalCode::NotFound, $this->codeOf($plugin->delete($entry)));
     }
 
     public function test_a_name_or_a_location_that_climbs_out_is_refused_and_nothing_is_kept(): void
@@ -119,10 +119,10 @@ abstract class StorageInterfaceConformance extends TestCase
         foreach ($climbing as $name) {
             $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->put($this->object($name, 'bytes'))), $name);
         }
-        $entry = new StorageEntry($outside, 5, hash('sha256', 'bytes'));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->open($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->holds($entry)));
-        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->remove($entry)));
+        $entry = new StoredObject($outside, 5, hash('sha256', 'bytes'));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->readStream($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->exists($entry)));
+        $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->delete($entry)));
     }
 
     public function test_a_name_that_climbs_out_by_another_spelling_is_refused_everywhere_and_nothing_is_kept(): void
@@ -130,20 +130,20 @@ abstract class StorageInterfaceConformance extends TestCase
         $plugin = $this->plugin();
         $stem = 'spelled'.bin2hex(random_bytes(6));
         $spellings = ["{$stem}/%2e%2e/x", "%2e%2e%2f{$stem}", "{$stem}\\..\\x", "{$stem}//b", "{$stem}/", "{$stem}/..", "{$stem}/x\n", "{$stem}/x\r", "{$stem}/x "];
-        $before = in_array(StorageAbility::Lists, $this->abilities(), true) ? $plugin->held(null, 100_000) : null;
+        $before = in_array(StorageAbility::Lists, $this->abilities(), true) ? $plugin->list(null, 100_000) : null;
 
         foreach ($spellings as $name) {
             $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->put($this->object($name, 'bytes'))), json_encode($name, JSON_THROW_ON_ERROR));
-            $entry = new StorageEntry($name, 5, hash('sha256', 'bytes'));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->open($entry)), json_encode($name, JSON_THROW_ON_ERROR));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->holds($entry)), json_encode($name, JSON_THROW_ON_ERROR));
-            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->remove($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $entry = new StoredObject($name, 5, hash('sha256', 'bytes'));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->readStream($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->exists($entry)), json_encode($name, JSON_THROW_ON_ERROR));
+            $this->assertSame(RefusalCode::Malformed, $this->codeOf($plugin->delete($entry)), json_encode($name, JSON_THROW_ON_ERROR));
         }
         foreach (["{$stem}/x", "{$stem}/b", $stem] as $plain) {
-            $this->assertFalse($plugin->holds(new StorageEntry($plain, 5, hash('sha256', 'bytes'))), "Nothing was kept under {$plain}.");
+            $this->assertFalse($plugin->exists(new StoredObject($plain, 5, hash('sha256', 'bytes'))), "Nothing was kept under {$plain}.");
         }
         if ($before !== null) {
-            $this->assertSame($before, $plugin->held(null, 100_000), 'A refused put kept nothing anywhere the store lists.');
+            $this->assertSame($before, $plugin->list(null, 100_000), 'A refused put kept nothing anywhere the store lists.');
         }
     }
 
@@ -158,14 +158,14 @@ abstract class StorageInterfaceConformance extends TestCase
         $stem = $this->freshName('listed');
         $names = [$stem.'/b', $stem.'/a/c', $stem.'/a/b'];
         foreach ($names as $name) {
-            $this->assertInstanceOf(StorageEntry::class, $plugin->put($this->object($name, $name)));
+            $this->assertInstanceOf(StoredObject::class, $plugin->put($this->object($name, $name)));
         }
         $sorted = $names;
         sort($sorted, SORT_STRING);
 
-        $all = $plugin->held(null, 10_000);
+        $all = $plugin->list(null, 10_000);
         $this->assertIsArray($all);
-        $page = $plugin->held($sorted[0], 1);
+        $page = $plugin->list($sorted[0], 1);
 
         $this->assertSame($sorted, array_values(array_filter($all, static fn (string $location): bool => str_starts_with($location, $stem.'/'))));
         $this->assertSame([$sorted[1]], $page, 'A page begins after the location given and holds no more than asked.');
@@ -216,9 +216,9 @@ abstract class StorageInterfaceConformance extends TestCase
     /**
      * The code of an answer that must be a refusal.
      *
-     * @param  StorageEntry|\SplFileObject|bool|Refusal  $answer  The answer.
+     * @param  StoredObject|\SplFileObject|bool|Refusal  $answer  The answer.
      */
-    private function codeOf(StorageEntry|\SplFileObject|bool|Refusal $answer): RefusalCode
+    private function codeOf(StoredObject|\SplFileObject|bool|Refusal $answer): RefusalCode
     {
         $this->assertInstanceOf(Refusal::class, $answer);
 

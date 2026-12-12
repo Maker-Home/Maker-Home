@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay\Tests;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
 use App\Contracts\Capabilities\PaymentChargeRequest;
@@ -14,9 +13,10 @@ use App\Contracts\Capabilities\PaymentRefund;
 use App\Contracts\Capabilities\PaymentRefundRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
-use App\Contracts\Capabilities\ProcessedCall;
-use App\Enums\Integrations\CallProofVerdict;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Integrations\PaymentOutcome;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Contracts\Config\Repository;
@@ -270,16 +270,16 @@ final class AffiniPaySandboxTest extends TestCase
         $answer = $this->api()->get('/v1/events/'.$id, [], $this->secretKey());
         $event = GatewayEvent::fromArray($answer->body ?? []);
         $now = $this->app->make(ClockInterface::class)->now();
-        $stored = new IncomingCall((string) json_encode(['id' => $id, 'type' => $this->given('eventType')]), 'application/json', [], $now);
+        $stored = new IncomingWebhook((string) json_encode(['id' => $id, 'type' => $this->given('eventType')]), 'application/json', [], $now);
 
-        $proof = $this->plugin()->askBack($stored);
-        $processed = $this->plugin()->process($stored);
+        $proof = $this->plugin()->verifyWithSender($stored);
+        $processed = $this->plugin()->handle($stored);
 
         $this->assertNotNull($event, $answer->describe());
         $this->assertSame([$id, $this->given('eventType')], [$event->id, $event->type]);
-        $this->assertInstanceOf(CallProof::class, $proof);
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'Asking back proves the event by its id and its type alone.');
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookVerification::class, $proof);
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'Asking back proves the event by its id and its type alone.');
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $own = $event->report($now);
         if ($own !== null && $event->refundOf() === null) {
             $this->assertEquals([$own], $processed->reports, 'Processing reports the gateway\'s copy of the event.');

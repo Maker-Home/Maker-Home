@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Files;
 
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\Capability;
 use App\Services\Integrations\GuardedStoragePlugin;
@@ -35,7 +35,7 @@ final class GuardedStoragePluginTest extends FilesTestCase
 
         $this->assertInstanceOf(GuardedStoragePlugin::class, $handed);
         $this->assertContains($this->storage->name(), array_map(static fn (InstalledPlugin $plugin): string => $plugin->name(), $listed));
-        $this->assertSame('1', Capability::StorageInterface->contractVersion());
+        $this->assertSame('2', Capability::StorageInterface->contractVersion());
     }
 
     public function test_putting_and_opening_are_held_to_the_files_own_limit_and_every_other_call_to_the_ordinary_one(): void
@@ -47,12 +47,12 @@ final class GuardedStoragePluginTest extends FilesTestCase
             $this->travel($seconds)->seconds();
         });
 
-        $entry = DB::transaction(fn (): StorageEntry|Refusal => $guarded->put($this->object('ab/slow', 'bytes')));
-        $this->assertInstanceOf(StorageEntry::class, $entry, 'A put of two minutes is answered, not refused as a call past its limit.');
-        $opened = $guarded->open($entry);
-        $holds = $guarded->holds($entry);
+        $entry = DB::transaction(fn (): StoredObject|Refusal => $guarded->put($this->object('ab/slow', 'bytes')));
+        $this->assertInstanceOf(StoredObject::class, $entry, 'A put of two minutes is answered, not refused as a call past its limit.');
+        $opened = $guarded->readStream($entry);
+        $holds = $guarded->exists($entry);
         $seconds = 700;
-        $tooSlow = DB::transaction(fn (): StorageEntry|Refusal => $guarded->put($this->object('ab/slower', 'bytes')));
+        $tooSlow = DB::transaction(fn (): StoredObject|Refusal => $guarded->put($this->object('ab/slower', 'bytes')));
 
         $this->assertInstanceOf(\SplFileObject::class, $opened);
         $this->assertInstanceOf(Refusal::class, $holds, 'Asking whether it holds a file is an ordinary call, held to the ordinary limit.');
@@ -66,7 +66,7 @@ final class GuardedStoragePluginTest extends FilesTestCase
         $inner->answersOtherBytes = true;
         $guarded = new GuardedStoragePlugin($this->app->make(PluginGuard::class), $this->storage, $inner);
 
-        $put = DB::transaction(fn (): StorageEntry|Refusal => $guarded->put($this->object('ab/other', 'bytes')));
+        $put = DB::transaction(fn (): StoredObject|Refusal => $guarded->put($this->object('ab/other', 'bytes')));
 
         $this->assertInstanceOf(Refusal::class, $put);
         $this->assertSame(RefusalCode::Unavailable, $put->code);
@@ -78,9 +78,9 @@ final class GuardedStoragePluginTest extends FilesTestCase
         $guarded = new GuardedStoragePlugin($this->app->make(PluginGuard::class), $unlisting, new ScriptedStoragePlugin(static function (): void {}));
         $listing = $this->guarded(static function (): void {});
 
-        $this->assertSame([], $listing->held(null, 10));
+        $this->assertSame([], $listing->list(null, 10));
         $this->expectException(\LogicException::class);
-        $guarded->held(null, 10);
+        $guarded->list(null, 10);
     }
 
     /**

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
@@ -58,7 +58,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->sent($record, $callId, $at);
     }
@@ -71,9 +71,9 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall($this->body($record, $callId.'-forged', new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
+        return new IncomingWebhook($this->body($record, $callId.'-forged', new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
     }
 
     /**
@@ -84,7 +84,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->sent($record, $callId, $at, $at->modify('-1 day'));
     }
@@ -97,11 +97,11 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $sent = $this->sent($record, $callId, $at);
 
-        return new IncomingCall(str_replace('"amount":1800', '"amount":1', $sent->body), 'application/json', [], $at);
+        return new IncomingWebhook(str_replace('"amount":1800', '"amount":1', $sent->body), 'application/json', [], $at);
     }
 
     /**
@@ -112,9 +112,9 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
+        return new IncomingWebhook($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), 'application/json', [], $at);
     }
 
     /**
@@ -125,7 +125,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->genuineCall($record, $callId, $at);
     }
@@ -167,12 +167,12 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      * @param  ?\DateTimeImmutable  $chargedAt  When the charge was made; just before the suite's calls arrive unless given.
      */
-    private function sent(string $record, string $callId, \DateTimeImmutable $at, ?\DateTimeImmutable $chargedAt = null): IncomingCall
+    private function sent(string $record, string $callId, \DateTimeImmutable $at, ?\DateTimeImmutable $chargedAt = null): IncomingWebhook
     {
         $body = $this->body($record, $callId, $chargedAt ?? new \DateTimeImmutable('@1799999990'));
         $this->company->send($callId, $body);
 
-        return new IncomingCall($body, 'application/json', [], $at);
+        return new IncomingWebhook($body, 'application/json', [], $at);
     }
 
     /**
@@ -206,7 +206,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }
@@ -219,12 +219,12 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = substr_replace($this->body($record, $callId, new \DateTimeImmutable('@1799999990')), '{"confirmAt":"https://elsewhere.example.test/confirm",', 0, 1);
         $this->company->send($callId, $body);
 
-        return new IncomingCall($body, 'application/json', [], $at);
+        return new IncomingWebhook($body, 'application/json', [], $at);
     }
 
     /**
@@ -265,7 +265,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * Its company signs nothing, so it asks back, as a manifest of a plugin over it would say.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
         return true;
     }
@@ -289,7 +289,7 @@ final class FakePaymentReceiverAskingBackTest extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return null;
     }

@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
-use App\Enums\Integrations\CallProofVerdict;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Support\Refusal;
 use Tests\Support\Integrations\RecordingTextReplies;
 
@@ -44,13 +44,13 @@ trait TextReplyCases
      * @param  string  $callId  An id of the call's own.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    abstract protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingCall;
+    abstract protected function replyCall(string $from, string $words, string $callId, \DateTimeImmutable $at): IncomingWebhook;
 
     public function test_a_reply_of_stop_is_handed_to_the_core_as_a_stop_at_the_number_it_came_from(): void
     {
         $processed = $this->replyTaken($this->replyCall('+15550104478', 'STOP', 'reply-1', new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame(['+15550104478'], $this->textReplies()->stopped, 'A stop is handed to the core with the number it came from.');
         $this->assertSame([], $this->textReplies()->helped);
     }
@@ -59,7 +59,7 @@ trait TextReplyCases
     {
         $processed = $this->replyTaken($this->replyCall('+15550104478', 'HELP', 'reply-2', new \DateTimeImmutable('@1800000000')));
 
-        $this->assertInstanceOf(ProcessedCall::class, $processed);
+        $this->assertInstanceOf(WebhookResult::class, $processed);
         $this->assertSame(['+15550104478'], $this->textReplies()->helped);
         $this->assertSame([], $this->textReplies()->stopped, 'Help stops nothing.');
     }
@@ -69,7 +69,7 @@ trait TextReplyCases
         foreach (['Thanks, see you at the open night', 'stop please', 'please help me'] as $at => $words) {
             $processed = $this->replyTaken($this->replyCall('+15550104478', $words, 'reply-3-'.$at, new \DateTimeImmutable('@1800000000')));
 
-            $this->assertInstanceOf(ProcessedCall::class, $processed);
+            $this->assertInstanceOf(WebhookResult::class, $processed);
         }
         $this->assertSame([[], []], [$this->textReplies()->stopped, $this->textReplies()->helped], 'Only a reply that is the one word is a stop or a request for help.');
     }
@@ -78,7 +78,7 @@ trait TextReplyCases
     {
         $call = $this->replyCall('+15550104478', 'Meet me at the north door', 'reply-4', new \DateTimeImmutable('@1800000000'));
 
-        $kept = $this->textReceiver()->keep($call);
+        $kept = $this->textReceiver()->redact($call);
 
         $this->assertIsString($kept);
         foreach (['Meet me at the north door', 'Meet', 'north', '15550104478'] as $text) {
@@ -111,22 +111,22 @@ trait TextReplyCases
      * A reply as the system takes it: proven, at the door or by asking back, then kept, then processed
      * from what was kept.
      *
-     * @param  IncomingCall  $call  The reply as it arrives.
+     * @param  IncomingWebhook  $call  The reply as it arrives.
      */
-    private function replyTaken(IncomingCall $call): ProcessedCall|Refusal
+    private function replyTaken(IncomingWebhook $call): WebhookResult|Refusal
     {
         $receiver = $this->textReceiver();
-        $proof = $receiver->prove($call);
-        $this->assertInstanceOf(CallProof::class, $proof, 'A genuine reply is proven.');
-        $kept = $receiver->keep($call);
+        $proof = $receiver->verify($call);
+        $this->assertInstanceOf(WebhookVerification::class, $proof, 'A genuine reply is proven.');
+        $kept = $receiver->redact($call);
         $this->assertIsString($kept);
-        $stored = new IncomingCall($kept, $call->contentType, [], $call->receivedAt, 'StoredReplyRow0000000001');
-        if ($proof->verdict === CallProofVerdict::AskBack) {
-            $proof = $receiver->askBack($stored);
-            $this->assertInstanceOf(CallProof::class, $proof);
+        $stored = new IncomingWebhook($kept, $call->contentType, [], $call->receivedAt, 'StoredReplyRow0000000001');
+        if ($proof->status === WebhookVerificationStatus::VerifyWithSender) {
+            $proof = $receiver->verifyWithSender($stored);
+            $this->assertInstanceOf(WebhookVerification::class, $proof);
         }
-        $this->assertSame(CallProofVerdict::Proven, $proof->verdict, 'A genuine reply is proven.');
+        $this->assertSame(WebhookVerificationStatus::Verified, $proof->status, 'A genuine reply is proven.');
 
-        return $receiver->process($stored);
+        return $receiver->handle($stored);
     }
 }

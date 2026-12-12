@@ -56,12 +56,12 @@ final readonly class ListPluginSettingChoices
         if (! $named) {
             return new Refusal(RefusalCode::NotFound, 'This plugin has no such list.', 'No setting of the plugin\'s manifest names the list.', ['list' => 'No setting names this list.']);
         }
-        $choices = $this->registry->settingChoices($pluginId);
+        $choices = $this->registry->settingOptions($pluginId);
         if ($choices instanceof Refusal) {
             return $choices;
         }
         $search = $request->search();
-        $all = $this->connections->underLock($pluginId, static fn (): array|Refusal => $choices->choices($list, $search));
+        $all = $this->connections->underLock($pluginId, static fn (): array|Refusal => $choices->listOptions($list, $search));
         if ($all instanceof Refusal) {
             return $all;
         }

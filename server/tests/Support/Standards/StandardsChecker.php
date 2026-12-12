@@ -122,6 +122,9 @@ use PhpParser\PrettyPrinter\Standard;
  * - `verbName`: every case of the catalogue of verbs, `App\Enums\Catalogue\Verb`, keeps the rule of a verb's
  *   name ({@see VerbNames}): lowerCamelCase, none of the prepositions as a word of its own but in the three it
  *   names, and no standard method's word first.
+ * - `contractMethodName`: a public method of a PHP interface under `server/app/Contracts/` never begins with a
+ *   preposition or a bare participle ({@see ContractMethodNames}), but in the folders still to be renamed to
+ *   the rule, which leave its list as they are renamed.
  * - `moneyArithmetic`: arithmetic on money is `Money`'s (docs/codingStandards.md, Database and data). It
  *   reads the code of both apps and the plugins, the tests apart, but for the ground and the formatters
  *   ({@see MoneyArithmeticAllowlist::GROUND}), and finds three things. By what it touches, anywhere: a `*`,
@@ -403,6 +406,9 @@ final class StandardsChecker
         if (! in_array($relative, self::PAGERS, true)) {
             array_push($findings, ...self::cursorPaginations($statements, $relative));
         }
+        if (ContractMethodNames::reads($relative)) {
+            array_push($findings, ...self::contractMethodNames($statements, $relative));
+        }
         if (MoneyArithmeticAllowlist::reads($relative)) {
             array_push($findings, ...self::moneyArithmetic($statements, $relative));
         }
@@ -419,6 +425,28 @@ final class StandardsChecker
             'traitUsers' => $visitor->traitUsers(),
             'clocks' => str_starts_with($relative, 'server/tests/') ? self::clockFacts($statements, $relative) : [],
         ];
+    }
+
+    /**
+     * Each public method of a PHP interface whose name breaks the rule of a contract method's name.
+     *
+     * @param  array<Node\Stmt>  $statements  The parsed file, its names resolved.
+     * @param  string  $relative  The file's path from the repository's root.
+     * @return list<Finding>
+     */
+    private static function contractMethodNames(array $statements, string $relative): array
+    {
+        $findings = [];
+        foreach ((new NodeFinder)->findInstanceOf($statements, Node\Stmt\Interface_::class) as $interface) {
+            foreach ($interface->getMethods() as $method) {
+                $problem = $method->isPublic() ? ContractMethodNames::problem($method->name->toString()) : null;
+                if ($problem !== null) {
+                    $findings[] = new Finding($relative, $method->name->toString(), 'contractMethodName', $problem);
+                }
+            }
+        }
+
+        return $findings;
     }
 
     /**

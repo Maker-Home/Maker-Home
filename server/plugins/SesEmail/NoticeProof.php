@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Plugins\SesEmail;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginContext;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Aws\Sns\Message;
@@ -79,13 +79,13 @@ final readonly class NoticeProof
     /**
      * Prove a notice as it arrived.
      *
-     * @param  IncomingCall  $call  The call.
+     * @param  IncomingWebhook  $call  The call.
      * @param  SesSettings  $settings  The topic and the certificate's address.
      * @param  PluginContext  $context  The plugin's name and its memory, where the certificate is kept.
-     * @return Message|CallProof|Refusal The proven notice; a refused proof saying why; a refusal with
-     *                                   code `unavailable` when it cannot be told now.
+     * @return Message|WebhookVerification|Refusal The proven notice; a refused proof saying why; a refusal with
+     *                                             code `unavailable` when it cannot be told now.
      */
-    public function prove(IncomingCall $call, SesSettings $settings, PluginContext $context): Message|CallProof|Refusal
+    public function prove(IncomingWebhook $call, SesSettings $settings, PluginContext $context): Message|WebhookVerification|Refusal
     {
         $missing = $settings->noticeRefusal();
         if ($missing !== null) {
@@ -93,21 +93,21 @@ final readonly class NoticeProof
         }
         $message = self::read($call->body);
         if (is_string($message)) {
-            return CallProof::refused($message);
+            return WebhookVerification::refused($message);
         }
         if ($message['TopicArn'] !== $settings->topicArn) {
-            return CallProof::refused('The notification is from a topic other than the one in the settings.');
+            return WebhookVerification::refused('The notification is from a topic other than the one in the settings.');
         }
         $signedAt = self::signedAt($message);
         if ($signedAt === null) {
-            return CallProof::refused('The notification does not say when it was signed.');
+            return WebhookVerification::refused('The notification does not say when it was signed.');
         }
         $age = $call->receivedAt->getTimestamp() - $signedAt->getTimestamp();
         if ($age > self::MAXIMUM_AGE_SECONDS || $age < -self::MAXIMUM_AHEAD_SECONDS) {
-            return CallProof::refused('The notification was not signed recently.');
+            return WebhookVerification::refused('The notification was not signed recently.');
         }
         if (! is_string($message['Signature']) || ! in_array($message['SignatureVersion'], ['1', '2'], true)) {
-            return CallProof::refused('The notification\'s signature is not of the form Amazon gives.');
+            return WebhookVerification::refused('The notification\'s signature is not of the form Amazon gives.');
         }
         $address = (string) $settings->signingCertificateAddress;
         $named = $message['SigningCertURL'];
@@ -116,7 +116,7 @@ final readonly class NoticeProof
                 return $this->otherCertificate($context, $address, $named);
             }
 
-            return CallProof::refused('The notification is signed with a certificate other than the one in the settings.');
+            return WebhookVerification::refused('The notification is signed with a certificate other than the one in the settings.');
         }
         $certificate = $this->certificates->fetch($address, $context->cache);
         if ($certificate instanceof Refusal) {
@@ -130,7 +130,7 @@ final readonly class NoticeProof
             return self::notNow($fresh);
         }
 
-        return $fresh !== $certificate && self::verifies($message, $fresh) ? $message : CallProof::refused('The notification\'s signature does not verify under the certificate in the settings.');
+        return $fresh !== $certificate && self::verifies($message, $fresh) ? $message : WebhookVerification::refused('The notification\'s signature does not verify under the certificate in the settings.');
     }
 
     /**

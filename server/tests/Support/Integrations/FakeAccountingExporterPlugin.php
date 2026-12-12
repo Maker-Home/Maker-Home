@@ -15,8 +15,8 @@ use App\Contracts\Capabilities\AccountingVoided;
 use App\Contracts\Capabilities\OAuthConnector;
 use App\Contracts\Capabilities\OAuthReturn;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Enums\Accounting\AccountingPayeeType;
 use App\Enums\Accounting\AccountingRecordType;
@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * one already gone as done, makes a customer of a payer or a vendor of a person paid at their first posting
  * and refers to it after, and answers the refusal a test lines up for a record.
  */
-final readonly class FakeAccountingExporterPlugin implements AccountingExporterInterface, OAuthConnector, PluginFactReporter
+final readonly class FakeAccountingExporterPlugin implements AccountingExporterInterface, OAuthConnector, PluginStatus
 {
     /**
      * @param  FakeBooks  $books  The books.
@@ -182,12 +182,12 @@ final readonly class FakeAccountingExporterPlugin implements AccountingExporterI
     }
 
     /**
-     * Nothing to say of itself.
+     * No details of itself.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [];
     }

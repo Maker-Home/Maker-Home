@@ -26,7 +26,7 @@ final class ReauthenticationWordAllowlist
 
     /** @var list<string> What may hold the word anywhere. */
     public const array ANYWHERE = [
-        '/CallProofVerdict|CallProof|SignedNoticeProof|NoticeProof|EventProof|NotificationProof/',
+        '/WebhookVerificationStatus|WebhookVerification|SignedNoticeProof|NoticeProof|EventProof|NotificationProof/',
         '/factorProof|FactorProof|RollbackProofWrites/i',
         // Made-up ids, secrets and passwords of tests.
         '/ProofProofProofProof01|Proof00000000000000000\d\d?|ProofLink000000000000001|ProofId000000000000001|AnotherProofEntirely01/',

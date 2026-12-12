@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\CallAnswer;
-use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\PluginNonsense;
+use App\Contracts\Capabilities\WebhookResponse;
+use App\Contracts\Capabilities\WebhookVerification;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
@@ -14,28 +14,28 @@ use PHPUnit\Framework\TestCase;
  * What a receiver may ask the door to answer a proven call with (docs/design.md INT-9, SEC-26, R103): 1
  * to 512 printable ASCII characters, sent as plain text, and only on a call it proved.
  */
-final class CallAnswerTest extends TestCase
+final class WebhookResponseTest extends TestCase
 {
     public function test_a_text_up_to_the_limit_is_taken_as_plain_text_on_a_proven_call(): void
     {
-        $text = str_repeat('a', CallAnswer::MAX_LENGTH);
+        $text = str_repeat('a', WebhookResponse::MAX_LENGTH);
 
-        $answer = CallProof::proven('record', $text)->answer;
+        $answer = WebhookVerification::verified('record', $text)->response;
 
-        $this->assertInstanceOf(CallAnswer::class, $answer);
+        $this->assertInstanceOf(WebhookResponse::class, $answer);
         $this->assertSame([$text, 'text/plain; charset=utf-8'], [$answer->body, $answer->contentType]);
-        $this->assertNull(CallProof::proven('record')->answer);
-        $this->assertNull(CallProof::refused('Not genuine.')->answer);
+        $this->assertNull(WebhookVerification::verified('record')->response);
+        $this->assertNull(WebhookVerification::refused('Not genuine.')->response);
     }
 
     public function test_a_short_xml_document_is_taken_as_xml_and_any_other_type_is_nonsense(): void
     {
-        $answer = CallProof::proven('record', '<?xml version="1.0" encoding="UTF-8"?><Response></Response>', null, CallAnswer::XML_TYPE)->answer;
+        $answer = WebhookVerification::verified('record', '<?xml version="1.0" encoding="UTF-8"?><Response></Response>', null, WebhookResponse::XML_TYPE)->response;
 
-        $this->assertInstanceOf(CallAnswer::class, $answer);
+        $this->assertInstanceOf(WebhookResponse::class, $answer);
         $this->assertSame('text/xml; charset=utf-8', $answer->contentType);
         $this->expectException(PluginNonsense::class);
-        CallProof::proven('record', '<p>Hello</p>', null, 'text/html');
+        WebhookVerification::verified('record', '<p>Hello</p>', null, 'text/html');
     }
 
     /**
@@ -45,7 +45,7 @@ final class CallAnswerTest extends TestCase
     {
         return [
             'empty' => [''],
-            'past the limit' => [str_repeat('a', CallAnswer::MAX_LENGTH + 1)],
+            'past the limit' => [str_repeat('a', WebhookResponse::MAX_LENGTH + 1)],
             'a line break' => ["challenge\r\nSet-Cookie: x=1"],
             'a trailing line break' => ["challenge\n"],
             'not ASCII' => ["d\u{e9}fi"],
@@ -57,6 +57,6 @@ final class CallAnswerTest extends TestCase
     {
         $this->expectException(PluginNonsense::class);
 
-        CallProof::proven('record', $text);
+        WebhookVerification::verified('record', $text);
     }
 }

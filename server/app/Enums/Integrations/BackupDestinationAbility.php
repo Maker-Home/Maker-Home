@@ -12,8 +12,8 @@ use App\Contracts\Capabilities\PluginAbility;
  */
 enum BackupDestinationAbility: string implements PluginAbility
 {
-    /** It gives a stored backup back, so that a restore can be tested from it. */
-    case GivesBack = 'givesBack';
+    /** It downloads a stored backup, so that a restore can be tested from it. */
+    case Downloads = 'downloads';
 
     /** It lists the backups it holds. */
     case Lists = 'lists';

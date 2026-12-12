@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Integrations\Conformance\Broken;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use Tests\Support\Integrations\Conformance\WebhookReceiverConformance;
 
@@ -60,7 +60,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function genuineCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->sent(['record' => $record, 'id' => $callId, 'at' => (string) $at->getTimestamp()], $at);
     }
@@ -73,9 +73,9 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function forgedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
-        return new IncomingCall((string) json_encode(['record' => $record, 'id' => $callId.'-forged']), 'application/json', [], $at);
+        return new IncomingWebhook((string) json_encode(['record' => $record, 'id' => $callId.'-forged']), 'application/json', [], $at);
     }
 
     /**
@@ -86,7 +86,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When its event was made.
      */
     #[\Override]
-    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function staleCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         return $this->sent(['record' => $record, 'id' => $callId, 'at' => (string) $at->getTimestamp()], $at->modify('+1 day'));
     }
@@ -99,11 +99,11 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingCall
+    protected function tamperedCall(string $record, string $callId, \DateTimeImmutable $at): IncomingWebhook
     {
         $this->sent(['record' => $record, 'id' => $callId], $at);
 
-        return new IncomingCall((string) json_encode(['record' => $record.'-other', 'id' => $callId]), 'application/json', [], $at);
+        return new IncomingWebhook((string) json_encode(['record' => $record.'-other', 'id' => $callId]), 'application/json', [], $at);
     }
 
     /**
@@ -114,7 +114,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unconfirmedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return $this->atTheDoor ? null : $this->forgedCall($record, $callId, $at);
     }
@@ -128,7 +128,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function unsignedCall(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         return $this->atTheDoor || $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack ? null : $this->genuineCall($record, $callId, $at);
     }
@@ -142,14 +142,14 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function signedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         if ($this->atTheDoor || $this->flaw === BrokenReceiverFlaw::GivesNoCallToAskBack) {
             return null;
         }
         $call = $this->genuineCall($record, $callId, $at);
 
-        return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, BrokenWebhookReceiver::SECRET)], $at);
+        return new IncomingWebhook($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, BrokenWebhookReceiver::SECRET)], $at);
     }
 
     /**
@@ -161,14 +161,14 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function badlySignedCallToAskBack(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         if ($this->atTheDoor) {
             return null;
         }
         $call = $this->genuineCall($record, $callId, $at);
 
-        return new IncomingCall($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, 'a-guessed-secret')], $at);
+        return new IncomingWebhook($call->body, $call->contentType, [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $call->body, 'a-guessed-secret')], $at);
     }
 
     /**
@@ -176,7 +176,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * subclass is broken so, it says it does not.
      */
     #[\Override]
-    protected function asksBack(): bool
+    protected function verifiesWithSender(): bool
     {
         return ! $this->atTheDoor && $this->flaw !== BrokenReceiverFlaw::DeclaresNoAskingBack;
     }
@@ -202,7 +202,7 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
     #[\Override]
-    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingCall
+    protected function callNamingAnotherAddress(string $record, string $callId, \DateTimeImmutable $at): ?IncomingWebhook
     {
         if ($this->atTheDoor) {
             return null;
@@ -304,13 +304,13 @@ final class BrokenReceiverSuite extends WebhookReceiverConformance
      * @param  array<string, string>  $data  The body's fields.
      * @param  \DateTimeImmutable  $at  When it arrives.
      */
-    private function sent(array $data, \DateTimeImmutable $at): IncomingCall
+    private function sent(array $data, \DateTimeImmutable $at): IncomingWebhook
     {
         $body = (string) json_encode($data, JSON_UNESCAPED_SLASHES);
         $receiver = $this->receiver();
         $this->assertInstanceOf(BrokenWebhookReceiver::class, $receiver);
         $receiver->sends($data['id'], $body);
 
-        return new IncomingCall($body, 'application/json', $this->atTheDoor ? [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $body, BrokenWebhookReceiver::SECRET)] : [], $at);
+        return new IncomingWebhook($body, 'application/json', $this->atTheDoor ? [BrokenWebhookReceiver::SIGNATURE => hash_hmac('sha256', $body, BrokenWebhookReceiver::SECRET)] : [], $at);
     }
 }

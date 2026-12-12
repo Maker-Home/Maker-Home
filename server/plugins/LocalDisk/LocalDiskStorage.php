@@ -6,9 +6,9 @@ namespace Plugins\LocalDisk;
 
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Api\StandardRefusals;
 use App\Support\Backups\ApplicationFolders;
@@ -94,21 +94,21 @@ final readonly class LocalDiskStorage implements StorageInterface
      * Copy an object into the folder under its name.
      *
      * @param  StorageObject  $object  The object.
-     * @return StorageEntry|Refusal A refusal with code `malformed` for a name that would reach outside the
+     * @return StoredObject|Refusal A refusal with code `malformed` for a name that would reach outside the
      *                              folder, `unavailable` when the folder is not fit or the copy cannot be
      *                              made whole.
      */
     #[\Override]
-    public function put(StorageObject $object): StorageEntry|Refusal
+    public function put(StorageObject $object): StoredObject|Refusal
     {
         $made = [];
-        $target = $this->path($object->name, true, $made);
+        $target = $this->path($object->path, true, $made);
         if ($target instanceof Refusal) {
             return $target;
         }
         self::removeAbandoned(dirname($target));
         if (is_file($target) && hash_file('sha256', $target) === $object->sha256) {
-            return new StorageEntry($object->name, (int) filesize($target), $object->sha256);
+            return new StoredObject($object->path, (int) filesize($target), $object->sha256);
         }
         $partial = dirname($target).'/.'.basename($target).'.'.bin2hex(random_bytes(6)).'.partial';
         $named = false;
@@ -139,21 +139,21 @@ final readonly class LocalDiskStorage implements StorageInterface
             }
         }
 
-        return new StorageEntry($object->name, $object->sizeBytes, $object->sha256);
+        return new StoredObject($object->path, $object->sizeBytes, $object->sha256);
     }
 
     /**
-     * Give a kept object back.
+     * Read a kept object back as a stream.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      * @return \SplFileObject|Refusal A refusal with code `notFound` when the folder no longer holds it,
-     *                                `malformed` for a location outside it, `unavailable` when the folder
+     *                                `malformed` for a path outside it, `unavailable` when the folder
      *                                is not fit.
      */
     #[\Override]
-    public function open(StorageEntry $entry): \SplFileObject|Refusal
+    public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
-        $path = $this->path($entry->location, false);
+        $path = $this->path($entry->path, false);
         if ($path instanceof Refusal) {
             return $path;
         }
@@ -179,30 +179,30 @@ final readonly class LocalDiskStorage implements StorageInterface
     /**
      * Whether the folder holds an object.
      *
-     * @param  StorageEntry  $entry  The object.
-     * @return bool|Refusal A refusal with code `malformed` for a location outside it, `unavailable` when
+     * @param  StoredObject  $entry  The object.
+     * @return bool|Refusal A refusal with code `malformed` for a path outside it, `unavailable` when
      *                      the folder is not fit.
      */
     #[\Override]
-    public function holds(StorageEntry $entry): bool|Refusal
+    public function exists(StoredObject $entry): bool|Refusal
     {
-        $path = $this->path($entry->location, false);
+        $path = $this->path($entry->path, false);
 
         return $path instanceof Refusal ? $path : is_file($path);
     }
 
     /**
-     * Remove a kept object, and the folders it leaves empty.
+     * Delete a kept object, and the folders it leaves empty.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `malformed`
-     *                      for a location outside it, `unavailable` when the folder is not fit.
+     *                      for a path outside it, `unavailable` when the folder is not fit.
      */
     #[\Override]
-    public function remove(StorageEntry $entry): true|Refusal
+    public function delete(StoredObject $entry): true|Refusal
     {
         $folder = $this->folder();
-        $path = $this->path($entry->location, false);
+        $path = $this->path($entry->path, false);
         if ($path instanceof Refusal || $folder instanceof Refusal) {
             return $path instanceof Refusal ? $path : $folder;
         }
@@ -220,7 +220,7 @@ final readonly class LocalDiskStorage implements StorageInterface
     }
 
     /**
-     * The locations the folder holds, in byte order, a page at a time, with the hidden copy of any put
+     * The paths the folder holds, in byte order, a page at a time, with the hidden copy of any put
      * in progress or cut short, which no record names.
      *
      * @param  ?string  $after  The last location of the page before.
@@ -228,7 +228,7 @@ final readonly class LocalDiskStorage implements StorageInterface
      * @return list<string>|Refusal A refusal with code `unavailable` when the folder is not fit.
      */
     #[\Override]
-    public function held(?string $after, int $limit): array|Refusal
+    public function list(?string $after, int $limit): array|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {

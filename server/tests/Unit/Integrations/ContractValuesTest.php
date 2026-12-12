@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\CallProof;
 use App\Contracts\Capabilities\MessageRecipient;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\SelfTestOutcome;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ListedCapability;
 use App\Enums\Integrations\PluginSettingType;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -24,9 +24,9 @@ final class ContractValuesTest extends TestCase
 {
     public function test_a_proof_names_its_record_unless_it_is_refused_with_a_reason(): void
     {
-        $this->assertSame('r', CallProof::proven('r')->recordKey);
-        $this->assertSame('why', CallProof::refused('why')->reason);
-        foreach ([static fn (): CallProof => CallProof::proven(''), static fn (): CallProof => CallProof::proven(str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)), static fn (): CallProof => CallProof::refused(' ')] as $make) {
+        $this->assertSame('r', WebhookVerification::verified('r')->recordKey);
+        $this->assertSame('why', WebhookVerification::refused('why')->reason);
+        foreach ([static fn (): WebhookVerification => WebhookVerification::verified(''), static fn (): WebhookVerification => WebhookVerification::verified(str_repeat('k', WebhookVerification::RECORD_KEY_MAX_LENGTH + 1)), static fn (): WebhookVerification => WebhookVerification::refused(' ')] as $make) {
             try {
                 $make();
                 $this->fail('A proof that breaks its rules is nonsense.');
@@ -38,13 +38,13 @@ final class ContractValuesTest extends TestCase
 
     public function test_an_unproven_call_whose_record_key_is_empty_or_too_long_is_refused_not_nonsense(): void
     {
-        foreach (['', ' ', str_repeat('k', CallProof::RECORD_KEY_MAX_LENGTH + 1)] as $key) {
-            $proof = CallProof::askBack($key);
+        foreach (['', ' ', str_repeat('k', WebhookVerification::RECORD_KEY_MAX_LENGTH + 1)] as $key) {
+            $proof = WebhookVerification::verifyWithSender($key);
 
-            $this->assertSame([CallProofVerdict::Refused, null], [$proof->verdict, $proof->recordKey]);
+            $this->assertSame([WebhookVerificationStatus::Refused, null], [$proof->status, $proof->recordKey]);
             $this->assertNotSame('', trim((string) $proof->reason));
         }
-        $this->assertSame([CallProofVerdict::AskBack, 'r'], [CallProof::askBack('r')->verdict, CallProof::askBack('r')->recordKey]);
+        $this->assertSame([WebhookVerificationStatus::VerifyWithSender, 'r'], [WebhookVerification::verifyWithSender('r')->status, WebhookVerification::verifyWithSender('r')->recordKey]);
     }
 
     public function test_a_recipient_is_one_person_or_one_place_and_a_test_says_what_it_found(): void
@@ -80,7 +80,7 @@ final class ContractValuesTest extends TestCase
             $this->assertSame($listed->value, $listed->capability()->value);
         }
         $this->assertSame(ListedCapability::BackupDestinationInterface, Capability::BackupDestinationInterface->listed());
-        $this->assertSame('1', Capability::BackupDestinationInterface->contractVersion());
+        $this->assertSame('2', Capability::BackupDestinationInterface->contractVersion());
         $this->assertNull(Capability::LearningInterface->contract());
     }
 }

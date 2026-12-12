@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Support\Integrations\PaymentCardDigits;
 
 /**
  * What is kept of an event the gateway posted (docs/design.md INT-9, R351, PAY-1, PAY-3, LOG-3): its id
  * and its type, and nothing else. Asking back reads the event from the gateway by that id, and
  * processing reads it again and reports from the gateway's copy, never from the caller's
- * ({@see AffiniPayPlugin::askBack()}, {@see AffiniPayPlugin::process()}); so nothing a caller wrote of the
+ * ({@see AffiniPayPlugin::verifyWithSender()}, {@see AffiniPayPlugin::handle()}); so nothing a caller wrote of the
  * record, of the method it was taken with or of its time is ever kept or reported.
  *
  * An id and a type are held to the forms the plugin takes at the door: an id of letters, digits, dashes
@@ -73,11 +73,11 @@ final readonly class KeptEvent
      * What is kept of a call: its event's id and type, as JSON; an empty object for a call that names
      * none, which the door refused already and asking back refuses.
      *
-     * @param  IncomingCall  $call  The call as it arrived, to be asked back.
+     * @param  IncomingWebhook  $call  The call as it arrived, to be asked back.
      *
      * @throws \JsonException Never: an id and a type of their forms are always written.
      */
-    public static function of(IncomingCall $call): string
+    public static function of(IncomingWebhook $call): string
     {
         $event = self::read($call->body);
 

@@ -42,18 +42,18 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
     }
 
     /**
-     * Keep one backup, guarded.
+     * Write one backup, guarded.
      *
      * @param  BackupObject  $backup  The backup.
      */
     #[\Override]
-    public function store(BackupObject $backup): StoredBackup|Refusal
+    public function write(BackupObject $backup): StoredBackup|Refusal
     {
-        return $this->guard->call($this->plugin, 'backupDestinationInterface.store', fn (): StoredBackup|Refusal => $this->inner->store($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup, BackupSettings::TRANSFER_SECONDS);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.write', fn (): StoredBackup|Refusal => $this->inner->write($backup), static fn (mixed $answer): bool => $answer instanceof StoredBackup, BackupSettings::TRANSFER_SECONDS);
     }
 
     /**
-     * Copy a backup back, guarded.
+     * Download a backup, guarded.
      *
      * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The local file to write.
@@ -61,11 +61,11 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
      * @throws \LogicException When the plugin does not declare that it gives back.
      */
     #[\Override]
-    public function giveBack(StoredBackup $backup, string $toPath): true|Refusal
+    public function download(StoredBackup $backup, string $toPath): true|Refusal
     {
-        $this->demand(BackupDestinationAbility::GivesBack);
+        $this->demand(BackupDestinationAbility::Downloads);
 
-        return $this->guard->call($this->plugin, 'backupDestinationInterface.giveBack', fn (): true|Refusal => $this->inner->giveBack($backup, $toPath), static fn (mixed $answer): bool => $answer === true, BackupSettings::TRANSFER_SECONDS);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.download', fn (): true|Refusal => $this->inner->download($backup, $toPath), static fn (mixed $answer): bool => $answer === true, BackupSettings::TRANSFER_SECONDS);
     }
 
     /**
@@ -76,31 +76,31 @@ final readonly class GuardedBackupDestinationPlugin implements BackupDestination
      * @throws \LogicException When the plugin does not declare that it lists.
      */
     #[\Override]
-    public function stored(): array|Refusal
+    public function list(): array|Refusal
     {
         $this->demand(BackupDestinationAbility::Lists);
 
         return $this->guard->call(
             $this->plugin,
-            'backupDestinationInterface.stored',
-            fn (): array|Refusal => $this->inner->stored(),
+            'backupDestinationInterface.list',
+            fn (): array|Refusal => $this->inner->list(),
             static fn (mixed $answer): bool => is_array($answer) && array_is_list($answer) && array_filter($answer, static fn (mixed $item): bool => ! $item instanceof StoredBackup) === [],
         );
     }
 
     /**
-     * Remove a backup, guarded.
+     * Delete a backup, guarded.
      *
      * @param  StoredBackup  $backup  The backup.
      *
      * @throws \LogicException When the plugin does not declare that it removes.
      */
     #[\Override]
-    public function remove(StoredBackup $backup): true|Refusal
+    public function delete(StoredBackup $backup): true|Refusal
     {
         $this->demand(BackupDestinationAbility::Removes);
 
-        return $this->guard->call($this->plugin, 'backupDestinationInterface.remove', fn (): true|Refusal => $this->inner->remove($backup), static fn (mixed $answer): bool => $answer === true);
+        return $this->guard->call($this->plugin, 'backupDestinationInterface.delete', fn (): true|Refusal => $this->inner->delete($backup), static fn (mixed $answer): bool => $answer === true);
     }
 
     /**

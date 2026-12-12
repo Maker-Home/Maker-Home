@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IncomingWebhooks;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\WebhookReceiver;
 use App\Contracts\NamedLock;
 use App\Enums\Catalogue\RefusalCode;
@@ -89,7 +89,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
 
     public function test_a_call_nobody_proved_whose_keep_throws_is_stored_refused_with_no_body_counted_against_its_address_and_no_fault_of_its_plugin(): void
     {
-        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'asksBack']]);
+        $plugin = $this->receiver(['abilities' => ['carriesEmail', 'verifiesWithSender']]);
         $this->script->misbehave($plugin->name(), 'keep', 'throw');
         $address = '2001:db8:5:'.bin2hex(random_bytes(2)).'::1';
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
@@ -159,7 +159,7 @@ final class IncomingWebhookDoorTest extends IncomingWebhooksTestCase
         $this->enable($this->placePlugin());
         $this->enable($plugin->name(), PluginState::Off);
         $body = (string) json_encode(['record' => 'late', 'id' => 'late']);
-        $call = new IncomingCall($body, 'application/json', [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)], CarbonImmutable::now());
+        $call = new IncomingWebhook($body, 'application/json', [ScriptedPlugin::SIGNATURE => ScriptedPlugin::signature($body, self::SECRET)], CarbonImmutable::now());
 
         // The plugin as the door read it before the change committed: still in use.
         $answer = DB::transaction(fn (): mixed => $this->app->make(IncomingWebhookDoor::class)->receive($plugin, $call, '2001:db8:2:9::1'));

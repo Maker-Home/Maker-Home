@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\IncomingWebhooks;
 
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
 use App\Contracts\NamedLock;
 use App\Contracts\RateLimits\FailureLimit;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
-use App\Enums\Integrations\CallProofVerdict;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\WebhookReceiverAbility;
+use App\Enums\Integrations\WebhookVerificationStatus;
 use App\Jobs\IncomingWebhooks\WorkIncomingWebhooks;
 use App\Services\Integrations\PaymentReportHandOver;
 use App\Services\Integrations\PluginRegistry;
@@ -259,7 +259,7 @@ final readonly class IncomingWebhookWorker
      */
     private function prove(InstalledPlugin $plugin, WebhookReceiver|Refusal $receiver, IncomingWebhookRow $row): ?IncomingWebhookState
     {
-        if (! $plugin->can(WebhookReceiverAbility::AsksBack)) {
+        if (! $plugin->can(WebhookReceiverAbility::VerifiesWithSender)) {
             $this->unreached($plugin, $row, 'its plugin no longer says that it asks its sender back.');
 
             return null;
@@ -269,13 +269,13 @@ final readonly class IncomingWebhookWorker
 
             return IncomingWebhookState::Refused;
         }
-        $proof = $receiver instanceof Refusal ? $receiver : $receiver->askBack($row->call());
+        $proof = $receiver instanceof Refusal ? $receiver : $receiver->verifyWithSender($row->call());
         if ($proof instanceof Refusal) {
             $this->unreached($plugin, $row, $proof->message);
 
             return null;
         }
-        if ($proof->verdict !== CallProofVerdict::Proven) {
+        if ($proof->status !== WebhookVerificationStatus::Verified) {
             $this->rows->markRefused($row, (string) $proof->reason);
             $this->countRefused($row);
             $this->log->warning('Incoming call refused when its sender was asked back', ['incomingWebhookId' => $row->publicId->value]);
@@ -283,13 +283,13 @@ final readonly class IncomingWebhookWorker
             return IncomingWebhookState::Refused;
         }
         $this->takeBackCount($row);
-        if ($proof->senderCallId !== null && $this->rows->arrivedBefore($row->pluginRecordId, $proof->senderCallId)) {
+        if ($proof->eventId !== null && $this->rows->arrivedBefore($row->pluginRecordId, $proof->eventId)) {
             $this->rows->markProcessed($row);
             $this->log->info('Incoming call taken before: proven by asking back and taken as done, not worked again', ['incomingWebhookId' => $row->publicId->value]);
 
             return IncomingWebhookState::Processed;
         }
-        $this->rows->markProven($row, $proof->senderCallId);
+        $this->rows->markProven($row, $proof->eventId);
 
         return IncomingWebhookState::Waiting;
     }
@@ -400,18 +400,18 @@ final readonly class IncomingWebhookWorker
      * @param  InstalledPlugin  $plugin  The plugin whose call it is.
      * @param  WebhookReceiver  $receiver  The plugin's receiver.
      * @param  IncomingWebhookRow  $row  The call.
-     * @return ProcessedCall|Refusal The refusal it failed with; nothing it did is kept then.
+     * @return WebhookResult|Refusal The refusal it failed with; nothing it did is kept then.
      *
      * @throws \Throwable What the database threw.
      */
-    private function process(InstalledPlugin $plugin, WebhookReceiver $receiver, IncomingWebhookRow $row): ProcessedCall|Refusal
+    private function process(InstalledPlugin $plugin, WebhookReceiver $receiver, IncomingWebhookRow $row): WebhookResult|Refusal
     {
         if ($row->body === null) {
             return new Refusal(RefusalCode::Unexpected, 'The call\'s body was not kept.', 'A proven call keeps its body.');
         }
         $this->connections->connection()->beginTransaction();
         try {
-            $outcome = $receiver->process($row->call());
+            $outcome = $receiver->handle($row->call());
             $handed = $outcome instanceof Refusal ? $outcome : $this->reports->hand($plugin, $outcome);
             if ($handed instanceof Refusal) {
                 $this->connections->connection()->rollBack();

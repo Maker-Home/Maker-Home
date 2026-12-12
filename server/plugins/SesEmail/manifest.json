@@ -5,7 +5,7 @@
   "capability": "messageTransportInterface",
   "contractVersion": "7",
   "class": "Plugins\\SesEmail\\SesEmailTransport",
-  "abilities": ["carriesEmail", "reportsDeliveries", "asksBack"],
+  "abilities": ["carriesEmail", "reportsDeliveries", "verifiesWithSender"],
   "settings": [
     {"key": "region", "type": "text", "secret": false, "description": "The AWS region the sending identity is in, such as us-east-1."},
     {"key": "accessKeyId", "type": "text", "secret": true, "description": "The access key id of the IAM user the plugin sends as."},
@@ -16,7 +16,7 @@
     {"key": "signingCertificateAddress", "type": "address", "secret": false, "description": "The address of the certificate Amazon signs the topic's notices with, as a notice names it in SigningCertURL: https://sns.<region>.amazonaws.com/SimpleNotificationService-<id>.pem. Only this address is fetched, and a notice signed with any other certificate is refused, so it is changed here when Amazon changes its certificate."}
   ],
   "leastAuthority": "An IAM user whose policy allows only ses:SendEmail from the sending identity, ses:GetAccount for the plugin's own test, and sns:ConfirmSubscription on the one topic. It cannot read mail, change identities or manage the account.",
-  "webhook": {"contractVersion": "3", "resendDays": 1},
+  "webhook": {"contractVersion": "4", "resendDays": 1},
   "services": ["App\\Contracts\\Capabilities\\DeliveryReports", "App\\Contracts\\Capabilities\\Mailers", "App\\Contracts\\Hooks\\OutboundHttp", "Psr\\Clock\\ClockInterface", "Psr\\Log\\LoggerInterface"],
   "listensTo": []
 }

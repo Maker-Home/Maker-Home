@@ -8,7 +8,7 @@ use App\Enums\Integrations\FactTone;
 
 /**
  * One line about a plugin on its page (docs/design.md R575): a plain label and a value, a moment where
- * the line is about one, and a tone where one helps. The plugin itself gives some ({@see PluginFactReporter})
+ * the line is about one, and a tone where one helps. The plugin itself gives some ({@see PluginStatus})
  * and the part that owns its capability gives others. A line never carries a secret.
  */
 final readonly class PluginFact

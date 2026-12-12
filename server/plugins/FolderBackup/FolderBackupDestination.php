@@ -87,7 +87,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      *                              cannot be made whole.
      */
     #[\Override]
-    public function store(BackupObject $backup): StoredBackup|Refusal
+    public function write(BackupObject $backup): StoredBackup|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {
@@ -144,7 +144,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     }
 
     /**
-     * Copy a backup the folder holds to a local file.
+     * Download a backup the folder holds to a local file.
      *
      * @param  StoredBackup  $backup  The backup.
      * @param  string  $toPath  The local file to write.
@@ -152,7 +152,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      *                      when the folder is not fit or the copy fails.
      */
     #[\Override]
-    public function giveBack(StoredBackup $backup, string $toPath): true|Refusal
+    public function download(StoredBackup $backup, string $toPath): true|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {
@@ -172,7 +172,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
      * @return list<StoredBackup>|Refusal A refusal with code `unavailable` when the folder is not fit.
      */
     #[\Override]
-    public function stored(): array|Refusal
+    public function list(): array|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {
@@ -191,14 +191,14 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     }
 
     /**
-     * Remove a backup and its description from the folder.
+     * Delete a backup and its description from the folder.
      *
      * @param  StoredBackup  $backup  The backup.
      * @return true|Refusal A refusal with code `notFound` when the folder no longer holds it, `unavailable`
      *                      when the folder is not fit.
      */
     #[\Override]
-    public function remove(StoredBackup $backup): true|Refusal
+    public function delete(StoredBackup $backup): true|Refusal
     {
         $folder = $this->folder();
         if ($folder instanceof Refusal) {

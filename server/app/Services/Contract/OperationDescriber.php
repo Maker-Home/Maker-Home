@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
-use App\Contracts\Capabilities\CallAnswer;
+use App\Contracts\Capabilities\WebhookResponse;
 use App\Contracts\ShapedPathRecordAnswer;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
@@ -570,7 +570,7 @@ final readonly class OperationDescriber
         }
         $responses = [$status => $success];
         if ($opaque) {
-            $schema = ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => CallAnswer::MAX_LENGTH, 'pattern' => CallAnswer::PATTERN]];
+            $schema = ['schema' => ['type' => 'string', 'minLength' => 1, 'maxLength' => WebhookResponse::MAX_LENGTH, 'pattern' => WebhookResponse::PATTERN]];
             $responses[200] = [
                 'description' => 'The plugin\'s own answer to a call it proved, for its outside system to read, as plain text or as a short XML document; a call that is not proven is never answered so.',
                 'headers' => $headers,

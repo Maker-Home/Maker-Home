@@ -156,7 +156,7 @@ final class PluginConnectionTest extends IntegrationsTestCase
             'capability' => 'backupDestinationInterface',
             'contractVersion' => BackupDestinationInterface::VERSION,
             'class' => OAuthTestPlugin::class,
-            'abilities' => ['connectsByOAuth'],
+            'abilities' => ['connectsWithOAuth'],
             'settings' => [
                 ['key' => 'clientId', 'type' => 'text', 'description' => 'The app\'s id.'],
                 ['key' => 'creditAccount', 'type' => 'choice', 'list' => 'accounts', 'description' => 'The credit account.'],

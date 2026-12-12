@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Integrations;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\CompanyIdFields;
-use App\Contracts\Capabilities\IncomingCall;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\IncomingWebhook;
+use App\Contracts\Capabilities\ProviderIdFields;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Support\Integrations\KeptCallCardCheck;
 use App\Support\Refusal;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +50,7 @@ final class KeptCallCardCheckTest extends TestCase
         $split = 'a=4111+1111&b=1111+1111';
 
         $this->assertFalse(KeptCallCardCheck::holds($split, self::form(), self::receiver(null)), 'A number of one field is never read across into the next.');
-        $this->assertTrue(KeptCallCardCheck::holds('receipt_id='.self::RECEIPT_ID, new IncomingCall('', 'application/json', [], new \DateTimeImmutable('@1800000000')), self::receiver(['receipt_id'])), 'Only a form is read field by field.');
+        $this->assertTrue(KeptCallCardCheck::holds('receipt_id='.self::RECEIPT_ID, new IncomingWebhook('', 'application/json', [], new \DateTimeImmutable('@1800000000')), self::receiver(['receipt_id'])), 'Only a form is read field by field.');
     }
 
     public function test_a_receiver_whose_list_cannot_be_had_sets_nothing_apart(): void
@@ -63,9 +63,9 @@ final class KeptCallCardCheckTest extends TestCase
     /**
      * A form-encoded call.
      */
-    private static function form(): IncomingCall
+    private static function form(): IncomingWebhook
     {
-        return new IncomingCall('', 'application/x-www-form-urlencoded; charset=windows-1252', [], new \DateTimeImmutable('@1800000000'));
+        return new IncomingWebhook('', 'application/x-www-form-urlencoded; charset=windows-1252', [], new \DateTimeImmutable('@1800000000'));
     }
 
     /**
@@ -78,54 +78,54 @@ final class KeptCallCardCheckTest extends TestCase
         $answers = new class implements WebhookReceiver
         {
             /**
-             * Refuses: the check never proves a call.
+             * Refuses: the check never verifies a call.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function prove(IncomingCall $call): CallProof
+            public function verify(IncomingWebhook $call): WebhookVerification
             {
-                return CallProof::refused('Not used.');
+                return WebhookVerification::refused('Not used.');
             }
 
             /**
              * Keeps nothing: the check is handed what is kept.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function keep(IncomingCall $call): string
+            public function redact(IncomingWebhook $call): string
             {
                 return '';
             }
 
             /**
-             * Refuses: the check never asks back.
+             * Refuses: the check never verifies with the sender.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function askBack(IncomingCall $call): CallProof
+            public function verifyWithSender(IncomingWebhook $call): WebhookVerification
             {
-                return CallProof::refused('Not used.');
+                return WebhookVerification::refused('Not used.');
             }
 
             /**
-             * Processes nothing.
+             * Handles nothing.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function process(IncomingCall $call): ProcessedCall
+            public function handle(IncomingWebhook $call): WebhookResult
             {
-                return new ProcessedCall('Not used.');
+                return new WebhookResult('Not used.');
             }
         };
         if ($fields === null) {
             return $answers;
         }
 
-        return new readonly class($answers, $fields) implements CompanyIdFields, WebhookReceiver
+        return new readonly class($answers, $fields) implements ProviderIdFields, WebhookReceiver
         {
             /**
              * @param  WebhookReceiver  $inner  What it answers as a receiver.
@@ -139,7 +139,7 @@ final class KeptCallCardCheckTest extends TestCase
              * @return list<string>
              */
             #[\Override]
-            public function companyIdFields(): array
+            public function providerIdFields(): array
             {
                 if ($this->fields instanceof \Throwable) {
                     throw $this->fields;
@@ -149,47 +149,47 @@ final class KeptCallCardCheckTest extends TestCase
             }
 
             /**
-             * Refuses: the check never proves a call.
+             * Refuses: the check never verifies a call.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function prove(IncomingCall $call): CallProof|Refusal
+            public function verify(IncomingWebhook $call): WebhookVerification|Refusal
             {
-                return $this->inner->prove($call);
+                return $this->inner->verify($call);
             }
 
             /**
              * Keeps nothing: the check is handed what is kept.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function keep(IncomingCall $call): string|Refusal
+            public function redact(IncomingWebhook $call): string|Refusal
             {
-                return $this->inner->keep($call);
+                return $this->inner->redact($call);
             }
 
             /**
-             * Refuses: the check never asks back.
+             * Refuses: the check never verifies with the sender.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function askBack(IncomingCall $call): CallProof|Refusal
+            public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
             {
-                return $this->inner->askBack($call);
+                return $this->inner->verifyWithSender($call);
             }
 
             /**
-             * Processes nothing.
+             * Handles nothing.
              *
-             * @param  IncomingCall  $call  The call.
+             * @param  IncomingWebhook  $call  The call.
              */
             #[\Override]
-            public function process(IncomingCall $call): ProcessedCall|Refusal
+            public function handle(IncomingWebhook $call): WebhookResult|Refusal
             {
-                return $this->inner->process($call);
+                return $this->inner->handle($call);
             }
         };
     }

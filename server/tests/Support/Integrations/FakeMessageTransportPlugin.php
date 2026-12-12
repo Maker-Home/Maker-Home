@@ -15,8 +15,8 @@ use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\ReplyTaken;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
@@ -45,7 +45,7 @@ use Psr\Clock\ClockInterface;
  * ({@see hearReply()}), and it hands that on to the core's taker of replies it was given, as a receiver does
  * from the calls it processes; the reply token of each message it carried is kept with the message.
  */
-final class FakeMessageTransportPlugin implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, PluginFactReporter, SharedPlacePoster
+final class FakeMessageTransportPlugin implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, PluginStatus, SharedPlacePoster
 {
     /** The most characters a persistent part holds. */
     public const int PERSISTENT_MOST = 250;
@@ -392,12 +392,12 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     }
 
     /**
-     * It says one line of itself, as a plugin that declares it may.
+     * It gives one line of detail of itself, as a plugin that declares it may.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [new PluginFact('Type', 'A fake transport in memory')];
     }

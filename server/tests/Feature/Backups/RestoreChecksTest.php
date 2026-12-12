@@ -177,7 +177,7 @@ final class RestoreChecksTest extends BackupsTestCase
         $file = $writer->finish();
         $destination = $this->app->make(BackupDestinations::class)->current();
         $this->assertInstanceOf(ChosenDestination::class, $destination);
-        $stored = $destination->destination->store(new BackupObject('auditTrail-crafted-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::AuditTrail, $path, $file['sizeBytes'], $file['sha256']));
+        $stored = $destination->destination->write(new BackupObject('auditTrail-crafted-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::AuditTrail, $path, $file['sizeBytes'], $file['sha256']));
         $this->assertInstanceOf(StoredBackup::class, $stored);
         unlink($path);
 

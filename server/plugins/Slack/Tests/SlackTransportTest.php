@@ -101,7 +101,7 @@ final class SlackTransportTest extends MessageTransportInterfaceConformance
         $this->assertNull(PluginFolders::unfit($manifest));
         $this->assertSame(Capability::MessageTransportInterface, $manifest->capability);
         $this->assertSame([MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::FindsAccountByEmail, MessageTransportAbility::KeepsPlaceMembers, MessageTransportAbility::KeepsPersistentPlaces, MessageTransportAbility::ReceivesReplies], $this->abilities());
-        $this->assertTrue($manifest->declares(WebhookReceiverAbility::AnswersWithText));
+        $this->assertTrue($manifest->declares(WebhookReceiverAbility::RespondsWithBody));
         $this->assertNotNull($manifest->webhookContractVersion);
         $this->assertTrue($manifest->setting('botToken')?->secret);
         $this->assertTrue($manifest->setting('signingSecret')?->secret);

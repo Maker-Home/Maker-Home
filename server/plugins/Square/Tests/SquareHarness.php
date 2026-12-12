@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\Square\Tests;
 
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\MemoryPluginCache;
@@ -182,9 +182,9 @@ final class SquareHarness
      * @param  ?string  $key  The key it is signed with; the subscription's when null.
      * @param  ?string  $address  The address it is signed for; the subscription's when null.
      */
-    public static function call(string $body, \DateTimeImmutable $arrivedAt, ?string $key = null, ?string $address = null): IncomingCall
+    public static function call(string $body, \DateTimeImmutable $arrivedAt, ?string $key = null, ?string $address = null): IncomingWebhook
     {
-        return new IncomingCall($body, 'application/json', [
+        return new IncomingWebhook($body, 'application/json', [
             NotificationProof::HEADER => NotificationProof::signature($key ?? self::SIGNATURE_KEY, $address ?? self::NOTIFICATION_URL, $body),
             'user-agent' => 'Square Connect v2',
         ], $arrivedAt);
@@ -193,10 +193,10 @@ final class SquareHarness
     /**
      * A call as it is stored: what is kept of its body, its type, and no headers.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
-    public static function stored(IncomingCall $call): IncomingCall
+    public static function stored(IncomingWebhook $call): IncomingWebhook
     {
-        return new IncomingCall(KeptNotification::of($call), $call->contentType, [], $call->receivedAt);
+        return new IncomingWebhook(KeptNotification::of($call), $call->contentType, [], $call->receivedAt);
     }
 }

@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\PayPal;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\CompanyIdFields;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeRequest;
 use App\Contracts\Capabilities\PaymentCheckoutCompletion;
@@ -23,14 +21,16 @@ use App\Contracts\Capabilities\PaymentSubscriptionPaymentPage;
 use App\Contracts\Capabilities\PaymentSubscriptionPaymentReader;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
-use App\Contracts\Capabilities\PluginFactReporter;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginProblem;
+use App\Contracts\Capabilities\PluginStatus;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
+use App\Contracts\Capabilities\ProviderIdFields;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -144,14 +144,14 @@ use Psr\Log\LoggerInterface;
  * holds, and a charge PayPal turned down, fail and are kept so under the reference. A signed notification is proven at the door
  * ({@see SignedNoticeProof}) and named by PayPal's own id for it; a legacy one is stored unproven and
  * proven by asking PayPal back ({@see LegacyConfirmation}). What each reports is answered in what
- * processing it gives ({@see ProcessedCall}), and the core takes it from there and decides what it means.
+ * processing it gives ({@see WebhookResult}), and the core takes it from there and decides what it means.
  * The account's withdrawals are read as its payouts, each with what it carried ({@see PayPalReading}), and
  * the payments of the subscriptions PayPal runs itself are read by each subscription's id
  * ({@see PayPalSubscriptionPayments}).
  * No card number, expiry or security code is ever asked for or passed on: the payer types those only in
  * PayPal's own frames and window. No body of a call, no credential, no token and nothing of the payer is ever logged.
  */
-final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface, PaymentSettlementReporter, PaymentSubscriptionPaymentReader, PluginFactReporter, WebhookReceiver
+final readonly class PayPalPayments implements PaymentInterface, PaymentSettlementReporter, PaymentSubscriptionPaymentReader, PluginStatus, ProviderIdFields, WebhookReceiver
 {
     /** The most orders begun under one reference, past which none is begun again. */
     public const int MOST_BEGUN = 20;
@@ -582,20 +582,20 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Prove a call at the door: a signed notification by its signature, named by PayPal's id for it, or
-     * by the event its transmission carried before ({@see deliveryOf()}), and one whose signature verified though its body does not read as a notification is proven about
-     * itself, named by its transmission id, and processed to nothing; a legacy one is to be asked back,
-     * named by the subscription it says it is about, and cannot be proven now while the settings that
+     * Verify a call at the door: a signed notification by its signature, named by PayPal's id for it, or
+     * by the event its transmission carried before ({@see deliveryOf()}), and one whose signature verified though its body does not read as a notification is verified about
+     * itself, named by its transmission id, and handled to nothing; a legacy one is to be asked back,
+     * named by the subscription it says it is about, and cannot be verified now while the settings that
      * confirm it are missing, so PayPal sends it again (R357), nor while it says it is of PayPal's other
      * environment than the one in the settings, which an error then says (R102).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws PluginTimedOut When a signing certificate cannot be fetched in time.
      * @throws PluginFailure When a certificate's answer is cut off past the size limit.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof|Refusal
+    public function verify(IncomingWebhook $call): WebhookVerification|Refusal
     {
         if (SignedNoticeProof::isSigned($call)) {
             $proven = $this->signed->prove($call, $this->settings(), $this->context->cache);
@@ -606,15 +606,15 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
             $notice = SignedNotice::read($call->body);
             if (is_string($notice)) {
                 // PayPal signed it, so it is genuine: refused, it would be counted against PayPal's own address.
-                return CallProof::proven($transmission, null, $this->deliveryOf($transmission, $transmission, $call->receivedAt));
+                return WebhookVerification::verified($transmission, null, $this->deliveryOf($transmission, $transmission, $call->receivedAt));
             }
 
-            return CallProof::proven($notice->recordKey, null, $this->deliveryOf($notice->eventId, $transmission, $call->receivedAt));
+            return WebhookVerification::verified($notice->recordKey, null, $this->deliveryOf($notice->eventId, $transmission, $call->receivedAt));
         }
         if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
             if (is_string($notice)) {
-                return CallProof::refused($notice);
+                return WebhookVerification::refused($notice);
             }
             $settings = $this->settings();
             $missing = $settings->legacyRefusal();
@@ -631,21 +631,21 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
                 return new Refusal(RefusalCode::Unavailable, 'The legacy notification is of PayPal\'s other environment than the one in the settings.', 'The plugin cannot confirm the call now.');
             }
 
-            return CallProof::askBack($notice->recordKey);
+            return WebhookVerification::verifyWithSender($notice->recordKey);
         }
 
-        return CallProof::refused('The call is neither a signed notification nor a legacy notification of PayPal\'s.');
+        return WebhookVerification::refused('The call is neither a signed notification nor a legacy notification of PayPal\'s.');
     }
 
     /**
      * What is kept of a call ({@see KeptNotice}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws \JsonException When what is kept cannot be written, which a value read from JSON always can.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptNotice::of($call, self::isLegacy($call));
     }
@@ -657,36 +657,36 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @return list<string>
      */
     #[\Override]
-    public function companyIdFields(): array
+    public function providerIdFields(): array
     {
         return ['receipt_id'];
     }
 
     /**
-     * Prove a stored legacy notification by sending it back to PayPal.
+     * Verify a stored legacy notification by sending it back to PayPal.
      *
-     * @param  IncomingCall  $call  The call as stored.
+     * @param  IncomingWebhook  $call  The call as stored.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         if (! self::isLegacy($call)) {
-            return CallProof::refused('Only a legacy notification is proven by asking PayPal back.');
+            return WebhookVerification::refused('Only a legacy notification is proven by asking PayPal back.');
         }
 
         return $this->legacy->prove($call, $this->settings());
     }
 
     /**
-     * Process a proven call: answer what it reports, for the core to take. Processing changes nothing
+     * Handle a verified call: answer what it reports, for the core to take. Handling changes nothing
      * here. A legacy notification meant for another account than the one in the settings reports
      * nothing. A signed notification reports what PayPal answers when the thing it names is read back
      * ({@see SignedNoticeReadBack}), never what its body says.
      *
-     * @param  IncomingCall  $call  The call as stored.
-     * @return ProcessedCall|Refusal A refusal with code `unavailable` for a legacy notification while the
+     * @param  IncomingWebhook  $call  The call as stored.
+     * @return WebhookResult|Refusal A refusal with code `unavailable` for a legacy notification while the
      *                               settings that say which account it must be meant for are missing.
      *
      * @throws PluginTimedOut When PayPal cannot be reached in time to read a signed notification's thing back.
@@ -694,12 +694,12 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * @throws PluginNonsense When PayPal's answer to that read is of another thing than was asked for.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         if (self::isLegacy($call)) {
             $notice = LegacyNotice::read($call->body);
             if (is_string($notice)) {
-                return new ProcessedCall('The call is not a legacy notification of PayPal\'s, so nothing was done.');
+                return new WebhookResult('The call is not a legacy notification of PayPal\'s, so nothing was done.');
             }
             $settings = $this->settings();
             $missing = $settings->legacyRefusal();
@@ -707,17 +707,17 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
                 return new Refusal(RefusalCode::Unavailable, $missing, 'The plugin cannot tell which account a legacy notification is meant for until its settings are complete.');
             }
             if (! $notice->meantFor($settings)) {
-                return new ProcessedCall($notice->summary().' was meant for another account than the one in the settings, so it reports nothing.');
+                return new WebhookResult($notice->summary().' was meant for another account than the one in the settings, so it reports nothing.');
             }
             $report = $notice->report($call->receivedAt);
 
             return $report === null
-                ? new ProcessedCall($notice->summary().' is about no subscription, so it reports nothing.')
-                : new ProcessedCall($notice->summary().' reports '.$report->type->value.'.', [$report]);
+                ? new WebhookResult($notice->summary().' is about no subscription, so it reports nothing.')
+                : new WebhookResult($notice->summary().' reports '.$report->type->value.'.', [$report]);
         }
         $notice = SignedNotice::read($call->body);
         if (is_string($notice)) {
-            return new ProcessedCall('The call is not one of PayPal\'s notifications, so nothing was done.');
+            return new WebhookResult('The call is not one of PayPal\'s notifications, so nothing was done.');
         }
 
         return (new SignedNoticeReadBack($this->api, $this->log))->process($notice, $this->settings(), $call->receivedAt);
@@ -1435,9 +1435,9 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
      * manifest keeps the signature's header, so a call as stored is told apart the same way, and proving,
      * keeping and processing it never take it for the other type.
      *
-     * @param  IncomingCall  $call  The call, as it arrived or as stored.
+     * @param  IncomingWebhook  $call  The call, as it arrived or as stored.
      */
-    private static function isLegacy(IncomingCall $call): bool
+    private static function isLegacy(IncomingWebhook $call): bool
     {
         return ! SignedNoticeProof::isSigned($call) && str_starts_with(strtolower(trim((string) $call->contentType)), 'application/x-www-form-urlencoded');
     }
@@ -1467,12 +1467,12 @@ final readonly class PayPalPayments implements CompanyIdFields, PaymentInterface
     }
 
     /**
-     * Nothing to say of itself beyond what its page shows of its settings.
+     * No details of itself beyond what its page shows of its settings.
      *
      * @return list<PluginFact>
      */
     #[\Override]
-    public function facts(): array
+    public function details(): array
     {
         return [];
     }

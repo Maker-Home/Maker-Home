@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Tests\Support\Files;
 
 use App\Contracts\Capabilities\SelfTestOutcome;
-use App\Contracts\Capabilities\StorageEntry;
 use App\Contracts\Capabilities\StorageInterface;
 use App\Contracts\Capabilities\StorageObject;
+use App\Contracts\Capabilities\StoredObject;
 use App\Support\Refusal;
 
 /**
@@ -40,7 +40,7 @@ final class WatchingStoragePlugin implements StorageInterface
      * @param  StorageObject  $object  The object.
      */
     #[\Override]
-    public function put(StorageObject $object): StorageEntry|Refusal
+    public function put(StorageObject $object): StoredObject|Refusal
     {
         $path = $object->content->getPathname();
         $this->named[] = $path !== '' && file_exists($path);
@@ -51,34 +51,34 @@ final class WatchingStoragePlugin implements StorageInterface
     /**
      * As the plugin it wraps.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function open(StorageEntry $entry): \SplFileObject|Refusal
+    public function readStream(StoredObject $entry): \SplFileObject|Refusal
     {
-        return $this->inner->open($entry);
+        return $this->inner->readStream($entry);
     }
 
     /**
      * As the plugin it wraps.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function holds(StorageEntry $entry): bool|Refusal
+    public function exists(StoredObject $entry): bool|Refusal
     {
-        return $this->inner->holds($entry);
+        return $this->inner->exists($entry);
     }
 
     /**
      * As the plugin it wraps.
      *
-     * @param  StorageEntry  $entry  The object.
+     * @param  StoredObject  $entry  The object.
      */
     #[\Override]
-    public function remove(StorageEntry $entry): true|Refusal
+    public function delete(StoredObject $entry): true|Refusal
     {
-        return $this->inner->remove($entry);
+        return $this->inner->delete($entry);
     }
 
     /**
@@ -89,8 +89,8 @@ final class WatchingStoragePlugin implements StorageInterface
      * @return list<string>|Refusal
      */
     #[\Override]
-    public function held(?string $after, int $limit): array|Refusal
+    public function list(?string $after, int $limit): array|Refusal
     {
-        return $this->inner->held($after, $limit);
+        return $this->inner->list($after, $limit);
     }
 }

@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace Plugins\AffiniPay;
 
-use App\Contracts\Capabilities\CallProof;
-use App\Contracts\Capabilities\IncomingCall;
+use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PaymentCharge;
 use App\Contracts\Capabilities\PaymentChargeMadeElsewhere;
 use App\Contracts\Capabilities\PaymentChargeMadeElsewhereReader;
@@ -27,9 +26,10 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
-use App\Contracts\Capabilities\ProcessedCall;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\WebhookReceiver;
+use App\Contracts\Capabilities\WebhookResult;
+use App\Contracts\Capabilities\WebhookVerification;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PaymentFailureReason;
 use App\Enums\Integrations\PaymentOutcome;
@@ -89,7 +89,7 @@ use Psr\Log\LoggerInterface;
  * currency the account does not take last until an admin acts, so they are logged as errors.
  *
  * Its events are signed by nothing, so each is stored unproven and proven by asking the gateway for it by
- * its id, at the one fixed address, with the account's key ({@see askBack()}): the gateway answers only
+ * its id, at the one fixed address, with the account's key ({@see verifyWithSender()}): the gateway answers only
  * this account's events, and a call is proven where the gateway holds an event of its id and its type,
  * whether or not this system made what it is about. Of a call only its event's id and type are kept
  * ({@see KeptEvent}, R351); processing reads the event from the gateway again and answers what the
@@ -564,56 +564,56 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
     }
 
     /**
-     * An event proves nothing by itself, so it is stored to be proven by asking the gateway, under the
+     * An event verifies nothing by itself, so it is stored to be verified by asking the gateway, under the
      * record it names: a charge's id, or for a refund the charge it gives back from. One whose id, type or
      * record is not of the gateway's form is refused at the door, so its address is counted for it; nothing
      * else of its body is read.
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      */
     #[\Override]
-    public function prove(IncomingCall $call): CallProof
+    public function verify(IncomingWebhook $call): WebhookVerification
     {
         $event = GatewayEvent::fromJson($call->body);
         $record = $event?->recordKey();
         if (KeptEvent::read($call->body) === null || $record === null || preg_match(self::GATEWAY_ID, $record) !== 1) {
-            return CallProof::refused('It is not an event of the payment gateway.');
+            return WebhookVerification::refused('It is not an event of the payment gateway.');
         }
 
-        return CallProof::askBack($record);
+        return WebhookVerification::verifyWithSender($record);
     }
 
     /**
      * What is kept of a call: its event's id and type alone ({@see KeptEvent}).
      *
-     * @param  IncomingCall  $call  The call as it arrived.
+     * @param  IncomingWebhook  $call  The call as it arrived.
      *
      * @throws \JsonException Never: an id and a type of their forms are always written.
      */
     #[\Override]
-    public function keep(IncomingCall $call): string
+    public function redact(IncomingWebhook $call): string
     {
         return KeptEvent::of($call);
     }
 
     /**
-     * Prove a stored event by asking the gateway for it by its id (`GET /v1/events/{id}`), which answers
+     * Verify a stored event by asking the gateway for it by its id (`GET /v1/events/{id}`), which answers
      * only the account's own: genuine when the gateway holds an event of that id and that type, whether
      * or not this system made what it is about, and named by the record the gateway's copy is about. The
      * gateway's id for the event names the call, so a second arrival is taken once. Only a 404 that is the
      * gateway's own refuses it; any other answer it cannot be read from leaves it to be asked again.
      *
-     * @param  IncomingCall  $call  The call as it was stored: its event's id and type.
+     * @param  IncomingWebhook  $call  The call as it was stored: its event's id and type.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginNonsense When the gateway answers with something that is not that event.
      */
     #[\Override]
-    public function askBack(IncomingCall $call): CallProof|Refusal
+    public function verifyWithSender(IncomingWebhook $call): WebhookVerification|Refusal
     {
         $kept = KeptEvent::read($call->body);
         if ($kept === null) {
-            return CallProof::refused('It is not an event of the payment gateway.');
+            return WebhookVerification::refused('It is not an event of the payment gateway.');
         }
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
@@ -621,36 +621,36 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
         }
         $held = $this->event($kept, $secretKey);
         if ($held === null) {
-            return CallProof::refused('The payment gateway has no event under the id it names.');
+            return WebhookVerification::refused('The payment gateway has no event under the id it names.');
         }
         if ($held instanceof Refusal) {
             return $held;
         }
         if ($held->type !== $kept->type) {
-            return CallProof::refused('It does not say what the payment gateway says of that event.');
+            return WebhookVerification::refused('It does not say what the payment gateway says of that event.');
         }
 
-        return CallProof::proven($held->recordKey(), null, $held->id);
+        return WebhookVerification::verified($held->recordKey(), null, $held->id);
     }
 
     /**
-     * Answer what a proven event reports, for the core to take: the event is read from the gateway again
+     * Answer what a verified event reports, for the core to take: the event is read from the gateway again
      * by its id, and what is reported is the gateway's copy, never the caller's. A refund is reported only
      * where the charge it names, read from the gateway, is one the system made (R363). A read that cannot
      * be made now is unavailable, and the call is tried again.
      *
-     * @param  IncomingCall  $call  The call as it was stored: its event's id and type.
+     * @param  IncomingWebhook  $call  The call as it was stored: its event's id and type.
      *
      * @throws PluginTimedOut When the gateway cannot be reached in time.
      * @throws PluginNonsense When the gateway answers with something that is not that event, or the event
      *                        carries a record its reference does not describe.
      */
     #[\Override]
-    public function process(IncomingCall $call): ProcessedCall|Refusal
+    public function handle(IncomingWebhook $call): WebhookResult|Refusal
     {
         $kept = KeptEvent::read($call->body);
         if ($kept === null) {
-            return new ProcessedCall('An event of the payment gateway that reports nothing the core takes.');
+            return new WebhookResult('An event of the payment gateway that reports nothing the core takes.');
         }
         $secretKey = $this->secretKey();
         if ($secretKey instanceof Refusal) {
@@ -670,15 +670,15 @@ final readonly class AffiniPayPlugin implements PaymentChargeMadeElsewhereReader
                 return $charge;
             }
             if ($charge === null || ! GatewayEvent::isTheSystems($charge)) {
-                return new ProcessedCall("An event {$held->type} about a refund of a charge the system did not make, which reports nothing.");
+                return new WebhookResult("An event {$held->type} about a refund of a charge the system did not make, which reports nothing.");
             }
         }
         $report = $held->report($this->clock->now());
         if ($report === null) {
-            return new ProcessedCall('An event of the payment gateway that reports nothing the core takes.');
+            return new WebhookResult('An event of the payment gateway that reports nothing the core takes.');
         }
 
-        return new ProcessedCall("An event {$held->type} reports a {$report->type->value}.", [$report]);
+        return new WebhookResult("An event {$held->type} reports a {$report->type->value}.", [$report]);
     }
 
     /**

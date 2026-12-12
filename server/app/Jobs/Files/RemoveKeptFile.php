@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Files;
 
-use App\Contracts\Capabilities\StorageEntry;
+use App\Contracts\Capabilities\StoredObject;
 use App\Jobs\JobQueue\QueuedJob;
 use App\Services\Backups\BackupWork;
 use App\Services\Files\StoredFiles;
@@ -59,7 +59,7 @@ final class RemoveKeptFile extends QueuedJob
 
             return;
         }
-        $removed = $files->removeKept($this->pluginRecordId, new StorageEntry($this->location, $this->keptSizeBytes, $this->keptSha256));
+        $removed = $files->removeKept($this->pluginRecordId, new StoredObject($this->location, $this->keptSizeBytes, $this->keptSha256));
         if ($removed instanceof Refusal) {
             throw new \RuntimeException("The storage plugin could not remove the file now: {$removed->message}");
         }
